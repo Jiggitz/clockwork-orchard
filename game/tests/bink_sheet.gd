@@ -50,16 +50,15 @@ func _go() -> void:
 	var shots := [["neutral", 0.0, 0.25, 1.5, "face"], ["happy", 0.0, 0.1, 1.5, "face"], ["worried", 0.0, 0.1, 1.5, "face"],
 		["determined", 0.0, 0.1, 1.5, "face"], ["sad", 0.0, 0.1, 1.5, "face"], ["happy", 0.0, 0.1, 1.5, "talk"],
 		["neutral", 0.0, 0.5, 3.0, ""], ["neutral", PI / 2, 0.3, 3.0, ""], ["neutral", PI / 2, 0.2, 3.0, "sit"],
-		["neutral", -0.5, 0.3, 3.0, "sit"], ["happy", 0.0, 0.2, 3.0, "hop"], ["neutral", 0.3, 0.2, 3.0, "scarf"]]
+		["neutral", -0.5, 0.3, 3.0, "sit"], ["happy", 0.0, 0.2, 3.0, "hop"], ["neutral", 0.3, 0.2, 3.0, "sit"]]
 	var sheet := Image.create(640 * 4, 640 * 3, false, Image.FORMAT_RGB8)
 	for i in shots.size():
 		var q: Array = shots[i]
 		bink.feel(q[0])
 		bink.talking = q[4] == "talk"
-		bink.scarf.visible = q[4] == "scarf"
 		for k in 45:
 			bink._wait = 5.0
-			bink._seated = q[4] == "sit" or q[4] == "scarf"
+			bink._seated = q[4] == "sit"
 			bink._hop = 1.0
 			bink._blink_wait = 5.0
 			bink._blink = 0.0

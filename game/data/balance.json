@@ -167,7 +167,7 @@
     { "id": "tend",   "name": "Wind the mainspring",           "stat": "tends",        "target": 5, "give": "gears",        "amount": 50, "text": "50 Gears" },
     { "id": "branch", "name": "Grow your first Branch",        "stat": "rings:trunk",  "target": 2, "give": "free_ring",    "text": "The Sap Tap's first Ring, free" },
     { "id": "season", "name": "See the season change",         "stat": "seasons_seen", "target": 1, "give": "box",          "text": "A Tin Music Box" },
-    { "id": "page",   "name": "Read a journal page",           "stat": "pages_new",    "target": 1, "give": "scarf",        "text": "A tiny brass scarf for Bink" },
+    { "id": "page",   "name": "Read a journal page",           "stat": "pages_new",    "target": 1, "give": "box",          "text": "A Tin Music Box" },
     { "id": "frost",  "name": "Come through your first frost", "stat": "first_frost",  "target": 1, "give": "frost_brush",  "text": "The Frost Brush Schematic" },
     { "id": "prune",  "name": "Prune for the first time",      "stat": "prunes",       "target": 1, "give": "extra_choice", "text": "One more Graft trait to choose from" }
   ],

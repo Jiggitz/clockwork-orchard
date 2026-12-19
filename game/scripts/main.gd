@@ -208,7 +208,6 @@ func _process(dt: float) -> void:
 		world.tree.set_bud(id, sim.bud_open(id) and int(sim.s.rings[id]) == 0)
 	world.set_thaw(sim.thaw_radius())
 	world.tree.spin = 2.2 if sim.oiled_left() > 0.0 else (1.6 if sim.speed() > 1.0 else 1.0)
-	world.bink.scarf.visible = sim.s.scarf and not (Game.args.has("bink") and not Game.args.has("scarf"))
 	world.advance(dt)
 	_tick += dt
 	if _tick >= 1.0:

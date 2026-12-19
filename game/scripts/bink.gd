@@ -3,7 +3,7 @@ extends Node3D
 ## Bink's 3D body: a small charcoal Chartreux cat in brass harness, matched to the
 ## portraits. The coat, harness and skeleton come from art/models/bink.glb (made by
 ## docs/concept/characters/ai/bink_model.py). Built here: the copper-orange glass eyes,
-## the wind-up key, the collar window with its turning gears, the whiskers and the scarf.
+## the wind-up key, the collar window with its turning gears, and the whiskers.
 ## The planter bed at the foot of the tree is hers: she stands, leaps from one spot to
 ## another, sits down for a while and gets up again. She looks about, blinks, flicks her ears and tail, fluffs up
 ## now and then, and talks.
@@ -53,7 +53,6 @@ const MOODS := {
 
 var angle := 2.35            ## which way from the trunk Bink is
 var talking := false         ## set by the HUD while her words are being typed out
-var scarf: Node3D            ## the reward for reading a first journal page
 var _from := 2.35
 var _to := 2.35
 var _hop := 1.0
@@ -125,7 +124,6 @@ func _ready() -> void:
 	_build_whiskers()
 	_build_key(plain)
 	_build_window(plain)
-	_build_scarf()
 	_place(angle, 0.0)
 
 
@@ -315,22 +313,6 @@ func _build_window(plain: Material) -> void:
 	for k in 8:
 		var a := TAU * k / 8.0
 		_part(at, _ball(0.006), plain, Vector3(cos(a) * 0.053, sin(a) * 0.053, -0.006))
-
-
-func _build_scarf() -> void:
-	scarf = Node3D.new()
-	scarf.rotation.x = 0.42
-	scarf.visible = false
-	_on("neck").add_child(scarf)
-	var wrap_mesh := TorusMesh.new()
-	wrap_mesh.inner_radius = 0.100
-	wrap_mesh.outer_radius = 0.156
-	var gold := ClockTree.metal(Color(0.80, 0.55, 0.22), 0.75, 0.2, 4.0)
-	_part(scarf, wrap_mesh, gold, Vector3.ZERO).scale = Vector3(1.0, 1.1, 1.0)
-	for k in 2:
-		var end := BoxMesh.new()
-		end.size = Vector3(0.055, 0.16 - 0.035 * k, 0.016)
-		_part(scarf, end, gold, Vector3(0.095 + 0.04 * k, -0.07, 0.150 - 0.03 * k)).rotation = Vector3(-0.35, 0.4, 0.15 + 0.25 * k)
 
 
 # --- Moving -------------------------------------------------------------------------------

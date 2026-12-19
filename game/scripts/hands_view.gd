@@ -23,6 +23,7 @@ var winding := false
 var wind_on := "trunk"          ## the gear being wound: the trunk or a branch
 var wind_t := 0.0
 var _jam_flash := 0.0
+var _streak_bg := UiKit.box(Color(0.10, 0.065, 0.03, 0.82), Color(0.71, 0.54, 0.23, 0.8), 10, 1, 4)
 
 var _drop: MeshInstance3D
 var _drop_light: OmniLight3D
@@ -274,13 +275,8 @@ func _end_branch_wind(frac: float, beat: int, quick: bool) -> Dictionary:
 
 func _draw_dial(c: Control) -> void:
 	var hd := sim.hands
+	_draw_streak(c)
 	if not winding and _jam_flash <= 0.0:
-		# Between winds, the streak waits beside the trunk's gear.
-		var run0 := int(hd.h.run)
-		var at0 := world.tree.gear_pos("trunk")
-		if run0 > 0 and not world.cam.is_position_behind(at0) and not hd.easy():
-			var q := world.cam.unproject_position(at0) + Vector2(hud._pixel_radius(at0, world.tree.gear_radius("trunk")) + 14.0, 0)
-			c.draw_string(hud.bold_font, q, "Streak %d  %.2fx" % [run0, hd.next_mul()], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GOLD)
 		return
 	var at := world.tree.gear_pos(wind_on)
 	if world.cam.is_position_behind(at):
@@ -302,19 +298,36 @@ func _draw_dial(c: Control) -> void:
 	if Game.sfx.beat_phase() >= 0.0 and sim.s.get("beat_on", true):
 		var ph := Game.sfx.beat_phase()
 		c.draw_arc(p, r + 13.0, 0.0, TAU, 48, Color(GOLD, 0.35 * pow(1.0 - ph, 3.0)), 3.0, true)
-	# The wind streak: the multiplier the next Clean Strike pays, and progress to the next step.
+
+
+## Where the streak is written: below the trunk's gear and the dial round it, between Bink and
+## the seed. The gear's card opens to the right, so it never covers it.
+func streak_box() -> Rect2:
+	var at := world.tree.gear_pos("trunk")
+	var p := world.cam.unproject_position(at)
+	var size := Vector2(104, 58)
+	var down := maxf(hud._pixel_radius(at, world.tree.gear_radius("trunk")), 68.0) + 8.0
+	return Rect2(p + Vector2(-size.x * 0.5, down), size)
+
+
+## The wind streak: how many Clean Strikes in a row, what the next one pays, and pips toward
+## the next step up.
+func _draw_streak(c: Control) -> void:
+	var hd := sim.hands
+	var run := int(hd.h.run)
+	if (run <= 0 and not winding) or hd.easy() or world.cam.is_position_behind(world.tree.gear_pos("trunk")):
+		return
+	var b := streak_box()
+	c.draw_style_box(_streak_bg, b)
 	var m := hd.next_mul()
 	var capped := m >= float(hd.cfg.streak_cap) - 0.001
-	var txt := "%.2fx" % m
-	c.draw_string(hud.bold_font, p + Vector2(r + 18, 6), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1.0, 0.95, 0.6) if capped else GOLD)
-	var run := int(hd.h.run)
-	if run > 0:
-		c.draw_string(hud.bold_font, p + Vector2(r + 18, 26), "Streak %d" % run, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiKit.CREAM)
-	if not capped and not hd.easy():
+	c.draw_string(hud.bold_font, b.position + Vector2(0, 18), "Streak %d" % run, HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 14, UiKit.CREAM)
+	c.draw_string(hud.bold_font, b.position + Vector2(0, 40), "%.2fx" % m, HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 21, Color(1.0, 0.95, 0.6) if capped else GOLD)
+	if not capped:
 		var every := int(hd.cfg.streak_every) - (1 if sim.has_fx("streak_fast") else 0)
 		for k in every:
-			var on := k < run % every
-			c.draw_circle(p + Vector2(r + 24 + k * 11, -14), 4.0, GOLD if on else Color(0.35, 0.25, 0.12))
+			var at := b.position + Vector2(b.size.x * 0.5 + (k - (every - 1) * 0.5) * 11.0, 50)
+			c.draw_circle(at, 3.5, GOLD if k < run % every else Color(0.42, 0.31, 0.16))
 
 
 ## The Refinery's pressure gauge, beside its gear.

@@ -243,6 +243,7 @@ Rewards are stacked at every timescale, so there is always one about to land:
 - **Active play:** Pocket Tools, Golden Hour, Branch Forks, Skies and Marks, the town market and shops, Bink's Errands, the Commission Board, Seasonal Trials, the Harvest Fair and the Fruit Almanac are specified in [active-play.md](active-play.md).
 - **Blight Trials** (from hour 25, mostly postgame): optional challenge runs on a replanted tree with a handicap such as no Refinery, endless winter or double Stillness. They give unique traits and Finishes.
 - **Journal and archive:** every page collected in Wren's archive, rereadable. Missing pages hint where to find them.
+- **Bink's outfits (later, Rob):** things Bink can wear, chosen by the player, each properly designed to suit her before it goes in. The first try, a plain brass scarf, was taken out in 0.0.1.10.
 - **Hallmarks and Finishes:** glass colors, gear finishes, Bink outfits. Finishes are earned only.
 - **The Long Tick:** capped at 8 hours at first, raised to 24 hours by Lore. Coming back opens **Bink's Report**: what seasons passed, any frost that formed, harvests waiting on matured trees, and what Bink's Errands brought back.
 

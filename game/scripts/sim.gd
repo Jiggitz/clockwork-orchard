@@ -61,7 +61,7 @@ func fresh_state() -> Dictionary:
 		"roots": {}, "answers": {}, "read": {"note": 1},
 		"ledger": Ledger.blank(), "tempo": "true_seasons", "fresh_cut": false,
 		"lessons_mode": "", "learned": [], "trinkets": [], "gifted": [],
-		"free_ring": 0, "extra_choice": 0, "scarf": false,
+		"free_ring": 0, "extra_choice": 0,
 		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "story_beat": 0,
 	}
 	for y in YIELDS:
@@ -1034,7 +1034,6 @@ func _learn(l: Dictionary) -> void:
 		"free_ring": s.free_ring = int(s.free_ring) + 1
 		"box": give_box("tin", false)
 		"extra_choice": s.extra_choice = int(s.extra_choice) + 1
-		"scarf": s.scarf = true
 		"frost_brush":
 			if "frost_brush" in s.schematics:
 				# Already drawn up, so give back what it costs.

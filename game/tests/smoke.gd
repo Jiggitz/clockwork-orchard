@@ -552,7 +552,7 @@ func check_tempos() -> void:
 
 ## What the lessons leave behind, for comparing the two ways in.
 func gifts(a: Sim) -> Dictionary:
-	return {"learned": a.s.learned.size(), "ring": a.s.free_ring, "choice": a.s.extra_choice, "scarf": a.s.scarf, "boxes": a.s.boxes, "brush": "frost_brush" in a.s.schematics, "star": a.s.trinkets, "torque": a.stat("torque")}
+	return {"learned": a.s.learned.size(), "ring": a.s.free_ring, "choice": a.s.extra_choice, "boxes": a.s.boxes, "brush": "frost_brush" in a.s.schematics, "star": a.s.trinkets, "torque": a.stat("torque")}
 
 
 func check_lessons() -> void:
@@ -591,7 +591,7 @@ func check_ledger_save() -> void:
 	check("the Ledger survives a save", b.s.ledger == a.s.ledger and Ledger.fill("{them}", b.s.ledger) == "her" and b.s.tempo == "hard_winter" and b.tp.id == "hard_winter" and b.s.lessons_mode == "skip" and b.s.learned == a.s.learned and JSON.stringify(gifts(b)).replace(".0", "") == JSON.stringify(gifts(a)).replace(".0", ""))
 	for v: int in [1, 2]:
 		var old := Sim.new(Game.balance).fresh_state()
-		for k: String in ["ledger", "tempo", "fresh_cut", "lessons_mode", "learned", "trinkets", "gifted", "free_ring", "extra_choice", "scarf"]:
+		for k: String in ["ledger", "tempo", "fresh_cut", "lessons_mode", "learned", "trinkets", "gifted", "free_ring", "extra_choice"]:
 			old.erase(k)
 		old.v = v
 		old.pages = []
@@ -668,7 +668,6 @@ func arrive_short(old: bool) -> void:
 			await press(hud.lesson_more)
 		await wait(0.1)
 	check("and the lessons stay quiet (%d clicks)" % said, said <= 2 and "grow" in sim.s.lessons)
-	check("Bink wears the scarf", main.world.bink.scarf.visible)
 	await shot("0-skipped")
 
 
@@ -797,6 +796,16 @@ func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	await click(world.cam.unproject_position(view._gilded.global_position))
 	check("a Gilded Gear can be caught", hd.gilded < 0.0 and int(hd.h.gilded) >= 1)
 	await shot("5-hands")
+	# The streak sits below the gear, clear of the Trunk's card, Bink and the bars.
+	hd.h.run = 12
+	if main.hud.selected != "trunk":
+		main.hud.select("trunk")
+	await wait(0.5)
+	var streak := view.streak_box()
+	var bink_at := world.cam.unproject_position(world.bink.global_position)
+	check("the wind streak is in plain view beside the Trunk's card", main.hud.card.visible and not streak.intersects(main.hud.card.get_global_rect()) and streak.position.x > bink_at.x and streak.end.y < main.hud.root.size.y - 60.0)
+	await shot("5-streak")
+	hd.h.run = 0
 	# Skies and Stalls (0.0.1.05).
 	var hud: Hud = main.hud
 	sim.s.thaw = maxi(int(sim.s.thaw), 1)

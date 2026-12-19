@@ -45,7 +45,7 @@ Bink asks: **"Have you tended a clockwork tree before?"**
 | Change the season | 1 Music Box (common) |
 | Survive your first frost | Frost Brush Schematic, early |
 | Your first Prune | +1 trait choice at that first Prune |
-| Read a journal page | Bink cosmetic: a tiny brass scarf |
+| Read a journal page | 1 Music Box (common) |
 | **All lessons done** | **Bink's Gold Star**: a permanent +5% Torque Trinket and a Wren's Archive entry |
 
 **Lessons for later systems.** Systems that open after the opening lessons each get one short lesson the first time they appear, using the same gold-ring lock: a gold ring circles the thing to use, and the rest of the screen waits until the player uses it. Each pays a small reward; skippers get the reward when the system opens.
