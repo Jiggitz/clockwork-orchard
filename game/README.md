@@ -41,7 +41,7 @@ The spec is `docs/new-game.md`. The arrival talks, Ledger prompts and Tempo note
 - `scripts/hud.gd`, `dials.gd`, `icons.gd`: the interface. `guide.gd`: Bink's gold ring and the lesson lock.
 - `scripts/sfx.gd`: sound effects made at start-up, the music tracks and their crossfade. The music files are in `audio/music` (copies of `../assets/audio/music`).
 - `scripts/chime_clock.gd`: the 3D Chime Clock in the top-left corner.
-- `scripts/bink.gd`, `shaders/feather.gdshader`: Bink's 3D body and feathers.
+- `scripts/bink.gd`, `art/models/bink.*`: Bink's 3D body, how she moves, talks and shows her moods. The model is made by `docs/concept/characters/ai/bink_model.py`. `tests/bink_sheet.gd` takes a picture sheet of every mood.
 
 ## Commands
 

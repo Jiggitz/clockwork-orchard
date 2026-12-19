@@ -1145,6 +1145,9 @@ func start_talk(l: Dictionary, then := Callable(), replay := false) -> void:
 	_next_line()
 
 
+var _speaker := ""           ## who is saying the line on screen
+
+
 func _next_line() -> void:
 	if lesson_text.visible_ratio < 1.0 and lesson_text.text != "":
 		lesson_text.visible_ratio = 1.0
@@ -1161,6 +1164,8 @@ func _next_line() -> void:
 	var mood: String = line.get("mood", "neutral")
 	lesson_name.text = txt.people[who]
 	_set_face(face(who, mood))
+	_speaker = who
+	world.bink.feel(mood if who == "bink" else "neutral")
 	lesson_text.text = tx(line.text)
 	lesson_text.visible_ratio = 0.0
 	_type = 0.0
@@ -1234,6 +1239,8 @@ func _end_talk() -> void:
 	_steps = []
 	_step = {}
 	_look = ""
+	_speaker = ""
+	world.bink.feel("neutral")
 	lesson_hint.visible = false
 	guide.clear()
 	if not _replay and not _talk.id in sim.s.lessons:
@@ -1259,6 +1266,7 @@ func say(s: String, sec := 6.0) -> void:
 	bark.reset_size()
 	bark_t = sec
 	world.bink.cheer()
+	world.bink.say(minf(sec, s.length() * 0.045))
 
 
 # --- Notices and modals ------------------------------------------------------------------------
@@ -1536,6 +1544,7 @@ func advance(dt: float) -> void:
 		lesson_text.visible_ratio = minf(1.0, _type * Game.opts.text_speed() / maxf(1.0, lesson_text.text.length()))
 		if lesson_text.visible_ratio >= 1.0:
 			_offer_replies()
+	world.bink.talking = lesson.visible and _speaker == "bink" and lesson_text.visible_ratio < 1.0
 	_guide_tick(dt)
 	if lesson.visible:
 		lesson.size = lesson.get_combined_minimum_size()

@@ -2,6 +2,17 @@
 
 The build name has one source: `application/config/version` in game/project.godot, shown as "Pre Release Beta <version>" (Game.CHANNEL). The window title, the main menu, the pause menu, saves and the Ledger all read it. The Windows file version in export_presets.cfg must match it with plain numbers (0.0.1.02 becomes 0.0.1.2); the smoke test checks that.
 
+## Pre Release Beta 0.0.1.10: Bink
+
+Windows file version 0.0.1.10. The companion is now Bink, a charcoal Chartreux cat with brass works, in place of Pim the clockwork sparrow.
+
+- **Bink replaces Pim everywhere (Rob):** tutorial, story, menus, design docs, portraits, and the game and installer icons. A direct swap: her part in the story and her friendship with you are the same. Two lines changed to suit a cat: "Don't trust the one with the key", and the window is now on her collar.
+- **Portraits (Rob's picks):** neutral, happy, worried, determined and sad.
+- **A new 3D Bink:** a rigged model with a spiky dark grey coat, copper-orange glass eyes, harness, a turning wind-up key and gears turning in her collar window. She breathes, blinks, flicks her ears, sways her tail, fluffs up her coat, and crouches and springs when she hops. Her mouth moves while her words are typed out, and her ears, eyelids, mouth, head and tail follow the mood of the line.
+- **Achievement:** ruffled feathers are now "Fur Ruffled".
+- **Saves:** start a new game for this build.
+- **Tests:** `tests/bink_sheet.gd` takes a picture sheet of every mood; the smoke test checks her bones, coat, eyes and gears, and that she talks only while her own line is being typed. The pacing bot runs again (it had stopped starting) and its times are unchanged: first Thaw ring about 31 min, second 59 to 63 min; hands-on 15 and 24 min.
+
 ## Pre Release Beta 0.0.1.09: Great Tree
 
 Windows file version 0.0.1.9. 0.0.1.08 with a proper hillside tree, which Rob approved from screenshots.

@@ -2,13 +2,15 @@ extends SceneTree
 ## Pacing test: an automatic keeper plays Act I and prints when things happen.
 ## Run: godot --headless --path game -s tests/bot.gd
 
-const SimScript := preload("res://scripts/sim.gd")
+## Loaded once the autoloads exist: the rules now reach scripts that name Game.
+var SimScript: GDScript
 
 
 ## The skills a keen player takes first: Torque, winding, then the Thaw.
 const SKILL_PLAN: Array[String] = ["torque", "tend", "ratchet", "escapement", "warmth", "balance_wheel", "ember_sap", "pendulum"]
 
-func _init() -> void:
+func _initialize() -> void:
+	SimScript = load("res://scripts/sim.gd")
 	# --spread: plain and hands-on keepers over six seeds each, to see past luck
 	# (a Borrowed Hour from a Music Box can move a Thaw ring by ten minutes).
 	if "--spread" in OS.get_cmdline_user_args():

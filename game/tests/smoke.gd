@@ -651,6 +651,16 @@ func arrive_short(old: bool) -> void:
 	await press(find("Thank you, Bink", hud.modal))
 	await wait(0.6)
 	check("the story still greets you by name", hud.lesson.visible and hud.lesson_text.text.begins_with("So, " + sim.s.ledger.name))
+	if hud._speaker == "bink":
+		hud.lesson_text.visible_ratio = 0.0
+		hud._type = 0.0
+		await wait(0.1)
+		check("Bink's mouth moves while she talks", main.world.bink.talking)
+		hud.lesson_text.visible_ratio = 1.0
+		await wait(0.1)
+		check("and stops when she has finished", not main.world.bink.talking)
+	else:
+		check("the first greeting is Bink's", false)
 	var said := 0
 	for i in 30:
 		if hud.lesson.visible:
@@ -873,8 +883,9 @@ func check_main_menu() -> void:
 	presets.load("res://export_presets.cfg")
 	var win := ".".join(Array(ver.split(".")).map(func(p: String) -> String: return str(int(p))))
 	check("the build name comes from project.godot (%s), and Windows says the same" % ver, Game.BUILD == Game.CHANNEL + " " + ver and str(presets.get_value("preset.0.options", "application/file_version", "")) == win)
-	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.09" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
-	check("Bink has feathers to ruffle (%d)" % main.world.bink._fluff.size(), main.world.bink._fluff.size() > 60)
+	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.10" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
+	var bink: BinkBody = main.world.bink
+	check("Bink is a whole cat: bones (%d), coat, two eyes and collar gears" % bink._bones.size(), bink._bones.size() >= 25 and bink._coat.get_shader_parameter("coat") != null and bink._lids.size() == 2 and bink._gears.size() == 3)
 	var from: Vector3 = main.world.cam.position
 	await wait(0.5)
 	check("the camera drifts", main.world.cam.position.distance_to(from) > 0.0005)
