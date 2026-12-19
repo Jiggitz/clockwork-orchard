@@ -72,6 +72,18 @@ var _flick_wait := 3.0
 var _flick_side := 0
 var _open := 0.0             ## how far her mouth is open
 var _look := 0.0             ## which way her head is turned
+var _aim := 0.0              ## where it is turning to; following twice keeps it soft
+var _tilt := 0.0
+var _tilt_aim := 0.0
+var _glance := 0.0           ## a look to one side, and a tilt of the head, now and then
+var _glance_tilt := 0.0
+var _glance_wait := 2.0
+var _chat := 0.0             ## how much she is talking, eased
+var _swing := 0.0            ## where her tail is in its sway
+var _placed := false
+var _yaw_from := 0.0         ## her heading only changes in mid-air, so her feet never slide
+var _yaw_to := 0.0
+var _off := 0.0              ## how long she has been facing well away from you
 var _mood: Array = MOODS.neutral.duplicate()
 var _want: Array = MOODS.neutral
 var _body: Node3D
@@ -323,9 +335,11 @@ func _build_scarf() -> void:
 
 # --- Moving -------------------------------------------------------------------------------
 
+## A glad little hop, if she is up; sitting, she only perks up.
 func cheer() -> void:
-	_cheer = 1.6
-	_ruffle = maxf(_ruffle, 0.5)
+	_cheer = 1.2
+	if _sit <= 0.0 and _hop >= 1.0 and _to == angle:
+		_start_hop(angle)
 
 
 ## A short remark, for lines that aren't typed out.
@@ -338,33 +352,41 @@ func feel(mood: String) -> void:
 
 
 ## Every so often she leaps to another spot, sits down, or gets up.
-func _wander(dt: float) -> void:
+func _wander(dt: float, you: float) -> void:
 	if _hop < 1.0:
-		_hop = minf(1.0, _hop + dt * (3.2 if _to == _from else 1.9))
-		angle = lerpf(_from, _to, smoothstep(0.12, 0.88, _hop)) if _hop < 1.0 else _to
+		_hop = minf(1.0, _hop + dt * (1.9 if _to == _from else 1.45))
+		angle = lerpf(_from, _to, smoothstep(0.14, 0.86, _hop)) if _hop < 1.0 else _to
 		return
-	if _cheer > 0.0 and _sit <= 0.0 and _to == angle:
-		if fmod(_cheer, 0.4) < dt:
-			_from = angle
-			_hop = 0.0
-		return
+	# The view has moved round to her side: one small hop to face it again.
+	_off = _off + dt if absf(angle_difference(rotation.y, you + TURN)) > 0.7 else 0.0
 	_wait -= dt
+	if _off > 1.5:
+		if _sit > 0.0:
+			_seated = false
+		else:
+			_yaw_to = you + TURN
+			_start_hop(angle)
+		return
 	if _wait > 0.0:
 		return
-	if _to != angle:
-		_from = angle
-		_hop = 0.0
-		_wait = randf_range(5.0, 10.0)
-	elif _seated:
+	if _seated:
 		_seated = false
-		_wait = randf_range(3.0, 7.0)
-	elif randf() < 0.5:
+		_wait = randf_range(4.0, 8.0)
+	elif randf() < 0.55:
 		_seated = true
-		_wait = randf_range(9.0, 18.0)
-	else:
-		# Look where she's going first, then leap.
-		_to = SPOTS.filter(func(p: float) -> bool: return not is_equal_approx(p, angle)).pick_random()
-		_wait = 0.5
+		_wait = randf_range(12.0, 22.0)
+	elif _sit <= 0.0:
+		_yaw_to = you + TURN
+		_start_hop(SPOTS.filter(func(p: float) -> bool: return not is_equal_approx(p, angle)).pick_random())
+		_wait = randf_range(7.0, 13.0)
+
+
+func _start_hop(to: float) -> void:
+	_yaw_from = rotation.y
+	_from = angle
+	_to = to
+	_hop = 0.0
+	_off = 0.0
 
 
 ## Screenshots: stays put in one spot, sitting or standing.
@@ -397,25 +419,32 @@ func advance(dt: float, look_at_pos: Vector3) -> void:
 	_t += dt
 	_cheer = maxf(0.0, _cheer - dt)
 	_say = maxf(0.0, _say - dt)
-	_wander(dt)
-	var air := sin(clampf((_hop - 0.12) / 0.76, 0.0, 1.0) * PI) if _hop < 1.0 else 0.0
-	_place(angle, air * (0.26 if _to == _from else 0.42))
-	_sit = move_toward(_sit, 1.0 if _seated and _cheer <= 0.0 else 0.0, dt * (4.0 if _cheer > 0.0 else 2.2))
-	# She stands three-quarter on to you, and turns the way she is about to leap.
 	var to := look_at_pos - global_position
-	var sway := sin(_t * 0.3) * 0.3
 	var you := atan2(to.x, to.z)
-	var face := you + TURN + sway
-	if _to != angle:
-		var way := _spot(_to) - _spot(angle)
-		face = atan2(way.x, way.z)
-	rotation.y = lerp_angle(rotation.y, face, 1.0 - exp(-dt * (7.0 if _to != angle else 3.0)))
+	if not _placed:
+		_placed = true
+		_yaw_from = you + TURN
+		_yaw_to = _yaw_from
+	_wander(dt, you)
+	var flight := clampf((_hop - 0.14) / 0.72, 0.0, 1.0)
+	var air := sin(flight * PI) if _hop < 1.0 else 0.0
+	_place(angle, air * (0.13 if _to == _from else 0.30))
+	_sit = move_toward(_sit, 1.0 if _seated else 0.0, dt * 1.3)
+	# She stands three-quarter on to you and stays put. In a leap she leans into it.
+	var lean := 0.0
+	if _to != _from:
+		var way := _spot(_to) - _spot(_from)
+		lean = clampf(angle_difference(_yaw_to, atan2(way.x, way.z)), -0.45, 0.45)
+	rotation.y = lerp_angle(_yaw_from, _yaw_to, smoothstep(0.0, 1.0, flight)) + lean * air * air
+	if _hop >= 1.0:
+		rotation.y = _yaw_to
+		_yaw_from = _yaw_to
 	for i in _mood.size():
 		_mood[i] = lerpf(_mood[i], _want[i], 1.0 - exp(-dt * 6.0))
 	_advance_body(air)
 	_advance_head(dt, you)
-	_advance_tail(air)
-	_key.rotate_object_local(Vector3.UP, dt * (0.9 + _cheer * 6.0))
+	_advance_tail(dt, air)
+	_key.rotate_object_local(Vector3.UP, dt * (0.9 + smoothstep(0.0, 1.2, _cheer) * 3.0))
 	for i in _gears.size():
 		_gears[i].rotation.z += dt * [1.5, -2.0, 2.8][i]
 	_advance_ruffle(dt)
@@ -425,10 +454,13 @@ func advance(dt: float, look_at_pos: Vector3) -> void:
 func _advance_body(air: float) -> void:
 	var crouch := 0.0
 	if _hop < 1.0:
-		crouch = sin(clampf(_hop / 0.2, 0.0, 1.0) * PI) + sin(clampf((_hop - 0.8) / 0.2, 0.0, 1.0) * PI)
+		# Squared, so it starts and ends gently.
+		crouch = pow(sin(clampf(_hop / 0.26, 0.0, 1.0) * PI), 2.0) + pow(sin(clampf((_hop - 0.74) / 0.26, 0.0, 1.0) * PI), 2.0)
+		crouch *= 0.6 if _to == _from else 1.0
 	var pitch := 0.0
 	if _hop < 1.0:
-		pitch = cos(clampf((_hop - 0.12) / 0.76, 0.0, 1.0) * PI) * air * 0.45
+		pitch = cos(clampf((_hop - 0.14) / 0.72, 0.0, 1.0) * PI) * air * air * (0.15 if _to == _from else 0.40)
+		air *= air * (0.35 if _to == _from else 0.85)  # legs and spine ease into it
 	var breath := sin(_t * 2.2)
 	_body.scale = Vector3(1.0 + crouch * 0.05, 1.0 - crouch * 0.13 + breath * 0.006, 1.0 + crouch * 0.05)
 	_pose("hips", -pitch)
@@ -445,21 +477,29 @@ func _advance_body(air: float) -> void:
 
 func _advance_head(dt: float, you: float) -> void:
 	var speaking := talking or _say > 0.0
-	var goal := absf(sin(_t * 11.0)) * (0.55 + 0.45 * sin(_t * 4.3)) if speaking else 0.0
-	_open = lerpf(_open, goal, 1.0 - exp(-dt * 22.0))
+	_chat = move_toward(_chat, float(speaking), dt * 5.0)
+	_open = lerpf(_open, _chat * (0.5 - 0.32 * cos(_t * 13.0) + 0.18 * sin(_t * 5.3)), 1.0 - exp(-dt * 18.0))
 	_jaw(_open)
-	_look = lerpf(_look, clampf(angle_difference(rotation.y, you) * 0.8, -1.0, 1.0) + sin(_t * 0.55) * 0.22, 1.0 - exp(-dt * 4.0))
-	var tilt := snappedf(sin(_t * 0.7), 0.5) * 0.16 * float(_mood[2] < 0.2)
-	var nod := sin(_t * 5.1) * 0.05 * float(speaking)
-	_pose("head", sin(_t * 0.9) * 0.05 + float(_mood[2]) + nod - 0.06, _look, tilt)
+	_glance_wait -= dt
+	if _glance_wait <= 0.0:
+		_glance_wait = randf_range(3.0, 7.0)
+		_glance = [0.0, 0.0, -0.35, 0.35].pick_random() if not speaking else 0.0
+		_glance_tilt = [0.0, 0.0, -0.12, 0.12].pick_random()
+	var ease_in := 1.0 - exp(-dt * 5.0)
+	_aim = lerpf(_aim, clampf(angle_difference(rotation.y, you) * 0.8 + _glance, -1.0, 1.0), ease_in)
+	_look = lerpf(_look, _aim, ease_in)
+	_tilt_aim = lerpf(_tilt_aim, _glance_tilt, ease_in)
+	_tilt = lerpf(_tilt, _tilt_aim, ease_in)
+	var nod := sin(_t * 4.0) * 0.03 * _chat
+	_pose("head", sin(_t * 0.9) * 0.03 + float(_mood[2]) + nod - 0.06, _look, _tilt)
 	# Ears: the mood, and a quick flick now and then.
 	_flick_wait -= dt
 	if _flick_wait <= 0.0:
 		_flick_wait = randf_range(2.0, 6.0)
 		_flick = 1.0
 		_flick_side = randi() % 2
-	_flick = maxf(0.0, _flick - dt * 4.0)
-	var f := sin(_flick * TAU) * 0.35
+	_flick = maxf(0.0, _flick - dt * 3.0)
+	var f := pow(sin(_flick * PI), 2.0) * 0.3
 	_pose("ear_l", -float(_mood[1]), 0.0, -float(_mood[0]) + (f if _flick_side == 0 else 0.0))
 	_pose("ear_r", -float(_mood[1]), 0.0, float(_mood[0]) - (f if _flick_side == 1 else 0.0))
 	# Eyelids rest back inside her brow and roll down to blink.
@@ -482,19 +522,19 @@ func _jaw(open: float) -> void:
 	_mouth.scale = Vector3(0.75 + open * 0.25, maxf(0.08, open), 1.0)
 
 
-func _advance_tail(air: float) -> void:
-	var quick := 1.0 + _cheer
+func _advance_tail(dt: float, air: float) -> void:
+	_swing += dt * (1.3 + smoothstep(0.0, 1.2, _cheer) * 1.2)
 	for i in 5:
-		var late := _t * 1.5 * quick - i * 0.65
+		var late := _swing - i * 0.65
 		_pose("tail%d" % i, float(_mood[3]) * 0.3 - air * 0.12 + sin(late * 0.8) * 0.03, sin(late) * 0.09 * (1.0 + i * 0.25), 0.0)
 
 
-## Every so often Bink fluffs up: her coat swells and shivers, then settles.
+## Every so often Bink fluffs up: her coat swells, then settles.
 func _advance_ruffle(dt: float) -> void:
 	_ruffle_wait -= dt
 	if _ruffle_wait <= 0.0 and _hop >= 1.0:
 		_ruffle_wait = randf_range(7.0, 15.0)
-		_ruffle = 0.8
+		_ruffle = 1.6
 	_ruffle = maxf(0.0, _ruffle - dt)
-	var k := sin(_ruffle / 0.8 * PI) if _ruffle > 0.0 else 0.0
-	_coat.set_shader_parameter("fluff", k * (0.005 + 0.0015 * sin(_t * 38.0)))
+	var k := pow(sin(_ruffle / 1.6 * PI), 2.0)
+	_coat.set_shader_parameter("fluff", k * 0.006)

@@ -1265,7 +1265,6 @@ func say(s: String, sec := 6.0) -> void:
 	bark.visible = true
 	bark.reset_size()
 	bark_t = sec
-	world.bink.cheer()
 	world.bink.say(minf(sec, s.length() * 0.045))
 
 
