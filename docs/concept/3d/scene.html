@@ -85,7 +85,7 @@ h1{font:700 20px/1.1 Cinzel,serif;margin:0;color:#fbe6a8;letter-spacing:.02em}
   <div id="medals">
     <button class="medal" aria-label="Workbench"><svg viewBox="0 0 24 24" fill="none" stroke="#fbe6a8" stroke-width="1.8"><path d="M3 20h18M6 20v-6h12v6M9 14V9l3-5 3 5v5"/></svg></button>
     <button class="medal" aria-label="The Movement"><svg viewBox="0 0 24 24" fill="none" stroke="#fbe6a8" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
-    <button class="medal" aria-label="Pim's Satchel"><svg viewBox="0 0 24 24" fill="none" stroke="#fbe6a8" stroke-width="1.8"><path d="M4 9h16l-2 11H6z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg></button>
+    <button class="medal" aria-label="Bink's Satchel"><svg viewBox="0 0 24 24" fill="none" stroke="#fbe6a8" stroke-width="1.8"><path d="M4 9h16l-2 11H6z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg></button>
     <button class="medal" aria-label="Wren's Archive"><svg viewBox="0 0 24 24" fill="none" stroke="#fbe6a8" stroke-width="1.8"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg></button>
   </div>
   <div id="tag">Concept scene<br>Drag to orbit, scroll to zoom</div>
@@ -318,21 +318,21 @@ const dot = (() => { const c=document.createElement('canvas'); c.width=c.height=
 const moteMat = new THREE.PointsMaterial({size:0.11, map:dot, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, color:0xffd8a0});
 const motes = new THREE.Points(moteGeo, moteMat); scene.add(motes);
 
-// Pim
-const pim = new THREE.Group();
-const pb = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 16), brass); pb.scale.set(1.35,0.95,0.95); pim.add(pb);
-const head = new THREE.Group(); head.position.set(0.36,0.26,0); pim.add(head);
+// Bink
+const bink = new THREE.Group();
+const pb = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 16), brass); pb.scale.set(1.35,0.95,0.95); bink.add(pb);
+const head = new THREE.Group(); head.position.set(0.36,0.26,0); bink.add(head);
 head.add(new THREE.Mesh(new THREE.SphereGeometry(0.19, 24, 16), brass));
 const beak = new THREE.Mesh(new THREE.ConeGeometry(0.06,0.2,10), copper); beak.rotation.z = -Math.PI/2; beak.position.set(0.25,0,0); head.add(beak);
 for(const s of [1,-1]){ const eye = new THREE.Mesh(new THREE.SphereGeometry(0.05,12,8), new THREE.MeshStandardMaterial({color:0x10202a, emissive:0x6fd6ff, emissiveIntensity:0.6, roughness:0.1})); eye.position.set(0.1,0.05,0.13*s); head.add(eye);
   const lens = new THREE.Mesh(new THREE.TorusGeometry(0.065,0.012,8,20), brass); lens.position.copy(eye.position); lens.rotation.y = Math.PI/2; head.add(lens); }
-const wings = [1,-1].map(s => { const w = new THREE.Mesh(gearGeom(0.24, 10, 0.03), copper); w.scale.set(1.4,0.8,1); w.position.set(-0.05,0.04,0.27*s); pim.add(w); return w; });
-const tail = new THREE.Mesh(new THREE.ConeGeometry(0.12,0.5,4), copper); tail.rotation.z = Math.PI/2 + 0.4; tail.position.set(-0.55,0.08,0); pim.add(tail);
-for(const s of [1,-1]){ const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.25,6), darkMetal); leg.position.set(0.02,-0.36,0.1*s); pim.add(leg); }
-pim.traverse(o => { if(o.isMesh) o.castShadow = true; });
+const wings = [1,-1].map(s => { const w = new THREE.Mesh(gearGeom(0.24, 10, 0.03), copper); w.scale.set(1.4,0.8,1); w.position.set(-0.05,0.04,0.27*s); bink.add(w); return w; });
+const tail = new THREE.Mesh(new THREE.ConeGeometry(0.12,0.5,4), copper); tail.rotation.z = Math.PI/2 + 0.4; tail.position.set(-0.55,0.08,0); bink.add(tail);
+for(const s of [1,-1]){ const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.25,6), darkMetal); leg.position.set(0.02,-0.36,0.1*s); bink.add(leg); }
+bink.traverse(o => { if(o.isMesh) o.castShadow = true; });
 // perch on a front joint
 const perchJ = joints.filter(j => j.depth===4).sort((a,b) => (b.p.z + b.p.x*0.6) - (a.p.z + a.p.x*0.6))[0] || joints[0];
-const perchY = 1.42; pim.position.set(-1.0, perchY, 0.95); pim.rotation.y = -0.9; pim.scale.setScalar(1.15); scene.add(pim);
+const perchY = 1.42; bink.position.set(-1.0, perchY, 0.95); bink.rotation.y = -0.9; bink.scale.setScalar(1.15); scene.add(bink);
 
 // selected gear for card
 const cardGear = gears.filter(g => g.userData.outer===false || g === gB).sort((a,b) => b.position.z - a.position.z)[0] || gB;
@@ -409,15 +409,15 @@ function frame(){
   if(!still && !frozen){ for(let i=0;i<moteN;i++){ let y = pos.getY(i) - mv[i]*dt*(season==='spring'?1.2:0.6); if(y<0.1) y = 11; pos.setY(i,y); pos.setX(i, pos.getX(i) + Math.sin(t+i)*0.002); } pos.needsUpdate = true; }
   // core pulse
   coreMat.emissiveIntensity = 2.6 + Math.sin(t*2)*0.6; heart.intensity = (frozen?30:18) + Math.sin(t*2)*3;
-  // pim
-  if(!still){ head.rotation.z = Math.sin(t*1.7)*0.12; head.rotation.y = Math.sin(t*0.6)*0.4; pim.position.y = perchY + Math.abs(Math.sin(t*2.2))*0.03; wings.forEach((w,k) => w.rotation.x = Math.sin(t*14)*0.25*(Math.sin(t*0.5)>0.7?1:0.1)*(k?1:-1)); }
+  // bink
+  if(!still){ head.rotation.z = Math.sin(t*1.7)*0.12; head.rotation.y = Math.sin(t*0.6)*0.4; bink.position.y = perchY + Math.abs(Math.sin(t*2.2))*0.03; wings.forEach((w,k) => w.rotation.x = Math.sin(t*14)*0.25*(Math.sin(t*0.5)>0.7?1:0.1)*(k?1:-1)); }
   // ring
   ring.scale.lerp(new THREE.Vector3(1,1,1), 0.08); ring.quaternion.copy(gB.quaternion); ring.material.opacity = 1;
   // resources
   for(let k=0;k<5;k++){ res[k] += rate[k]*dt*(frozen?0.5:1); document.getElementById('r'+k).textContent = fmt(res[k]); }
   hand.setAttribute('transform', `rotate(${(t*6)%360 * 0 + 245} 50 52)`);
   controls.autoRotate = !still; controls.update();
-  place(card, gB.position, 0); place(bubble, pim.position.clone().add(new THREE.Vector3(0,0.55,0)));
+  place(card, gB.position, 0); place(bubble, bink.position.clone().add(new THREE.Vector3(0,0.55,0)));
   composer.render();
   requestAnimationFrame(frame);
 }

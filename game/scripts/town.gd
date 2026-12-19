@@ -1,5 +1,5 @@
 class_name Town
-## Hollowmere's side of the game: Pennies, the market, Marrow's Honey Cart, Pim's
+## Hollowmere's side of the game: Pennies, the market, Marrow's Honey Cart, Bink's
 ## Errands, Seasonal Trials, the Harvest Fair, marked Fruit and the Fruit Almanac
 ## (docs/active-play.md sections 7 to 10). Saved state lives in sim.s.town; Pennies
 ## and the Almanac are kept through every reset.
@@ -259,7 +259,7 @@ func buy(id: String) -> bool:
 	return true
 
 
-# --- Pim's Errands -------------------------------------------------------------------
+# --- Bink's Errands -------------------------------------------------------------------
 
 func errand_def(id: String) -> Dictionary:
 	for d: Dictionary in cfg.errands:

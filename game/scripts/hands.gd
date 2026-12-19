@@ -46,7 +46,7 @@ static func fresh() -> Dictionary:
 		"joints": 0, "gilded": 0, "gilded_seen": 0, "squeaks_seen": 0, "mites_seen": 0, "surges_seen": 0, "event_gift": false, "gilded_miss": 0, "mites": 0, "surges": 0, "surge_year": -1,
 		"seized": {}, "seized_year": -1, "seized_done": 0,
 		"orders": [], "orders_done": 0, "order_next": 0,
-		"hallmarks": [], "pim_pokes": 0,
+		"hallmarks": [], "bink_pokes": 0,
 		"visitor_done": false, "visitor_year": -1, "visitors": 0,
 	}
 
@@ -429,7 +429,7 @@ func oil_joint(free := false) -> bool:
 
 # --- Events --------------------------------------------------------------------
 
-## Catching a Gilded Gear gives one boon. Pim's Luck: a Copper box at least every tenth.
+## Catching a Gilded Gear gives one boon. Bink's Luck: a Copper box at least every tenth.
 func catch_gilded() -> Dictionary:
 	if gilded < 0.0:
 		return {}
@@ -601,15 +601,15 @@ func hallmark(id: String) -> void:
 			return
 
 
-## Ten pokes at Pim in a row (another click resets the count).
-func poke_pim() -> void:
-	h.pim_pokes = int(h.pim_pokes) + 1
-	if int(h.pim_pokes) >= 10:
-		hallmark("pim_ten")
+## Ten pokes at Bink in a row (another click resets the count).
+func poke_bink() -> void:
+	h.bink_pokes = int(h.bink_pokes) + 1
+	if int(h.bink_pokes) >= 10:
+		hallmark("bink_ten")
 
 
-func not_pim() -> void:
-	h.pim_pokes = 0
+func not_bink() -> void:
+	h.bink_pokes = 0
 
 
 # --- The Night Visitor -------------------------------------------------------------
@@ -697,7 +697,7 @@ func lesson_gift(id: String) -> void:
 		"cart":
 			sim.give_item("wax_seal")
 		"sapling":
-			# The first bud is ready to pick, and Pim's matched pair is laid out on the Bench.
+			# The first bud is ready to pick, and Bink's matched pair is laid out on the Bench.
 			sim.orchard.o.bud_ready = true
 			OrchardPanel.chosen = sim.orchard.cfg.first_pair.duplicate()
 		"fork":

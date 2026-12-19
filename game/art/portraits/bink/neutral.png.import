@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b8fermojll1vs"
-path="res://.godot/imported/sad.png-07537b99eec08bc0878b9ccf0f0cdb0d.ctex"
+uid="uid://ct1n63almxv4e"
+path="res://.godot/imported/neutral.png-50e401436ed50b6d9cf14bfbcd4b2000.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/portraits/pim/sad.png"
-dest_files=["res://.godot/imported/sad.png-07537b99eec08bc0878b9ccf0f0cdb0d.ctex"]
+source_file="res://art/portraits/bink/neutral.png"
+dest_files=["res://.godot/imported/neutral.png-50e401436ed50b6d9cf14bfbcd4b2000.ctex"]
 
 [params]
 

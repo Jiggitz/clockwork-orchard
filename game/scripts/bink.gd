@@ -1,9 +1,10 @@
-class_name PimBody
+class_name BinkBody
 extends Node3D
-## Pim's 3D body, built to match the portraits: an engraved brass and copper
+## STILL THE OLD SPARROW: the cat model replaces all of this in the 3D pass.
+## Bink's 3D body, built to match the portraits: an engraved brass and copper
 ## sparrow with big teal glass eyes in goggle rings, a flame of a crest, a cream
 ## ruff, gears in a glass chest window, layered orange-to-red wings with brass-
-## capped coverts, a wind-up key and the little gear it perches on. Pim stands on
+## capped coverts, a wind-up key and the little gear it perches on. Bink stands on
 ## the planter rim, fidgets, hops along it and now and then ruffles his feathers.
 
 const RIM_R := 1.42
@@ -16,7 +17,7 @@ const COPPER := Color(0.78, 0.38, 0.18)
 const CREAM := Color(0.94, 0.84, 0.66)
 const TEAL := Color(0.10, 0.62, 0.58)
 
-var angle := 2.25            ## where on the rim Pim stands
+var angle := 2.25            ## where on the rim Bink stands
 var _from := 2.25
 var _to := 2.25
 var _hop := 1.0
@@ -342,7 +343,7 @@ func _build_legs(plain: Material, dark: Material) -> void:
 			var tip := foot + d * (0.08 if toe == PI else 0.12) + Vector3(0, -0.012, 0)
 			_part(self, Meshes.tube([foot, tip], 0.013, 6), plain, Vector3.ZERO)
 			_part(self, Meshes.tube([tip, tip + d * 0.03 + Vector3(0, -0.02, 0), tip + d * 0.035 + Vector3(0, -0.04, 0)], 0.008, 5), dark, Vector3.ZERO)
-	# The gear Pim perches on, carried along on every hop.
+	# The gear Bink perches on, carried along on every hop.
 	var perch := _part(self, Meshes.gear(0.24, 14, 0.06), _brass(0.4), Vector3(0, -0.49, 0.0))
 	perch.rotation.x = -PI / 2
 
@@ -407,7 +408,7 @@ func advance(dt: float, look_at_pos: Vector3) -> void:
 	_advance_ruffle(dt)
 
 
-## Every so often Pim fluffs up: each feather lifts and shivers, then settles.
+## Every so often Bink fluffs up: each feather lifts and shivers, then settles.
 func _advance_ruffle(dt: float) -> void:
 	_ruffle_wait -= dt
 	if _ruffle_wait <= 0.0 and _hop >= 1.0:

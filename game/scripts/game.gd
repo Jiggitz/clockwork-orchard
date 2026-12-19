@@ -63,7 +63,7 @@ func _ready() -> void:
 
 
 func _process(dt: float) -> void:
-	# The tree waits at the menus, and until the Ledger is signed and Pim has had an answer.
+	# The tree waits at the menus, and until the Ledger is signed and Bink has had an answer.
 	if not playing or paused or not sim.begun():
 		return
 	sim.s.played += dt

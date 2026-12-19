@@ -526,9 +526,9 @@ func _tab_gameplay(b: VBoxContainer) -> void:
 		_line(b, "Name", _pair(Ledger.called(led), "ledger_name"))
 		_line(b, "I identify as", _pair(led.identity, "ledger_name"))
 		_line(b, "Tempo", _pair("%s (%s)" % [Game.sim.tp.name, Game.sim.tp.plain], "ledger_tempo"), "A Tempo can only be eased, never hastened.")
-		_line(b, "Pim's Lessons", _pair("Hear any lesson again", "lessons", "Open"))
+		_line(b, "Bink's Lessons", _pair("Hear any lesson again", "lessons", "Open"))
 	else:
-		b.add_child(para("Name, identity, Tempo and Pim's Lessons belong to each orchard. Open one, sign its Ledger, and they appear here.", 820, 16))
+		b.add_child(para("Name, identity, Tempo and Bink's Lessons belong to each orchard. Open one, sign its Ledger, and they appear here.", 820, 16))
 	b.add_child(label("Game", 19, TEAL, true))
 	_pick(b, "Text speed", "gameplay", "text_speed")
 	_pick(b, "Autosave every", "gameplay", "autosave")

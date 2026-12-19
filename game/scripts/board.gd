@@ -7,7 +7,7 @@ static func fill(hud: Hud) -> void:
 	var sim := hud.sim
 	var hd := sim.hands
 	hud.panel_title.text = "The Commission Board"
-	hud.panel_body.add_child(hud.para("Requests pinned up by Pim, by the valley, and from Ottilie's old notes. Finish one and hand it in for a Music Box and Craft. A new request goes up in its place.", 420))
+	hud.panel_body.add_child(hud.para("Requests pinned up by Bink, by the valley, and from Ottilie's old notes. Finish one and hand it in for a Music Box and Craft. A new request goes up in its place.", 420))
 	if hd.h.orders.is_empty():
 		hud.panel_body.add_child(hud.para("Nothing pinned up just now. New requests go up as the tree grows.", 420, 15))
 	for i in hd.h.orders.size():

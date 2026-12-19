@@ -60,8 +60,8 @@ static func fill(hud: Hud) -> void:
 					hud._fill_panel())
 			hud._row(tw.item_name(id), tw.item_text(id), b)
 			hud._live.append(func() -> void: b.disabled = int(tw.t.pennies) < int(d.price))
-	# Pim's Errands.
-	hud.panel_body.add_child(hud.label("Pim's Errands", 19, Hud.TEAL, true))
+	# Bink's Errands.
+	hud.panel_body.add_child(hud.label("Bink's Errands", 19, Hud.TEAL, true))
 	if not tw.t.errand.is_empty():
 		var d := tw.errand_def(tw.t.errand.id)
 		var l := hud.para("", 420, 15)
@@ -70,12 +70,12 @@ static func fill(hud: Hud) -> void:
 			if tw.t.errand.is_empty():
 				hud._fill_panel.call_deferred()
 			else:
-				l.text = "Pim is out: %s. Back in %s." % [d.name.to_lower(), Sim.clock(tw.errand_left())])
+				l.text = "Bink is out: %s. Back in %s." % [d.name.to_lower(), Sim.clock(tw.errand_left())])
 	else:
 		for d: Dictionary in tw.cfg.errands:
 			var id: String = d.id
 			var time := "%d min" % roundi(float(d.hours) * 60.0) if float(d.hours) < 1.0 else "%d h" % roundi(float(d.hours))
-			hud._row("%s (%s)" % [d.name, time], d.text, hud.button("Send Pim", func() -> void:
+			hud._row("%s (%s)" % [d.name, time], d.text, hud.button("Send Bink", func() -> void:
 				if tw.send(id):
 					hud._fill_panel()))
 		hud.panel_body.add_child(hud.para("Errands carry on while the game is closed.", 420, 14))
@@ -106,7 +106,7 @@ static func fill(hud: Hud) -> void:
 	if "marrow" in sim.s.lessons:
 		hud.panel_body.add_child(hud.label("The Harvest Fair", 19, Hud.TEAL, true))
 		var r := tw.rivals()
-		var fair := "Every autumn. Enter one marked Fruit from Pim's Satchel; the judges score its Marks. This Year's best villager entries score %s, %s and %s." % [Sim.fmt(r[0]), Sim.fmt(r[1]), Sim.fmt(r[2])]
+		var fair := "Every autumn. Enter one marked Fruit from Bink's Satchel; the judges score its Marks. This Year's best villager entries score %s, %s and %s." % [Sim.fmt(r[0]), Sim.fmt(r[1]), Sim.fmt(r[2])]
 		if not tw.t.fair_entry.is_empty():
 			fair += "\nYour entry: %s, scoring %s." % [sim.skies.marks_name(tw.t.fair_entry.marks), Sim.fmt(tw.fair_score(tw.t.fair_entry))]
 		if not tw.t.ribbons.is_empty():

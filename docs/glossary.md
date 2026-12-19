@@ -32,7 +32,7 @@ The grammar comes from three places: **clockmaking** (springs, jewels, movements
 | Second prestige layer | **Maturing** | Let a fully grown tree go: it leaves its tending slot and gives Orchard Lore and a **Heartseed**. |
 | Adding a new species | **Planting** | Plant a Heartseed in a free tending slot. |
 | Active building slots | **Tending slots** | How many trees you tend at once: two in Act I, three from Act II. |
-| Experimental second tree | **The Graft Sapling** | Grown from the cutting Pim saves at the first Prune. Home of the **Grafting Bench**. |
+| Experimental second tree | **The Graft Sapling** | Grown from the cutting Bink saves at the first Prune. Home of the **Grafting Bench**. |
 | Combined prestige upgrade | **Hybrid trait** | Found by joining two cuttings at the Grafting Bench. |
 | Top-level currency | **Orchard Lore** | |
 | Old trees after a reset | **Matured trees** | They stay on the hillside, with a daily harvest. |
@@ -69,19 +69,19 @@ The grammar comes from three places: **clockmaking** (springs, jewels, movements
 | Instant time skip | **Borrowed Hours** | An hourglass you break. |
 | Resource boost | **Tonic** | |
 | Shield, protection | **Frost Ward** | |
-| Inventory | **Pim's Satchel** | |
-| Auto-use of items | **Pim's Routines** | |
+| Inventory | **Bink's Satchel** | |
+| Auto-use of items | **Bink's Routines** | |
 | Permanent relic | **Trinket** | |
-| Bad-luck protection | **Pim's Luck** | Behind the scenes only. |
+| Bad-luck protection | **Bink's Luck** | Behind the scenes only. |
 | Daily or login reward | **Valley Gift** | A welcome back, never a streak. |
 | Achievements | **Hallmarks** | Stamped like silver hallmarks. |
-| Cosmetics | **Finishes** | Glass colors, gear finishes, Pim outfits. |
+| Cosmetics | **Finishes** | Glass colors, gear finishes, Bink outfits. |
 | Mutation, rare variant | **Mark** | Rain-kissed, Frosted, Storm-charged, Moonlit, Gilded, Prismatic. |
 | Collection book | **The Fruit Almanac** | |
 | Shops | **The Honey Cart**, **the Tinker Stall**, **the Ferry trader** | Marrow's, the twins', and Hesk's ferry. Stock **restocks** each season. |
 | Trading post | **The market** | Hollowmere's square, where Fruit sells for Pennies. |
 | Quest board | **The Commission Board** | Three orders at a time. An order is a **Commission**. |
-| Timed expedition | **Pim's Errands** | |
+| Timed expedition | **Bink's Errands** | |
 | Random clickable bonus | **Gilded Gear** | Falls down the trunk. |
 | Weather | **Skies** | A **sky spell** of rain, wind, storm, fog or aurora. |
 | Short challenge | **Seasonal Trial** | Bronze, Silver and Gold. |
@@ -102,7 +102,7 @@ The grammar comes from three places: **clockmaking** (springs, jewels, movements
 |---|---|---|
 | Offline progress | **The Long Tick** | The tree keeps ticking while you're away. |
 | Offline time cap | **Mainspring hold** | "Your mainspring holds 8 hours." Raised by Lore and skills. |
-| "While you were away" screen | **Pim's Report** | |
+| "While you were away" screen | **Bink's Report** | |
 | Game cycle | **The Year** | Four seasons, about 12 minutes at first. |
 
 ## Story and structure
@@ -114,7 +114,7 @@ The grammar comes from three places: **clockmaking** (springs, jewels, movements
 | Antagonist | **The Warden** | Ottilie's brass heron. Called **the Night Visitor** until Act III. |
 | Opening scene | **The last night** | The prologue. |
 | Quests | **Favors** | Villagers ask favors. |
-| Tutorial | **Pim's Lessons** | Skippable; skipping still gives every lesson reward. Finishing all gives **Pim's Gold Star**. |
+| Tutorial | **Bink's Lessons** | Skippable; skipping still gives every lesson reward. Finishing all gives **Bink's Gold Star**. |
 | Player profile, settings, save slot | **The Apprentice's Ledger** | Holds your name, identity, Tempo and settings. |
 | Difficulty | **Tempo** | **Sunday Garden** (Casual), **Light Frost** (Easy), **True Seasons** (Normal), **Hard Winter** (Hard). |
 | Relationship level | **Roots** | Tiers: **Budding**, **Rooted**, **Entwined** (romance). **Rooted+** is the top tier for friends. |
@@ -128,6 +128,6 @@ The grammar comes from three places: **clockmaking** (springs, jewels, movements
 
 ## Writing rules
 
-- Use these terms everywhere players can see: menus, tooltips, Pim's lines, Pim's Report.
-- When a new term first appears in game, Pim explains it in one short line.
+- Use these terms everywhere players can see: menus, tooltips, Bink's lines, Bink's Report.
+- When a new term first appears in game, Bink explains it in one short line.
 - New features get a themed name from clockmaking, gardening or time before they get built.

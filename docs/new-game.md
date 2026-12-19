@@ -2,17 +2,17 @@
 
 Version 0.1, December 2026. Rob's four requirements for the start of the game, in the order the player meets them. All of it is mouse-only and uses the game's themed vocabulary (see glossary.md).
 
-The whole flow takes under two minutes and happens **in the world**, not in a menu: the player arrives at Ottilie's workshop, finds her note and Pim, and signs the **Apprentice's Ledger** on her workbench.
+The whole flow takes under two minutes and happens **in the world**, not in a menu: the player arrives at Ottilie's workshop, finds her note and Bink, and signs the **Apprentice's Ledger** on her workbench.
 
 ## 0. The last night (prologue)
 
-Before the player arrives, a 30-second prologue shows Ottilie's last night: the note, the torn punched strip hidden in Pim's chest, a tall shadow and a three-toed frost-print on the window, and Ottilie climbing down the hatch (story.md). Text and still images with slow camera moves, no choices. A click shows each line at once, and **Skip** (top right) jumps to the arrival. It plays once per save; Wren's Archive can replay it.
+Before the player arrives, a 30-second prologue shows Ottilie's last night: the note, the torn punched strip hidden in Bink's collar, a tall shadow and a three-toed frost-print on the window, and Ottilie climbing down the hatch (story.md). Text and still images with slow camera moves, no choices. A click shows each line at once, and **Skip** (top right) jumps to the arrival. It plays once per save; Wren's Archive can replay it.
 
 ## 1. Your name (the Apprentice's Ledger)
 
-- Pim asks your name and holds out the ledger. The player types a name (2 to 16 characters; letters, numbers, spaces, apostrophes and hyphens). This is the one place in the game that uses the keyboard, because a name is a real need.
+- Bink asks your name and holds out the ledger. The player types a name (2 to 16 characters; letters, numbers, spaces, apostrophes and hyphens). This is the one place in the game that uses the keyboard, because a name is a real need.
 - A **"Pick one for me"** button offers a themed random name (Ash, Tamsin, Jory, Rowan...), so mouse-only players never have to type.
-- A basic word filter blocks offensive names, with a friendly line from Pim ("The ledger's ink won't take that one.").
+- A basic word filter blocks offensive names, with a friendly line from Bink ("The ledger's ink won't take that one.").
 - Villagers use the name in dialogue through a `{name}` token. It can be changed later in the Ledger (settings).
 - The name is the save slot's name too (three slots, each with its own Ledger).
 
@@ -32,11 +32,11 @@ On the same ledger page: **I identify as: Male, Female, Non-binary, Other.**
 - **Where it does not:** romance. Every romanceable character can be romanced by any player, and no content is locked by identity (story.md rule).
 - Changeable any time in the Ledger. Nobody comments on a change.
 
-## 3. Pim's Lessons (tutorial with rewards)
+## 3. Bink's Lessons (tutorial with rewards)
 
-Pim asks: **"Have you tended a clockwork tree before?"**
+Bink asks: **"Have you tended a clockwork tree before?"**
 
-- **"Teach me"**: the full Pim's Lessons, about 10 to 15 minutes, woven into Act I. Each lesson finished gives a small reward, so learning always pays (core rule):
+- **"Teach me"**: the full Bink's Lessons, about 10 to 15 minutes, woven into Act I. Each lesson finished gives a small reward, so learning always pays (core rule):
 
 | Lesson | Reward |
 |---|---|
@@ -45,8 +45,8 @@ Pim asks: **"Have you tended a clockwork tree before?"**
 | Change the season | 1 Music Box (common) |
 | Survive your first frost | Frost Brush Schematic, early |
 | Your first Prune | +1 trait choice at that first Prune |
-| Read a journal page | Pim cosmetic: a tiny brass scarf |
-| **All lessons done** | **Pim's Gold Star**: a permanent +5% Torque Trinket and a Wren's Archive entry |
+| Read a journal page | Bink cosmetic: a tiny brass scarf |
+| **All lessons done** | **Bink's Gold Star**: a permanent +5% Torque Trinket and a Wren's Archive entry |
 
 **Lessons for later systems.** Systems that open after the opening lessons each get one short lesson the first time they appear, using the same gold-ring lock: a gold ring circles the thing to use, and the rest of the screen waits until the player uses it. Each pays a small reward; skippers get the reward when the system opens.
 
@@ -59,13 +59,13 @@ Pim asks: **"Have you tended a clockwork tree before?"**
 | Pocket Tools | First Prune | A free swap token |
 | The Graft Sapling, Grafting Bench and hillside | First Prune | A guaranteed hybrid on the first try |
 | Skies and Marks | First rain | A Rain-kissed Fruit |
-| The market, the Honey Cart and Pim's Errands | First Thaw ring | 25 Pennies |
+| The market, the Honey Cart and Bink's Errands | First Thaw ring | 25 Pennies |
 | Branch Forks | First branch to reach Ring 25 | A free fork swap |
 | Each later tree and system (Act II onward) | When it opens | Sized to that act |
 
-- **"I know my way around"**: skips the lessons. The player still gets **every lesson reward at once**, so skipping never costs anything. The story beats in the lessons (meeting Pim, Ottilie's note, the locked hatch) still play, just shorter.
-- Lessons can be replayed from Pim's Satchel at any time (no rewards the second time).
-- **Guided steps (Rob, 0.0.1.03):** in "Teach me", every lesson that asks for an action holds the player to it. A gold ring turns round the thing Pim means (the trunk's gear, a bud, the Grow button, a Fitting, a Music Box, a Schematic, the Movement, the shears), the rest of the screen dims, and only the ringed thing can be clicked until the step is done. A gold line under Pim's words says what to do. The ring walks the player there: it rings the bud first, then the Grow button once the card is open. Pim only asks once the step can be paid for, so nobody is locked to a button they can't use, and if a ringed button stays greyed out for 15 seconds the lock lifts (the ring stays). Pruning is never forced; Pim only asks the player to open the shears. Lines that only point at something (the Chime watch, the Year dial) ring it without a lock. In data: a lesson line's `look` and `do` fields in `game/data/text.json`; the ring is `scripts/guide.gd`. Replayed lessons don't guide.
+- **"I know my way around"**: skips the lessons. The player still gets **every lesson reward at once**, so skipping never costs anything. The story beats in the lessons (meeting Bink, Ottilie's note, the locked hatch) still play, just shorter.
+- Lessons can be replayed from Bink's Satchel at any time (no rewards the second time).
+- **Guided steps (Rob, 0.0.1.03):** in "Teach me", every lesson that asks for an action holds the player to it. A gold ring turns round the thing Bink means (the trunk's gear, a bud, the Grow button, a Fitting, a Music Box, a Schematic, the Movement, the shears), the rest of the screen dims, and only the ringed thing can be clicked until the step is done. A gold line under Bink's words says what to do. The ring walks the player there: it rings the bud first, then the Grow button once the card is open. Bink only asks once the step can be paid for, so nobody is locked to a button they can't use, and if a ringed button stays greyed out for 15 seconds the lock lifts (the ring stays). Pruning is never forced; Bink only asks the player to open the shears. Lines that only point at something (the Chime watch, the Year dial) ring it without a lock. In data: a lesson line's `look` and `do` fields in `game/data/text.json`; the ring is `scripts/guide.gd`. Replayed lessons don't guide.
 - A save with a finished main story offers the skip by default on new slots.
 
 ## 4. Difficulty (the Tempo)
@@ -94,16 +94,16 @@ Chosen on the last ledger page: **"How should the seasons turn?"** Each tempo ha
 
 **Rules that keep it balanced and fair:**
 - **Story and endings are the same on every tempo.** All six endings, every romance and every journal page are reachable on Sunday Garden.
-- **Hard Winter pays for its pain** (core rule): more Craft, better Music Boxes, and Hard-only cosmetic **Finishes** (Frosted Brass tree, Winter Pim). No gameplay power is locked to Hard, so Casual players miss nothing they need.
+- **Hard Winter pays for its pain** (core rule): more Craft, better Music Boxes, and Hard-only cosmetic **Finishes** (Frosted Brass tree, Winter Bink). No gameplay power is locked to Hard, so Casual players miss nothing they need.
 - **Blight Trials** keep their own fixed rules on every tempo, so their rewards mean the same thing for everyone.
 - **Changing tempo:** once chosen, a tempo can only be eased, never hastened. You can lower it any time from the Ledger (or Settings > Gameplay), but it can never be raised again, not even after a Prune. Faster tempos show as locked with "A Tempo can only be eased, never hastened." Hard-only Finishes are earned only while on Hard. (Changed in Pre Release Beta 0.0.1.01; before that, raising was allowed at a Prune.)
 - Prices in the Music Box exchange and Workbench scale with the cost lever, so nothing becomes free or out of reach.
-- Pim's Report shows the current tempo, and achievements (later, for Steam) note the tempo they were earned on.
+- Bink's Report shows the current tempo, and achievements (later, for Steam) note the tempo they were earned on.
 
 ## Order on screen
 
 1. Arrive at the workshop. Ottilie's note.
-2. Pim wakes and asks your name: **Ledger page 1** (name, identity). Pim's memories are patchy at the start (story.md), which is why it has to ask; from then on Ottilie's note and every villager use the name.
+2. Bink wakes and asks your name: **Ledger page 1** (name, identity). Bink's memories are patchy at the start (story.md), which is why she has to ask; from then on Ottilie's note and every villager use the name.
 3. **Ledger page 2:** Tempo.
-4. Pim: "Have you tended a clockwork tree before?" (Teach me / I know my way around).
+4. Bink: "Have you tended a clockwork tree before?" (Teach me / I know my way around).
 5. Act I begins.

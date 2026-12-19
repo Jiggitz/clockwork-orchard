@@ -1,6 +1,6 @@
 class_name GuideLayer
 extends Control
-## Pim's guiding hand during the lessons. A gold ring turns round whatever Pim is
+## Bink's guiding hand during the lessons. A gold ring turns round whatever Bink is
 ## talking about. On a step the player must take, the rest of the screen dims and
 ## only the ringed thing (and anything listed as `also`) can be clicked, until
 ## the step is done.

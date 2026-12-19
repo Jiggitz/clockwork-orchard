@@ -37,7 +37,7 @@ func tick(dt: float) -> void:
 	if not o.planted:
 		return
 	_check_stage()
-	# Cuttings from Pim's Errands arrive as plain Graft Cuttings: each takes a kind.
+	# Cuttings from Bink's Errands arrive as plain Graft Cuttings: each takes a kind.
 	var n := int(sim.s.items.get("graft_cutting", 0))
 	if n > 0:
 		sim.s.items.erase("graft_cutting")
@@ -295,7 +295,7 @@ func on_prune() -> void:
 	var first: bool = not o.planted
 	if first:
 		_plant()
-		# Pim saves a matched pair from the first cut, so the first join always takes.
+		# Bink saves a matched pair from the first cut, so the first join always takes.
 		var p: Array = cfg.first_pair
 		add_cutting(p[0])
 		add_cutting(p[1])

@@ -208,7 +208,7 @@ func _process(dt: float) -> void:
 		world.tree.set_bud(id, sim.bud_open(id) and int(sim.s.rings[id]) == 0)
 	world.set_thaw(sim.thaw_radius())
 	world.tree.spin = 2.2 if sim.oiled_left() > 0.0 else (1.6 if sim.speed() > 1.0 else 1.0)
-	world.pim.scarf.visible = sim.s.scarf and not (Game.args.has("pim") and not Game.args.has("scarf"))
+	world.bink.scarf.visible = sim.s.scarf and not (Game.args.has("bink") and not Game.args.has("scarf"))
 	world.advance(dt)
 	_tick += dt
 	if _tick >= 1.0:
@@ -237,7 +237,7 @@ func _process(dt: float) -> void:
 	if _idle <= 0.0:
 		_idle = randf_range(50.0, 100.0)
 		if not hud.lesson.visible and not hud._arriving:
-			hud.say(Game.text.pim_idle.pick_random(), 4.5)
+			hud.say(Game.text.bink_idle.pick_random(), 4.5)
 
 
 ## Keys held down, and the mouse resting at the edge of the screen.
@@ -339,8 +339,8 @@ func _pick(mouse: Vector2) -> String:
 			found = id
 	if found != "":
 		return found
-	if _hits(world.pim.global_position, 0.4, mouse) < INF:
-		return "pim"
+	if _hits(world.bink.global_position, 0.4, mouse) < INF:
+		return "bink"
 	if _hits(world.hatch_pos, 0.8, mouse, 0.0) < INF:
 		return "hatch"
 	return ""
@@ -348,10 +348,10 @@ func _pick(mouse: Vector2) -> String:
 
 func _click(mouse: Vector2) -> void:
 	var hit := _pick(mouse)
-	if hit == "pim":
-		sim.hands.poke_pim()
+	if hit == "bink":
+		sim.hands.poke_bink()
 	elif hit != "":
-		sim.hands.not_pim()
+		sim.hands.not_bink()
 	if hit.begins_with("c:"):
 		curios.click(hit.trim_prefix("c:"))
 	elif hit.begins_with("h:"):
@@ -368,8 +368,8 @@ func _click(mouse: Vector2) -> void:
 			_wind()
 		if hud.selected != "trunk":
 			hud.select("trunk")
-	elif hit == "pim":
-		hud.say(Game.text.pim_idle.pick_random(), 4.0)
+	elif hit == "bink":
+		hud.say(Game.text.bink_idle.pick_random(), 4.0)
 		Game.sfx.note(24, 0.2)
 	elif hit == "hatch":
 		sim.click_hatch()
@@ -421,7 +421,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			Game.sfx.play("thud", 0.5, 1.2)
 			Game.sfx.note(12 if d.bonus or d.first else 7, 0.25)
 			if d.first:
-				world.pim.cheer()
+				world.bink.cheer()
 				hud.select(d.branch)
 		"fitting":
 			world.tree.pulse(d.branch)
@@ -444,7 +444,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			for i in 5:
 				world.sparks(world.tree.canopy_point())
 		"level":
-			world.pim.cheer()
+			world.bink.cheer()
 		"thaw":
 			Game.sfx.tune([0, 4, 7, 12, 16, 19, 24], 0.16, 0.35)
 
@@ -502,8 +502,8 @@ func _shoot() -> void:
 		world._zoom_goal = float(a.zoom)
 	if a.has("pitch"):
 		world._pitch_goal = float(a.pitch)
-	if a.has("pim"):
-		var v: PackedStringArray = str(a.pim).split(",")
+	if a.has("bink"):
+		var v: PackedStringArray = str(a.bink).split(",")
 		world.close_up = Vector3(float(v[0]), float(v[1]), float(v[2]))
 		world.cam.fov = float(a.get("fov", "30"))
 	if a.has("nohud"):

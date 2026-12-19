@@ -10,9 +10,9 @@ static func fill(hud: Hud) -> void:
 	var orc := sim.orchard
 	hud.panel_title.text = "The Graft Sapling"
 	if not orc.planted():
-		hud.panel_body.add_child(hud.para("Pim is saving a cutting from the Brass Apple's first Prune. Prune once and it takes root here.", 420))
+		hud.panel_body.add_child(hud.para("Bink is saving a cutting from the Brass Apple's first Prune. Prune once and it takes root here.", 420))
 		return
-	hud.panel_body.add_child(hud.para("Pim's cutting from the first Prune, rooted in a copper pot. Aldous taught Ottilie to graft; her notes show you how. What you join here stays through every Prune.", 420))
+	hud.panel_body.add_child(hud.para("Bink's cutting from the first Prune, rooted in a copper pot. Aldous taught Ottilie to graft; her notes show you how. What you join here stays through every Prune.", 420))
 
 	# The Graft Bud.
 	var pick := hud.button("Pick", func() -> void:
@@ -32,7 +32,7 @@ static func fill(hud: Hud) -> void:
 	hud.panel_body.add_child(hud.para(("%d join%s ready. " % [tries, "" if tries == 1 else "s"] if tries > 0 else "No joins ready: each Prune readies one. ") + "Pick two cuttings. Some pairs take as a hybrid trait; any other pair still strengthens what each cutting is good for.", 420, 15))
 	chosen = chosen.filter(func(id: String) -> bool: return int(orc.o.cuttings.get(id, 0)) > 0)
 	if orc.o.cuttings.is_empty():
-		hud.panel_body.add_child(hud.para("No cuttings yet. They come with each Prune, every third Graft Bud and Pim's Errands.", 420, 15))
+		hud.panel_body.add_child(hud.para("No cuttings yet. They come with each Prune, every third Graft Bud and Bink's Errands.", 420, 15))
 	else:
 		var grid := GridContainer.new()
 		grid.columns = 2

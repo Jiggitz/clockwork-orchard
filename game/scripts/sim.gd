@@ -93,7 +93,7 @@ func _bring_up_to_date() -> void:
 		if "marrow" in s.lessons:
 			s.roots.marrow = int(bal.roots.tiers[0].at) + int(bal.roots.favor) * s.favors.size()
 	if int(s.v) < 3:
-		# Already growing: the Ledger still wants signing, but Pim needn't ask.
+		# Already growing: the Ledger still wants signing, but Bink needn't ask.
 		s.lessons_mode = "teach"
 		if not "note" in s.pages:
 			s.pages.push_front("note")
@@ -394,7 +394,7 @@ func ring_cost(b: String, n := 1) -> Dictionary:
 	return c
 
 
-## Pim's lesson gift: the Sap Tap's first Ring costs nothing, once.
+## Bink's lesson gift: the Sap Tap's first Ring costs nothing, once.
 func ring_is_free(b: String) -> bool:
 	return b == "sap_tap" and int(s.rings[b]) == 0 and int(s.free_ring) > 0
 
@@ -861,7 +861,7 @@ func long_tick(seconds: float, share := 1.0) -> Dictionary:
 # --- Chimes, the Thaw, Favors, pages ----------------------------------------
 
 func stat_of(k: String) -> float:
-	# "Can it be paid for now?" checks, so Pim only asks for what the player can do.
+	# "Can it be paid for now?" checks, so Bink only asks for what the player can do.
 	if k.begins_with("afford:"):
 		var b := k.trim_prefix("afford:")
 		return 1.0 if bud_open(b) and can_pay(ring_cost(b)) else 0.0
@@ -962,7 +962,7 @@ func favor_open(f: Dictionary) -> bool:
 
 # --- The Ledger and its Tempo ------------------------------------------------
 
-## False until a new keeper has signed and told Pim what they know.
+## False until a new keeper has signed and told Bink what they know.
 func begun() -> bool:
 	return s.lessons_mode != ""
 
@@ -1002,7 +1002,7 @@ func set_tempo(id: String) -> bool:
 	return true
 
 
-# --- Pim's Lessons -----------------------------------------------------------
+# --- Bink's Lessons -----------------------------------------------------------
 
 ## "teach" earns each reward by doing it. "skip" gives every one of them now.
 func begin_lessons(mode: String) -> void:

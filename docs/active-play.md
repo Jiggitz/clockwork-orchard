@@ -11,7 +11,7 @@ All numbers here are first values for True Seasons (Normal). They live in `game/
 3. **Every action gets automated later.** Each row below names the Contraption, skill or Finish that takes it over.
 4. **Mouse only, gentle timing.** Every timing action has a wide target and a setting, **Settings > Gameplay > Easy hands**: any hold is a Clean Strike (no run bonus, never jams), and Sap drops and blossoms gather themselves. Sunday Garden widens every target by 75%.
 5. **It must change the screen.** Every system shows on the 3D tree, the hillside or the valley, not only in numbers.
-6. **One new thing at a time.** Each system opens with its own short Pim's Lesson using the gold ring (see [new-game.md](new-game.md#3-pims-lessons-tutorial-with-rewards)), and joins the others only after.
+6. **One new thing at a time.** Each system opens with its own short Bink's Lesson using the gold ring (see [new-game.md](new-game.md#3-binks-lessons-tutorial-with-rewards)), and joins the others only after.
 7. **The core rule.** Harder versions pay more: higher tiers of every challenge drop higher-tier Music Boxes or rarer Marks.
 
 ## 1. Winding: Clean Strikes
@@ -43,7 +43,7 @@ Each branch has one small action that fits what it is, so clicking goes where th
 | Event | When | What the player does | Reward | Taken over by |
 |---|---|---|---|---|
 | **Squeaky joints** | Once the Refinery makes Oil, a joint between branches starts to creak about every 90 s. | Click it to oil it (costs a little Oil, as oiling does now). | 1.2x on both branches for 60 s. A creaking joint is never slower than normal; ignoring it only misses the bonus. | Oil Can Pocket Tool; Click Spring skill |
-| **Gilded Gears** | A gold gear shakes loose and tumbles down the trunk, about every 4 minutes on average. | Click it before it reaches the roots (about 5 s). | A boon: Yield worth 2 minutes, a Minor Dilation, a Tonic, or a Tin box. **Pim's Luck**: a Copper box is guaranteed if none came in the last 10 Gilded Gears. | Fruit Catcher contraption (60% value) |
+| **Gilded Gears** | A gold gear shakes loose and tumbles down the trunk, about every 4 minutes on average. | Click it before it reaches the roots (about 5 s). | A boon: Yield worth 2 minutes, a Minor Dilation, a Tonic, or a Tin box. **Bink's Luck**: a Copper box is guaranteed if none came in the last 10 Gilded Gears. | Fruit Catcher contraption (60% value) |
 | **Rust Mites** | Only on branches touched by frost, from the first winter after the first Prune. Grey beetles land, slowing that branch by 25%. They leave on their own after 60 s. | Click to flick them off. | Craft, and from Act IV a little Rootflow. A Mite sometimes carries a torn page corner (story). | Marrow's bees; Ward Lantern skill |
 | **The Stillness surges** | Once a winter, from the first Thaw ring. A grey wave gathers at the edge of the glasshouse for 5 s, then lunges at your strongest branch. | Use the Bellows, a Frost Ward, or tend that branch to drive it back. | A Copper box. The surge gets smarter each act (see progression.md) and its box tier rises with it. | Great Ward; Living Warmth keystone |
 | **Falling fruit** | Already built (autumn). | Click to catch. | As now; golden fruit stays. | Fruit Catcher |
@@ -66,7 +66,7 @@ Active abilities with cooldowns. They open at the first Prune with two slots; a 
 | **Root Fork** | Roots grow 5x faster below for 30 s | 10 min | Act IV, Underworks |
 
 - **Swaps are limited:** changing the tool in a slot costs a **swap token**. You hold up to 2; one comes back every 10 minutes, and a Prune refills them. This makes loadouts a plan, not a reflex (the Cookie Clicker Pantheon idea).
-- **Pim's Routines** (already in rewards.md) can fire a tool on a timer once unlocked, at 70% value.
+- **Bink's Routines** (already in rewards.md) can fire a tool on a timer once unlocked, at 70% value.
 
 ## 5. Golden Hour
 
@@ -96,7 +96,7 @@ Each Year rolls two or three **sky spells**, each about a third of a season to a
 | Sky | Opens | Effect | Hands-on |
 |---|---|---|---|
 | **Clear** | Start | Normal | |
-| **Rain** | Act I, first Thaw ring (Pim and Marrow note the first rain since the Stillness came) | Sap +25% | Fruit ripening in rain gets **Rain-kissed** |
+| **Rain** | Act I, first Thaw ring (Bink and Marrow note the first rain since the Stillness came) | Sap +25% | Fruit ripening in rain gets **Rain-kissed** |
 | **Wind** | Act I, first Thaw ring | Petals blow across the screen | Click petals in flight for Blossoms |
 | **Storm** | Act II, the twins repair the old copper lightning rod | Branches spark | Click a lightning bolt as it strikes the rod: 30 s of 2x Gears. Fruit gets **Storm-charged** |
 | **Fog** | Act III | The Stillness spreads 30% faster | Clearing fog with the Bellows drops a Copper box |
@@ -118,7 +118,7 @@ Fruit can carry Marks. Marks stack, and their values multiply when Fruit is sold
 | **Gilded** | Gilded Gear boons and Golden Hour | x10 |
 | **Prismatic** | Glass Cherry only (Act III) | x20 |
 
-- Marked Fruit goes to **Pim's Satchel** as single items, so the player chooses: sell it, gift it, enter it at the Fair, or keep it for the Almanac. Ordinary Fruit still works as now.
+- Marked Fruit goes to **Bink's Satchel** as single items, so the player chooses: sell it, gift it, enter it at the Fair, or keep it for the Almanac. Ordinary Fruit still works as now.
 - A **Wax Seal** (Honey Cart) keeps a marked Fruit from spoiling through a Prune. Unsealed marked Fruit in the Satchel is sold at its value automatically when you Prune, so nothing is ever lost.
 
 ## 8. Shops and the market
@@ -136,7 +136,7 @@ All prices are in **Pennies**, the town's copper coin, earned only by selling Fr
 
 | Shop | Opens | Stock | Restock |
 |---|---|---|---|
-| **Marrow's Honey Cart** | Act I, after Marrow's first Favor | Frost Wards, Wax Seals, Tonics, Bee Box (hillside dressing), the Oil Can tool, Pim Finishes, one featured rare item a Year (a Trinket such as Marrow's Smoker: Rust Mites leave twice as fast) | Each season, 4 items |
+| **Marrow's Honey Cart** | Act I, after Marrow's first Favor | Frost Wards, Wax Seals, Tonics, Bee Box (hillside dressing), the Oil Can tool, Bink Finishes, one featured rare item a Year (a Trinket such as Marrow's Smoker: Rust Mites leave twice as fast) | Each season, 4 items |
 | **Bell and Bram's Tinker Stall** | Act II, hour 8, with the twins | Branch blueprints, Workbench parts, Pocket Tools, Fork respec tokens, glass and gear Finishes, the Rain Bell | Each season, 5 items, plus one rare a Year |
 | **Hesk's Ferry trader** | Act II, after Hesk arrives (hour 14) | Arrives downriver for one season every three Years with rare goods: Heartseed cuttings, Trinkets, exotic graft cuttings, Ottilie's lost tools | Anything not bought comes back on a later trip |
 
@@ -144,9 +144,9 @@ All prices are in **Pennies**, the town's copper coin, earned only by selling Fr
 - Rarer items cost more, and the costliest are rewards for a strong economy (core rule).
 - The Chime Clock's rim shows the next restock and the ferry's next arrival.
 
-### Pim's Errands (opens with the market)
+### Bink's Errands (opens with the market)
 
-Send Pim out while you play or before you close the game. One errand at a time in Act I, two from Act II.
+Send Bink out while you play or before you close the game. One errand at a time in Act I, two from Act II.
 
 | Errand | Takes | Brings back |
 |---|---|---|
@@ -155,14 +155,14 @@ Send Pim out while you play or before you close the game. One errand at a time i
 | To the old orchard | 8 h | Graft cuttings, Seeds for hillside dressing, rarely a Trinket |
 | Into the Underworks (Act IV) | 4 h | Ore, Steam, a map tile revealed |
 
-Errands keep running while the game is closed, up to the mainspring hold. Pim's Report says what Pim found.
+Errands keep running while the game is closed, up to the mainspring hold. Bink's Report says what Bink found.
 
 ## 9. Puzzles and challenges
 
 | Activity | Opens | How it works | Reward |
 |---|---|---|---|
 | **Seized joints** | Act I, first frost | At most once a Year, a frozen joint shows a small gear train out of line (3 to 5 gears). Click gears to turn them until every tooth meshes, 20 to 60 s. Ignored joints free themselves in spring. | The branch runs 2x for 2 minutes, plus Craft. It teaches the Still Pool puzzle of Act IV in miniature. |
-| **The Commission Board** | Act I, after the first Fitting | A cork board by the workshop door holds three orders, each with a line from the one asking (Pim, Marrow, Ottilie's old notes; later every villager). Finishing one brings a new one. No timers. | Pennies, Craft and a Music Box whose tier rises with the order's difficulty |
+| **The Commission Board** | Act I, after the first Fitting | A cork board by the workshop door holds three orders, each with a line from the one asking (Bink, Marrow, Ottilie's old notes; later every villager). Finishing one brings a new one. No timers. | Pennies, Craft and a Music Box whose tier rises with the order's difficulty |
 | **Seasonal Trials** | Act I, first Thaw ring | Optional goals within one Year, such as "1,000 Fruit before winter" or "a whole winter with no frozen branch". Bronze, Silver and Gold targets. | Medals with small permanent boosts (+1% to +3% each), Finishes at Gold |
 | **The Harvest Fair** | Act I, the first autumn after Marrow's arrival | Enter one Fruit. Judges score size, Marks and variety. Villagers enter too and improve each Year. | Bronze, Silver, Gold ribbons: a Music Box a tier up for Gold, Roots with the judges |
 | **The Grafting Bench** | First Prune | Join two graft cuttings onto the Graft Sapling. Some pairs make a **hybrid trait**; pairs that don't stay as two plain traits. Discovered hybrids are written in the journal. | 12 hybrid traits in Act I, about 40 in the full game |
@@ -173,8 +173,8 @@ Errands keep running while the game is closed, up to the mainspring hold. Pim's 
 
 ## 10. Collections and secrets
 
-- **The Fruit Almanac:** a page for every Fruit type, Mark and hybrid, filled in as you find them, with grey silhouettes for those still missing. Completing a row gives a Trinket. Kept in Wren's Archive once Wren arrives; Pim keeps it until then.
-- **Hallmarks** for secrets, each with a funny or touching line: click Pim ten times in a row; wind a Clean Strike run of 50; leave a whole winter untouched; enter a Gilded, Rain-kissed, Frosted Fruit at the Fair; find every hybrid; feed the Night Visitor a Gilded Fruit (it does not eat it, but it bows).
+- **The Fruit Almanac:** a page for every Fruit type, Mark and hybrid, filled in as you find them, with grey silhouettes for those still missing. Completing a row gives a Trinket. Kept in Wren's Archive once Wren arrives; Bink keeps it until then.
+- **Hallmarks** for secrets, each with a funny or touching line: click Bink ten times in a row; wind a Clean Strike run of 50; leave a whole winter untouched; enter a Gilded, Rain-kissed, Frosted Fruit at the Fair; find every hybrid; feed the Night Visitor a Gilded Fruit (it does not eat it, but it bows).
 - **Journal pages in events:** a page can come out of a Storm-charged Fruit, off a Rust Mite, or from a ferry crate, so active play moves the story.
 
 ## 11. Making it yours
@@ -189,6 +189,6 @@ Errands keep running while the game is closed, up to the mainspring hold. Pim's 
 | Beta | Name | Contents |
 |---|---|---|
 | 0.0.1.04 | **Hands On** | Clean Strikes and ticking to the music; branch hand-actions; squeaky joints, Gilded Gears, Rust Mites and the Stillness surge; seized joints; the Commission Board; Hallmarks for secrets; the Night Visitor set piece (story.md); Easy hands setting; new lessons |
-| 0.0.1.05 | **Skies and Stalls** | Rain and Wind; Marks; the Fruit Almanac; the town market and Pennies; Marrow's Honey Cart; villager gift likes; Pocket Tools; Golden Hour; Seasonal Trials; the Harvest Fair; Pim's Errands |
+| 0.0.1.05 | **Skies and Stalls** | Rain and Wind; Marks; the Fruit Almanac; the town market and Pennies; Marrow's Honey Cart; villager gift likes; Pocket Tools; Golden Hour; Seasonal Trials; the Harvest Fair; Bink's Errands |
 | 0.0.1.06 | **The Orchard** | The hillside view; the Graft Sapling and the Grafting Bench; tending slots; staggered harvests; sap lines; hillside dressing; Branch Forks; decorating; villager walks; photo mode |
 | With each later act | | Copper Willow, Glass Cherry, Iron Oak; Storm, Fog, Aurora; the Tinker Stall; Hesk's Ferry trader; cross-pollination; escapement tuning; punch cards; cracked glass; the rest of the Pocket Tools |

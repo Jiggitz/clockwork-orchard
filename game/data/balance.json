@@ -167,12 +167,12 @@
     { "id": "tend",   "name": "Wind the mainspring",           "stat": "tends",        "target": 5, "give": "gears",        "amount": 50, "text": "50 Gears" },
     { "id": "branch", "name": "Grow your first Branch",        "stat": "rings:trunk",  "target": 2, "give": "free_ring",    "text": "The Sap Tap's first Ring, free" },
     { "id": "season", "name": "See the season change",         "stat": "seasons_seen", "target": 1, "give": "box",          "text": "A Tin Music Box" },
-    { "id": "page",   "name": "Read a journal page",           "stat": "pages_new",    "target": 1, "give": "scarf",        "text": "A tiny brass scarf for Pim" },
+    { "id": "page",   "name": "Read a journal page",           "stat": "pages_new",    "target": 1, "give": "scarf",        "text": "A tiny brass scarf for Bink" },
     { "id": "frost",  "name": "Come through your first frost", "stat": "first_frost",  "target": 1, "give": "frost_brush",  "text": "The Frost Brush Schematic" },
     { "id": "prune",  "name": "Prune for the first time",      "stat": "prunes",       "target": 1, "give": "extra_choice", "text": "One more Graft trait to choose from" }
   ],
   "trinkets": [
-    { "id": "gold_star", "name": "Pim's Gold Star", "fx": { "torque": 1.05 }, "text": "+5% Torque, for good. Pim made it for a keeper who knows every lesson." },
+    { "id": "gold_star", "name": "Bink's Gold Star", "fx": { "torque": 1.05 }, "text": "+5% Torque, for good. Bink made it for a keeper who knows every lesson." },
     { "id": "smoker", "name": "Marrow's Smoker", "fx": {}, "text": "Rust Mites leave twice as fast. Marrow swears by it." }
   ],
   "roots": { "favor": 3, "tiers": [ { "name": "Budding", "at": 2 }, { "name": "Rooted", "at": 10 } ] },
@@ -226,21 +226,21 @@
     "seized_gears": [3, 5], "seized_mul": 2.0, "seized_seconds": 120, "seized_craft": 30,
     "order_lap_mul": 3.0,
     "orders": [
-      { "id": "strikes",   "who": "Pim",             "text": "Wind %s Clean Strikes. Show me that wrist!",             "stat": "hands:strikes", "target": 20,    "box": "tin",    "craft": 15 },
-      { "id": "sap",       "who": "Pim",             "text": "The Sap Tap is thirsty work. Draw %s Sap.",              "stat": "total:sap",     "target": 2000,  "box": "tin",    "craft": 15 },
-      { "id": "drops",     "who": "Pim",             "text": "Catch %s drops at the Sap Tap before they fall.",        "stat": "hands:drops",   "target": 15,    "box": "tin",    "craft": 15 },
-      { "id": "picks",     "who": "Pim",             "text": "Pick %s open Blossoms. Gently!",                         "stat": "hands:picks",   "target": 15,    "box": "tin",    "craft": 15 },
+      { "id": "strikes",   "who": "Bink",             "text": "Wind %s Clean Strikes. Show me that wrist!",             "stat": "hands:strikes", "target": 20,    "box": "tin",    "craft": 15 },
+      { "id": "sap",       "who": "Bink",             "text": "The Sap Tap is thirsty work. Draw %s Sap.",              "stat": "total:sap",     "target": 2000,  "box": "tin",    "craft": 15 },
+      { "id": "drops",     "who": "Bink",             "text": "Catch %s drops at the Sap Tap before they fall.",        "stat": "hands:drops",   "target": 15,    "box": "tin",    "craft": 15 },
+      { "id": "picks",     "who": "Bink",             "text": "Pick %s open Blossoms. Gently!",                         "stat": "hands:picks",   "target": 15,    "box": "tin",    "craft": 15 },
       { "id": "joints",    "who": "Ottilie's notes", "text": "Every joint squeaks eventually. Oil %s of them.",         "stat": "hands:joints",  "target": 3,     "box": "tin",    "craft": 17 },
       { "id": "oil",       "who": "Ottilie's notes", "text": "A good keeper keeps the Oil flowing. Make %s.",           "stat": "total:oil",     "target": 3000,  "box": "copper", "craft": 22 },
-      { "id": "gilded",    "who": "Pim",             "text": "Something gold keeps falling off the trunk! Catch %s.",  "stat": "hands:gilded",  "target": 2,     "box": "copper", "craft": 22 },
+      { "id": "gilded",    "who": "Bink",             "text": "Something gold keeps falling off the trunk! Catch %s.",  "stat": "hands:gilded",  "target": 2,     "box": "copper", "craft": 22 },
       { "id": "fruit",     "who": "Ottilie's notes", "text": "Ripen %s Fruit. The Fruit is what the tree remembers.",  "stat": "total:fruit",   "target": 200,   "box": "copper", "craft": 25 },
       { "id": "schematic", "who": "Ottilie's notes", "text": "Draw up a Schematic at the Workbench.",                  "stat": "schematics",    "target": 1,     "box": "copper", "craft": 25, "scale": false },
-      { "id": "gears",     "who": "Pim",             "text": "Make %s Gears. All of them shiny.",                      "stat": "total:gears",   "target": 50000, "box": "tin",    "craft": 17 },
+      { "id": "gears",     "who": "Bink",             "text": "Make %s Gears. All of them shiny.",                      "stat": "total:gears",   "target": 50000, "box": "tin",    "craft": 17 },
       { "id": "mites",     "who": "Marrow",          "text": "Those grey beetles are no bees of mine. Flick %s off.",  "stat": "hands:mites",   "target": 5,     "box": "copper", "craft": 25, "need_thaw": 1, "need_prunes": 1 },
       { "id": "prune",     "who": "Marrow",          "text": "Cut it back again, {lad}. It'll thank you for it.",      "stat": "prunes",        "target": 1,     "box": "copper", "craft": 30, "need_thaw": 1, "scale": false }
     ],
     "hallmarks": [
-      { "id": "pim_ten",      "name": "Feathers Ruffled", "text": "You poked Pim ten times in a row. Pim would like a word." },
+      { "id": "bink_ten",      "name": "Fur Ruffled", "text": "You poked Bink ten times in a row. Bink would like a word." },
       { "id": "strike_50",    "name": "Steady Wrist",     "text": "A Strike Run of 50. The mainspring hums your name." },
       { "id": "still_winter", "name": "Let It Rest",      "text": "A whole winter without winding once. The tree didn't mind." }
     ],
@@ -278,7 +278,7 @@
     "tool_slots": 2, "swap_max": 2, "swap_every": 600, "fork_mul": 2, "fork_seconds": 15, "snips_seconds": 30
   },
   "town": {
-    "_note": "Pennies, the market, the Honey Cart, Pim's Errands, Seasonal Trials, the Harvest Fair and the Fruit Almanac. Pennies are kept through every reset.",
+    "_note": "Pennies, the market, the Honey Cart, Bink's Errands, Seasonal Trials, the Harvest Fair and the Fruit Almanac. Pennies are kept through every reset.",
     "crate_min": 100, "crate_bloom_ticks": 600, "crate_pennies": 2, "price_min": 0.6, "price_max": 1.6, "price_step": 0.25,
     "marked_pennies": 4, "demand_mul": 1.5, "order_pennies": 8,
     "cart": [
@@ -344,7 +344,7 @@
       { "id": "windbreak", "name": "Windbreak",        "cost": 25, "fx": { "petal_life": 1.3 },   "text": "Petals on the wind stay 30% longer." },
       { "id": "bee_box",   "name": "Bee Box",          "cost": 40, "fx": { "blossoms": 1.06 },    "text": "Marrow's bees visit: Blossoms 1.06×." },
       { "id": "chime",     "name": "Wind Chime",       "cost": 35, "fx": { "beat": 1.25 },        "text": "On-beat Clean Strikes earn a quarter more bonus." },
-      { "id": "bench",     "name": "Keeper's Bench",   "cost": 20, "fx": { "bud_speed": 1.1, "gather": 2.0 }, "text": "Pim sits here: Graft Buds swell 10% faster, and Fruit you miss is gathered." }
+      { "id": "bench",     "name": "Keeper's Bench",   "cost": 20, "fx": { "bud_speed": 1.1, "gather": 2.0 }, "text": "Bink sits here: Graft Buds swell 10% faster, and Fruit you miss is gathered." }
     ],
     "tints": { "clear": { "name": "Clear", "col": [0.85, 0.95, 0.92] }, "amber": { "name": "Amber", "col": [1.0, 0.86, 0.62] }, "rose": { "name": "Rose", "col": [1.0, 0.80, 0.86] }, "sea": { "name": "Sea-green", "col": [0.66, 0.95, 0.86] }, "violet": { "name": "Twilight", "col": [0.84, 0.80, 1.0] } },
     "fork_ring": 25,

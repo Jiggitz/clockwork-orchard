@@ -56,7 +56,7 @@ func setup(s: Sim, w: World, h: Hud) -> void:
 	soil.roughness = 1.0
 	_add(Meshes.lathe([Vector2(0.30, 0), Vector2(0.36, 0.04), Vector2(0.40, 0.30), Vector2(0.46, 0.52), Vector2(0.50, 0.58), Vector2(0.46, 0.60)], 36), copper)
 	_add(Meshes.lathe([Vector2(0.46, 0.55), Vector2(0.0, 0.57)], 28), soil)
-	# A brass stake with a little tag: Pim's label, "for Ottilie".
+	# A brass stake with a little tag: Bink's label, "for Ottilie".
 	var st := Meshes.begin()
 	Meshes.lathe_into(st, [Vector2(0.018, 0.4), Vector2(0.018, 1.35), Vector2(0.0, 1.38)], Transform3D(Basis.IDENTITY, Vector3(0.22, 0, 0.12)), 8)
 	Meshes.box_into(st, Vector3(0.16, 0.09, 0.01), Transform3D(Basis(Vector3.UP, 0.4), Vector3(0.26, 1.2, 0.14)))

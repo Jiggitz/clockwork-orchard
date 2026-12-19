@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bwee7crurolea"
-path="res://.godot/imported/worried.png-df64775bd3a92a8901ce4abb818102d8.ctex"
+uid="uid://b4mrp6xi4lh44"
+path="res://.godot/imported/determined.png-cea8cb7b5b9b90b084ca1734b0f6c7f4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/portraits/pim/worried.png"
-dest_files=["res://.godot/imported/worried.png-df64775bd3a92a8901ce4abb818102d8.ctex"]
+source_file="res://art/portraits/bink/determined.png"
+dest_files=["res://.godot/imported/determined.png-cea8cb7b5b9b90b084ca1734b0f6c7f4.ctex"]
 
 [params]
 

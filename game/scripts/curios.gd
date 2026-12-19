@@ -190,9 +190,9 @@ func click(id: String) -> Dictionary:
 	else:
 		Game.sfx.note(9, 0.12)
 	if not l.is_empty():
-		var who := String(l.get("who", "pim"))
+		var who := String(l.get("who", "bink"))
 		var text := hud.tx(String(l.text))
-		if who == "pim":
+		if who == "bink":
 			hud.say(text, 6.0)
 		else:
 			hud.toast("%s: %s" % [hud.txt.people.get(who, who.capitalize()), text], Hud.SOFT)

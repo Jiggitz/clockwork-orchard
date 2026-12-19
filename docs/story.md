@@ -1,6 +1,6 @@
 # Clockwork Orchard: story
 
-Version 0.6, December 2026. Adds the real orchard, the mysteries and tension layer (the Warden, the torn pages, "Don't trust the bird"), and the story side of active play. Approved by Rob on December 17, 2026.
+Version 0.7, December 2026. Bink the clockwork cat is the companion (Rob, December 19, 2026), and the torn page now reads "Don't trust the one with the key". Version 0.6 added the real orchard, the mysteries and tension layer (the Warden, the torn pages, "Don't trust the one with the key"), and the story side of active play. Approved by Rob on December 17, 2026.
 
 ## Premise
 
@@ -12,9 +12,9 @@ You are that apprentice. You arrive to find the tree barely ticking, the furnace
 
 ### Prologue: the last night (30 seconds, before the Ledger)
 
-A short text-and-image opening, skippable, that starts the game on a question instead of a tutorial. Ottilie writes the note by lamplight while Pim watches. Frost creeps up the workshop window and stops in the shape of a long, three-toed print. A tall shadow crosses the glass. Ottilie tears the bottom off the note, a strip of card she punches with a row of holes. She feeds it into the lock on the hatch, which clanks open, then pulls it back out, folds it behind the gears in Pim's chest window, and whispers: *"If anything asks you for this, you don't have it."* She climbs down, and the hatch locks shut above her. Cut to morning, and the player's arrival.
+A short text-and-image opening, skippable, that starts the game on a question instead of a tutorial. Ottilie writes the note by lamplight while Bink watches. Frost creeps up the workshop window and stops in the shape of a long, three-toed print. A tall shadow crosses the glass. Ottilie tears the bottom off the note, a strip of card she punches with a row of holes. She feeds it into the lock on the hatch, which clanks open, then pulls it back out, folds it behind the gears in Bink's collar window, and whispers: *"If anything asks you for this, you don't have it."* She climbs down, and the hatch locks shut above her. Cut to morning, and the player's arrival.
 
-The player now knows three things the villagers don't: Ottilie went down the hatch on purpose, something tall walks in the frost, and Pim is hiding a piece of the note. Each one pays off later.
+The player now knows three things the villagers don't: Ottilie went down the hatch on purpose, something tall walks in the frost, and Bink is hiding a piece of the note. Each one pays off later.
 
 ## The truth (revealed slowly)
 
@@ -24,7 +24,7 @@ But time can't be wound forever. The Regulator jammed. The seasons it had been h
 
 The clockwork tree is Ottilie's attempt to fix her mistake: a machine that turns time forward again, one tick at a time. She meant it as the first of an orchard: one tree could only hold the frost back, but enough ticking trees could turn the Regulator's gears forward and push the Stillness home.
 
-**The Warden.** Before Pim, Ottilie built a tall brass heron to tend the Regulator, with one order: *keep it wound, and keep it secret.* When the Regulator jammed, the Warden was stilled but kept moving, driven by that last order. It is the Stillness's hands. It tears out every journal page that tells the truth, seeds Rust Mites from its own rusting joints, and re-freezes whatever is thawed below. It never hurts people; it only stops things. It climbs out through the cracks the Stillness leaks from, and it wants one thing above all: the punched strip Ottilie gave Pim. **Its one limit:** it can only walk where the Stillness has already reached, so it can't cross ground where the tree ticks. That is why Ottilie hid her pages inside the tree: behind bark, and in the tree's seed-works, so every Heartseed the orchard makes carries pages that come out in the new species' fruit. Pages left anywhere else are torn. Below, on her way to the Regulator, she left her last pages in sealed brass tubes the Warden's beak can't open.
+**The Warden.** Before Bink, Ottilie built a tall brass heron to tend the Regulator, with one order: *keep it wound, and keep it secret.* When the Regulator jammed, the Warden was stilled but kept moving, driven by that last order. It is the Stillness's hands. It tears out every journal page that tells the truth, seeds Rust Mites from its own rusting joints, and re-freezes whatever is thawed below. It never hurts people; it only stops things. It climbs out through the cracks the Stillness leaks from, and it wants one thing above all: the punched strip Ottilie gave Bink. **Its one limit:** it can only walk where the Stillness has already reached, so it can't cross ground where the tree ticks. That is why Ottilie hid her pages inside the tree: behind bark, and in the tree's seed-works, so every Heartseed the orchard makes carries pages that come out in the new species' fruit. Pages left anywhere else are torn. Below, on her way to the Regulator, she left her last pages in sealed brass tubes the Warden's beak can't open.
 
 That answers the game's mysteries:
 
@@ -32,7 +32,7 @@ That answers the game's mysteries:
 2. **Why does the Stillness push back harder as the orchard grows?** Because the orchard is literally turning the Regulator's jammed gears. The more you grow, the more it resists, like a seized engine fighting the crank.
 3. **What is the seed at the heart of the tree?** A seed from the apple tree Ottilie and Aldous planted on their wedding day, the last thing that grew with its own natural rhythm before the Regulator. Only it can replace the Regulator at the heart of the valley.
 4. **Who tears the pages?** The Warden, obeying its old order to keep the Regulator secret.
-5. **Why "Don't trust the bird"?** Ottilie meant the heron, which only remembers her old orders. Everyone assumes she meant Pim.
+5. **Why "Don't trust the one with the key"?** Ottilie meant the heron, which has a winding key in its chest and only remembers her old orders. Everyone assumes she meant Bink, who has a wind-up key on her back.
 
 **Aldous and grafting.** Aldous was Hollowmere's orchardman, and he taught Ottilie to graft: the wedding apple was his graft. The winter he died, frost split that graft. He crossed the river in a blizzard to fetch scion wood from the old orchard on the far bank, grafted it that same night, and died of the cold within the week. Hesk ferried him both ways and has blamed himself ever since. The graft held, and the wedding tree lived long enough to give the seed. Grafting, for Ottilie, is love and grief at once, which is why the orchard's second tree is a graft.
 
@@ -41,7 +41,7 @@ That answers the game's mysteries:
 ## Characters
 
 - **You, the apprentice.** Never seen; the player. You sign your own name and choose how you identify (new-game.md); villagers use both, through dialogue tokens.
-- **Pim.** A small clockwork sparrow, the voice of Pim's Lessons and companion. Curious, cheeky and loyal. Ottilie built Pim to carry her memories in case she didn't come back, and they return to Pim as the tree grows. Pim keeps the torn, punched strip of the note in its chest window and doesn't know why it mustn't show it. The strip is a punch card: the hatch's lock reads it, and it carries Ottilie's newest order. Pim's arc: chirpy helper; hurt and suspected when "Don't trust the bird" turns up (Act II); vindicated when the strip and the full page are read together and reveal it holds the key to the hatch (Act III); then choosing to open it even though it knows what's below.
+- **Bink.** A small clockwork cat, a round-cheeked Chartreux with spiky charcoal fur, copper-orange eyes, a brass harness, a wind-up key on her back and a collar with a little glass window of turning gears. The voice of Bink's Lessons and companion. Curious, cheeky and loyal. Ottilie built Bink to carry her memories in case she didn't come back, and they return to Bink as the tree grows. Bink keeps the torn, punched strip of the note in her collar window and doesn't know why she mustn't show it. The strip is a punch card: the hatch's lock reads it, and it carries Ottilie's newest order. Bink's arc: chatty helper; hurt and suspected when "Don't trust the one with the key" turns up (Act II); vindicated when the strip and the full page are read together and reveal she holds the key to the hatch (Act III); then choosing to open it even though she knows what's below.
 - **The Warden.** Ottilie's first automaton, a tall brass heron with frosted glass eyes and a winding key in its chest. Seen only as a shadow, a three-toed frost-print and the scratch of a long beak until Act III; met face to face in the Underworks. Silent: it speaks only in Ottilie's recorded voice, repeating her old orders. It needs portrait art (silhouette, stilled and freed expressions).
 - **Ottilie Vane.** Absent for the main story, present through **journal pages** hidden in fruit, behind pruned bark and in the Underworks. Brilliant, stubborn and guilty. Woken at the main ending, she becomes a real character in the postgame.
 - **Ages and timeline.** Ottilie is in her early thirties: she married Aldous at about twenty, lost him a year later, and built the Regulator in her grief. Every villager who can be romanced is an adult.
@@ -54,17 +54,17 @@ That answers the game's mysteries:
   Each villager has a small personal story told through their Favors.
   - **Gift likes:** Marrow likes Gilded Fruit, Bell Storm-charged, Bram plain sturdy Brass Apples, Hesk anything Rain-kissed, Wren Moonlit (for the archive). A liked gift grows Roots twice as much as another. Gifts never replace conversation: Entwined still needs the replies and Favors.
   - **The Harvest Fair** (each autumn from Marrow's return) gives every villager a scene with the player outside their Favors; each new arrival becomes a judge.
-- **The Stillness.** No face, but it reacts to you: frost patterns shaped like gears, a grey that leans toward the tree, a sound like a clock stopping when it advances. Its small creatures, the **Rust Mites**, are flakes of the Warden's rust; Pim is frightened of them.
+- **The Stillness.** No face, but it reacts to you: frost patterns shaped like gears, a grey that leans toward the tree, a sound like a clock stopping when it advances. Its small creatures, the **Rust Mites**, are flakes of the Warden's rust; Bink is frightened of them.
 
 ## Key scene: Ottilie's Plea (Act V, about hour 48)
 
 The emotional peak of the main story, and the moment the theme (letting go of control) lands.
 
-1. The Warden stands between you and the Regulator's heart, its key turning. Pim feeds the punched strip from its chest into the slot beside the Warden's key. It carries Ottilie's newest order, in her voice: *"Let it run down."* The heron's eyes clear. It lays its key on the floor and folds its legs. (The theme, letting go, lands first on the machine that could never stop obeying.)
+1. The Warden stands between you and the Regulator's heart, its key turning. Bink feeds the punched strip from her collar into the slot beside the Warden's key. It carries Ottilie's newest order, in her voice: *"Let it run down."* The heron's eyes clear. It lays its key on the floor and folds its legs. (The theme, letting go, lands first on the machine that could never stop obeying.)
 2. The wedding seed is planted and the Regulator's great spring unwinds. Ottilie wakes, stiff and confused, beside it.
 3. The first snowflake in twelve years drifts down through a crack in the Heartwood ceiling. She sees it and panics. She lost Aldous to winter.
 4. **She pleads** (portrait: *pleading*, tearful, hands clasped): "Please. Wind it back. Just one more turn of the key. I can't lose anything else to the cold. Please, I'm begging you."
-5. Pim, who carries her memories, answers for both of you: it plays back her own journal line about Aldous loving the first snow. The player chooses how to say no: *"Let it fall"* or *"Come and see it with me."* That choice, together with your Roots and the choices you made across the story, decides which ending plays (see **Dialogue choices, Roots and endings** below).
+5. Bink, who carries Ottilie's memories, answers for both of you: she plays back Ottilie's own journal line about Aldous loving the first snow. The player chooses how to say no: *"Let it fall"* or *"Come and see it with me."* That choice, together with your Roots and the choices you made across the story, decides which ending plays (see **Dialogue choices, Roots and endings** below).
 6. She lets go of the key. Soft snow falls over the orchard, then spring. Main ending.
 
 **Why it works for the core rule:** the hardest challenge of the main story (the Regulator fighting back) is rewarded with the biggest emotional payoff, Ottilie restored and the valley's real seasons returned, plus the Second Spring postgame unlocking.
@@ -80,11 +80,11 @@ Rob's direction (December 17, 2026): the story should grip, with mystery, discov
 | Mystery | Planted | Clues and red herrings | Payoff |
 |---|---|---|---|
 | **Where did Ottilie go, and why?** | The note and the prologue (Act I) | Pages in fruit and bark; ticking below; her pages from below grow shakier | Found stilled at the Regulator (Act V) |
-| **What is under the hatch?** | The prologue; the hatch with Ottilie's mark; ticking and light at night (Act I) | Pim won't look at it; pages mention "the Works"; sketches of machines | The hatch opens (end of Act III) |
+| **What is under the hatch?** | The prologue; the hatch with Ottilie's mark; ticking and light at night (Act I) | Bink won't look at it; pages mention "the Works"; sketches of machines | The hatch opens (end of Act III) |
 | **What walks in the frost?** | The tall shadow in the prologue; a three-toed frost-print on the glasshouse (Act I) | Prints too long for any bird in the valley; a scratch like a long beak on torn pages | The Night Visitor seen whole on the glasshouse roof (Act I); named the Warden (Act III); met face to face (Act IV) |
 | **Who tears the pages?** | The torn bottom of the note; torn page corners carried by Rust Mites (Act I) | **Red herring:** the twins arrive with a crate of Ottilie's papers and Marrow blames them. **Clue:** Wren measures the scratch marks (Act II). The Long Night clears the twins: a page is torn while they shelter in the glasshouse with you | The Warden (Act III) |
-| **"Don't trust the bird"** | A torn page fragment in Ottilie's hand (Act II, after Wren arrives) | **Red herring:** Pim is a bird, keeps a secret in its chest, and avoids the hatch. Marrow turns cold to Pim; the player chooses to stand by Pim or ask it to explain. **Clue:** the page's sketch in the margin has long legs | The full page, found in Glass Cherry fruit: "Don't trust the bird at the Regulator; it only remembers my old orders" (Act III). Pim is vindicated |
-| **What is Pim hiding?** | The prologue | Pim's chest window glows when the hatch ticks; the Night Visitor always comes toward Pim | The strip is a punch card: the key to the hatch, and Ottilie's newest order (Act III; used in Act V) |
+| **"Don't trust the one with the key"** | A torn page fragment in Ottilie's hand (Act II, after Wren arrives) | **Red herring:** Bink has a key on her back, keeps a secret in her collar, and avoids the hatch. Marrow turns cold to Bink; the player chooses to stand by Bink or ask her to explain. **Clue:** the page's sketch in the margin has long legs | The full page, found in Glass Cherry fruit: "Don't trust the one with the key at the Regulator; it only remembers my old orders" (Act III). Bink is vindicated |
+| **What is Bink hiding?** | The prologue | Bink's collar window glows when the hatch ticks; the Night Visitor always comes toward Bink | The strip is a punch card: the key to the hatch, and Ottilie's newest order (Act III; used in Act V) |
 | **Why did Aldous cross the river?** | Hesk won't take the ferry past one bend (Act II) | Pages about the wedding graft; a label stake on the hillside sketched with a split graft in Aldous's hand | Hesk's full story at his Rooted+ scene or Act III: Aldous went for scion wood to save the wedding tree |
 | **What was the "endless summer"?** | Villagers' memories of record harvests (Act II) | Pages full of pride, then doubt | The Regulator revealed (Act III) |
 
@@ -94,21 +94,21 @@ Each act has one scripted moment that raises the pulse. All of them are short, h
 
 | Act | Set piece | What happens | The player's part | Reward |
 |---|---|---|---|---|
-| I (about hour 2.5, with the second Thaw ring) | **The Night Visitor** | A winter dusk. The glass frosts over, the tree's ticking falters, and a tall shape lands on the glasshouse roof. It leans toward Pim. | Keep the tree ticking with Clean Strikes and the Bellows until dawn (about 60 s); the louder the ticking, the faster it backs away. | A Copper or Brass box by how well you kept the ticking up; a frost-print sketch page. After this it returns on rare winter dusks until Act III (active-play.md) |
+| I (about hour 2.5, with the second Thaw ring) | **The Night Visitor** | A winter dusk. The glass frosts over, the tree's ticking falters, and a tall shape lands on the glasshouse roof. It leans toward Bink. | Keep the tree ticking with Clean Strikes and the Bellows until dawn (about 60 s); the louder the ticking, the faster it backs away. | A Copper or Brass box by how well you kept the ticking up; a frost-print sketch page. After this it returns on rare winter dusks until Act III (active-play.md) |
 | II (end, about hour 17) | **The Long Night** | A Stillness surge greys the whole valley at once. Villagers shelter in the glasshouse. A page is torn in the dark outside while the twins stand beside you. | Over three short waves, choose which tree and which villager's home to protect with your Pocket Tools and Wards. | Brass box; Roots with everyone you sheltered; the twins cleared; the fog sky opens |
-| III (about hour 27) | **The Thief Unmasked** | Wren lays out every torn page. The Glass Cherry's fruit holds the full "Don't trust the bird" page. Pim reads its strip aloud for the first time. | Piece the torn page together (a small drag puzzle), then choose what to say to Pim. | Gilded box; Pim's memory returns; the hatch opens |
+| III (about hour 27) | **The Thief Unmasked** | Wren lays out every torn page. The Glass Cherry's fruit holds the full "Don't trust the one with the key" page. Bink reads her strip aloud for the first time. | Piece the torn page together (a small drag puzzle), then choose what to say to Bink. | Gilded box; Bink's memory returns; the hatch opens |
 | IV (about hour 38) | **The Gear Halls** | The Warden walks the halls below, re-freezing tiles in its path. | Route your roots around its patrol on the Underworks map. Tiles it freezes can be reclaimed. | Brass box per stratum; the Warden's patrol charted |
-| V (about hour 48) | **The Warden Lets Go**, then **Ottilie's Plea** | See the Plea scene above. | Pim's strip; then the Plea choice | The main ending |
+| V (about hour 48) | **The Warden Lets Go**, then **Ottilie's Plea** | See the Plea scene above. | Bink's strip; then the Plea choice | The main ending |
 
 ### Discovery
 
 - **The workshop has secrets.** A locked drawer opens with a combination gathered from three pages; a false back in the clock case hides Aldous's Pocketknife, his grafting knife (a Trinket, rewards.md); a loose floorboard ticks louder near the hatch.
 - **The hillside remembers.** Clearing a plot for a new tree sometimes turns up something of the old orchard: a label stake in Aldous's hand, a rusted pruning hook, a buried bell.
-- **Every system can carry story.** Pages and fragments come from fruit, bark, Rust Mites, Storm-charged Fruit, ferry crates, Pim's Errands and Underworks tiles, so active play moves the plot along.
+- **Every system can carry story.** Pages and fragments come from fruit, bark, Rust Mites, Storm-charged Fruit, ferry crates, Bink's Errands and Underworks tiles, so active play moves the plot along.
 
 ### The Warden after the ending
 
-Freed at the Heartwood, the Warden climbs back up into the light. In Second Spring it becomes the orchard's **night gardener**: it tends the hillside after dark (a Contraption that works only at night, and is essential to the Lantern Pine), and in the true ending it stands beside the Hollowmere Elm, its key finally still. It has no Roots, like Pim.
+Freed at the Heartwood, the Warden climbs back up into the light. In Second Spring it becomes the orchard's **night gardener**: it tends the hillside after dark (a Contraption that works only at night, and is essential to the Lantern Pine), and in the true ending it stands beside the Hollowmere Elm, its key finally still. It has no Roots, like Bink.
 
 ## Dialogue choices, Roots and endings
 
@@ -151,7 +151,7 @@ No ending is a failure; each one is a reward for how you played. An ending is bu
 |---|---|---|
 | **Hearth Light** | Entwined with Wren, Bell or Bram. | They wait at the hatch with a lantern; a shared epilogue scene, and their keepsake blooms on the tree. |
 | **The Valley Gathers** | Not Entwined, but Rooted with at least two villagers. | Your friends wait at the hatch, and the town throws the first winter festival in twelve years. |
-| **The Quiet Keeper** | Rooted with fewer than two villagers. | A bittersweet, hopeful epilogue with Pim alone in the snow; Pim gains a unique Second Spring upgrade. |
+| **The Quiet Keeper** | Rooted with fewer than two villagers. | A bittersweet, hopeful epilogue with Bink alone in the snow; Bink gains a unique Second Spring upgrade. |
 
 That makes 2 x 3 = **6 main endings**, each with its own final scene. Every one of them opens Second Spring with the same progress, so no choice locks the player out of content.
 
@@ -166,7 +166,7 @@ That makes 2 x 3 = **6 main endings**, each with its own final scene. Every one 
 - **Tempo never changes the story:** all endings, romances and pages are reachable on every Tempo (new-game.md).
 - **Roots never go down** from a reply. A guarded reply just grows them less, so players can't ruin a friendship by accident.
 - **Seeing other endings without a 50-hour replay:** after the main ending, Wren's Archive offers **Remember the First Snow**, which replays the Plea with your current Roots and choices. Endings seen this way count toward the archive. A new save is never required.
-- **Pim** has no Roots: it is always on your side, in every ending.
+- **Bink** has no Roots: she is always on your side, in every ending.
 - **Ottilie's Roots** (postgame only): Budding opens her commissions, Rooted gives her personal Schematics (her best Contraptions), Entwined opens her romance under the rule above.
 - **Postgame villagers** in the three new valleys get Roots up to Rooted+ (friendship) but are not romanceable, so the romance cast stays small and well written.
 - **Timing:** every romanceable villager arrives by hour 18 (see the arrival table below), so Entwined is reachable before the Plea at about hour 48 by any player who talks to them. Hours are for True Seasons; on other Tempos arrivals and the Plea move together, so the gap stays the same in proportion.
@@ -187,9 +187,9 @@ The main story ends around hour 50. The postgame has its own story and runs to a
 
 | Act | Rough hours | What happens |
 |---|---|---|
-| I: Winding Up | 0 to 6 | The prologue. Learn the tree with Pim. First prune: Pim saves a cutting, and the Graft Sapling begins the orchard, with a page about Aldous teaching Ottilie to graft. First rain since the Stillness came. Marrow returns with the first Thaw ring. A locked hatch in the workshop floor bears Ottilie's mark; Pim avoids looking at it. Three-toed frost-prints on the glass. Its climax is **the Night Visitor** (about hour 2.5); the rest of the act deepens the orchard. |
-| II: The Thaw | 6 to 18 | The valley starts to wake and more villagers return. First Heartseed: Copper Willow joins the hillside. The twins (and storms) arrive, Marrow suspects them. Pages describe the "endless summer" years. Hesk won't ferry past one bend. Wren arrives, and with her the torn page "Don't trust the bird"; suspicion falls on Pim. Winter frost now rises up through the roots. Ends with **the Long Night**. |
-| III: Deep Roots | 18 to 30 | The first Maturing; Glass Cherry planted. Fog and aurora. The Stillness fights back. Hesk tells the story of Aldous's winter. **The Thief Unmasked:** the Warden named, Pim vindicated, Pim's strip revealed as the key. Reveal: the Regulator exists, and Ottilie went down to stop it. Pim opens the hatch. |
+| I: Winding Up | 0 to 6 | The prologue. Learn the tree with Bink. First prune: Bink saves a cutting, and the Graft Sapling begins the orchard, with a page about Aldous teaching Ottilie to graft. First rain since the Stillness came. Marrow returns with the first Thaw ring. A locked hatch in the workshop floor bears Ottilie's mark; Bink avoids looking at it. Three-toed frost-prints on the glass. Its climax is **the Night Visitor** (about hour 2.5); the rest of the act deepens the orchard. |
+| II: The Thaw | 6 to 18 | The valley starts to wake and more villagers return. First Heartseed: Copper Willow joins the hillside. The twins (and storms) arrive, Marrow suspects them. Pages describe the "endless summer" years. Hesk won't ferry past one bend. Wren arrives, and with her the torn page "Don't trust the one with the key"; suspicion falls on Bink. Winter frost now rises up through the roots. Ends with **the Long Night**. |
+| III: Deep Roots | 18 to 30 | The first Maturing; Glass Cherry planted. Fog and aurora. The Stillness fights back. Hesk tells the story of Aldous's winter. **The Thief Unmasked:** the Warden named, Bink vindicated, Bink's strip revealed as the key. Reveal: the Regulator exists, and Ottilie went down to stop it. Bink opens the hatch. |
 | IV: Beneath | 30 to 45 | The Underworks opens. Follow Ottilie's trail through the Cellars, Gear Halls and Furnace Deep, repairing her machines and purifying Still Pools while the Warden re-freezes them. Iron Oak planted. Her pages turn from guilt to hope, and grow shakier. |
 | V: Heartwood | 45 to 50 | Reach the Regulator and find Ottilie stilled beside it, the Warden on guard. **The Warden lets go.** Plant the wedding seed at its heart. The Regulator winds down, Ottilie wakes, and the first real winter in twelve years begins to fall. **Ottilie's Plea:** she begs the apprentice to restart the Regulator before the snow takes anything else. The apprentice refuses, gently. Soft snow, then spring. Main ending. |
 
@@ -209,10 +209,10 @@ The story escalates the same way the gameplay does: each act raises the stakes a
 
 | Act | What's at stake | Ends on |
 |---|---|---|
-| I | Keeping two fragile trees alive | A tall shape on the glasshouse roof, leaning toward Pim |
-| II | The whole valley, as people return and depend on you; trust in Pim | The Long Night: the valley goes grey, and a page is torn in the dark |
-| III | The truth: Ottilie caused the Stillness | The thief is her own machine; Pim, scared, opens the hatch anyway |
-| IV | Ottilie's life, and Pim's, in the dark below, with the Warden walking the halls | The trail ends at a sealed door marked "Heartwood" |
+| I | Keeping two fragile trees alive | A tall shape on the glasshouse roof, leaning toward Bink |
+| II | The whole valley, as people return and depend on you; trust in Bink | The Long Night: the valley goes grey, and a page is torn in the dark |
+| III | The truth: Ottilie caused the Stillness | The thief is her own machine; Bink, scared, opens the hatch anyway |
+| IV | Ottilie's life, and Bink's, in the dark below, with the Warden walking the halls | The trail ends at a sealed door marked "Heartwood" |
 | V | Everything: the Regulator and its Warden fight back hardest | The Warden lets go; snow, then spring, then Ottilie's confession |
 | Postgame | Three more valleys still frozen | Each restored valley reveals the next; the true ending |
 
@@ -221,13 +221,13 @@ Every act also has a big **set-piece moment** players will remember and screensh
 ## Seeding the Underworks early
 
 The Underworks should feel like a promise kept, not a surprise feature:
-- The locked hatch is visible from hour one, and Pim keeps avoiding it.
+- The locked hatch is visible from hour one, and Bink keeps avoiding it.
 - Ticking and faint light come from below at night, a little stronger each act.
 - Winter frost creeps up through the roots, not down from the sky.
 - Journal pages mention "the Works" and include sketches of machines nobody has seen.
 - Hesk's stories hint at "Ottilie's big machine" from years ago.
 - Pages found outside the tree are torn, always along a long scratch.
-- Pim's chest window glows faintly whenever the hatch ticks.
+- Bink's collar window glows faintly whenever the hatch ticks.
 
 ## Tone
 

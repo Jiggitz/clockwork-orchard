@@ -60,7 +60,7 @@ One year takes about 12 minutes at first (tunable, and some species change it). 
 
 - About **60 traits** in a branching Graft Tree with three styles: **Industry** (raw production), **Seasons** (bend the calendar) and **Warmth** (fight the Stillness and boost the Thaw). Players can Recalibrate between styles.
 - Pruning also reveals journal pages hidden in the bark.
-- First prune about 20 to 30 minutes in, guided by Pim. At that first Prune Pim saves a cutting, which becomes the **Graft Sapling** (Layer 3). Early prunes every 30 to 60 minutes; later every 2 to 6 hours.
+- First prune about 20 to 30 minutes in, guided by Bink. At that first Prune Bink saves a cutting, which becomes the **Graft Sapling** (Layer 3). Early prunes every 30 to 60 minutes; later every 2 to 6 hours.
 - At each Prune the **Grafting Bench** lets you join two cuttings onto the Graft Sapling, sometimes making a hybrid trait (active-play.md).
 - A Workbench Schematic can unlock **the Auto-Shears contraption** at a target you set.
 
@@ -132,7 +132,7 @@ Grafts belong to one tree and leave with it when it matures. Your own skill as a
 ### Keeper Level
 
 - You earn **Craft** (experience) from almost everything: Chimes, prunes, plantings, villager Favors, journal pages, Still Pools and Trials. **Harder content gives more Craft**, following the core design rule.
-- Levels **never reset**. The outer ring of the Pocket Watch fills with Craft and chimes on level up, and Pim celebrates.
+- Levels **never reset**. The outer ring of the Pocket Watch fills with Craft and chimes on level up, and Bink celebrates.
 - **Pace:** fast at first, then steadier. About level 10 in the first 3 hours, level 30 at the end of the main story, level 75 at the true ending, and a cap of 100. After that, endless **Perennial levels** give small bonuses.
 - **Every level:** **Jewels** (skill points), more the higher you go: 2 at level 2, rising to 12 by level 29, and level 30 tops it up to exactly 203. **Every 5 levels:** a Music Box, the tier rising with level. **Every 10 levels:** a new rank title.
 - **Ranks:** Apprentice, Journeyman, Artisan, Tinkerer, Clockwright, Master Clockmaker, Horologist, Keeper of Hours, Grand Horologist, Heartwood Keeper. Villagers greet you by your rank, and each rank unlocks a Finish for the workshop.
@@ -201,7 +201,7 @@ The goal: every hour should be a little harder than the last, and every hour sho
 1. **More to juggle.** Act I has three branches and one chain. Each act adds branch types, resources and cross-tree effects, so the "what's my slowest link" puzzle gets deeper.
 2. **The Stillness gets smarter, and gets hands.** Act I: frost touches the outer branches in winter, Rust Mites ride it, and once a winter it surges at your best branch; at the end of Act I the **Night Visitor** (the Warden, story.md) first comes to the glasshouse. Act II: it also rises through the roots. Act III: it targets your most valuable branches first. Act IV: the Warden re-freezes Still Pools you leave alone. Postgame: each valley's Stillness has its own behavior (tidal surges, night-only frost, crystal spread).
 3. **Each species bends the rules.** A new tree makes you relearn part of what you know (manage water, protect glass, plan for slow big steps), then combines with the trees before it. With up to three trees tended at once, the puzzle becomes where to spend your attention, not just your Yield.
-4. **One new thing at a time.** Every challenge is introduced alone with Pim's help, then combined with others later. Nothing gets harder in two ways at once.
+4. **One new thing at a time.** Every challenge is introduced alone with Bink's help, then combined with others later. Nothing gets harder in two ways at once.
 5. **Walls you can see coming.** Each act ends with a clear target (for example "thaw the third ring" or "reach the Furnace Deep"), so a slowdown always feels like a goal, never like being stuck.
 6. **Optional hard mode.** Blight Trials come in tiers (Bronze, Silver, Gold, Brass Heart) for players who want more challenge, with the best rewards at the top.
 
@@ -231,7 +231,7 @@ Rewards are stacked at every timescale, so there is always one about to land:
 | Act | New challenge | Main rewards | Hook into the next act |
 |---|---|---|---|
 | I (0 to 6) | Learn the chain; winter frost, Rust Mites and surges; two trees at once | First traits, the Graft Sapling, Marrow, the first Thaw ring, rain, the market and the Honey Cart | The Night Visitor's frost-print on the glass, and ticking below |
-| II (6 to 18) | Frost through the roots; managing water (Copper Willow); three trees | Orchard Lore, blueprints, the Tinker Stall, storms, first punch-card Contraptions, the ferry trader | "Don't trust the bird", and the Long Night |
+| II (6 to 18) | Frost through the roots; managing water (Copper Willow); three trees | Orchard Lore, blueprints, the Tinker Stall, storms, first punch-card Contraptions, the ferry trader | "Don't trust the one with the key", and the Long Night |
 | III (18 to 30) | Frost targets best branches; fog; fragile glass (Glass Cherry); the first Maturing | Blight Trials, big Thaw rings, Prismatic Fruit, aurora, the twins' best blueprints | The torn-page thief unmasked; the hatch opens |
 | IV (30 to 45) | Underworks map; the Warden re-freezes pools; Iron Oak's slow growth | Machines, Ore and Steam, huge power spikes | Ottilie's trail leads to the Heartwood |
 | V (45 to 50) | The Regulator and its Warden fight back hardest | Main ending set-piece: the Warden lets go, first real snow, then spring | Ottilie's confession about three more Regulators |
@@ -240,17 +240,17 @@ Rewards are stacked at every timescale, so there is always one about to land:
 ## Other systems
 
 - **The Workbench (Blossoms):** a long list of Schematics for Contraptions and comforts: the Self-Winder, the Fruit Catcher, the Frost Brush, the Drip Funnel, the Governor Valve and the Auto-Shears (prunes at a target you set). From Act II, Contraptions run on **punch cards** you set up yourself (active-play.md).
-- **Active play:** Pocket Tools, Golden Hour, Branch Forks, Skies and Marks, the town market and shops, Pim's Errands, the Commission Board, Seasonal Trials, the Harvest Fair and the Fruit Almanac are specified in [active-play.md](active-play.md).
+- **Active play:** Pocket Tools, Golden Hour, Branch Forks, Skies and Marks, the town market and shops, Bink's Errands, the Commission Board, Seasonal Trials, the Harvest Fair and the Fruit Almanac are specified in [active-play.md](active-play.md).
 - **Blight Trials** (from hour 25, mostly postgame): optional challenge runs on a replanted tree with a handicap such as no Refinery, endless winter or double Stillness. They give unique traits and Finishes.
 - **Journal and archive:** every page collected in Wren's archive, rereadable. Missing pages hint where to find them.
-- **Hallmarks and Finishes:** glass colors, gear finishes, Pim outfits. Finishes are earned only.
-- **The Long Tick:** capped at 8 hours at first, raised to 24 hours by Lore. Coming back opens **Pim's Report**: what seasons passed, any frost that formed, harvests waiting on matured trees, and what Pim's Errands brought back.
+- **Hallmarks and Finishes:** glass colors, gear finishes, Bink outfits. Finishes are earned only.
+- **The Long Tick:** capped at 8 hours at first, raised to 24 hours by Lore. Coming back opens **Bink's Report**: what seasons passed, any frost that formed, harvests waiting on matured trees, and what Bink's Errands brought back.
 
 ## Timeline at a glance
 
 | Hours | Story | Player is doing | Unlocks |
 |---|---|---|---|
-| 0 to 1 | Act I | Learning the chain, Clean Strikes, first year | First Prune (about 20 min): the Graft Sapling, Pocket Tools, the hillside; first Thaw ring (about 45 min): Marrow, rain and wind, the market, Pim's Errands |
+| 0 to 1 | Act I | Learning the chain, Clean Strikes, first year | First Prune (about 20 min): the Graft Sapling, Pocket Tools, the hillside; first Thaw ring (about 45 min): Marrow, rain and wind, the market, Bink's Errands |
 | 1 to 6 | Act I | Prune loops, two trees, first traits and hybrids | The Workbench, the Honey Cart, the Harvest Fair, Seasonal Trials, the Night Visitor |
 | 6 to 10 | Act II | Graft styles, three trees | First Heartseed: Copper Willow (about hour 7); the twins, the Tinker Stall and storms (hour 8); punch cards |
 | 10 to 20 | Act II | Copper Willow, sap lines, cross-pollination | Orchard Lore, the twins' blueprints, Hesk and the ferry trader (hour 14), Wren (hour 16), the Long Night |
@@ -264,4 +264,4 @@ Rewards are stacked at every timescale, so there is always one about to land:
 
 ## What the prototype (step 2) proves
 
-Act I only, the first two to three hours: the Brass Apple with its three branches, seasons, winter frost, pruning with a starter set of traits, the first Thaw ring and Marrow's first Favor, Pim's Lessons, three or four journal pages, and the locked hatch visible in the workshop. Plus save, load, the Long Tick (offline progress) and a Windows installer. Betas 0.0.1.04 to 0.0.1.06 add Act I's share of active play and the orchard: Clean Strikes, branch actions, events, the Commission Board, rain and wind, Marks, the market, the Honey Cart, Pocket Tools, the Graft Sapling and the hillside (see active-play.md, section 12). If those first hours are fun and beautiful, everything later builds on a solid base.
+Act I only, the first two to three hours: the Brass Apple with its three branches, seasons, winter frost, pruning with a starter set of traits, the first Thaw ring and Marrow's first Favor, Bink's Lessons, three or four journal pages, and the locked hatch visible in the workshop. Plus save, load, the Long Tick (offline progress) and a Windows installer. Betas 0.0.1.04 to 0.0.1.06 add Act I's share of active play and the orchard: Clean Strikes, branch actions, events, the Commission Board, rain and wind, Marks, the market, the Honey Cart, Pocket Tools, the Graft Sapling and the hillside (see active-play.md, section 12). If those first hours are fun and beautiful, everything later builds on a solid base.

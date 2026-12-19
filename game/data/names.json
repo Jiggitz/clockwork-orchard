@@ -1,5 +1,5 @@
 {
-  "_note": "pick: names Pim suggests. blocked: rot13, matched anywhere in a name, at the start of a word, or as a whole word.",
+  "_note": "pick: names Bink suggests. blocked: rot13, matched anywhere in a name, at the start of a word, or as a whole word.",
   "pick": ["Ash", "Tamsin", "Jory", "Rowan", "Hazel", "Linden", "Bryony", "Perrin", "Sorrel", "Alder", "Juniper", "Corwin", "Marigold", "Wick", "Tansy", "Ember", "Quill", "Larkin", "Posy", "Thistle", "Fennel", "Merritt", "Copper", "Elowen"],
   "blocked": {
     "anywhere": ["shpx", "avttre", "avttn", "snttbg", "ovgpu", "juber", "uvgyre", "zbgureshpx"],

@@ -1,7 +1,7 @@
 class_name Hud
 extends UiKit
 ## Everything drawn over the world: watch, Year dial, Yield ribbon, medallions,
-## the pinned branch card, sliding panels, Pim's Lessons and notices.
+## the pinned branch card, sliding panels, Bink's Lessons and notices.
 
 signal menu_wanted(page: String)
 
@@ -28,7 +28,7 @@ var medals: Dictionary = {}
 var medal_strip: HBoxContainer
 var ribbon: Control             ## the Yield ribbon at the bottom
 var card: PanelContainer
-var card_w: Dictionary = {}     ## the branch card's buttons, for Pim's guiding ring
+var card_w: Dictionary = {}     ## the branch card's buttons, for Bink's guiding ring
 var targets: Dictionary = {}    ## buttons in the open panel that a lesson can point at
 var guide: GuideLayer
 var hands_view: HandsView        ## set by HandsView, for the guiding ring
@@ -259,7 +259,7 @@ func _build_ribbon() -> void:
 func _build_medals() -> void:
 	var h := HBoxContainer.new()
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for m: Array in [["shears", "Prune the tree"], ["hillside", "The Orchard view"], ["orchard", "The Graft Sapling"], ["workbench", "The Workbench"], ["board", "The Commission Board"], ["town", "Hollowmere"], ["movement", "The Movement"], ["satchel", "Pim's Satchel"], ["archive", "Wren's Archive"], ["settings", "The Apprentice's Ledger"]]:
+	for m: Array in [["shears", "Prune the tree"], ["hillside", "The Orchard view"], ["orchard", "The Graft Sapling"], ["workbench", "The Workbench"], ["board", "The Commission Board"], ["town", "Hollowmere"], ["movement", "The Movement"], ["satchel", "Bink's Satchel"], ["archive", "Wren's Archive"], ["settings", "The Apprentice's Ledger"]]:
 		var id: String = m[0]
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
@@ -423,7 +423,7 @@ func _rebuild_card() -> void:
 		grow.text = "Grow" if r == 0 else ("Grow" if n == 1 else "Graft on %d" % n)
 		var c := sim.ring_cost(id, n)
 		grow.disabled = not sim.can_pay(c)
-		cost.text = "The first Ring is a gift from Pim" if sim.ring_is_free(id) and n == 1 else cost_text(c)
+		cost.text = "The first Ring is a gift from Bink" if sim.ring_is_free(id) and n == 1 else cost_text(c)
 		amt.text = {1: "x1", 10: "x10", -1: "All"}[amount]
 		var f := sim.next_fitting(id)
 		fit.visible = not f.is_empty()
@@ -648,7 +648,7 @@ func _panel_movement() -> void:
 
 
 func _panel_satchel() -> void:
-	panel_title.text = "Pim's Satchel"
+	panel_title.text = "Bink's Satchel"
 	var any := false
 	for tier: String in sim.bal.boxes:
 		var n := int(sim.s.boxes.get(tier, 0))
@@ -669,7 +669,7 @@ func _panel_satchel() -> void:
 	TownPanel.tools_section(self)
 	if not any:
 		panel_body.add_child(para("Empty for now. Chimes, Favors and golden Fruit bring Music Boxes.", 420))
-	panel_body.add_child(label("Pim's Lessons, %d of %d learned" % [sim.s.learned.size(), sim.bal.lesson_rewards.size()], 18, TEAL, true))
+	panel_body.add_child(label("Bink's Lessons, %d of %d learned" % [sim.s.learned.size(), sim.bal.lesson_rewards.size()], 18, TEAL, true))
 	for l: Dictionary in sim.bal.lesson_rewards:
 		var done: bool = l.id in sim.s.learned
 		var p := _row(l.name, ("Learned: " if done else "Brings: ") + l.text)
@@ -821,7 +821,7 @@ func _panel_settings() -> void:
 
 # --- Arriving, and the Apprentice's Ledger -------------------------------------------------
 
-## The note, Pim, the Ledger and Pim's question, picking up wherever it was left.
+## The note, Bink, the Ledger and Bink's question, picking up wherever it was left.
 func _arrive() -> void:
 	if not _arriving:
 		return
@@ -856,7 +856,7 @@ func _show_presents() -> void:
 	for d: Dictionary in sim.bal.trinkets:
 		v.add_child(label(d.name, 20, TEAL, true))
 		v.add_child(para(d.text, 460, 15))
-	v.add_child(button("Thank you, Pim", close_modal))
+	v.add_child(button("Thank you, Bink", close_modal))
 
 
 func _parchment(v: VBoxContainer) -> VBoxContainer:
@@ -1040,7 +1040,7 @@ func _confirm_tempo(d: Dictionary) -> void:
 	v.add_child(h)
 
 
-# --- Pim's Lessons -------------------------------------------------------------------------
+# --- Bink's Lessons -------------------------------------------------------------------------
 
 ## Fills in the words people use for the player.
 func tx(s: String) -> String:
@@ -1085,7 +1085,7 @@ func _build_lesson() -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 16)
 	lesson.add_child(h)
-	var pic := _portrait("pim", 138)
+	var pic := _portrait("bink", 138)
 	lesson_old = pic.get_child(0)
 	lesson_old.modulate.a = 0.0
 	lesson_pic = _face_rect(lesson_old.texture, 138)
@@ -1093,7 +1093,7 @@ func _build_lesson() -> void:
 	h.add_child(pic)
 	var v := VBoxContainer.new()
 	h.add_child(v)
-	lesson_name = title("Pim", 20)
+	lesson_name = title("Bink", 20)
 	v.add_child(lesson_name)
 	lesson_text = para("", 340, 18, CREAM)
 	lesson_text.custom_minimum_size.y = 92
@@ -1169,9 +1169,9 @@ func _next_line() -> void:
 	_look = "" if _replay else str(line.get("look", ""))
 	_steps = [] if _replay else line.get("do", []).duplicate()
 	_next_step()
-	if who == "pim":
+	if who == "bink":
 		if mood in ["happy", "determined"]:
-			world.pim.cheer()
+			world.bink.cheer()
 		Game.sfx.note(19, 0.16)
 		Game.sfx.note(24 if mood != "sad" else 16, 0.12)
 
@@ -1258,7 +1258,7 @@ func say(s: String, sec := 6.0) -> void:
 	bark.visible = true
 	bark.reset_size()
 	bark_t = sec
-	world.pim.cheer()
+	world.bink.cheer()
 
 
 # --- Notices and modals ------------------------------------------------------------------------
@@ -1391,11 +1391,11 @@ func open_box(tier: String) -> void:
 
 
 func show_report(r: Dictionary) -> void:
-	var v := _open_modal("Pim's Report", 480)
+	var v := _open_modal("Bink's Report", 480)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 18)
 	v.add_child(h)
-	h.add_child(_portrait("pim", 130, "worried" if r.frost else "happy"))
+	h.add_child(_portrait("bink", 130, "worried" if r.frost else "happy"))
 	var t := VBoxContainer.new()
 	h.add_child(t)
 	var gone := float(r.gone)
@@ -1444,7 +1444,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			var got := int(d.get("jewels", 1))
 			toast("Keeper Level %d. %s for the Movement." % [d.level, "A Jewel" if got == 1 else "%d Jewels" % got], TEAL)
 		"box":
-			toast("%s, in Pim's Satchel" % sim.bal.boxes[d.tier].name, SOFT)
+			toast("%s, in Bink's Satchel" % sim.bal.boxes[d.tier].name, SOFT)
 		"page":
 			_queue_page(d.id)
 		"season":
@@ -1486,7 +1486,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 		"thaw":
 			toast("The Thaw spreads: Ring %d" % d.ring, TEAL)
 		"sapling":
-			toast("Pim's cutting takes root: the Graft Sapling", OrchardView.GREEN)
+			toast("Bink's cutting takes root: the Graft Sapling", OrchardView.GREEN)
 		"graft_bud":
 			toast("A Graft Bud is ready on the %s" % String(sim.orchard.stage_def().name), OrchardView.GREEN)
 		"tree_grew":
@@ -1558,7 +1558,7 @@ func advance(dt: float) -> void:
 		world.show_ring(selected)
 	bark_t -= dt
 	if bark.visible:
-		var p := world.cam.unproject_position(world.pim.global_position + Vector3(0, 0.75, 0))
+		var p := world.cam.unproject_position(world.bink.global_position + Vector3(0, 0.75, 0))
 		bark.position = Vector2(p.x - bark.size.x * 0.8, p.y - bark.size.y - 12.0)
 		bark.modulate.a = clampf(bark_t * 2.0, 0.0, 1.0)
 		bark.visible = bark_t > 0.0 and not lesson.visible
@@ -1637,7 +1637,7 @@ func blocks_world() -> bool:
 	return veil.visible
 
 
-# --- Pim's guiding ring ------------------------------------------------------------------------
+# --- Bink's guiding ring ------------------------------------------------------------------------
 # A lesson line can carry "look": a thing to ring while it is read, and "do": steps
 # the player must take before the lesson goes on. Each step names what to ring
 # ("at"), what else may be clicked meanwhile ("also"), and when it is done: a Yield
@@ -1705,7 +1705,7 @@ func _guide_tick(dt: float) -> void:
 			_next_step()
 			if _step.is_empty():
 				guide.clear()
-				# Done: Pim carries on without waiting for a click.
+				# Done: Bink carries on without waiting for a click.
 				lesson_more.visible = true
 				lesson_text.visible_ratio = 1.0
 				if _lines.is_empty() and not _replies.is_empty():
@@ -1789,7 +1789,7 @@ func _resolve(at: String) -> Dictionary:
 			if p[0] == "dial" and int(sim.s.jewels) <= 0:
 				return {"gone": true}
 			if p[0] == "join":
-				# Pim lays out a pair for you: his matched pair if it's still there, else any two.
+				# Bink lays out a pair for you: her matched pair if it's still there, else any two.
 				var orc := sim.orchard
 				if int(orc.o.tries) <= 0 or orc.cuttings_total() < 2:
 					return {"gone": true}

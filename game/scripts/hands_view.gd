@@ -366,7 +366,7 @@ func _near(at: Vector3, r: float, mouse: Vector2, slack := 10.0) -> bool:
 	return world.cam.unproject_position(at).distance_to(mouse) < hud._pixel_radius(at, r) + slack
 
 
-## Where Pim's guiding ring goes for one of active play's things, in screen pixels.
+## Where Bink's guiding ring goes for one of active play's things, in screen pixels.
 ## {} while it is out of sight, {"gone": true} when there is nothing to ring.
 func guide_target(id: String) -> Dictionary:
 	var hd := sim.hands

@@ -45,7 +45,7 @@ Full mechanics, numbers and the 250 hour timeline are in [progression.md](progre
 
 ## Starting a new game
 
-Name, identity ("I identify as"), Pim's Lessons with rewards (skippable) and difficulty (Tempo) are specified in **new-game.md**.
+Name, identity ("I identify as"), Bink's Lessons with rewards (skippable) and difficulty (Tempo) are specified in **new-game.md**.
 
 ## Look and sound
 
@@ -71,11 +71,11 @@ Act I, the first two to three hours, with placeholder art but real lighting and 
 - Platform: Windows .exe with an installer. Steam only if it catches on.
 - Price: $9.99, a one-time purchase with no microtransactions.
 - Controls: mouse only. Keyboard shortcuts only if a real need comes up.
-- Dialogue: written text only for now (Pim chirps), with player reply choices that build Roots (relationships), romance and the six main endings. See story.md.
+- Dialogue: written text only for now (Bink has a few soft music-box notes), with player reply choices that build Roots (relationships), romance and the six main endings. See story.md.
 - Orchard view: one tree fills the screen; the view zooms out to the hillside once the Graft Sapling is planted at the first Prune.
 - **The real orchard (December 17, 2026):** up to three trees tended at once, each with its own role and clock (progression.md).
 - **Active play (December 17, 2026):** every idea in the engagement research gets built, in Betas 0.0.1.04 to 0.0.1.06 for Act I and with each later act (active-play.md).
-- **Story tension (December 17, 2026):** a prologue, the Warden, the torn-page mystery, "Don't trust the bird", and one tense set piece per act (story.md).
+- **Story tension (December 17, 2026):** a prologue, the Warden, the torn-page mystery, "Don't trust the one with the key", and one tense set piece per act (story.md).
 
 ## Review changes (version 0.4)
 
@@ -83,7 +83,7 @@ Gaps found in the earlier drafts and how they were fixed:
 - **The Stillness had no real cause.** It is now the leak from the Regulator, a machine Ottilie built to stop winter after her husband died. This answers all three story mysteries.
 - **"The Stillness grows as you grow" had no reason.** The orchard is turning the Regulator's jammed gears, which resist.
 - **The tree was "under the hill" but the orchard is outside.** The tree is now in a hilltop glasshouse; the hatch in the workshop leads down.
-- **Pim had no arc.** Pim carries Ottilie's memories and turns out to be the key to the hatch.
+- **Bink had no arc.** Bink carries Ottilie's memories and turns out to be the key to the hatch.
 - **The postgame had no story.** Ottilie built three more Regulators for neighboring valleys, giving three postgame chapters and a true ending.
 - **Ottilie's Seed was both the main ending and the last species.** It is now only the story seed; the last species is the Hollowmere Elm, a real tree.
 - **Tree timings didn't add up.** Each species now has a set time slot that matches the acts.

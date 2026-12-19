@@ -68,7 +68,7 @@ func step() -> void:
 			await wait(0.2)
 
 
-## Does what Pim's ring asks, by clicking inside it, as a player would.
+## Does what Bink's ring asks, by clicking inside it, as a player would.
 func do_step() -> void:
 	var hud: Hud = main.hud
 	await get_tree().process_frame
@@ -120,10 +120,10 @@ func check_orchard(sim: Sim, hud: Hud) -> void:
 		await press(find("Join", hud.panel_body))
 	else:
 		gears = 0.0
-	check("Pim's matched pair takes as a hybrid", orc.o.hybrids.size() == 1 and sim.stat("gears") > gears)
+	check("Bink's matched pair takes as a hybrid", orc.o.hybrids.size() == 1 and sim.stat("gears") > gears)
 	check("the Bench shows it found", find_text(hud.panel_body, "Hybrids  1 of 12"))
 	check("no join left until the next Prune", int(orc.o.tries) == 0 and find("Pick two", hud.panel_body) != null and find("Pick two", hud.panel_body).disabled)
-	# A Branch Fork, chosen on the Trunk's card (Pim's fork lesson may have taken one already).
+	# A Branch Fork, chosen on the Trunk's card (Bink's fork lesson may have taken one already).
 	orc.o.forks.erase("trunk")
 	sim.s.rings.trunk = maxi(int(sim.s.rings.trunk), orc.fork_ring())
 	hud.toggle_panel("")
@@ -311,7 +311,7 @@ func find_text(n: Node, t: String) -> bool:
 	return false
 
 
-## Finishes whatever Pim is guiding: a ring elsewhere holds the rest of the screen back.
+## Finishes whatever Bink is guiding: a ring elsewhere holds the rest of the screen back.
 func finish_guiding() -> void:
 	var hud: Hud = main.hud
 	var g := 0
@@ -319,7 +319,7 @@ func finish_guiding() -> void:
 		print("      (guided: %s, %s)" % [hud._talk.id, hud._step.at])
 		g += 1
 		await do_step()
-	check("Pim's guided steps can all be done by clicking in the ring", g < 40)
+	check("Bink's guided steps can all be done by clicking in the ring", g < 40)
 
 
 func talk(id: String) -> Dictionary:
@@ -465,7 +465,7 @@ func check_names() -> void:
 			plain += char((c - base + 13) % 26 + base) if base > 0 else n[i]
 		if not Ledger.problem(plain).begins_with("The ledger's ink"):
 			bad.append(n)
-	check("rude names get Pim's line %s" % [bad], bad.is_empty())
+	check("rude names get Bink's line %s" % [bad], bad.is_empty())
 	check("every suggested name is allowed", Game.balance.size() > 0 and Ledger._data().pick.all(func(n: String) -> bool: return Ledger.problem(n) == "" and Ledger.pick(n) != n))
 	var a := Sim.new(Game.balance)
 	check("the Ledger can't be signed badly", not a.sign_ledger("x", "Female") and not a.sign_ledger("Rowan", "") and not a.sign_ledger("Rowan", "Other", "it") and not a.s.ledger.signed)
@@ -572,7 +572,7 @@ func check_lessons() -> void:
 	taught._check_learned()
 	taught._check_learned()
 	check("taught and skipped end with the same gifts %s" % [gifts(skip)], gifts(taught) == gifts(skip) and taught.s.total.gears == skip.s.total.gears)
-	check("Pim's Gold Star is +5% Torque", is_equal_approx(skip.stat("torque"), 1.05))
+	check("Bink's Gold Star is +5% Torque", is_equal_approx(skip.stat("torque"), 1.05))
 	skip.begin_lessons("skip")
 	check("gifts come only once", skip.s.learned.size() == 6 and int(skip.s.free_ring) == 1 and skip.s.trinkets.size() == 1)
 	check("the gifted Schematic doesn't ring the Chime", skip.stat_of("schematics") == 0.0)
@@ -622,7 +622,7 @@ func arrive_short(old: bool) -> void:
 		if hud.lesson.visible:
 			if old and hud._talk.id == "again":
 				old = false
-				check("Pim asks an old keeper to sign", true)
+				check("Bink asks an old keeper to sign", true)
 			await press(hud.lesson_more)
 		elif hud.veil.visible:
 			await press(find("", hud.modal))
@@ -645,10 +645,10 @@ func arrive_short(old: bool) -> void:
 	for i in 6:
 		if hud.lesson.visible:
 			await press(hud.lesson_more)
-	check("Pim hands over every present", hud.veil.visible and sim.s.learned.size() == 6)
+	check("Bink hands over every present", hud.veil.visible and sim.s.learned.size() == 6)
 	await wait(0.3)
 	await shot("0-presents")
-	await press(find("Thank you, Pim", hud.modal))
+	await press(find("Thank you, Bink", hud.modal))
 	await wait(0.6)
 	check("the story still greets you by name", hud.lesson.visible and hud.lesson_text.text.begins_with("So, " + sim.s.ledger.name))
 	var said := 0
@@ -658,7 +658,7 @@ func arrive_short(old: bool) -> void:
 			await press(hud.lesson_more)
 		await wait(0.1)
 	check("and the lessons stay quiet (%d clicks)" % said, said <= 2 and "grow" in sim.s.lessons)
-	check("Pim wears the scarf", main.world.pim.scarf.visible)
+	check("Bink wears the scarf", main.world.bink.scarf.visible)
 	await shot("0-skipped")
 
 
@@ -669,7 +669,7 @@ func arrive() -> void:
 	check("the note comes first, and the tree waits", hud.veil.visible and not hud.lesson.visible and sim.s.time == 0.0 and not sim.begun())
 	check("the note doesn't know your name yet", hud.modal.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text.begins_with("Apprentice,")))
 	await press(find("Keep it", hud.modal))
-	check("Pim wakes and speaks", hud.lesson.visible and hud.lesson_text.text.contains("I'm Pim"))
+	check("Bink wakes and speaks", hud.lesson.visible and hud.lesson_text.text.contains("I'm Bink"))
 	for i in 12:
 		if hud.lesson.visible:
 			await press(hud.lesson_more)
@@ -678,7 +678,7 @@ func arrive() -> void:
 	var turn := find("Turn the page", hud.modal)
 	check("the Ledger opens on a blank name", field != null and field.text == "" and turn.disabled)
 	await press(find("Pick one for me", hud.modal))
-	check("Pim picks a name (%s)" % field.text, Ledger.problem(field.text) == "")
+	check("Bink picks a name (%s)" % field.text, Ledger.problem(field.text) == "")
 	check("a name alone isn't enough to turn the page", turn.disabled)
 	await press(find("Female", hud.modal))
 	check("now the page turns", not turn.disabled)
@@ -725,7 +725,7 @@ func arrive() -> void:
 	for i in 10:
 		if not hud.reply_box.visible:
 			await press(hud.lesson_more)
-	check("Pim asks by name", hud.lesson_text.text.contains("Tamsin"))
+	check("Bink asks by name", hud.lesson_text.text.contains("Tamsin"))
 	await shot("0-ask")
 	await reply_with("lessons_teach")
 	check("Teach me begins the lessons", sim.s.lessons_mode == "teach" and sim.s.learned.is_empty())
@@ -797,7 +797,7 @@ func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 		g += 1
 		await step()
 		await wait(0.1)
-	check("Pim's Skies lesson plays and gives a Rain-kissed Fruit (%d steps)" % g, "skies" in sim.s.lessons and not sim.town.t.fruit.is_empty())
+	check("Bink's Skies lesson plays and gives a Rain-kissed Fruit (%d steps)" % g, "skies" in sim.s.lessons and not sim.town.t.fruit.is_empty())
 	sim.skies.petals.clear()
 	sim.skies.petals.append({"left": 3.0, "seed": 0.3})
 	await wait(0.2)
@@ -874,7 +874,7 @@ func check_main_menu() -> void:
 	var win := ".".join(Array(ver.split(".")).map(func(p: String) -> String: return str(int(p))))
 	check("the build name comes from project.godot (%s), and Windows says the same" % ver, Game.BUILD == Game.CHANNEL + " " + ver and str(presets.get_value("preset.0.options", "application/file_version", "")) == win)
 	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.09" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
-	check("Pim has feathers to ruffle (%d)" % main.world.pim._fluff.size(), main.world.pim._fluff.size() > 60)
+	check("Bink has feathers to ruffle (%d)" % main.world.bink._fluff.size(), main.world.bink._fluff.size() > 60)
 	var from: Vector3 = main.world.cam.position
 	await wait(0.5)
 	check("the camera drifts", main.world.cam.position.distance_to(from) > 0.0005)
@@ -1158,7 +1158,7 @@ func check_pause() -> void:
 	check("the Ledger shows in Gameplay", menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.sim.s.ledger.name))
 	await shot("m-ledger")
 	await press(in_menu("Open"))
-	check("Pim's Lessons open from Settings", menu.page == "" and main.hud.panel_open == "satchel" and not Game.paused)
+	check("Bink's Lessons open from Settings", menu.page == "" and main.hud.panel_open == "satchel" and not Game.paused)
 	main.hud.toggle_panel("")
 	await tap(KEY_SPACE)
 	check("Space winds the mainspring", int(Game.sim.s.tends) == tends + 1)
@@ -1234,15 +1234,15 @@ func _run() -> void:
 	var hud: Hud = main.hud
 	var world: World = main.world
 	await arrive()
-	check("Pim starts out worried", hud.lesson_pic.texture == hud.face("pim", "worried"))
+	check("Bink starts out worried", hud.lesson_pic.texture == hud.face("bink", "worried"))
 	await press(hud.lesson_more)
 	if hud.lesson_text.text.begins_with("So, Tamsin"):
 		await press(hud.lesson_more)
-	check("the mood changes with the line", hud.lesson_pic.texture == hud.face("pim", "neutral"))
-	check("the old mood is fading out", hud.lesson_old.texture == hud.face("pim", "worried"))
+	check("the mood changes with the line", hud.lesson_pic.texture == hud.face("bink", "neutral"))
+	check("the old mood is fading out", hud.lesson_old.texture == hud.face("bink", "worried"))
 	await wait(0.3)
 	check("the crossfade finishes", hud.lesson_old.modulate.a == 0.0 and hud.lesson_pic.modulate.a == 1.0)
-	# Pim's first lesson holds the player to the trunk's gear until it is wound.
+	# Bink's first lesson holds the player to the trunk's gear until it is wound.
 	await wait(0.2)
 	check("a gold ring circles the trunk's gear", hud.guide.visible and hud.guide.shape.has("c") and hud.guide.shape.c.distance_to(world.cam.unproject_position(world.tree.gear_pos("trunk"))) < 2.0)
 	check("and holds the player to it", hud.guide.lock and not hud.lesson_more.visible and hud.lesson_hint.visible)
@@ -1275,7 +1275,7 @@ func _run() -> void:
 	await press(find("Grow", hud.card))
 	check("Grow button adds a Ring", int(sim.s.rings.trunk) == 2)
 	await wait(0.2)
-	check("growing it finishes Pim's step, and the watch is ringed next without a lock", hud._step.is_empty() and hud._look == "watch" and not hud.guide.lock and hud.lesson_more.visible)
+	check("growing it finishes Bink's step, and the watch is ringed next without a lock", hud._step.is_empty() and hud._look == "watch" and not hud.guide.lock and hud.lesson_more.visible)
 	while hud.lesson.visible and hud._step.is_empty():
 		await press(hud.lesson_more)
 	await press(find("x1", hud.card))
@@ -1356,7 +1356,7 @@ func _run() -> void:
 		check("panel opens: " + id, hud.panel_open == id)
 		await shot("3-" + id)
 		if id == "workbench":
-			# Pim's Workbench lesson may already have had the first one drawn up.
+			# Bink's Workbench lesson may already have had the first one drawn up.
 			if find("25 Blossoms", hud.panel):
 				await press(find("25 Blossoms", hud.panel))
 			check("Schematic drawn", "self_winder" in sim.s.schematics)

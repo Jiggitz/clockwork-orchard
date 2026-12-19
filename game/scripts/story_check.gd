@@ -19,7 +19,7 @@ func setup(s: Sim, h: Hud, w: World) -> void:
 	hud = h
 	world = w
 	beats = [
-		{"title": "Pim's first lesson", "talk": "hello"},
+		{"title": "Bink's first lesson", "talk": "hello"},
 		{"title": "A page in the summer: Ottilie's journal", "page": "summer", "talk": "page_summer", "prep": func() -> void: _season(1)},
 		{"title": "The first frost", "talk": "winter", "prep": func() -> void:
 			_season(3)

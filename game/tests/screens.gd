@@ -89,7 +89,7 @@ func _ready() -> void:
 	await get_tree().create_timer(3.0).timeout
 	await _shot(dir, "3-golden-hour")
 	sim.s.boosts.clear()
-	# Marked Fruit and the Pocket Tools in Pim's Satchel.
+	# Marked Fruit and the Pocket Tools in Bink's Satchel.
 	sim.town.add_fruit(["rain"])
 	sim.town.add_fruit(["rain", "gilded"])
 	sim.town.add_fruit(["frost"])

@@ -20,7 +20,7 @@ const LOOKS := {
 signal fruit_caught(golden: bool, at: Vector3)
 
 var tree: ClockTree
-var pim: PimBody
+var bink: BinkBody
 var cam: Camera3D
 var env: Environment
 var sun: DirectionalLight3D
@@ -55,7 +55,7 @@ var invert := false
 var drifting := false           ## the slow camera behind the main menu
 var _drift := 0.0
 var _petal_share := 1.0
-var close_up := Vector3.ZERO      ## screenshots: a camera offset from Pim, or zero
+var close_up := Vector3.ZERO      ## screenshots: a camera offset from Bink, or zero
 var at_desk := false            ## look at the Ledger on Ottilie's workbench
 var _desk := 0.0
 var _yaw_v := 0.0
@@ -106,8 +106,8 @@ func _ready() -> void:
 	hillside.build(self)
 	tree = ClockTree.new()
 	add_child(tree)
-	pim = PimBody.new()
-	add_child(pim)
+	bink = BinkBody.new()
+	add_child(bink)
 	_build_particles()
 	_apple = Meshes.lathe(Meshes.apple_profile(), 18)
 	_apple_mat = ClockTree.metal(Color(0.86, 0.36, 0.13), 0.2, 0.25, 2.0)
@@ -810,7 +810,7 @@ func _advance_fruit(dt: float) -> void:
 		f.node.rotation.x += f.v.z * dt * 5.0
 		f.node.rotation.z -= f.v.x * dt * 5.0
 		if f.age > 10.0 and gather_missed:
-			# The Keeper's Bench: Pim gathers what you missed.
+			# The Keeper's Bench: Bink gathers what you missed.
 			catch_at(i)
 			continue
 		if f.age > 10.0:
@@ -977,7 +977,7 @@ func advance(dt: float) -> void:
 	hillside.advance(dt)
 	hillside.sway(dt)
 	_advance_cam(dt)
-	pim.advance(dt, cam.global_position)
+	bink.advance(dt, cam.global_position)
 
 
 func drag(rel: Vector2) -> void:
@@ -1036,8 +1036,8 @@ func _advance_cam(dt: float) -> void:
 		pos = target + Vector3(sin(photo_yaw) * cos(photo_pitch), sin(photo_pitch), cos(photo_yaw) * cos(photo_pitch)) * photo_dist
 		pos.y = maxf(pos.y, height(pos.x, pos.z) + 0.35)
 	elif close_up != Vector3.ZERO:
-		target = pim.global_position + Vector3(0, 0.05, 0)
-		pos = target + pim.global_basis * close_up
+		target = bink.global_position + Vector3(0, 0.05, 0)
+		pos = target + bink.global_basis * close_up
 	cam.position = pos
 	cam.look_at(target)
 
