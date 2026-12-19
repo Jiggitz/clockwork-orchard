@@ -10,6 +10,7 @@ Windows file version 0.0.1.10. The companion is now Bink, a charcoal Chartreux c
 - **Portraits (Rob's picks):** neutral, happy, worried, determined and sad.
 - **A new 3D Bink:** a rigged model with a spiky dark grey coat, copper-orange glass eyes, harness, a turning wind-up key and gears turning in her collar window. Her base is the planter bed at the foot of the tree (Rob): she stands, leaps from spot to spot, sits for a while and gets up again. The small trunk gear moved up out of her way. After Rob's playtest her movement was smoothed: her head and tail no longer snap between poses, her feet stay planted, and she only turns in mid-hop. She breathes, blinks, flicks her ears, sways her tail, fluffs up her coat, and crouches and springs when she hops. Her mouth moves while her words are typed out, and her ears, eyelids, mouth, head and tail follow the mood of the line.
 - **Wind streak (Rob):** the streak, its multiplier and its pips now sit below the trunk gear, to the right of Bink, so the Trunk's card no longer covers them.
+- **Quieter music (Rob):** 80 on the music slider, the starting value, now sounds like 30 did before. The slider follows a curve, so each step sounds even and low settings are truly quiet.
 - **No more scarf (Rob):** reading a journal page now gives a Tin Music Box. Outfits for Bink are kept as a later idea, with better designs (docs/progression.md).
 - **Achievement:** ruffled feathers are now "Fur Ruffled".
 - **Saves:** start a new game for this build.

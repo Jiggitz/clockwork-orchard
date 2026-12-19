@@ -315,13 +315,20 @@ func music() -> void:
 
 # --- Settings that belong to the whole game ------------------------------------------
 
+## How loud a volume slider makes its bus. Music sits well under the rest and follows a curve,
+## so each step sounds even: 80 is a comfortable level (Rob, 0.0.1.10: what 30 used to be).
+static func slider_gain(bus: String, value: float) -> float:
+	var x := value / 100.0
+	return 0.46875 * x * x if bus == "Music" else x
+
+
 func _apply(tab: String) -> void:
 	match tab:
 		"audio":
 			var a: Dictionary = opts.all.audio
 			for b: Array in [["Master", a.master], ["Music", a.music], ["Effects", a.effects], ["Ambience", a.ambience], ["Interface", a.interface]]:
 				var i := AudioServer.get_bus_index(b[0])
-				AudioServer.set_bus_volume_db(i, linear_to_db(maxf(0.0001, b[1] / 100.0)))
+				AudioServer.set_bus_volume_db(i, linear_to_db(maxf(0.0001, slider_gain(b[0], b[1]))))
 				if b[0] != "Master":
 					AudioServer.set_bus_mute(i, b[1] <= 0)
 			_cap()
