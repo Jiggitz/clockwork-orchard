@@ -1037,7 +1037,7 @@ func _advance_cam(dt: float) -> void:
 		pos.y = maxf(pos.y, height(pos.x, pos.z) + 0.35)
 	elif close_up != Vector3.ZERO:
 		target = bink.global_position + Vector3(0, 0.05, 0)
-		pos = target + bink.global_basis * close_up
+		pos = target + (close_up if Game.args.has("spot") else bink.global_basis * close_up)  # --spot: seen from the room
 	cam.position = pos
 	cam.look_at(target)
 

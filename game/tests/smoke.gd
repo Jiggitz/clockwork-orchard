@@ -886,6 +886,22 @@ func check_main_menu() -> void:
 	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.10" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
 	var bink: BinkBody = main.world.bink
 	check("Bink is a whole cat: bones (%d), coat, two eyes and collar gears" % bink._bones.size(), bink._bones.size() >= 25 and bink._coat.get_shader_parameter("coat") != null and bink._lids.size() == 2 and bink._gears.size() == 3)
+	# Five minutes of her day, run at once.
+	var other := BinkBody.new()
+	main.add_child(other)
+	var spots := {}
+	var sat := 0
+	var stood := 0
+	var strays := 0
+	for i in 6000:
+		other.advance(0.05, Vector3(4, 4, 9))
+		if other._hop >= 1.0:
+			spots[snappedf(other.angle, 0.01)] = true
+			sat += int(other._sit >= 1.0)
+			stood += int(other._sit <= 0.0)
+		strays += int(Vector2(other.position.x, other.position.z).length() > 1.05 or other.position.y - 0.46 < BinkBody.SPOT_Y - 0.5)
+	other.queue_free()
+	check("Bink moves about the planter bed: %d spots, sits and stands, never strays" % spots.size(), spots.size() == BinkBody.SPOTS.size() and sat > 300 and stood > 300 and strays == 0)
 	var from: Vector3 = main.world.cam.position
 	await wait(0.5)
 	check("the camera drifts", main.world.cam.position.distance_to(from) > 0.0005)

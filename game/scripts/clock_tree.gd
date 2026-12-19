@@ -100,8 +100,8 @@ func _ready() -> void:
 	trunk_bands = _multi(band, 5, brass_mat)
 	_build_roots(bark_mat)
 
-	# The mainspring and the gears it drives.
-	for g: Array in [[gear_meshes[2], BRASS, 1.0, Vector2(0, 0.5), 1.0], [gear_meshes[1], COPPER, 0.6, Vector2(1.0, 1.0), -1.6], [gear_meshes[0], BRASS, 0.42, Vector2(-0.85, -0.75), -2.4]]:
+	# The mainspring and the gears it drives, all clear of the planter bed, where Bink lives.
+	for g: Array in [[gear_meshes[2], BRASS, 1.0, Vector2(0, 0.5), 1.0], [gear_meshes[1], COPPER, 0.6, Vector2(1.0, 1.0), -1.6], [gear_meshes[0], BRASS, 0.42, Vector2(-1.22, 1.26), -2.4]]:
 		var n := MeshInstance3D.new()
 		n.mesh = g[0]
 		n.material_override = metal(g[1], 0.22, 0.35, 1.4)

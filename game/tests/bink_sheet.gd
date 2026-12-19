@@ -36,13 +36,21 @@ func _go() -> void:
 	vp.add_child(cam)
 	var bink := BinkBody.new()
 	vp.add_child(bink)
+	var floor_at := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.7
+	disc.bottom_radius = 0.7
+	disc.height = 0.02
+	floor_at.mesh = disc
+	floor_at.position.y = BinkBody.STAND - 0.01
+	bink.add_child(floor_at)
 	await process_frame
 	cam.current = true
 	# mood, camera turn about her, height, distance, what she's doing
 	var shots := [["neutral", 0.0, 0.25, 1.5, "face"], ["happy", 0.0, 0.1, 1.5, "face"], ["worried", 0.0, 0.1, 1.5, "face"],
 		["determined", 0.0, 0.1, 1.5, "face"], ["sad", 0.0, 0.1, 1.5, "face"], ["happy", 0.0, 0.1, 1.5, "talk"],
-		["neutral", 0.0, 0.5, 3.0, ""], ["neutral", PI / 2, 0.3, 3.0, ""], ["neutral", -2.2, 0.6, 3.0, ""],
-		["neutral", -0.9, 0.3, 3.0, ""], ["happy", 0.0, 0.2, 3.0, "hop"], ["neutral", 0.3, 0.2, 3.0, "scarf"]]
+		["neutral", 0.0, 0.5, 3.0, ""], ["neutral", PI / 2, 0.3, 3.0, ""], ["neutral", PI / 2, 0.2, 3.0, "sit"],
+		["neutral", -0.5, 0.3, 3.0, "sit"], ["happy", 0.0, 0.2, 3.0, "hop"], ["neutral", 0.3, 0.2, 3.0, "scarf"]]
 	var sheet := Image.create(640 * 4, 640 * 3, false, Image.FORMAT_RGB8)
 	for i in shots.size():
 		var q: Array = shots[i]
@@ -51,11 +59,14 @@ func _go() -> void:
 		bink.scarf.visible = q[4] == "scarf"
 		for k in 45:
 			bink._wait = 5.0
+			bink._seated = q[4] == "sit" or q[4] == "scarf"
+			bink._hop = 1.0
 			bink._blink_wait = 5.0
 			bink._blink = 0.0
 			bink._ruffle_wait = 5.0
 			bink.advance(0.033, bink.global_position + Vector3(0, 0.3, 5))
 		if q[4] == "hop":
+			bink._sit = 0.0
 			bink._hop = 0.5
 			bink.advance(0.001, bink.global_position + Vector3(0, 0.3, 5))
 		if q[4] == "talk":

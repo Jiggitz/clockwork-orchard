@@ -506,6 +506,9 @@ func _shoot() -> void:
 		var v: PackedStringArray = str(a.bink).split(",")
 		world.close_up = Vector3(float(v[0]), float(v[1]), float(v[2]))
 		world.cam.fov = float(a.get("fov", "30"))
+	if a.has("sit") or a.has("spot"):
+		# --sit, --spot=1: hold Bink still for a picture.
+		world.bink.hold(a.has("sit"), int(a.get("spot", "0")))
 	if a.has("nohud"):
 		hud.visible = false
 	if a.has("ui"):

@@ -3,25 +3,43 @@ extends Node3D
 ## Bink's 3D body: a small charcoal Chartreux cat in brass harness, matched to the
 ## portraits. The coat, harness and skeleton come from art/models/bink.glb (made by
 ## docs/concept/characters/ai/bink_model.py). Built here: the copper-orange glass eyes,
-## the wind-up key, the collar window with its turning gears, the whiskers, the scarf
-## and the brass gear she stands on. She hops along the planter rim, looks about,
-## blinks, flicks her ears and tail, fluffs up now and then, and talks.
+## the wind-up key, the collar window with its turning gears, the whiskers and the scarf.
+## The planter bed at the foot of the tree is hers: she stands, leaps from one spot to
+## another, sits down for a while and gets up again. She looks about, blinks, flicks her ears and tail, fluffs up
+## now and then, and talks.
 
 const MODEL := preload("res://art/models/bink.glb")
 const COAT := preload("res://art/models/bink_color.png")
 const SHINE := preload("res://art/models/bink_orm.png")
 const FURRY := preload("res://shaders/coat.gdshader")
-const RIM_R := 1.42
-const RIM_Y := 1.12
+const SPOT_R := 1.00          ## how far from the trunk she sits, inside the brass rim
+const SPOT_Y := 0.968         ## the planter bed there
+const SPOTS := [2.35, 1.95, 2.85]   ## in plain view, left of the big gear
 const SIZE := 1.2
 const FEET := -0.376          ## the soles, in the model's own space
-const STAND := -0.46          ## the top of her gear, below this node
-const TURN := 0.5             ## she stands three-quarter on, and turns her head to you
+const STAND := -0.46          ## the ground, below this node
+const TURN := -0.5            ## she stands three-quarter on, and turns her head to you
 
 ## Colours taken from the portraits.
 const GOLD := Color(0.95, 0.66, 0.27)
 const COPPER := Color(0.78, 0.38, 0.18)
 const FUR := Color(0.075, 0.09, 0.125)
+
+## How far each bone turns when she sits, and how far her hips drop.
+const SITTING := {
+	"hips": Vector3(-0.95, 0, 0),
+	"chest": Vector3(0.40, 0, 0),
+	"head": Vector3(0.50, 0, 0),
+	"front_l": Vector3(0.55, 0, 0),
+	"front_r": Vector3(0.55, 0, 0),
+	"back_l": Vector3(-1.50, 0.22, 0),
+	"back_r": Vector3(-1.50, -0.22, 0),
+	"back_low_l": Vector3(2.40, 0, 0),
+	"back_low_r": Vector3(2.40, 0, 0),
+	"tail0": Vector3(0.95, 0, -1.45),
+}
+const SIT_DROP := -0.253
+const SIT_BACK := 0.0
 
 ## How each mood sits: ears turned out, ears laid back, head down, tail lift, eyes shut a
 ## little, brows slanted (frowning is up, pleading is down), and how far her smile curls.
@@ -33,13 +51,15 @@ const MOODS := {
 	"sad": [0.95, 0.15, 0.32, -0.45, 0.32, -0.5, -1.3],
 }
 
-var angle := 2.25            ## where on the rim Bink stands
+var angle := 2.35            ## which way from the trunk Bink is
 var talking := false         ## set by the HUD while her words are being typed out
 var scarf: Node3D            ## the reward for reading a first journal page
-var _from := 2.25
-var _to := 2.25
+var _from := 2.35
+var _to := 2.35
 var _hop := 1.0
-var _wait := 4.0
+var _wait := 8.0
+var _seated := false         ## whether she means to sit
+var _sit := 0.0              ## 1 sitting, 0 on all fours
 var _t := 0.0
 var _cheer := 0.0
 var _say := 0.0              ## seconds left of a short remark
@@ -58,6 +78,8 @@ var _body: Node3D
 var _skel: Skeleton3D
 var _bones := {}
 var _key: Node3D
+var _window: Node3D
+var _hips := Vector3.ZERO
 var _mouth: Node3D
 var _smile: Node3D
 var _lids: Array[Node3D] = []
@@ -77,6 +99,7 @@ func _ready() -> void:
 	_skel = model.find_children("*", "Skeleton3D", true, false)[0]
 	for i in _skel.get_bone_count():
 		_bones[String(_skel.get_bone_name(i))] = i
+	_hips = _skel.get_bone_rest(_bones.hips).origin
 	_coat = ShaderMaterial.new()
 	_coat.shader = FURRY
 	_coat.set_shader_parameter("coat", COAT)
@@ -91,8 +114,6 @@ func _ready() -> void:
 	_build_key(plain)
 	_build_window(plain)
 	_build_scarf()
-	var perch := _part(self, Meshes.gear(0.47, 18, 0.06), _brass(0.4), Vector3(0, STAND - 0.03, 0))
-	perch.rotation.x = -PI / 2
 	_place(angle, 0.0)
 
 
@@ -222,10 +243,18 @@ func _build_whiskers() -> void:
 		for k in 4:
 			var root := Vector3((0.036 + 0.004 * (k % 2)) * s, 0.026 - 0.007 * k, 0.004)
 			var up := 0.055 - 0.034 * k
-			_part(at, Meshes.tube(_curve([root, root + Vector3(0.05 * s, up * 0.45, 0.016), root + Vector3(0.11 * s, up * 0.8, 0.008), root + Vector3(0.175 * s, up * 0.85 - 0.014, -0.028)]), 0.0009, 4), white, Vector3.ZERO)
+			_fade_far(_part(at, Meshes.tube(_curve([root, root + Vector3(0.05 * s, up * 0.45, 0.016), root + Vector3(0.11 * s, up * 0.8, 0.008), root + Vector3(0.175 * s, up * 0.85 - 0.014, -0.028)]), 0.0009, 4), white, Vector3.ZERO))
 		for k in 2:
 			# and two over each eye
-			_part(at, Meshes.tube(_curve([Vector3((0.085 + 0.015 * k) * s, 0.124, -0.056), Vector3((0.095 + 0.03 * k) * s, 0.160, -0.035), Vector3((0.125 + 0.045 * k) * s, 0.190 - 0.015 * k, -0.04)]), 0.0007, 4), white, Vector3.ZERO)
+			_fade_far(_part(at, Meshes.tube(_curve([Vector3((0.085 + 0.015 * k) * s, 0.124, -0.056), Vector3((0.095 + 0.03 * k) * s, 0.160, -0.035), Vector3((0.125 + 0.045 * k) * s, 0.190 - 0.015 * k, -0.04)]), 0.0007, 4), white, Vector3.ZERO))
+
+
+## From across the room whiskers are thinner than a pixel and only sparkle, so they fade out.
+func _fade_far(whisker: MeshInstance3D) -> void:
+	whisker.visibility_range_end = 6.5
+	whisker.visibility_range_end_margin = 1.5
+	whisker.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	whisker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _build_key(plain: Material) -> void:
@@ -250,6 +279,7 @@ func _build_window(plain: Material) -> void:
 	var at := Node3D.new()
 	at.position = Vector3(0, 0, 0.017)
 	_on("window").add_child(at)
+	_window = at
 	var bezel := _part(at, Meshes.lathe([Vector2(0.036, 0.004), Vector2(0.047, 0.006), Vector2(0.051, 0.0), Vector2(0.051, -0.03), Vector2(0.036, -0.03)], 32, false), plain, Vector3.ZERO)
 	bezel.rotation.x = PI / 2
 	var back := CylinderMesh.new()
@@ -283,7 +313,7 @@ func _build_scarf() -> void:
 	var wrap_mesh := TorusMesh.new()
 	wrap_mesh.inner_radius = 0.100
 	wrap_mesh.outer_radius = 0.156
-	var gold := ClockTree.metal(Color(1.0, 0.82, 0.38), 0.3, 0.2, 4.0)
+	var gold := ClockTree.metal(Color(0.80, 0.55, 0.22), 0.75, 0.2, 4.0)
 	_part(scarf, wrap_mesh, gold, Vector3.ZERO).scale = Vector3(1.0, 1.1, 1.0)
 	for k in 2:
 		var end := BoxMesh.new()
@@ -307,39 +337,83 @@ func feel(mood: String) -> void:
 	_want = MOODS.get(mood, MOODS.neutral)
 
 
+## Every so often she leaps to another spot, sits down, or gets up.
+func _wander(dt: float) -> void:
+	if _hop < 1.0:
+		_hop = minf(1.0, _hop + dt * (3.2 if _to == _from else 1.9))
+		angle = lerpf(_from, _to, smoothstep(0.12, 0.88, _hop)) if _hop < 1.0 else _to
+		return
+	if _cheer > 0.0 and _sit <= 0.0 and _to == angle:
+		if fmod(_cheer, 0.4) < dt:
+			_from = angle
+			_hop = 0.0
+		return
+	_wait -= dt
+	if _wait > 0.0:
+		return
+	if _to != angle:
+		_from = angle
+		_hop = 0.0
+		_wait = randf_range(5.0, 10.0)
+	elif _seated:
+		_seated = false
+		_wait = randf_range(3.0, 7.0)
+	elif randf() < 0.5:
+		_seated = true
+		_wait = randf_range(9.0, 18.0)
+	else:
+		# Look where she's going first, then leap.
+		_to = SPOTS.filter(func(p: float) -> bool: return not is_equal_approx(p, angle)).pick_random()
+		_wait = 0.5
+
+
+## Screenshots: stays put in one spot, sitting or standing.
+func hold(sitting: bool, spot: int) -> void:
+	_seated = sitting
+	_sit = float(sitting)
+	angle = SPOTS[spot]
+	_from = angle
+	_to = angle
+	_wait = 1.0e9
+
+
+func _spot(a: float) -> Vector3:
+	return Vector3(cos(a) * SPOT_R, 0, sin(a) * SPOT_R)
+
+
 func _place(a: float, lift: float) -> void:
-	position = Vector3(cos(a) * RIM_R, RIM_Y + 0.46 + lift, sin(a) * RIM_R)
+	position = Vector3(cos(a) * SPOT_R, SPOT_Y - STAND + lift, sin(a) * SPOT_R)
 
 
+## Turns a bone. SITTING adds its own turn on top as she sits down.
 func _pose(bone: String, x: float, y := 0.0, z := 0.0) -> void:
-	_skel.set_bone_pose_rotation(_bones[bone], Quaternion.from_euler(Vector3(x, y, z)))
+	var q := Quaternion.from_euler(Vector3(x, y, z))
+	if SITTING.has(bone):
+		q = Quaternion.IDENTITY.slerp(Quaternion.from_euler(SITTING[bone]), smoothstep(0.0, 1.0, _sit)) * q
+	_skel.set_bone_pose_rotation(_bones[bone], q)
 
 
 func advance(dt: float, look_at_pos: Vector3) -> void:
 	_t += dt
 	_cheer = maxf(0.0, _cheer - dt)
 	_say = maxf(0.0, _say - dt)
-	if _hop >= 1.0:
-		_wait -= dt
-		if _wait <= 0.0 or (_cheer > 0.0 and fmod(_cheer, 0.4) < dt):
-			_hop = 0.0
-			_from = angle
-			_to = angle
-			if _cheer <= 0.0:
-				_to = clampf(angle + [-0.28, 0.28].pick_random(), 1.75, 2.75)
-				_wait = randf_range(2.5, 7.0)
-	else:
-		_hop = minf(1.0, _hop + dt * (3.2 if _cheer > 0.0 else 2.3))
-		angle = lerpf(_from, _to, smoothstep(0.12, 0.88, _hop))
+	_wander(dt)
 	var air := sin(clampf((_hop - 0.12) / 0.76, 0.0, 1.0) * PI) if _hop < 1.0 else 0.0
-	_place(angle, air * 0.26)
+	_place(angle, air * (0.26 if _to == _from else 0.42))
+	_sit = move_toward(_sit, 1.0 if _seated and _cheer <= 0.0 else 0.0, dt * (4.0 if _cheer > 0.0 else 2.2))
+	# She stands three-quarter on to you, and turns the way she is about to leap.
 	var to := look_at_pos - global_position
 	var sway := sin(_t * 0.3) * 0.3
-	rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z) + TURN + sway, 1.0 - exp(-dt * 3.0))
+	var you := atan2(to.x, to.z)
+	var face := you + TURN + sway
+	if _to != angle:
+		var way := _spot(_to) - _spot(angle)
+		face = atan2(way.x, way.z)
+	rotation.y = lerp_angle(rotation.y, face, 1.0 - exp(-dt * (7.0 if _to != angle else 3.0)))
 	for i in _mood.size():
 		_mood[i] = lerpf(_mood[i], _want[i], 1.0 - exp(-dt * 6.0))
 	_advance_body(air)
-	_advance_head(dt, sway)
+	_advance_head(dt, you)
 	_advance_tail(air)
 	_key.rotate_object_local(Vector3.UP, dt * (0.9 + _cheer * 6.0))
 	for i in _gears.size():
@@ -358,6 +432,8 @@ func _advance_body(air: float) -> void:
 	var breath := sin(_t * 2.2)
 	_body.scale = Vector3(1.0 + crouch * 0.05, 1.0 - crouch * 0.13 + breath * 0.006, 1.0 + crouch * 0.05)
 	_pose("hips", -pitch)
+	_skel.set_bone_pose_position(_bones.hips, _hips + Vector3(0, SIT_DROP, SIT_BACK) * smoothstep(0.0, 1.0, _sit))
+	_window.rotation.x = -(float(SITTING.hips.x) + float(SITTING.chest.x)) * 0.85 * _sit
 	_pose("chest", breath * 0.012 - air * 0.06)
 	for s: String in ["l", "r"]:
 		var off := 0.08 if s == "l" else -0.08
@@ -367,12 +443,12 @@ func _advance_body(air: float) -> void:
 		_pose("back_low_" + s, air * 0.25 + crouch * 0.12)
 
 
-func _advance_head(dt: float, sway: float) -> void:
+func _advance_head(dt: float, you: float) -> void:
 	var speaking := talking or _say > 0.0
 	var goal := absf(sin(_t * 11.0)) * (0.55 + 0.45 * sin(_t * 4.3)) if speaking else 0.0
 	_open = lerpf(_open, goal, 1.0 - exp(-dt * 22.0))
 	_jaw(_open)
-	_look = lerpf(_look, -(TURN + sway) * 0.8 + sin(_t * 0.55) * 0.22, 1.0 - exp(-dt * 4.0))
+	_look = lerpf(_look, clampf(angle_difference(rotation.y, you) * 0.8, -1.0, 1.0) + sin(_t * 0.55) * 0.22, 1.0 - exp(-dt * 4.0))
 	var tilt := snappedf(sin(_t * 0.7), 0.5) * 0.16 * float(_mood[2] < 0.2)
 	var nod := sin(_t * 5.1) * 0.05 * float(speaking)
 	_pose("head", sin(_t * 0.9) * 0.05 + float(_mood[2]) + nod - 0.06, _look, tilt)
