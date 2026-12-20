@@ -1,6 +1,6 @@
 {
   "_note": "All numbers for Act I. One tick is one second. Costs rise by 'growth' per Ring.",
-  "season_seconds": 180,
+  "season_seconds": 600,
   "seasons": ["spring", "summer", "autumn", "winter"],
   "season_effects": {
     "spring": { "branch_out": 1.25 },
@@ -14,7 +14,7 @@
   "feed_share": { "gears": 0.5, "sap": 0.8, "oil": 0.75 },
   "tend": { "base": 1.0, "ticks_worth": 0.6 },
   "oiling": { "mul": 2.0, "seconds": 60, "cost_base": 15, "cost_ticks": 25 },
-  "frost": { "seconds_to_freeze": 75, "slow_at_full": 0.5, "spring_melt_seconds": 120 },
+  "frost": { "seconds_to_freeze": 250, "slow_at_full": 0.5, "spring_melt_seconds": 400 },
   "falling_fruit": { "every": 7, "ticks_worth": 40, "golden_chance": 0.08, "golden_guarantee": 12 },
   "graft": { "fruit_per_graft": 70, "power": 0.5, "min_first": 3, "min_later": 2 },
   "keeper": { "jewels_first": 2, "jewels_step": 0.357, "jewels_story_level": 30, "jewels_story_total": 203, "craft_base": 60, "craft_growth": 1.24, "prune_craft": 120, "favor_craft": 90, "page_craft": 25 },
@@ -177,8 +177,8 @@
   ],
   "roots": { "favor": 3, "tiers": [ { "name": "Budding", "at": 2 }, { "name": "Rooted", "at": 10 } ] },
   "favors": [
-    { "id": "marrow_oil", "who": "marrow", "name": "Something for the hinges", "need_thaw": 1, "need_tier": 1, "stat": "season_oil", "target": 4000, "text": "Make 4,000 Oil in one season.", "box": "copper" },
-    { "id": "marrow_blossoms", "who": "marrow", "name": "Supper for the second hive", "need_thaw": 1, "need_tier": 1, "need_favor": "marrow_oil", "stat": "season_blossoms", "target": 6000, "text": "Open 6,000 Blossoms in one season.", "box": "tin" }
+    { "id": "marrow_oil", "who": "marrow", "name": "Something for the hinges", "need_thaw": 1, "need_tier": 1, "stat": "season_oil", "target": 13000, "text": "Make 13,000 Oil in one season.", "box": "copper" },
+    { "id": "marrow_blossoms", "who": "marrow", "name": "Supper for the second hive", "need_thaw": 1, "need_tier": 1, "need_favor": "marrow_oil", "stat": "season_blossoms", "target": 20000, "text": "Open 20,000 Blossoms in one season.", "box": "tin" }
   ],
   "chimes": [
     { "text": "Wind the mainspring 10 times",     "stat": "tends",          "target": 10,   "craft": 20 },
@@ -222,7 +222,7 @@
     ],
     "gilded_every": 240, "gilded_fall": 5, "gilded_luck": 10, "gilded_yield_ticks": 30,
     "mite_every": 20, "mite_max": 3, "mite_seconds": 60, "mite_slow": 0.25, "mite_craft": 5,
-    "surge_at": 40, "surge_warn": 5, "surge_frost": 0.6, "surge_box": ["copper", "copper", "brass", "brass", "brass"],
+    "surge_at": 130, "surge_warn": 5, "surge_frost": 0.6, "surge_box": ["copper", "copper", "brass", "brass", "brass"],
     "seized_gears": [3, 5], "seized_mul": 2.0, "seized_seconds": 120, "seized_craft": 30,
     "order_lap_mul": 3.0,
     "orders": [
@@ -314,10 +314,10 @@
       { "id": "orchard","name": "To the old orchard",  "hours": 8,      "text": "Graft cuttings and Seeds from Aldous's old trees, rarely a Trinket.", "pennies": [20, 40], "cuttings": [1, 3], "trinket_chance": 0.15 }
     ],
     "trials": [
-      { "id": "fruit",    "text": "Ripen Fruit this Year",               "stat": "total:fruit",  "tiers": [500, 2000, 6000],   "fx": "fruit" },
-      { "id": "strikes",  "text": "Wind Clean Strikes this Year",        "stat": "hands:strikes","tiers": [40, 120, 250],      "fx": "tend" },
-      { "id": "oil",      "text": "Make Oil this Year",                  "stat": "total:oil",    "tiers": [2000, 8000, 25000], "fx": "oil" },
-      { "id": "picks",    "text": "Pick Blossoms by hand this Year",     "stat": "hands:picks",  "tiers": [30, 90, 200],       "fx": "blossoms" }
+      { "id": "fruit",    "text": "Ripen Fruit this Year",               "stat": "total:fruit",  "tiers": [1700, 6500, 20000],   "fx": "fruit" },
+      { "id": "strikes",  "text": "Wind Clean Strikes this Year",        "stat": "hands:strikes","tiers": [100, 300, 600],      "fx": "tend" },
+      { "id": "oil",      "text": "Make Oil this Year",                  "stat": "total:oil",    "tiers": [6500, 26000, 83000], "fx": "oil" },
+      { "id": "picks",    "text": "Pick Blossoms by hand this Year",     "stat": "hands:picks",  "tiers": [75, 225, 500],       "fx": "blossoms" }
     ],
     "trial_scale": 1.6, "trial_fx": [1.01, 1.02, 1.03],
     "fair_base": 3.0, "fair_growth": 1.35, "fair_judges": ["Marrow", "the miller's boy", "old Mrs Tamsley"],

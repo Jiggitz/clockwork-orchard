@@ -330,7 +330,7 @@ func _tick_frost(dt: float) -> void:
 			continue
 		if w and int(s.ward) <= 0:
 			# Outer branches take turns: each starts a little later than the last.
-			if s.season_t > 8.0 + 14.0 * ((i + int(s.seasons_seen) / 4) % 3):
+			if s.season_t > (8.0 + 14.0 * ((i + int(s.seasons_seen) / 4) % 3)) * float(bal.season_seconds) / 180.0:
 				var was := frozen(b)
 				s.frost[b] = minf(float(tp.frost_most), s.frost[b] + dt * stat("frost") * float(tp.frost) / float(bal.frost.seconds_to_freeze))
 				s.frost_max = maxf(s.frost_max, s.frost[b])

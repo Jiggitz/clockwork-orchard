@@ -461,11 +461,11 @@ func check_roots() -> void:
 		a.answer("marrow", talk("marrow").replies[0])
 		a.grow_roots("marrow", -5)
 		check("an answer counts once and Roots never shrink", a.s.roots.marrow == had)
-		a.s.season_oil = 4000.0
+		a.s.season_oil = 13000.0
 		a.tick(0.1)
 		check("the second Favor follows the first", a.favor_open(a.bal.favors[1]) and a.s.favors.size() == 1)
 		a.answer("marrow2", talk("marrow2").replies.filter(a.fits)[-1 if pick == 2 else 0])
-		a.s.season_blossoms = 6000.0
+		a.s.season_blossoms = 20000.0
 		a.tick(0.1)
 		check("reply path %d reaches Rooted (%d)" % [pick, a.s.roots.marrow], a.roots_tier("marrow") == 2)
 		a.gain("blossoms", 5000.0)

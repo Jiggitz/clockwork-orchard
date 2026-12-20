@@ -47,7 +47,7 @@ Three **reset layers** (each resets the ones below it in exchange for something 
 
 ### Seasons
 
-One year takes about 12 minutes at first (tunable, and some species change it). Seasons keep running while the game is closed.
+One year takes about 40 minutes at first (four 10-minute seasons) (tunable, and some species change it). Seasons keep running while the game is closed.
 - **Spring:** branches grow 25 percent faster.
 - **Summer:** more Blossoms.
 - **Autumn:** Blossoms ripen into Fruit; some fruit falls and can be clicked for a bonus.

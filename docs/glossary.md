@@ -103,7 +103,7 @@ The grammar comes from three places: **clockmaking** (springs, jewels, movements
 | Offline progress | **The Long Tick** | The tree keeps ticking while you're away. |
 | Offline time cap | **Mainspring hold** | "Your mainspring holds 8 hours." Raised by Lore and skills. |
 | "While you were away" screen | **Bink's Report** | |
-| Game cycle | **The Year** | Four seasons, about 12 minutes at first. |
+| Game cycle | **The Year** | Four seasons of about 10 minutes each, about 40 minutes at first. |
 
 ## Story and structure
 

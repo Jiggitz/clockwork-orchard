@@ -252,9 +252,9 @@ PART 5: THE FIRST THAW RING
 
 --- Marrow's Favors (in the Archive) ---
 [L0128] (Favor name) Something for the hinges
-[L0129] (Favor task) Make 4,000 Oil in one season.
+[L0129] (Favor task) Make 13,000 Oil in one season.
 [L0130] (Favor name) Supper for the second hive
-[L0131] (Favor task) Open 6,000 Blossoms in one season.
+[L0131] (Favor task) Open 20,000 Blossoms in one season.
 
 --- Reminder ---
 [L0132] (message) Marrow has a Favor to ask. Look in the Archive.
