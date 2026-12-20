@@ -68,12 +68,34 @@ func step() -> void:
 			await wait(0.2)
 
 
+## For --only: set up what each part of the run expects, then run just that part.
+func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
+	hud._arriving = false
+	if hud.lesson.visible:
+		hud._end_talk()
+	sim.s.lessons_mode = "skip"
+	match part:
+		"orchard":
+			if not sim.orchard.planted():
+				sim.orchard.on_prune()
+			await wait(1.0)
+			hud.toggle_panel("orchard")
+			await wait(0.5)
+			await check_orchard(sim, hud)
+		"hands":
+			await check_hands(sim, world, main.hands_view)
+		"0112":
+			await check_0112(sim, world, hud)
+		_:
+			check("--only knows the part '%s' (orchard, hands, 0112)" % part, false)
+
+
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
 ## as a player would, so it doesn't sit over what the test clicks next.
 func clear_popups() -> void:
 	var hud: Hud = main.hud
 	var g := 0
-	while (hud.veil.visible or (hud.lesson.visible and hud._step.is_empty())) and g < 60:
+	while (hud.veil.visible or hud.lesson.visible) and g < 60:
 		g += 1
 		await step()
 		await wait(0.1)
@@ -117,12 +139,21 @@ func check_orchard(sim: Sim, hud: Hud) -> void:
 	# A branch's card left open by a lesson can cover the bud.
 	hud.select("")
 	await wait(0.5)
+	# Bink's Sapling lesson may ask for the bud itself: let her finish, then ready a fresh one.
+	await clear_popups()
+	orc.o.bud_ready = true
+	hud.toggle_panel("")
+	hud.select("")
+	# Earlier checks turn and zoom the camera; look from where a new orchard does, so the
+	# Sapling is on screen.
+	main.world.hill_view = false
+	main.world.yaw = 0.57
+	main.world._yaw_v = 0.0
+	main.world._pitch_goal = 0.15
+	main.world._zoom_goal = 1.0
+	await wait(1.5)
 	var g := int(sim.s.grafts)
-	print("debug: the bud's click picks '%s'" % main._pick(world_point(ov.bud_pos())))
-	var vp := get_viewport()
-	var over: Control = vp.gui_get_hovered_control() if vp else null
 	await click(world_point(ov.bud_pos()))
-	print("debug: after the bud click: grafts %d -> %d, ready=%s, pick now '%s', hovered=%s, ui=%s, panel='%s', lesson=%s" % [g, int(sim.s.grafts), orc.o.bud_ready, main._pick(world_point(ov.bud_pos())), over.get_path() if over else "none", hud.over_ui(world_point(ov.bud_pos())), hud.panel_open, hud.lesson.visible])
 	check("clicking the Graft Bud picks it for a Graft", int(sim.s.grafts) == g + 1 and not orc.o.bud_ready)
 	if hud.panel_open != "orchard":
 		await press(hud.medals.orchard.b)
@@ -796,7 +827,6 @@ func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	var trunk := world.cam.unproject_position(world.tree.gear_pos("trunk"))
 	var strikes := int(hd.h.strikes)
 	var gears: float = sim.s.total.gears
-	print("debug: the trunk's press picks '%s'" % main._pick(trunk))
 	await hold(trunk, float(hd.cfg.wind_seconds) * 0.9)
 	check("holding the mainspring into the gold gives a Clean Strike", int(hd.h.strikes) == strikes + 1 and int(hd.h.run) >= 1 and sim.s.total.gears > gears)
 	await hold(trunk, 0.6)
@@ -844,7 +874,6 @@ func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	await wait(0.2)
 	var bl: float = sim.s.total.blossoms
 	# Straight to the scene's own click, since a lesson box may sit over the petal's path.
-	print("debug: the petal's click picks '%s'" % main._pick(world.cam.unproject_position(main.skies_view._petals[0].global_position)))
 	main._click(world.cam.unproject_position(main.skies_view._petals[0].global_position))
 	check("a petal on the wind can be caught", sim.s.total.blossoms > bl and sim.skies.petals.size() <= 1 and not sim.skies.petals.any(func(p: Dictionary) -> bool: return float(p.seed) == 0.3))
 	sim.skies.start_sky("rain", 60.0)
@@ -1461,6 +1490,13 @@ func _run() -> void:
 	# Bink keeps to her planter while the other checks click about; check_0112 tries her play.
 	world.bink.play.quiet = true
 	await arrive()
+	# Skip ahead (Rob, 0.0.1.12): --only=<section> jumps a fresh orchard straight to one part
+	# of the run, with what that part needs set up, then stops. A minute instead of half an hour.
+	if Game.args.has("only"):
+		await skip_ahead(String(Game.args.only), sim, world, hud)
+		print("\n%d FAIL (only %s)" % [fails, Game.args.only])
+		get_tree().quit(mini(fails, 99))
+		return
 	check("Bink starts out worried", hud.lesson_pic.texture == hud.face("bink", "worried"))
 	await press(hud.lesson_more)
 	if hud.lesson_text.text.begins_with("So, Tamsin"):
@@ -1581,8 +1617,6 @@ func _run() -> void:
 		if hud.panel_open != id:
 			await press(hud.medals[id].b)
 		await wait(0.5)
-		if hud.panel_open != id:
-			print("debug: panel %s not open: open='%s' lesson=%s talk=%s veil=%s queue=%s blocks=%s modal=%s" % [id, hud.panel_open, hud.lesson.visible, hud._talk.get("id", ""), hud.veil.visible, hud._queue.map(func(l: Dictionary) -> String: return l.id), hud.blocks_world(), " | ".join(hud.modal.find_children("*", "Label", true, false).map(func(n: Label) -> String: return n.text.left(60))) + " / " + " | ".join(hud.modal.find_children("*", "RichTextLabel", true, false).map(func(n: RichTextLabel) -> String: return n.text.left(60)))])
 		check("panel opens: " + id, hud.panel_open == id)
 		await shot("3-" + id)
 		if id == "workbench":
