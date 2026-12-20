@@ -1193,7 +1193,7 @@ func needs_bink(l: Dictionary) -> bool:
 ## Everything written so far has been told: Marrow's brass bees and the Night Visitor, whose
 ## frost-written page is the last word. The two can come in either order.
 func story_done() -> bool:
-	return Game.DEMO and sim.hands.h.visitor_done and sim.hands.visitor.is_empty() and sim.hands.cfg.visitor_page in sim.s.pages and "marrow3" in sim.s.lessons
+	return Game.DEMO and sim.hands.h.visitor_done and sim.hands.visitor.is_empty() and sim.hands.cfg.visitor_page in sim.s.pages and "marrow3" in sim.s.lessons and "tp1" in sim.s.lessons
 
 
 ## Rob's thank-you at the end of the demo's story. Shown once per orchard; play goes on.
