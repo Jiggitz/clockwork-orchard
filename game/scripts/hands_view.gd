@@ -362,7 +362,7 @@ func _draw_dial(c: Control) -> void:
 func streak_box() -> Rect2:
 	var at := world.tree.gear_pos("trunk")
 	var p := world.cam.unproject_position(at)
-	var size := Vector2(104, 58)
+	var size := Vector2(132, 58)
 	var down := maxf(hud._pixel_radius(at, world.tree.gear_radius("trunk")), 68.0) + 8.0
 	return Rect2(p + Vector2(-size.x * 0.5, down), size)
 
@@ -378,7 +378,7 @@ func _draw_streak(c: Control) -> void:
 	c.draw_style_box(_streak_bg, b)
 	var m := hd.next_mul()
 	var capped := m >= float(hd.cfg.streak_cap) - 0.001
-	c.draw_string(hud.bold_font, b.position + Vector2(0, 18), "Streak %d" % run, HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 14, UiKit.CREAM)
+	c.draw_string(hud.bold_font, b.position + Vector2(0, 18), "Wind Streak %d" % run, HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 14, UiKit.CREAM)
 	c.draw_string(hud.bold_font, b.position + Vector2(0, 40), "%.2fx" % m, HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 21, Color(1.0, 0.95, 0.6) if capped else GOLD)
 	if not capped:
 		var every := int(hd.cfg.streak_every) - (1 if sim.has_fx("streak_fast") else 0)
@@ -549,7 +549,7 @@ func pick(mouse: Vector2) -> String:
 			return "bloom"
 	if hd.squeak != "" and _near(_joint_pos(), 0.13, mouse, 12.0):
 		return "joint"
-	if int(sim.s.rings.refinery) > 0 and gauge_point().distance_to(mouse) < 40.0:
+	if int(sim.s.rings.refinery) > 0 and gauge_point().distance_to(mouse) < 32.0:
 		return "valve"
 	return ""
 
@@ -637,7 +637,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			if i < _mite_off.size():
 				_mite_off[i] = Vector3(randf_range(-0.15, 0.15), randf_range(0.05, 0.15), randf_range(-0.15, 0.15))
 		"surge":
-			hud.say("The frost is gathering at the %s! Click it to drive it back." % sim.bal.branches[d.branch].name.to_lower(), 5.0)
+			hud.say("The frost is gathering on the %s! Click it to drive it back." % sim.bal.branches[d.branch].name.to_lower(), 5.0)
 			Game.sfx.play("thud", 0.5, 0.5)
 		"surge_hit":
 			hud.toast("The Stillness surged into the %s" % sim.bal.branches[d.branch].name, UiKit.WARN)
@@ -767,7 +767,7 @@ func _open_night(big: bool) -> void:
 	night.visible = true
 	Game.sfx.play("thud", 0.8, 0.45)
 	if big:
-		hud.say("The glass is frosting over... something's on the roof. Wind the tree! Keep it ticking, loud as you can!", 7.0)
+		hud.say("The glass is frosting over... Something's on the roof. Wind the tree! Keep it ticking, loud as you can!", 7.0)
 	else:
 		hud.say("It's back on the roof. Keep the tree ticking!", 5.0)
 
@@ -775,7 +775,7 @@ func _open_night(big: bool) -> void:
 func _close_night(d: Dictionary) -> void:
 	night.visible = false
 	if d.big:
-		hud.say("It's gone. It was looking at me. Why was it looking at me?", 6.0)
+		pass   # Bink's talk "tp1" (text.json) says it, and asks what you'll do.
 	else:
 		hud.say("Gone again. I don't like how quiet it is.", 4.0)
 

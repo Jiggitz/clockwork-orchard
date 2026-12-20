@@ -353,7 +353,8 @@ func _pick(mouse: Vector2) -> String:
 	if o != "":
 		return "o:" + o
 	for i in world.falling.size():
-		if _hits(world.falling[i].node.global_position, 0.2, mouse, 18.0) < INF:
+		# Tight around the apple itself, so one dropping past a gear doesn't steal the wind.
+		if _hits(world.falling[i].node.global_position, 0.2, mouse, 6.0) < INF:
 			return "fruit:%d" % i
 	# The solid things: the curios, the gears, Bink and the hatch. Where two overlap on
 	# screen, the one nearest the camera takes the click, so nothing is hit through a gear.

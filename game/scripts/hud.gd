@@ -367,7 +367,7 @@ func _rebuild_card() -> void:
 			oil.visible = sim.s.total.oil > 5.0
 			var left := sim.oiled_left()
 			oil.disabled = left > 0.0 or not sim.can_pay({"oil": sim.oiling_cost()})
-			oil.text = "Oiled: %s left" % Sim.clock(left) if left > 0.0 else "Oil the gears · %s Oil" % Sim.fmt(sim.oiling_cost()))
+			oil.text = "Oiled: %s left" % Sim.clock(left) if left > 0.0 else "Oil the Gears · %s Oil" % Sim.fmt(sim.oiling_cost()))
 
 	# Branch Forks (0.0.1.06): at Ring 25 the branch takes one of two forms until the next Prune.
 	var orc := sim.orchard

@@ -106,6 +106,7 @@ func check_orchard(sim: Sim, hud: Hud) -> void:
 	hud.select("")
 	await wait(0.5)
 	var g := int(sim.s.grafts)
+	print("debug: the bud's click picks '%s'" % main._pick(world_point(ov.bud_pos())))
 	await click(world_point(ov.bud_pos()))
 	check("clicking the Graft Bud picks it for a Graft", int(sim.s.grafts) == g + 1 and not orc.o.bud_ready)
 	if hud.panel_open != "orchard":
@@ -772,9 +773,14 @@ func hold(at: Vector2, sec: float) -> void:
 ## Active play (docs/active-play.md), by mouse on the real scene.
 func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	var hd := sim.hands
+	# No apples on the way down past the gear: this is about winding.
+	for f: Dictionary in world.falling:
+		f.node.queue_free()
+	world.falling.clear()
 	var trunk := world.cam.unproject_position(world.tree.gear_pos("trunk"))
 	var strikes := int(hd.h.strikes)
 	var gears: float = sim.s.total.gears
+	print("debug: the trunk's press picks '%s'" % main._pick(trunk))
 	await hold(trunk, float(hd.cfg.wind_seconds) * 0.9)
 	check("holding the mainspring into the gold gives a Clean Strike", int(hd.h.strikes) == strikes + 1 and int(hd.h.run) >= 1 and sim.s.total.gears > gears)
 	await hold(trunk, 0.6)
@@ -822,6 +828,7 @@ func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	await wait(0.2)
 	var bl: float = sim.s.total.blossoms
 	# Straight to the scene's own click, since a lesson box may sit over the petal's path.
+	print("debug: the petal's click picks '%s'" % main._pick(world.cam.unproject_position(main.skies_view._petals[0].global_position)))
 	main._click(world.cam.unproject_position(main.skies_view._petals[0].global_position))
 	check("a petal on the wind can be caught", sim.s.total.blossoms > bl and sim.skies.petals.size() <= 1 and not sim.skies.petals.any(func(p: Dictionary) -> bool: return float(p.seed) == 0.3))
 	sim.skies.start_sky("rain", 60.0)
@@ -916,12 +923,17 @@ func check_0112(sim: Sim, world: World, hud: Hud) -> void:
 	check("Bink is home again", world.bink.is_home() and world.bink.visible)
 	# Her idle life: she hops down to play, and a lesson brings her straight back.
 	var play := world.bink.play
+	var guard := 0
+	while (hud.lesson.visible or hud.veil.visible) and guard < 80:
+		guard += 1
+		await step()
+		await wait(0.1)
 	play.force("cog")
 	await wait(2.0)
 	check("Bink hops down to play with the cog", play.running == "cog" and play.on_ground)
 	await shot("12-bink-play")
 	play.recall()
-	var guard := 0
+	guard = 0
 	while play.running != "" and guard < 60:
 		guard += 1
 		await wait(0.1)
@@ -1086,7 +1098,7 @@ func check_dev() -> void:
 		played.append(hud._talk.get("id", "") if hud.lesson.visible else "")
 		await wait(0.2)
 	var all_played: bool = int(sim.s.story_beat) == sc.beats.size() and "marrow3" in played and int(sim.s.thaw) >= 2 and (not sim.hands.visitor.is_empty() or "frost_print" in sim.s.pages)
-	check("the last beat is the end-of-demo message, with this build's name", hud.veil.visible and find_text(hud.modal, "Congratulations!") and find_text(hud.modal, "You have reached the end of demo version %s." % Game.BUILD.replace(" ", "\u00a0")) and find_text(hud.modal, "Thank you!"))
+	check("the last beat is the end-of-demo message, with this build's name", hud.veil.visible and find_text(hud.modal, "Congratulations!") and find_text(hud.modal, "You have reached the end of %s." % Game.BUILD.replace(" ", "\u00a0")) and find_text(hud.modal, "Thank you!"))
 	await wait(0.5)
 	await shot("0-demo-end")
 	# In a real orchard it comes by itself, once, after the bees, the Visitor and its page.

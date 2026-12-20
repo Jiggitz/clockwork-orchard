@@ -36,6 +36,9 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 		if not saved.has("played"):
 			s.played = s.time
 		_bring_up_to_date()
+		# Saves already past the first Night Visitor never see Turning Point 1: no flag.
+		if int((saved.get("hands", {}) as Dictionary).get("visitors", 0)) >= 1 and not "tp1" in s.lessons:
+			s.lessons.append("tp1")
 	hands = Hands.new(self)
 	skies = Skies.new(self)
 	town = Town.new(self)
@@ -63,6 +66,8 @@ func fresh_state() -> Dictionary:
 		"lessons_mode": "", "learned": [], "trinkets": [], "gifted": [],
 		"free_ring": 0, "extra_choice": 0,
 		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "story_beat": 0, "demo_end": false,
+		# Hidden for now (Act I Turning Point 1, 0.0.1.12); the endings read them later.
+		"overwind": 0, "bink_trust": 0,
 	}
 	for y in YIELDS:
 		st["yield"][y] = 0.0
@@ -1062,6 +1067,9 @@ func answer(talk: String, reply: Dictionary) -> void:
 	if s.answers.has(talk):
 		return
 	s.answers[talk] = reply.flag
+	# Hidden tallies a reply can nudge: "add": {"bink_trust": 1}.
+	for k: String in reply.get("add", {}):
+		s[k] = int(s.get(k, 0)) + int(reply.add[k])
 	for who: String in reply.get("roots", {}):
 		grow_roots(who, int(reply.roots[who]))
 

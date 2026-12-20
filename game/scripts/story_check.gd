@@ -27,14 +27,14 @@ func setup(s: Sim, h: Hud, w: World) -> void:
 			sim.s.frost_max = maxf(float(sim.s.frost_max), 0.3)},
 		{"title": "The locked hatch", "talk": "hatch", "prep": func() -> void: sim.s.hatch_clicks = maxi(int(sim.s.hatch_clicks), 1)},
 		{"title": "The first Prune, and the page behind the bark", "talk": "pruned", "page": "bark", "prep": func() -> void: sim.s.prunes = maxi(int(sim.s.prunes), 1)},
-		{"title": "The first Thaw ring, and the hatch page", "talk": "thaw", "page": "hatch", "prep": func() -> void: _thaw(1)},
+		{"title": "The first Thaw Ring, and the hatch page", "talk": "thaw", "page": "hatch", "prep": func() -> void: _thaw(1)},
 		{"title": "Marrow arrives", "talk": "marrow"},
 		{"title": "Marrow's Favor is done", "talk": "marrow2", "prep": func() -> void:
 			if not "marrow_oil" in sim.s.favors:
 				sim.s.favors.append("marrow_oil")},
 		{"title": "Rooted with Marrow: the brass bees", "talk": "marrow3", "prep": func() -> void:
 			sim.s.roots.marrow = maxi(int(sim.s.roots.get("marrow", 0)), 10)},
-		{"title": "The second Thaw ring", "prep": func() -> void: _thaw(2)},
+		{"title": "The second Thaw Ring", "prep": func() -> void: _thaw(2)},
 		{"title": "The Night Visitor (set piece)", "visitor": true, "prep": func() -> void: _season(3)},
 		{"title": "The end of the demo's story", "end": true},
 	]
