@@ -288,7 +288,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 				bits.append("a Copper Music Box")
 			if got.get("demand", false):
 				bits.append("news that Marrow is baking (Fruit sells 1.5x this season)")
-			hud.say("I'm back! I brought %s." % ", ".join(bits), 6.0)
+			hud.say_when_home("I'm back! I brought %s." % ", ".join(bits), 6.0)
 		"trial":
 			hud.toast("Seasonal Trial: %s medal for %s" % [["", "Bronze", "Silver", "Gold"][int(d.tier)], d.text], GOLD)
 		"fair":

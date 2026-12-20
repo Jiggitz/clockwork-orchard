@@ -338,8 +338,13 @@ func _tick_frost(dt: float) -> void:
 			brush(b)
 
 
+## Whether the tree can grow Fruit: only once the Bloom has grown.
+func can_fruit() -> bool:
+	return int(s.rings.get("bloom", 0)) > 0
+
+
 func _tick_drops(dt: float) -> void:
-	if season() != "autumn" or ripen_rate() <= 0.05:
+	if season() != "autumn" or ripen_rate() <= 0.05 or not can_fruit():
 		return
 	_drop_t += dt
 	if _drop_t < float(bal.falling_fruit.every):
@@ -897,6 +902,7 @@ func stat_of(k: String) -> float:
 		"gold_star": return 1.0 if "gold_star" in s.trinkets else 0.0
 		"favors": return s.favors.size()
 		"prune_ready": return 1.0 if can_prune() else 0.0
+		"fruit_lesson": return 1.0 if can_fruit() and float(s.total.fruit) >= 1.0 else 0.0
 		"skies_seen": return s.skies.seen.size() if s.has("skies") else 0.0
 	return float(s.get(k, 0.0))
 

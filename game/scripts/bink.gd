@@ -97,6 +97,20 @@ var _lids: Array[Node3D] = []
 var _gears: Array[Node3D] = []
 var _coat: ShaderMaterial
 
+## Errands: she hops down off the planter, trots out across the floor and out of sight,
+## and comes back the same way when the errand is done.
+var away := false            ## set each frame from the errand: whether she should be out
+var _trip := ""              ## "", "out", "gone" or "back"
+var _trip_t := 0.0
+var _trip_dir := Vector3.FORWARD
+var _trip_spot := 2.35
+var _walk := 0.0             ## how much of the walking gait is in her legs
+var _stride := 0.0
+const DOWN_AT := 2.35        ## where she lands on the floor, from the trunk
+const GONE_AT := 15.0        ## far side of the glasshouse, out of view
+const TROT := 1.6            ## metres a second
+const LEAP := 0.85           ## seconds for the leap off the planter or back on
+
 
 func _ready() -> void:
 	var plain := _brass(0.0)
@@ -407,6 +421,9 @@ func advance(dt: float, look_at_pos: Vector3) -> void:
 		_placed = true
 		_yaw_from = you + TURN
 		_yaw_to = _yaw_from
+	if _trip != "" or away:
+		_advance_trip(dt, you)
+		return
 	_wander(dt, you)
 	var flight := clampf((_hop - 0.14) / 0.72, 0.0, 1.0)
 	var air := sin(flight * PI) if _hop < 1.0 else 0.0
@@ -432,6 +449,108 @@ func advance(dt: float, look_at_pos: Vector3) -> void:
 	_advance_ruffle(dt)
 
 
+## Whether she is at home on the planter, where she can be clicked and can talk.
+func is_home() -> bool:
+	return _trip == "" and not away
+
+
+## The middle of her body, for clicks.
+func hit_center() -> Vector3:
+	return global_position + Vector3(0, -0.12, 0)
+
+
+## Out when the game opens with an errand under way: she is simply not there.
+func leave_now() -> void:
+	away = true
+	_trip = "gone"
+	visible = false
+
+
+## The errand walk: a leap down, a trot out of sight; then back the same way.
+func _advance_trip(dt: float, you: float) -> void:
+	if _trip == "" and away:
+		# Pick the way out: off to the side of the view, so she leaves the picture soon.
+		_trip = "out"
+		_trip_t = 0.0
+		_trip_spot = angle
+		_seated = false
+		_sit = 0.0
+		var side := you + PI * 0.5
+		_trip_dir = Vector3(sin(side), 0, cos(side))
+		var out := Vector3(cos(angle), 0, sin(angle))
+		_trip_dir = (_trip_dir + out * 0.8).normalized()
+	elif _trip == "gone" and not away:
+		_trip = "back"
+		_trip_t = 0.0
+		visible = true
+	_trip_t += dt
+	var bed := Vector3(cos(_trip_spot) * SPOT_R, SPOT_Y, sin(_trip_spot) * SPOT_R)
+	var down := _trip_dir * DOWN_AT
+	var gone := _trip_dir * GONE_AT
+	var walk_s := (GONE_AT - DOWN_AT) / TROT
+	var at := Vector3.ZERO
+	var head := 0.0
+	var air := 0.0
+	var walking := false
+	var t := _trip_t
+	match _trip:
+		"out":
+			if t < LEAP:
+				var k := smoothstep(0.0, 1.0, t / LEAP)
+				air = sin(k * PI)
+				at = bed.lerp(down, k) + Vector3(0, air * 0.55, 0)
+				head = atan2(down.x - bed.x, down.z - bed.z)
+				_hop = 0.14 + 0.72 * k
+			else:
+				_hop = 1.0
+				var k := clampf((t - LEAP) / walk_s, 0.0, 1.0)
+				at = down.lerp(gone, k)
+				head = atan2(_trip_dir.x, _trip_dir.z)
+				walking = true
+				# Gone once she is out of the picture, or at the far glass.
+				var cam := get_viewport().get_camera_3d()
+				var seen := cam != null and cam.is_position_in_frustum(global_position)
+				if k >= 1.0 or (k > 0.15 and not seen):
+					_trip = "gone"
+					visible = false
+					_trip_t = 0.0
+		"back":
+			if t < walk_s:
+				var k := clampf(t / walk_s, 0.0, 1.0)
+				at = gone.lerp(down, k)
+				head = atan2(-_trip_dir.x, -_trip_dir.z)
+				walking = true
+			else:
+				var k := smoothstep(0.0, 1.0, clampf((t - walk_s) / LEAP, 0.0, 1.0))
+				air = sin(k * PI)
+				at = down.lerp(bed, k) + Vector3(0, air * 0.55, 0)
+				head = atan2(bed.x - down.x, bed.z - down.z)
+				_hop = 0.14 + 0.72 * k
+				if k >= 1.0:
+					_trip = ""
+					_hop = 1.0
+					angle = _trip_spot
+					_from = angle
+					_to = angle
+					_yaw_from = you + TURN
+					_yaw_to = _yaw_from
+					_wait = randf_range(3.0, 6.0)
+		"gone":
+			return
+	position = at - Vector3(0, STAND, 0)
+	rotation.y = lerp_angle(rotation.y, head, 1.0 - exp(-dt * 10.0))
+	_walk = move_toward(_walk, 1.0 if walking else 0.0, dt * 4.0)
+	_stride += dt * TROT * 5.2
+	for i in _mood.size():
+		_mood[i] = lerpf(_mood[i], _want[i], 1.0 - exp(-dt * 6.0))
+	_advance_body(air)
+	_advance_head(dt, you)
+	_advance_tail(dt, air)
+	_key.rotate_object_local(Vector3.UP, dt * 1.6)
+	for i in _gears.size():
+		_gears[i].rotation.z += dt * [1.5, -2.0, 2.8][i]
+
+
 ## Breathing, and the hop: crouch, spring with legs stretched, land soft.
 func _advance_body(air: float) -> void:
 	var crouch := 0.0
@@ -451,10 +570,17 @@ func _advance_body(air: float) -> void:
 	_pose("chest", breath * 0.012 - air * 0.06)
 	for s: String in ["l", "r"]:
 		var off := 0.08 if s == "l" else -0.08
-		_pose("front_" + s, -air * (0.75 + off) - crouch * 0.10)
-		_pose("front_low_" + s, air * 0.35 + crouch * 0.12)
-		_pose("back_" + s, air * (0.70 - off) - crouch * 0.10)
-		_pose("back_low_" + s, air * 0.25 + crouch * 0.12)
+		# The trot: opposite corners swing together, lower legs fold as each paw lifts.
+		var ph := _stride + (0.0 if s == "l" else PI)
+		var swing := sin(ph) * 0.55 * _walk
+		var lift := maxf(0.0, cos(ph)) * 0.6 * _walk
+		var lift_b := maxf(0.0, -cos(ph)) * 0.6 * _walk
+		_pose("front_" + s, -air * (0.75 + off) - crouch * 0.10 + swing)
+		_pose("front_low_" + s, air * 0.35 + crouch * 0.12 - lift)
+		_pose("back_" + s, air * (0.70 - off) - crouch * 0.10 - swing)
+		_pose("back_low_" + s, air * 0.25 + crouch * 0.12 + lift_b)
+	if _walk > 0.0:
+		_body.position.y = STAND + absf(sin(_stride)) * 0.025 * _walk
 
 
 func _advance_head(dt: float, you: float) -> void:

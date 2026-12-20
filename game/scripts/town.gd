@@ -273,6 +273,7 @@ func send(id: String) -> bool:
 	if d.is_empty() or not t.errand.is_empty() or not market_open():
 		return false
 	t.errand = {"id": id, "left": float(d.hours) * 3600.0}
+	sim.hands.note_errand(id)
 	sim.event.emit("errand_out", {"name": d.name})
 	return true
 

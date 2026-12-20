@@ -178,6 +178,7 @@ func _allowed(l: Dictionary) -> bool:
 ## Touching a curio: its reward if it's ready, and always a line.
 func click(id: String) -> Dictionary:
 	var at: Vector3 = spots[id].at
+	sim.hands.note_curio(id, spots.size())
 	var l := next_line(id)
 	var got := {}
 	if ready_at(id):

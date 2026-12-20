@@ -21,6 +21,7 @@ var season_l: Label
 var season_note: Label
 var season_key: Button
 var boosts_box: VBoxContainer
+var journey: JourneyPlate        ## Bink's errand, on its little map
 var purse: HBoxContainer
 var purse_n: Label
 var res: Dictionary = {}
@@ -188,9 +189,18 @@ func _build_watch() -> void:
 	harvest = HarvestClocks.new()
 	harvest.setup(self)
 	_pin(harvest, Control.PRESET_TOP_LEFT, Vector2(20, 156))
+	var stack := VBoxContainer.new()
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_theme_constant_override("separation", 8)
+	_pin(stack, Control.PRESET_TOP_LEFT, Vector2(24, 222))
+	journey = JourneyPlate.new()
+	journey.hud = self
+	journey.visible = false
+	stack.add_child(journey)
 	boosts_box = VBoxContainer.new()
 	boosts_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pin(boosts_box, Control.PRESET_TOP_LEFT, Vector2(30, 222))
+	boosts_box.add_theme_constant_override("separation", 6)
+	stack.add_child(boosts_box)
 
 
 func _build_year() -> void:
@@ -287,13 +297,20 @@ func _build_medals() -> void:
 
 func _build_card() -> void:
 	card = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", plate(20))
 	card.visible = false
 	root.add_child(card)
+
+
+const CARD_W := 500.0          ## the right side bar, shared by the branch cards and the menus
 
 
 func select(id: String) -> void:
 	if id != "" and not sim.bud_open(id):
 		id = ""
+	# One window at a time on the right: a branch's card closes any open menu.
+	if id != "" and panel_open != "":
+		toggle_panel("")
 	selected = id
 	world.show_ring(id)
 	_rebuild_card()
@@ -311,17 +328,17 @@ func _rebuild_card() -> void:
 	var id := selected
 	var d: Dictionary = sim.bal.branches[id]
 	var v := VBoxContainer.new()
-	v.custom_minimum_size.x = 310
+	v.custom_minimum_size.x = CARD_W - 40.0
 	card.add_child(v)
 	var top := HBoxContainer.new()
 	v.add_child(top)
-	var name_l := label(d.name, 22, CREAM, true)
+	var name_l := title(d.name, 24)
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(name_l)
 	top.add_child(ghost(button("Close", func() -> void: select(""))))
 	var rate := label("", 16, SOFT)
 	v.add_child(rate)
-	var note := para("", 310, 15, TEAL)
+	var note := para("", CARD_W - 40.0, 15, TEAL)
 	v.add_child(note)
 
 	var row := HBoxContainer.new()
@@ -360,7 +377,7 @@ func _rebuild_card() -> void:
 	v.add_child(fork_line)
 	var fork_name := label("", 16, CREAM, true)
 	v.add_child(fork_name)
-	var fork_text := para("", 310, 15)
+	var fork_text := para("", CARD_W - 40.0, 15)
 	v.add_child(fork_text)
 	var fork_row := HBoxContainer.new()
 	v.add_child(fork_row)
@@ -400,7 +417,7 @@ func _rebuild_card() -> void:
 	v.add_child(line)
 	var fit_name := label("", 16, CREAM, true)
 	v.add_child(fit_name)
-	var fit_text := para("", 310, 15)
+	var fit_text := para("", CARD_W - 40.0, 15)
 	v.add_child(fit_text)
 	var fit := button("", func() -> void: sim.add_fitting(id))
 	card_w["fit"] = fit
@@ -503,6 +520,9 @@ func _build_panel() -> void:
 func toggle_panel(id: String) -> void:
 	if id == panel_open:
 		id = ""
+	# ...and a menu closes the branch's card.
+	if id != "" and selected != "":
+		select("")
 	if id != "" and panel_open == "":
 		panel.position.x = root.size.x + 20.0
 	panel_open = id
@@ -519,8 +539,15 @@ func _place_panel() -> void:
 	var w := 500.0
 	# Clear of the medallions, which move up a row when the window is narrow.
 	var raised := medal_strip != null and medal_strip.offset_bottom < -30.0
-	panel.size = Vector2(w, root.size.y - (330.0 if raised else 260.0))
-	panel.position.y = 148.0
+	var bottom := 112.0 if raised else 42.0
+	if panel_open == "movement":
+		# The Movement takes the whole right side, over the season panel, so it never scrolls.
+		panel.position.y = 16.0
+		panel.size = Vector2(w, root.size.y - 16.0 - bottom - 70.0)
+	else:
+		panel.size = Vector2(w, root.size.y - (330.0 if raised else 260.0))
+		panel.position.y = 148.0
+	year_panel.visible = panel_open != "movement" or panel.position.x > root.size.x - 40.0
 
 
 func _fill_panel() -> void:
@@ -618,7 +645,10 @@ func _panel_movement() -> void:
 	var d := MovementDial.new()
 	d.name = "Movement"
 	d.sim = sim
-	d.custom_minimum_size = Vector2(450, 450)
+	# As big as fits the side bar's height, so the page never needs a scroll bar.
+	var side := clampf(root.size.y - 16.0 - 182.0 - 360.0, 260.0, 450.0)
+	d.custom_minimum_size = Vector2(side, side)
+	d.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	d.size = d.custom_minimum_size
 	panel_body.add_child(d)
 	targets["dial"] = d
@@ -650,6 +680,14 @@ func _panel_movement() -> void:
 func _panel_satchel() -> void:
 	panel_title.text = "Bink's Satchel"
 	var any := false
+	var boxes := 0
+	for tier: String in sim.bal.boxes:
+		boxes += int(sim.s.boxes.get(tier, 0))
+	if boxes >= 2:
+		var all := button("Open All  ·  %d Music Boxes" % boxes, open_all_boxes)
+		all.tooltip_text = "Winds every Music Box in the Satchel at once."
+		panel_body.add_child(all)
+		targets["open_all"] = all
 	for tier: String in sim.bal.boxes:
 		var n := int(sim.s.boxes.get(tier, 0))
 		if n > 0:
@@ -1127,9 +1165,23 @@ func _check_lessons() -> void:
 			else:
 				sim.s.lessons.append(l.id)
 	if not lesson.visible and not veil.visible and not _queue.is_empty():
-		start_talk(_queue.pop_front())
+		# While Bink is out on an errand, her talks wait for her to come home.
+		for i in _queue.size():
+			if world.bink.is_home() or not needs_bink(_queue[i]):
+				start_talk(_queue.pop_at(i))
+				break
 	elif story_done() and not sim.s.demo_end and not lesson.visible and not veil.visible and _pages_waiting == 0:
 		show_demo_end()
+
+
+## Whether Bink says any of a talk's lines.
+func needs_bink(l: Dictionary) -> bool:
+	if String(l.get("who", "")) == "bink":
+		return true
+	for line: Dictionary in l.get("lines", []):
+		if String(line.get("who", "")) == "bink":
+			return true
+	return false
 
 
 ## Everything written so far has been told: Marrow's brass bees and the Night Visitor, whose
@@ -1286,7 +1338,55 @@ func _build_bark() -> void:
 	root.add_child(bark)
 
 
+## One of Bink's idle lines, from those whose moment in the story has come. Now and
+## then it is a hint toward a Hallmark not yet found.
+func bink_line() -> String:
+	if randf() < 0.18:
+		var hint := sim.hands.random_hint()
+		if hint != "":
+			return hint
+	var pool: Array = []
+	for l: Variant in txt.bink_idle:
+		if l is String:
+			pool.append(l)
+		elif line_allowed(l):
+			pool.append(l.text)
+	return tx(String(pool.pick_random()))
+
+
+## The same "if" rule the curios use: "stat>=n", or a talk that has been had.
+func line_allowed(l: Dictionary) -> bool:
+	var need := String(l.get("if", ""))
+	if need == "":
+		return true
+	var p := need.split(">=")
+	if p.size() == 2:
+		return sim.stat_of(p[0]) >= float(p[1])
+	if need == "sapling":
+		return sim.stat_of("sapling") >= 1.0
+	return need in sim.s.lessons
+
+
+var _home_say: Array = []       ## what Bink will say once she is back from an errand
+
+
+## Bink says something when she is home. When she is out, the warning still reaches the
+## player as a toast; whatever she brings back, she says once she is through the door.
 func say(s: String, sec := 6.0) -> void:
+	if not world.bink.is_home():
+		toast(s, SOFT)
+		return
+	_say_now(s, sec)
+
+
+func say_when_home(s: String, sec := 6.0) -> void:
+	if world.bink.is_home():
+		_say_now(s, sec)
+	else:
+		_home_say = [s, sec]
+
+
+func _say_now(s: String, sec := 6.0) -> void:
 	bark_l.text = s
 	bark.visible = true
 	bark.reset_size()
@@ -1423,6 +1523,58 @@ func open_box(tier: String) -> void:
 		_fill_panel()
 
 
+## Winds every Music Box at once and lays out everything they held on one page.
+func open_all_boxes() -> void:
+	var yields := {}
+	var items := {}
+	var count := {}
+	for tier: String in sim.bal.boxes:
+		while int(sim.s.boxes.get(tier, 0)) > 0:
+			var found := sim.wind_box(tier)
+			if found.is_empty():
+				break
+			count[tier] = int(count.get(tier, 0)) + 1
+			for f: Dictionary in found:
+				if f.has("item"):
+					items[f.item] = int(items.get(f.item, 0)) + 1
+				else:
+					var y: String = f.keys()[0]
+					yields[y] = float(yields.get(y, 0.0)) + float(f[y])
+	if count.is_empty():
+		return
+	var n := 0
+	for tier: String in count:
+		n += int(count[tier])
+	if n >= 5:
+		sim.hands.hallmark("boxes_five")
+	var v := _open_modal("%d Music Boxes" % n, 460)
+	var line := para("Click, click, click... a whole chorus of little tunes.", 460, 18)
+	v.add_child(line)
+	Game.sfx.tune([0, 4, 7, 12, 16, 19, 24], 0.12, 0.4)
+	Game.sfx.play("wind", 0.8)
+	await _beat(1.1)
+	if not veil.visible or not is_instance_valid(line):
+		return
+	var opened: Array[String] = []
+	for tier: String in count:
+		opened.append("%d %s" % [int(count[tier]), sim.bal.boxes[tier].name])
+	line.text = "Every lid springs open (%s). Inside:" % ", ".join(opened)
+	var order: Array = Sim.YIELDS.filter(func(y: String) -> bool: return yields.has(y))
+	for y: String in yields:
+		if not y in order:
+			order.append(y)
+	for y: String in order:
+		v.add_child(label("%s %s" % [Sim.fmt(yields[y]), txt.yield.get(y, y.capitalize())], 20, Color(1.0, 0.86, 0.5), true))
+	for id: String in items:
+		var d: Dictionary = sim.bal.items[id]
+		v.add_child(label("%s%s" % [d.name, "" if int(items[id]) == 1 else " x%d" % int(items[id])], 18, TEAL, true))
+	if not items.is_empty():
+		v.add_child(para("The trinkets are in the Satchel.", 460, 15))
+	v.add_child(button("Lovely", close_modal))
+	if panel_open == "satchel":
+		_fill_panel()
+
+
 func show_report(r: Dictionary) -> void:
 	var v := _open_modal("Bink's Report", 480)
 	var h := HBoxContainer.new()
@@ -1481,7 +1633,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 		"page":
 			_queue_page(d.id)
 		"season":
-			say(txt.seasons[d.season].bark)
+			say(season_word(d.season, "bark"))
 		"frozen":
 			say("The %s has stopped! Quick, brush it." % sim.bal.branches[d.branch].name)
 		"grow", "fitting", "brushed", "oiled":
@@ -1584,17 +1736,12 @@ func advance(dt: float) -> void:
 		_slow = 0.0
 		refresh()
 	if card.visible:
-		var at := world.tree.gear_pos(selected)
-		var p := world.cam.unproject_position(at)
-		var px := _pixel_radius(at, world.tree.gear_radius(selected))
-		var x := p.x + px + 26.0
-		if (p.x < root.size.x * 0.49 and selected != "trunk") or x + card.size.x > root.size.x - 16.0 or (panel_open != "" and x + card.size.x > panel.position.x):
-			x = p.x - px - 26.0 - card.size.x
-		x = clampf(x, 16.0, root.size.x - card.size.x - 16.0)
-		# Sit above the conversation box when the two would overlap.
-		var floor_y := lesson.position.y - 10.0 if lesson.visible and x < lesson.position.x + lesson.size.x else root.size.y - (180.0 if medal_strip.offset_bottom < -30.0 else 110.0)
-		card.position = Vector2(x, clampf(p.y - card.size.y * 0.5, 130.0, maxf(130.0, floor_y - card.size.y)))
+		# Docked in the right side bar, where the menus open, out of the way of the tree.
+		card.position = Vector2(root.size.x - card.size.x - 20.0, 148.0)
 		world.show_ring(selected)
+	if not _home_say.is_empty() and world.bink.is_home():
+		_say_now(_home_say[0], _home_say[1])
+		_home_say = []
 	bark_t -= dt
 	if bark.visible:
 		var p := world.cam.unproject_position(world.bink.global_position + Vector3(0, 0.75, 0))
@@ -1608,9 +1755,73 @@ func advance(dt: float) -> void:
 		_place_panel()
 
 
+## Whether the mouse is over a menu, a card or any other part of the interface, so the
+## wheel scrolls it and never zooms the camera.
+func over_ui(at: Vector2) -> bool:
+	var h := get_viewport().gui_get_hovered_control()
+	if h != null and h != root and h.is_visible_in_tree():
+		return true
+	for c: Control in [panel, card, modal, lesson]:
+		if c != null and c.is_visible_in_tree() and c.get_global_rect().has_point(at):
+			return true
+	return false
+
+
 func _pixel_radius(at: Vector3, r: float) -> float:
 	var side := world.cam.global_basis.x * r
 	return world.cam.unproject_position(at + side).distance_to(world.cam.unproject_position(at))
+
+
+## The boosts under the Chime Clock, each on its own brass plate. A plate is kept while
+## its boost lasts, so its ring drains smoothly instead of being rebuilt.
+func _refresh_boosts() -> void:
+	var want: Array[String] = []
+	var have := {}
+	for c in boosts_box.get_children():
+		have[(c as BoostPlate).key] = c
+	for b: Dictionary in sim.s.boosts:
+		if not b.has("full") or float(b.left) > float(b.full):
+			b["full"] = float(b.left)
+		var k := String(b.name)
+		if k in want:
+			continue
+		want.append(k)
+		var p: BoostPlate = have.get(k, null)
+		if p == null:
+			p = BoostPlate.make(self, b)
+			boosts_box.add_child(p)
+			have[k] = p
+		p.show_boost(b, boost_what(b))
+	if int(sim.s.ward) > 0:
+		var k := "Frost Ward"
+		want.append(k)
+		var p: BoostPlate = have.get(k, null)
+		if p == null:
+			p = BoostPlate.make(self, {"name": k, "stat": "ward", "left": 1.0})
+			boosts_box.add_child(p)
+		p.show_steady("Holds the frost back until spring")
+	for k: String in have:
+		if not k in want:
+			boosts_box.remove_child(have[k])
+			have[k].queue_free()
+
+
+## How strong a boost is, in words: "2x Oil", "1.5x everything".
+func boost_what(b: Dictionary) -> String:
+	var m := str(snappedf(float(b.mul), 0.01)) + "×"
+	var st := String(b.get("stat", ""))
+	if txt.yield.has(st):
+		return "%s %s" % [m, txt.yield[st]]
+	return {"oiled": m + " everything", "tend": m + " winding", "torque": m + " every branch"}.get(st, m)
+
+
+## A season's line or note. Until the Bloom grows the tree can't make Fruit, so summer
+## and autumn speak of what is to come instead.
+func season_word(se: String, which: String) -> String:
+	var d: Dictionary = txt.seasons[se]
+	if not sim.can_fruit() and d.has(which + "_bare"):
+		return d[which + "_bare"]
+	return d[which]
 
 
 func refresh() -> void:
@@ -1618,7 +1829,7 @@ func refresh() -> void:
 	level_l.text = "Keeper Level %d · %s" % [sim.s.level, sim.rank()]
 	var se := sim.season()
 	season_l.text = txt.seasons[se].name
-	season_note.text = "%s %s left" % [txt.seasons[se].note, Sim.clock(sim.season_len() - sim.s.season_t)]
+	season_note.text = "%s %s left" % [season_word(se, "note"), Sim.clock(sim.season_len() - sim.s.season_t)]
 	season_key.visible = int(sim.s.items.get("season_key", 0)) > 0
 	for y: String in res:
 		res[y].cell.visible = y == "gears" or sim.s.total[y] > 0.0
@@ -1626,13 +1837,16 @@ func refresh() -> void:
 		res[y].r.text = "%s %s%s/s" % [txt.yield[y], "+" if n >= 0.0 else "-", Sim.fmt(absf(n))] if absf(n) >= 0.05 else txt.yield[y]
 	purse.visible = sim.town.market_open() or int(sim.town.t.pennies) > 0
 	purse_n.text = str(int(sim.town.t.pennies))
-	for c in boosts_box.get_children():
-		boosts_box.remove_child(c)
-		c.queue_free()
-	for b: Dictionary in sim.s.boosts:
-		boosts_box.add_child(_shade(label("%s  x%s  %s" % [b.name, str(snappedf(float(b.mul), 0.01)), Sim.clock(b.left)], 15, TEAL, true)))
-	if int(sim.s.ward) > 0:
-		boosts_box.add_child(_shade(label("Frost Ward, until spring", 15, TEAL, true)))
+	_refresh_boosts()
+	var tw := sim.town
+	journey.visible = not tw.t.errand.is_empty()
+	if journey.visible:
+		var d := tw.errand_def(String(tw.t.errand.id))
+		var full := maxf(float(d.get("hours", 1.0)) * 3600.0, 1.0)
+		journey.where = String(d.get("id", ""))
+		journey.label_text = String(d.get("name", ""))
+		journey.left = tw.errand_left()
+		journey.frac = clampf(1.0 - journey.left / full, 0.0, 1.0)
 	_medal("shears", sim.can_prune() or int(sim.s.prunes) > 0 or not sim.s.offer.is_empty(), 1 if sim.can_prune() else 0, true)
 	var ready_n := 0
 	for f: Dictionary in sim.bal.schematics:

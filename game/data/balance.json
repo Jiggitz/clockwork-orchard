@@ -15,7 +15,7 @@
   "tend": { "base": 1.0, "ticks_worth": 0.6 },
   "oiling": { "mul": 2.0, "seconds": 60, "cost_base": 15, "cost_ticks": 25 },
   "frost": { "seconds_to_freeze": 75, "slow_at_full": 0.5, "spring_melt_seconds": 120 },
-  "falling_fruit": { "every": 11, "ticks_worth": 40, "golden_chance": 0.08, "golden_guarantee": 12 },
+  "falling_fruit": { "every": 7, "ticks_worth": 40, "golden_chance": 0.08, "golden_guarantee": 12 },
   "graft": { "fruit_per_graft": 70, "power": 0.5, "min_first": 3, "min_later": 2 },
   "keeper": { "jewels_first": 2, "jewels_step": 0.357, "jewels_story_level": 30, "jewels_story_total": 203, "craft_base": 60, "craft_growth": 1.24, "prune_craft": 120, "favor_craft": 90, "page_craft": 25 },
   "ranks": ["Apprentice", "Journeyman", "Artisan", "Tinkerer", "Clockwright", "Master Clockmaker", "Horologist", "Keeper of Hours", "Grand Horologist", "Heartwood Keeper"],
@@ -240,9 +240,22 @@
       { "id": "prune",     "who": "Marrow",          "text": "Cut it back again, {lad}. It'll thank you for it.",      "stat": "prunes",        "target": 1,     "box": "copper", "craft": 30, "need_thaw": 1, "scale": false }
     ],
     "hallmarks": [
-      { "id": "bink_ten",      "name": "Fur Ruffled", "text": "You poked Bink ten times in a row. Bink would like a word." },
-      { "id": "strike_50",    "name": "Steady Wrist",     "text": "A Strike Run of 50. The mainspring hums your name." },
-      { "id": "still_winter", "name": "Let It Rest",      "text": "A whole winter without winding once. The tree didn't mind." }
+      { "id": "bink_ten", "name": "Fur Ruffled", "text": "You poked Bink ten times in a row. Bink would like a word.", "hint": "Some cats like to be poked. Some cats like to be poked ten times. Find out which kind she is." },
+      { "id": "strike_50", "name": "Steady Wrist", "text": "A Strike Run of 50, on any gear. The tree hums your name.", "hint": "Fifty Clean Strikes in a row, on any gear that winds. Don't let the dial slip." },
+      { "id": "still_winter", "name": "Let It Rest", "text": "A whole winter without winding once. The tree didn't mind.", "hint": "Some winters, the kindest thing is to leave the key alone." },
+      { "id": "strike_100", "name": "Steady as a Mainspring", "text": "A Strike Run of 100. Your wrist keeps better time than the clock tower.", "hint": "A hundred Clean Strikes without a slip. Any gear will do." },
+      { "id": "strike_200", "name": "Clockwork Heart", "text": "A Strike Run of 200. Somewhere under the floor, something ticks along with you.", "hint": "Two hundred Clean Strikes in a row. Bink says only a heart of brass could manage it." },
+      { "id": "wiggle_gold", "name": "Early Picker", "text": "You picked a golden apple before it could fall.", "hint": "Gold that hasn't fallen yet is still gold. Watch for the wiggle." },
+      { "id": "catch_ten", "name": "Full Basket", "text": "Ten falling apples caught by hand in one autumn.", "hint": "One autumn, ten apples, two hands. No contraptions." },
+      { "id": "golden_five", "name": "Midas Orchard", "text": "Five golden apples caught. The tree is showing off now.", "hint": "Gold falls now and then. Catch it five times." },
+      { "id": "valve_center", "name": "Dead Centre", "text": "You nudged the Refinery valve right in the middle of the green.", "hint": "The Refinery likes a gentle hand right in the middle of the green. Not the edge. The middle." },
+      { "id": "year_nojam", "name": "Never Skipped a Beat", "text": "A whole Year of winding without a single jam.", "hint": "Four seasons of winding, and never once overwind the dial." },
+      { "id": "errands_all", "name": "Well Travelled", "text": "Bink has been to the market, the river and the old orchard.", "hint": "Bink has three roads to walk. Send her down every one." },
+      { "id": "pet_return", "name": "Welcome Home", "text": "You greeted Bink the moment she came home from an errand.", "hint": "When Bink walks back in from an errand, someone should say hello. Quickly." },
+      { "id": "boxes_five", "name": "A Chorus of Boxes", "text": "Five Music Boxes opened all at once.", "hint": "Save up your Music Boxes. Five or more, all at once. What a racket." },
+      { "id": "curios_all", "name": "Curious Keeper", "text": "You've touched every curio in Ottilie's glasshouse.", "hint": "Ottilie left four curious things about the glasshouse. Touch each of them." },
+      { "id": "frost_quick", "name": "Quick Brush", "text": "Frost brushed from all three branches within ten seconds.", "hint": "When the Stillness grips every branch, sweep all three clean before ten ticks pass." },
+      { "id": "night_owl", "name": "Night Owl", "text": "You tended the tree between midnight and four in the morning.", "hint": "The tree never sleeps. Visit it in the small hours, after midnight and before four." }
     ],
     "visitor_thaw": 2, "visitor_seconds": 60, "visitor_seconds_small": 20, "visitor_target": 60, "visitor_target_small": 20,
     "visitor_gap_years": 3, "visitor_page": "frost_print"

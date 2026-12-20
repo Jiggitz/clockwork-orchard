@@ -17,7 +17,7 @@ const LOOKS := {
 		"grass": Color(0.40, 0.46, 0.50), "field": Color(0.50, 0.54, 0.58), "far": Color(0.30, 0.37, 0.48), "snow": 1.0, "frost": 1.0, "lit": 0.22, "mix": 0.30, "mote": Color(0.75, 0.90, 1.0), "clouds": 0.6, "heart": 5.0, "lamp": 2.4},
 }
 
-signal fruit_caught(golden: bool, at: Vector3)
+signal fruit_caught(golden: bool, at: Vector3, by_hand: bool, wiggling: bool)
 
 var tree: ClockTree
 var bink: BinkBody
@@ -36,6 +36,7 @@ var dusk_season := 0.0          ## evening drawing in at the end of each season,
 var sun_col_now := Color.WHITE
 var sun_e_now := 1.0             ## the sun's strength after dusk, for SkiesView
 var _hill := 0.0
+var catcher: FruitCatcher        ## the Fruit Catcher's arm, once the schematic is drawn
 var gather_missed := false       ## the Keeper's Bench gathers missed Fruit
 var _dusk_shown := -1.0
 var falling: Array = []
@@ -116,6 +117,13 @@ func _ready() -> void:
 	_gold_mat = ClockTree.metal(Color(1.0, 0.82, 0.35), 0.12, 0.0)
 	_gold_mat.set_shader_parameter("glow", Color(1.0, 0.75, 0.25))
 	_gold_mat.set_shader_parameter("glow_power", 1.6)
+	catcher = FruitCatcher.new()
+	add_child(catcher)
+	catcher.build(_brass, _copper, _apple, _apple_mat)
+	catcher.visible = false
+	catcher.netted.connect(func(golden: bool, at: Vector3) -> void:
+		sparks(at, Color(1.0, 0.85, 0.4) if golden else Color(1.0, 0.6, 0.3))
+		fruit_caught.emit(golden, at, false, false))
 	ring = MeshInstance3D.new()
 	var tm := TorusMesh.new()
 	tm.inner_radius = 1.12
@@ -775,23 +783,51 @@ func sparks(at: Vector3, col := Color(1.0, 0.78, 0.35)) -> void:
 	sp.restart()
 
 
+const WIGGLE := 3.0             ## seconds an apple shakes on the branch before it drops
+
+
+## An apple ripe enough to drop: it wiggles on its branch for three seconds, when it can
+## already be picked, then falls.
 func drop_fruit(golden: bool) -> void:
-	var n := _mesh(_apple, _gold_mat if golden else _apple_mat, tree.canopy_point())
+	var at := tree.canopy_point()
+	var n := _mesh(_apple, _gold_mat if golden else _apple_mat, at)
 	n.scale = Vector3.ONE * (1.35 if golden else 1.15)
-	falling.append({"node": n, "v": Vector3(randf_range(-0.5, 0.5), 0, randf_range(0.1, 0.9)), "golden": golden, "age": 0.0})
+	falling.append({"node": n, "v": Vector3(randf_range(-0.5, 0.5), 0, randf_range(0.1, 0.9)), "golden": golden, "age": 0.0, "wiggle": WIGGLE, "hang": at})
 
 
-func catch_at(i: int) -> void:
+## Whether the apple is still shaking on its branch.
+func wiggling(i: int) -> bool:
+	return float(falling[i].get("wiggle", 0.0)) > 0.0
+
+
+func catch_at(i: int, by_hand := true) -> void:
 	var f: Dictionary = falling[i]
+	var wig := wiggling(i)
 	falling.remove_at(i)
 	sparks(f.node.global_position, Color(1.0, 0.85, 0.4) if f.golden else Color(1.0, 0.6, 0.3))
-	fruit_caught.emit(f.golden, f.node.global_position)
+	fruit_caught.emit(f.golden, f.node.global_position, by_hand, wig)
 	f.node.queue_free()
+
+
+## The Fruit Catcher takes a falling apple: its arm nets it and tips it in the basket.
+func catcher_take(i: int) -> void:
+	var f: Dictionary = falling[i]
+	falling.remove_at(i)
+	catcher.take(f.node, f.golden)
 
 
 func _advance_fruit(dt: float) -> void:
 	for i in range(falling.size() - 1, -1, -1):
 		var f: Dictionary = falling[i]
+		if float(f.get("wiggle", 0.0)) > 0.0:
+			# Shaking on its stalk, harder as the moment comes, swinging from where it hangs.
+			f.wiggle = float(f.wiggle) - dt
+			var k := 1.0 - float(f.wiggle) / WIGGLE
+			var amp := 0.10 + 0.30 * k
+			var w := sin(_t * (16.0 + 10.0 * k)) * amp
+			f.node.rotation = Vector3(w, 0.0, sin(_t * 13.0 + 1.0) * amp * 0.8)
+			f.node.position = (f.hang as Vector3) + Vector3(sin(_t * 15.0) * 0.012 * (1.0 + k), 0, 0)
+			continue
 		f.age += dt
 		f.v.y -= 5.5 * dt
 		var p: Vector3 = f.node.position + f.v * dt
@@ -811,7 +847,7 @@ func _advance_fruit(dt: float) -> void:
 		f.node.rotation.z -= f.v.x * dt * 5.0
 		if f.age > 10.0 and gather_missed:
 			# The Keeper's Bench: Bink gathers what you missed.
-			catch_at(i)
+			catch_at(i, false)
 			continue
 		if f.age > 10.0:
 			f.node.scale *= 1.0 - minf(1.0, dt * 4.0)
@@ -974,6 +1010,7 @@ func advance(dt: float) -> void:
 	_petals.position = tree.fork + Vector3(0, 2.6 * tree.size(), 0)
 	_petals.amount_ratio = clampf(tree.size() * 1.2 - 0.3, 0.0, 1.0) * _petal_share
 	_advance_fruit(dt)
+	catcher.advance(dt)
 	hillside.advance(dt)
 	hillside.sway(dt)
 	_advance_cam(dt)
@@ -992,15 +1029,15 @@ func zoom_by(f: float) -> void:
 
 func _advance_cam(dt: float) -> void:
 	_size = lerpf(_size, tree.size(), 1.0 - exp(-dt * 0.9))
-	_yaw_v *= exp(-dt * 4.0)
-	yaw += _yaw_v * dt * 20.0
+	# The camera turns only when the player turns it: no glide after a drag, no sway.
+	_yaw_v = 0.0
 	pitch = lerpf(pitch, _pitch_goal, 1.0 - exp(-dt * 8.0))
 	zoom = lerpf(zoom, _zoom_goal, 1.0 - exp(-dt * 6.0))
 	var target := Vector3(0, lerpf(2.45, 4.75, _size), 0)
 	var dist := lerpf(7.4, 14.6, _size) * zoom
 	dist = minf(dist, 15.2)
-	var y := yaw + sin(_t * 0.07) * 0.14
-	var p := pitch + sin(_t * 0.11) * 0.012
+	var y := yaw
+	var p := pitch
 	var pos := target + Vector3(sin(y) * cos(p), sin(p), cos(y) * cos(p)) * dist
 	pos.y = maxf(pos.y, 0.7)
 	_drift = move_toward(_drift, 1.0 if drifting else 0.0, dt * 0.7)
