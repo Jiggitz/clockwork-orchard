@@ -50,7 +50,7 @@ func _draw() -> void:
 	draw_rect(map, Color(UiKit.BRASS, 0.9), false, 1.5)
 	# Title.
 	draw_string(f, Vector2(12, 19), "Bink's Journey", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.99, 0.90, 0.66))
-	draw_string(body, Vector2(W - 80, 19), label_text, HORIZONTAL_ALIGNMENT_RIGHT, W - 200, 13, UiKit.SOFT)
+	draw_string(body, Vector2(14, 42), label_text, HORIZONTAL_ALIGNMENT_LEFT, W - 100, 13, INKC)
 	# The dotted road.
 	var n := 28
 	for i in n:

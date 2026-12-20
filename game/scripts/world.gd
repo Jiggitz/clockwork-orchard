@@ -72,6 +72,8 @@ var _valley: Array[ShaderMaterial] = []
 var _glass: ShaderMaterial
 var _floor: ShaderMaterial
 var _motes: GPUParticles3D
+var _snow: GPUParticles3D
+var _snow_near: GPUParticles3D
 var _petals: GPUParticles3D
 var _lamps: Array[OmniLight3D] = []
 var _lamp_mat: StandardMaterial3D
@@ -722,6 +724,66 @@ func _build_particles() -> void:
 	_motes.position.y = 6.0
 	add_child(_motes)
 
+	# Winter snow: big soft flakes drifting down outside the glass, over the hillside and
+	# the valley, swaying as they fall.
+	_snow = GPUParticles3D.new()
+	_snow.amount = 2400
+	_snow.lifetime = 24.0
+	_snow.preprocess = 24.0
+	_snow.emitting = false
+	_snow.visibility_aabb = AABB(Vector3(-60, -40, -60), Vector3(120, 70, 120))
+	var sn := ParticleProcessMaterial.new()
+	sn.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+	sn.emission_ring_axis = Vector3.UP
+	sn.emission_ring_radius = 46.0
+	sn.emission_ring_inner_radius = 16.8
+	sn.emission_ring_height = 4.0
+	sn.direction = Vector3(0.15, -1, 0.05)
+	sn.spread = 8.0
+	sn.initial_velocity_min = 0.9
+	sn.initial_velocity_max = 1.5
+	sn.gravity = Vector3(0.04, -0.05, 0.0)
+	sn.turbulence_enabled = true
+	sn.turbulence_noise_strength = 0.9
+	sn.turbulence_noise_scale = 6.0
+	sn.turbulence_noise_speed = Vector3(0.2, 0, 0.1)
+	sn.scale_min = 0.7
+	sn.scale_max = 1.6
+	var sf := Gradient.new()
+	sf.set_color(0, Color(1, 1, 1, 0))
+	sf.set_color(1, Color(1, 1, 1, 0))
+	sf.add_point(0.06, Color.WHITE)
+	sf.add_point(0.9, Color.WHITE)
+	var sr := GradientTexture1D.new()
+	sr.gradient = sf
+	sn.color_ramp = sr
+	_snow.process_material = sn
+	var flake := QuadMesh.new()
+	flake.size = Vector2(0.22, 0.22)
+	flake.material = _dot_mat(true)
+	_snow.draw_pass_1 = flake
+	_snow.position.y = 22.0
+	add_child(_snow)
+	# A lighter fall of flakes just outside the glass, close enough to see them tumble.
+	_snow_near = GPUParticles3D.new()
+	_snow_near.amount = 900
+	_snow_near.lifetime = 14.0
+	_snow_near.preprocess = 14.0
+	_snow_near.emitting = false
+	_snow_near.visibility_aabb = AABB(Vector3(-24, -6, -24), Vector3(48, 28, 48))
+	var sn2: ParticleProcessMaterial = sn.duplicate()
+	sn2.emission_ring_radius = 22.0
+	sn2.emission_ring_inner_radius = 16.6
+	sn2.initial_velocity_min = 0.7
+	sn2.initial_velocity_max = 1.1
+	_snow_near.process_material = sn2
+	var sq2 := QuadMesh.new()
+	sq2.size = Vector2(0.12, 0.12)
+	sq2.material = _dot_mat(true)
+	_snow_near.draw_pass_1 = sq2
+	_snow_near.position.y = 15.0
+	add_child(_snow_near)
+
 	_petals = GPUParticles3D.new()
 	_petals.amount = 46
 	_petals.lifetime = 9.0
@@ -873,7 +935,10 @@ func set_season(id: String, at_once := false) -> void:
 	var pm: StandardMaterial3D = _petals.material_override
 	pm.albedo_color = c
 	pm.emission = c
-	_motes.speed_scale = 0.12 if id == "winter" else 1.0
+	# Dust drifts as usual in winter too; the snow is what falls.
+	_motes.speed_scale = 1.0
+	_snow.emitting = id == "winter"
+	_snow_near.emitting = id == "winter"
 
 
 func set_thaw(r: float, at_once := false) -> void:
@@ -901,6 +966,8 @@ func apply_options(o: Settings) -> void:
 	env.adjustment_brightness = g.brightness / 100.0
 	var many: float = {"low": 0.35, "medium": 0.7, "high": 1.0}[g.particles]
 	_motes.amount_ratio = many
+	_snow.amount_ratio = many
+	_snow_near.amount_ratio = many
 	for sp in _spark_pool:
 		sp.amount_ratio = many
 	_petal_share = many

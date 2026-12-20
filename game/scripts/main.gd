@@ -217,6 +217,14 @@ func _process(dt: float) -> void:
 		world.bink.leave_now()
 	_bink_seen = true
 	world.bink.away = out
+	world.catcher.visible = sim.has_fx("auto_catch")
+	if world.catcher.visible:
+		for i in range(world.falling.size() - 1, -1, -1):
+			# The arm nets an apple as it falls within reach; one that never comes near is
+			# flicked into the basket before it can roll away.
+			var f: Dictionary = world.falling[i]
+			if not world.wiggling(i) and f.age > 0.2 and (world.catcher.in_reach(f.node.global_position) or f.age > 2.5):
+				world.catcher_take(i)
 	# Home from an errand: a few seconds to say hello (the Welcome Home Hallmark).
 	var home := world.bink.is_home()
 	if home and not _bink_home:
@@ -243,11 +251,6 @@ func _process(dt: float) -> void:
 		_steer(dt)
 	elif hands_view.winding:
 		hands_view.cancel_wind()
-	world.catcher.visible = sim.has_fx("auto_catch")
-	if world.catcher.visible:
-		for i in range(world.falling.size() - 1, -1, -1):
-			if not world.wiggling(i) and world.falling[i].age > 0.35:
-				world.catcher_take(i)
 	_idle -= dt
 	if _idle <= 0.0:
 		_idle = randf_range(50.0, 100.0)
@@ -578,6 +581,20 @@ func _shoot() -> void:
 	if a.has("drop"):
 		for i in 4:
 			world.drop_fruit(i == 0)
+	if a.has("schem"):
+		# --schem=fruit_catcher: a schematic drawn up, for pictures of it at work.
+		for id: String in str(a.schem).split(","):
+			if not id in sim.s.schematics:
+				sim.s.schematics.append(id)
+		sim.recalc()
+		world.catcher.visible = sim.has_fx("auto_catch")
+	if a.has("errand"):
+		# --errand=market: Bink is out, part way through.
+		sim.town.t.errand = {"id": a.errand, "left": float(sim.town.errand_def(a.errand).hours) * 3600.0 * float(a.get("left", "0.6"))}
+	if a.has("boosts"):
+		sim.s.boosts.append({"name": "Oiled gears", "stat": "oiled", "mul": 2.0, "left": 40.0, "full": 60.0})
+		sim.s.boosts.append({"name": "Tuning Fork", "stat": "sap", "mul": 2.0, "left": 6.0, "full": 15.0})
+		sim.s.boosts.append({"name": "Valve in the green", "stat": "oil", "mul": 1.5, "left": 25.0, "full": 30.0})
 	await get_tree().create_timer(float(a.get("wait", "2.0"))).timeout
 	if a.has("strike"):
 		hud.watch.strike()

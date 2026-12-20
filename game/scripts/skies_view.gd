@@ -164,11 +164,10 @@ func advance(dt: float) -> void:
 	_label.offset_left = _label.offset_right - 536.0
 	var parts: Array = sk.golden_parts()
 	if sk.golden():
-		_label.text = "Golden Hour: all Yield +%d%%\n%s" % [roundi((float(sk.cfg.golden_mul) - 1.0) * 100.0), ", ".join(parts)]
+		_label.text = ", ".join(parts)
 		_label.add_theme_color_override("font_color", GOLD)
 	elif sky != "clear":
-		_label.text = "%s: %s,  %s left" % [sk.kind(sky).name, sk.kind(sky).short, Sim.clock(float(sk.k.sky_left))]
-		_label.add_theme_color_override("font_color", Hud.TEAL)
+		_label.text = ""   # shown on its own plate under the Chime Clock
 	else:
 		_label.text = ""
 	_advance_bar()

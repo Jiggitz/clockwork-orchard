@@ -101,6 +101,7 @@ func _sphere(r: float) -> SphereMesh:
 
 
 func _build_props() -> void:
+	_build_spout()
 	_drop = _prop(_sphere(0.17), _glow(AMBER, 1.5, 0.85))
 	_drop_light = OmniLight3D.new()
 	_drop_light.light_color = AMBER
@@ -129,10 +130,59 @@ func _build_props() -> void:
 	_surge = _prop(_sphere(0.6), _glow(Color(0.75, 0.8, 0.9), 0.6, 0.35))
 
 
-func _drop_pos() -> Vector3:
-	# Below the gear's rim and a little in front of it, so the gear never hides it.
+## The brass spout the Sap Tap's drop forms on: out from the gear's hub, round and down
+## past its rim, ending in a flared nozzle.
+func _spout_points() -> Array:
+	var g := world.tree.gear_pos("sap_tap")
 	var r := world.tree.gear_radius("sap_tap")
-	return world.tree.gear_pos("sap_tap") + Vector3(0.0, -r - 0.34, 0.0) + ClockTree.FRONT * 0.3
+	var f := ClockTree.FRONT
+	var down := Vector3.DOWN
+	return [g + f * 0.04, g + f * 0.2, g + f * 0.3 + down * 0.08, g + f * 0.33 + down * (r * 0.55), g + f * 0.32 + down * (r + 0.1), g + f * 0.31 + down * (r + 0.2)]
+
+
+func _drop_pos() -> Vector3:
+	# Hanging from the nozzle's lip, in front of the gear so the gear never hides it.
+	var p: Array = _spout_points()
+	return (p[p.size() - 1] as Vector3) + Vector3(0.0, -0.13, 0.0)
+
+
+var _spout: MeshInstance3D
+var _nozzle: MeshInstance3D
+var _spout_at := Vector3.INF
+
+
+func _build_spout() -> void:
+	_spout = MeshInstance3D.new()
+	_spout.material_override = world._brass
+	world.add_child(_spout)
+	_nozzle = MeshInstance3D.new()
+	_nozzle.mesh = Meshes.lathe([Vector2(0.0, 0.0), Vector2(0.075, 0.0), Vector2(0.085, 0.02), Vector2(0.05, 0.06), Vector2(0.042, 0.13), Vector2(0.06, 0.15), Vector2(0.0, 0.16)], 16)
+	_nozzle.material_override = world._copper
+	world.add_child(_nozzle)
+	# A little wheel valve on the spout's bend.
+	var wheel := MeshInstance3D.new()
+	wheel.mesh = Meshes.gear(0.06, 8, 0.02, 4)
+	wheel.material_override = world._copper
+	wheel.name = "Valve"
+	_spout.add_child(wheel)
+
+
+func _advance_spout() -> void:
+	var on: bool = int(sim.s.rings.sap_tap) > 0 and world.tree.limbs["sap_tap"].shown > 0.06
+	_spout.visible = on
+	_nozzle.visible = on
+	if not on:
+		return
+	var g := world.tree.gear_pos("sap_tap")
+	if g.distance_to(_spout_at) < 0.004:
+		return
+	_spout_at = g
+	var p := _spout_points()
+	_spout.mesh = Meshes.tube(p, 0.05, 12)
+	var tip: Vector3 = p[p.size() - 1]
+	_nozzle.global_transform = Transform3D(Basis.IDENTITY, tip + Vector3(0, -0.01, 0))
+	var wheel: Node3D = _spout.get_node("Valve")
+	wheel.global_transform = Transform3D(Basis.looking_at(-ClockTree.FRONT), (p[2] as Vector3) + ClockTree.FRONT * 0.04)
 
 
 func _joint_pos() -> Vector3:
@@ -158,7 +208,8 @@ func advance(dt: float) -> void:
 		if wind_t / float(hd.cfg.wind_seconds) > 1.0 and not hd.easy():
 			end_wind()
 	_jam_flash = maxf(0.0, _jam_flash - dt)
-	# The drop at the Sap Tap swells, and glows when it is ready.
+	_advance_spout()
+	# The drop at the Sap Tap swells on the nozzle, and glows when it is ready.
 	_drop.visible = int(sim.s.rings.sap_tap) > 0 and hd.drop > 0.05
 	if _drop.visible:
 		_drop.global_position = _drop_pos() + Vector3(0, -0.08 * hd.drop, 0)
@@ -249,10 +300,16 @@ func end_wind() -> Dictionary:
 
 func _end_branch_wind(frac: float, beat: int, quick: bool) -> Dictionary:
 	var b := wind_on
-	if quick:
-		return {"kind": "quick", "branch": b}
 	var hd := sim.hands
-	var r := hd.strike_branch(b, frac, beat)
+	var r: Dictionary
+	if quick:
+		# The first click opens the branch's card. With it open, each quick click after
+		# that is a fast tap, like the mainspring's.
+		if hud.selected != b or float(sim.s.frost[b]) > 0.1:
+			return {"kind": "quick", "branch": b}
+		r = hd.tap_branch(b)
+	else:
+		r = hd.strike_branch(b, frac, beat)
 	var at := world.tree.gear_pos(b)
 	var yn: String = hud.txt.yield[r.get("yield", "gears")] if r.has("yield") else ""
 	match r.kind:
@@ -330,7 +387,27 @@ func _draw_streak(c: Control) -> void:
 			c.draw_circle(at, 3.5, GOLD if k < run % every else Color(0.42, 0.31, 0.16))
 
 
-## The Refinery's pressure gauge, beside its gear.
+## The Refinery's pressure gauge, beside its gear: a brass bezel with a knurled rim, a
+## cream face under glass, a scale of ticks, red at both ends and a lit green band, and a
+## filigree needle with a counterweight. The needle never stops: free, it swings across
+## the scale; held by a nudge, it trembles in the green and eases out as the hold wears.
+var _nd := 0.5                   ## where the needle is drawn, eased so it never jumps
+
+
+func _needle_goal() -> float:
+	var hd := sim.hands
+	var left := hd.valve_left()
+	if left <= 0.0:
+		return hd.needle()
+	var g := float(hd.cfg.valve_green)
+	var wear := 1.0 - left / maxf(hd.valve_full, 0.1)
+	# Held: a steady tremble inside the green that widens and drifts toward its edge as
+	# the hold wears off, so it is plain the valve is alive and slowly letting go.
+	var drift := (g * 0.5) * wear * sin(_t * 0.37)
+	var tremble := sin(_t * 9.0) * 0.012 + sin(_t * 2.3) * g * 0.12 * (0.4 + wear)
+	return clampf(hd.valve_at + drift + tremble, 0.0, 1.0)
+
+
 func _draw_gauge(c: Control) -> void:
 	if int(sim.s.rings.refinery) <= 0:
 		return
@@ -338,37 +415,63 @@ func _draw_gauge(c: Control) -> void:
 	if world.cam.is_position_behind(at):
 		return
 	var p := gauge_point()
-	var r := 24.0
+	var r := 30.0
 	var hd := sim.hands
-	var a0 := PI * 1.1
-	var span := PI * 0.8
-	c.draw_circle(p, r + 4.0, Color(0.1, 0.06, 0.03, 0.88))
-	c.draw_arc(p, r + 4.0, 0.0, TAU, 32, UiKit.BRASS, 1.5, true)
-	c.draw_arc(p, r - 2.0, a0, a0 + span, 24, Color(0.55, 0.22, 0.12, 0.9), 5.0, true)
+	var a0 := PI * 0.75
+	var span := PI * 1.5
+	var dt := get_process_delta_time()
+	_nd = lerpf(_nd, _needle_goal(), 1.0 - exp(-dt * 14.0))
+	# Shadow, knurled brass rim, bezel.
+	c.draw_circle(p + Vector2(0, 3), r + 8.0, Color(0, 0, 0, 0.35))
+	c.draw_circle(p, r + 7.0, Color(0.45, 0.32, 0.12))
+	for i in 36:
+		var a := TAU * i / 36.0
+		c.draw_line(p + Vector2.from_angle(a) * (r + 4.5), p + Vector2.from_angle(a) * (r + 7.0), Color(0.95, 0.80, 0.45, 0.7), 1.2, true)
+	c.draw_arc(p, r + 7.0, 0.0, TAU, 48, UiKit.BRASS, 1.5, true)
+	c.draw_circle(p, r + 3.0, Color(0.62, 0.47, 0.20))
+	# The face.
+	c.draw_circle(p, r, Color(0.95, 0.90, 0.77))
+	c.draw_circle(p, r * 0.62, Color(0.92, 0.86, 0.72))
+	# Red at both ends of the scale.
+	c.draw_arc(p, r - 5.0, a0, a0 + span * 0.1, 10, Color(0.75, 0.18, 0.12, 0.9), 5.0, true)
+	c.draw_arc(p, r - 5.0, a0 + span * 0.9, a0 + span, 10, Color(0.75, 0.18, 0.12, 0.9), 5.0, true)
+	# The green band, lit when the needle is in it.
 	var g := float(hd.cfg.valve_green)
 	var g0 := clampf(hd.valve_at - g * 0.5, 0.0, 1.0)
 	var g1 := clampf(hd.valve_at + g * 0.5, 0.0, 1.0)
-	c.draw_arc(p, r - 2.0, a0 + span * g0, a0 + span * g1, 12, Color(0.45, 0.88, 0.5, 0.95), 6.0, true)
-	var left := hd.valve_left()
-	var nd: float
-	if left > 0.0:
-		# Held: the needle rests in the green and drifts out as the valve wears off.
-		var wear := 1.0 - left / maxf(hd.valve_full, 0.1)
-		nd = clampf(hd.valve_at + (g * 0.5 + 0.12) * wear * (1.0 if int(_t / 7.0) % 2 == 0 else -1.0), 0.0, 1.0)
-	else:
-		nd = hd.needle()
-	var ang := a0 + span * nd
-	c.draw_line(p, p + Vector2.from_angle(ang) * (r - 3.0), UiKit.CREAM, 2.5, true)
-	c.draw_circle(p, 3.5, UiKit.BRASS)
-	if left <= 0.0:
-		var good := hd.in_green()
-		c.draw_arc(p, r + 8.0, 0.0, TAU, 32, Color(Color(0.5, 1.0, 0.6) if good else GOLD, (0.75 if good else 0.4) + 0.2 * sin(_t * 5.0)), 2.5 if good else 2.0, true)
+	var good := hd.in_green(_nd)
+	var lit := 0.75 + (0.25 * sin(_t * 6.0) if good else 0.0)
+	c.draw_arc(p, r - 5.0, a0 + span * g0, a0 + span * g1, 16, Color(0.30, 0.78, 0.40, 0.35), 9.0, true)
+	c.draw_arc(p, r - 5.0, a0 + span * g0, a0 + span * g1, 16, Color(0.40, 0.95, 0.50, lit), 5.0, true)
+	# The scale: long and short ticks.
+	for i in 21:
+		var a := a0 + span * i / 20.0
+		var long := i % 5 == 0
+		c.draw_line(p + Vector2.from_angle(a) * (r - (11.0 if long else 8.5)), p + Vector2.from_angle(a) * (r - 2.0), Color(0.22, 0.13, 0.05), 1.6 if long else 0.9, true)
+	c.draw_string(hud.title_font, p + Vector2(-12, r * 0.55), "PSI", HORIZONTAL_ALIGNMENT_CENTER, 24, 8, Color(0.35, 0.22, 0.08))
+	# The filigree needle: tapered, with a little open ring along it and a counterweight.
+	var ang := a0 + span * _nd
+	var d := Vector2.from_angle(ang)
+	var sd := Vector2(-d.y, d.x)
+	var ink := Color(0.16, 0.09, 0.04)
+	c.draw_colored_polygon(PackedVector2Array([p + sd * 2.2, p + d * (r - 4.0), p - sd * 2.2, p - d * 9.0]), ink)
+	c.draw_arc(p + d * (r * 0.42), 3.2, 0.0, TAU, 12, ink, 1.4, true)
+	c.draw_circle(p - d * 9.0, 3.4, ink)
+	c.draw_line(p + d * (r * 0.7), p + d * (r - 4.0), Color(0.75, 0.15, 0.10), 1.6, true)
+	c.draw_circle(p, 4.2, UiKit.BRASS)
+	c.draw_circle(p, 1.8, Color(0.98, 0.88, 0.55))
+	# Glass: a soft highlight across the top.
+	c.draw_arc(p, r - 3.0, PI * 1.12, PI * 1.55, 16, Color(1, 1, 1, 0.45), 2.5, true)
+	c.draw_arc(p, r - 7.5, PI * 1.2, PI * 1.38, 10, Color(1, 1, 1, 0.3), 1.5, true)
+	# A ring round it when a nudge would count.
+	if hd.valve_left() <= 0.0:
+		c.draw_arc(p, r + 11.0, 0.0, TAU, 40, Color(Color(0.5, 1.0, 0.6) if good else GOLD, (0.75 if good else 0.4) + 0.2 * sin(_t * 5.0)), 2.5 if good else 2.0, true)
 
 
 func gauge_point() -> Vector2:
 	var at := world.tree.gear_pos("refinery")
 	var px := hud._pixel_radius(at, world.tree.gear_radius("refinery"))
-	return world.cam.unproject_position(at) + Vector2(px + 26.0, -px * 0.4)
+	return world.cam.unproject_position(at) + Vector2(px + 34.0, -px * 0.4)
 
 
 # --- Picking and clicking ------------------------------------------------------------------
@@ -399,7 +502,7 @@ func guide_target(id: String) -> Dictionary:
 		"valve":
 			if int(sim.s.rings.refinery) <= 0:
 				return {"gone": true}
-			return {"shape": {"c": gauge_point(), "r": 30.0}}
+			return {"shape": {"c": gauge_point(), "r": 38.0}}
 		"joint":
 			if hd.squeak == "":
 				return {"gone": true}
@@ -446,7 +549,7 @@ func pick(mouse: Vector2) -> String:
 			return "bloom"
 	if hd.squeak != "" and _near(_joint_pos(), 0.13, mouse, 12.0):
 		return "joint"
-	if int(sim.s.rings.refinery) > 0 and gauge_point().distance_to(mouse) < 32.0:
+	if int(sim.s.rings.refinery) > 0 and gauge_point().distance_to(mouse) < 40.0:
 		return "valve"
 	return ""
 
@@ -498,8 +601,9 @@ func click(id: String) -> void:
 		else:
 			hud.float_text(at, "Needs %s Oil" % Sim.fmt(hd.joint_cost()), UiKit.WARN)
 	elif id == "valve":
-		var green := hd.in_green()
-		if hd.nudge_valve():
+		# The valve reads the needle as drawn, so what you see is what counts.
+		var green := hd.in_green(_nd)
+		if hd.nudge_valve(_nd):
 			Game.sfx.play("click", 0.5, 1.3 if green else 0.9)
 			world.tree.pulse("refinery")
 			hud.float_text(world.tree.gear_pos("refinery"), ("Valve in the green: %d s" if green else "Off the green: %d s") % roundi(hd.valve_full), Color(0.6, 0.95, 0.6) if green else Color(1.0, 0.8, 0.5))

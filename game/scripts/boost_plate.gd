@@ -6,7 +6,7 @@ extends PanelContainer
 
 const GOLD := Color(1.0, 0.80, 0.36)
 const ICONS := {"oiled": "oil", "oil": "oil", "sap": "sap", "blossoms": "blossoms", "fruit": "fruit",
-	"gears": "gears", "tend": "gears", "torque": "gears", "frost": "frost", "ward": "frost"}
+	"gears": "gears", "tend": "gears", "torque": "gears", "frost": "frost", "ward": "frost", "sky": "blossoms", "golden": "fruit"}
 
 var key := ""
 var frac := 1.0

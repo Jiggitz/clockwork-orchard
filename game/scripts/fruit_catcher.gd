@@ -5,13 +5,13 @@ extends Node3D
 ## arm unfolds, nets it in mid-air, swings round over the basket and tips it in.
 ## Apples that fall while the arm is busy are flicked straight into the basket.
 
-const L1 := 1.05              ## upper arm
-const L2 := 0.95              ## forearm
+const L1 := 1.35              ## upper arm
+const L2 := 1.2              ## forearm
 const REACH := 0.25           ## seconds to reach the apple
 const SWING := 0.55           ## seconds to carry it to the basket
 const TIP := 0.35             ## seconds to tip it in and settle
-const ANGLE := 0.25           ## where it stands round the planter, in radians
-const AT_R := 1.85            ## how far from the trunk
+const ANGLE := -1.05           ## where it stands round the planter, in radians
+const AT_R := 2.3            ## how far from the trunk
 
 signal netted(golden: bool, at: Vector3)
 
@@ -38,24 +38,24 @@ func build(brass: Material, copper: Material, apple: Mesh, apple_mat: Material) 
 	_tip = _rest
 	# The pedestal: a turned brass column on a round foot, and a gear at the shoulder.
 	var st := Meshes.begin()
-	Meshes.lathe_into(st, [Vector2(0.26, 0.0), Vector2(0.27, 0.04), Vector2(0.2, 0.07), Vector2(0.09, 0.12), Vector2(0.07, 0.45), Vector2(0.11, 0.5), Vector2(0.11, 0.56), Vector2(0.0, 0.58)], Transform3D(Basis.IDENTITY, foot), 24)
+	Meshes.lathe_into(st, [Vector2(0.3, 0.0), Vector2(0.31, 0.05), Vector2(0.24, 0.09), Vector2(0.12, 0.15), Vector2(0.09, 0.3), Vector2(0.12, 0.33), Vector2(0.08, 0.36), Vector2(0.08, 0.5), Vector2(0.13, 0.54), Vector2(0.13, 0.6), Vector2(0.0, 0.62)], Transform3D(Basis.IDENTITY, foot), 28)
 	var ped := MeshInstance3D.new()
 	ped.mesh = st.commit()
 	ped.material_override = brass
 	add_child(ped)
 	var hub := MeshInstance3D.new()
-	hub.mesh = Meshes.gear(0.13, 12, 0.05)
+	hub.mesh = Meshes.gear(0.17, 12, 0.06)
 	hub.material_override = brass
 	hub.position = _pivot
 	hub.rotation = Vector3(0, -ANGLE, 0)
 	add_child(hub)
 	# The two arm pieces, each a slim tube along +Y, and a ball at the elbow.
-	_arm1 = _rod(L1, 0.035, brass)
-	_arm2 = _rod(L2, 0.028, brass)
+	_arm1 = _rod(L1, 0.05, brass)
+	_arm2 = _rod(L2, 0.04, brass)
 	_elbow = MeshInstance3D.new()
 	var ball := SphereMesh.new()
-	ball.radius = 0.055
-	ball.height = 0.11
+	ball.radius = 0.075
+	ball.height = 0.15
 	_elbow.mesh = ball
 	_elbow.material_override = copper
 	add_child(_elbow)
@@ -96,6 +96,11 @@ func build(brass: Material, copper: Material, apple: Mesh, apple_mat: Material) 
 		add_child(a)
 		_apples.append(a)
 	_pose(_rest)
+
+
+## Whether the net can reach this point.
+func in_reach(at: Vector3) -> bool:
+	return at.distance_to(_pivot) < L1 + L2 - 0.08
 
 
 func busy() -> bool:

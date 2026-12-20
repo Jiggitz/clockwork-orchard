@@ -290,6 +290,18 @@ func strike(frac: float, beat := 0, quick := false) -> Dictionary:
 	return {"kind": "clean", "n": n, "run": int(h.run), "mul": mul, "spread": spread}
 
 
+## A fast tap on a branch's gear while its card is open, like a quick tend of the
+## mainspring: a plain payment in that branch's Yield, and the streak is left alone.
+func tap_branch(b: String) -> Dictionary:
+	if jam > 0.0 or int(sim.s.rings[b]) <= 0:
+		return {"kind": "jammed", "n": 0.0}
+	var y: String = sim.bal.branches[b].makes
+	var p := sim.potential(b) * float(cfg.branch_plain_ticks)
+	sim.gain(y, p)
+	h.branch_taps = int(h.get("branch_taps", 0)) + 1
+	return {"kind": "plain", "n": p, "yield": y}
+
+
 ## Winding a branch's own gear: the same dial and the same streak, paid in that branch's
 ## Yield. A quick click just opens its card.
 func strike_branch(b: String, frac: float, beat := 0) -> Dictionary:

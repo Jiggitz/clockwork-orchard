@@ -535,6 +535,11 @@ func toggle_panel(id: String) -> void:
 	_place_panel()
 
 
+## Where the right side bar starts: just under the season panel.
+func side_top() -> float:
+	return maxf(148.0, year_panel.get_global_rect().end.y + 12.0) if year_panel else 148.0
+
+
 func _place_panel() -> void:
 	var w := 500.0
 	# Clear of the medallions, which move up a row when the window is narrow.
@@ -545,8 +550,8 @@ func _place_panel() -> void:
 		panel.position.y = 16.0
 		panel.size = Vector2(w, root.size.y - 16.0 - bottom - 70.0)
 	else:
-		panel.size = Vector2(w, root.size.y - (330.0 if raised else 260.0))
-		panel.position.y = 148.0
+		panel.position.y = side_top()
+		panel.size = Vector2(w, root.size.y - panel.position.y - bottom - 70.0)
 	year_panel.visible = panel_open != "movement" or panel.position.x > root.size.x - 40.0
 
 
@@ -1737,7 +1742,7 @@ func advance(dt: float) -> void:
 		refresh()
 	if card.visible:
 		# Docked in the right side bar, where the menus open, out of the way of the tree.
-		card.position = Vector2(root.size.x - card.size.x - 20.0, 148.0)
+		card.position = Vector2(root.size.x - card.size.x - 20.0, side_top())
 		world.show_ring(selected)
 	if not _home_say.is_empty() and world.bink.is_home():
 		_say_now(_home_say[0], _home_say[1])
@@ -1774,6 +1779,10 @@ func _pixel_radius(at: Vector3, r: float) -> float:
 
 ## The boosts under the Chime Clock, each on its own brass plate. A plate is kept while
 ## its boost lasts, so its ring drains smoothly instead of being rebuilt.
+var _sky_full := 0.0
+var _sky_name := ""
+
+
 func _refresh_boosts() -> void:
 	var want: Array[String] = []
 	var have := {}
@@ -1792,6 +1801,29 @@ func _refresh_boosts() -> void:
 			boosts_box.add_child(p)
 			have[k] = p
 		p.show_boost(b, boost_what(b))
+	# The sky outside the glass, and Golden Hour, on plates of their own.
+	var sk := sim.skies
+	var sky: String = sk.k.sky
+	if sky != "clear":
+		var d := sk.kind(sky)
+		var k := String(d.name)
+		want.append(k)
+		var left := float(sk.k.sky_left)
+		_sky_full = maxf(_sky_full, left) if _sky_name == k else left
+		_sky_name = k
+		var p: BoostPlate = have.get(k, null)
+		if p == null:
+			p = BoostPlate.make(self, {"name": k, "stat": "sky", "left": left})
+			boosts_box.add_child(p)
+		p.show_boost({"left": left, "full": _sky_full}, String(d.short))
+	if sk.golden():
+		var k := "Golden Hour"
+		want.append(k)
+		var p: BoostPlate = have.get(k, null)
+		if p == null:
+			p = BoostPlate.make(self, {"name": k, "stat": "golden", "left": 1.0})
+			boosts_box.add_child(p)
+		p.show_steady("All Yield +%d%% while it lasts" % roundi((float(sk.cfg.golden_mul) - 1.0) * 100.0))
 	if int(sim.s.ward) > 0:
 		var k := "Frost Ward"
 		want.append(k)
