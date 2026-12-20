@@ -10,8 +10,10 @@ The full story script for the main game, Acts I to V and every ending. Approved 
 | act-4.md | Beneath, hours 30 to 45 |
 | act-5.md | Heartwood, hours 45 to 50 |
 | endings.md | Five earned endings, the failure, and who is waiting for you |
+| villagers.md | Each villager's four Favors, friendship scenes and the three romances |
+| fair-and-chatter.md | The Harvest Fair, Bink's idle chatter and the workshop curios for Acts II to V |
 
-Not in these files yet: each villager's Favor chain and romance scenes, Harvest Fair scenes, idle chatter for Acts II to V, and Second Spring.
+Not in these files yet: Second Spring, visitors at the gate, and Commission Board orders for Acts II to V.
 
 ## How to read a scene
 

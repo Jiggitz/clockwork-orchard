@@ -42,7 +42,7 @@ OTTILIE (worried): They're all here. {name}, they know. You told them. They know
 MARROW (neutral): We know.
 MARROW (sad): You wished somebody would ask how. Bink read us that page. Eleven years of jars I sent you, and not once did I ask. That's ours to carry too.
 *He holds out a jar of honey. Real honey, cloudy, with a bit of comb in it.*
-MARROW (happy): First of the living hive. It's poor stuff. Take it anyway.
+MARROW (happy): Off the living hive. It's poor stuff. Take it anyway.
 
 OTTILIE (sad): I'm sorry. I don't have a bigger word. I looked for one for twelve years.
 WREN (tender): Sorry will do to start the page. I've left room underneath.
@@ -197,11 +197,11 @@ Added after endings 2 to 6, at the hatch, as the snow starts.
 
 **Hearth Light** (Entwined with Wren, Bell or Bram). *One figure stands apart from the crowd with a lantern, and has clearly been standing there a long time.*
 
-WREN (tearful): I wrote the first line of the new page while you were down there. Then I couldn't write the second without you. Come and tell me how it ends.
+WREN (tearful): I tried to write the second line of our page while you were down there. I couldn't do it without you. Come and tell me how it goes on.
 
-BELL (smitten): I made you something. It's a music box. It plays rain. I thought, in case there wasn't any weather when you got back. ...There's weather. It's the wrong weather. Take it anyway.
+BELL (smitten): I finished it. The rain box. I thought, in case there wasn't any weather when you got back. ...There's weather. It's the wrong weather. I'm going to have to build a snow one.
 
-BRAM (smitten): I've never made a thing from nothing before. Only mended. It's a lantern. The glass is crooked. I held it at this hatch for nine hours, so I know it works.
+BRAM (smitten): I brought your lantern. The crooked one. I've held it at this hatch for nine hours, so I can tell you for certain it works.
 
 *Their keepsake blooms on the Great Tree.*
 
