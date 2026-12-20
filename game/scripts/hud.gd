@@ -651,7 +651,8 @@ func _panel_movement() -> void:
 	d.name = "Movement"
 	d.sim = sim
 	# As big as fits the side bar's height, so the page never needs a scroll bar.
-	var side := clampf(root.size.y - 16.0 - 182.0 - 360.0, 260.0, 450.0)
+	var raised := medal_strip != null and medal_strip.offset_bottom < -30.0
+	var side := clampf(root.size.y - 16.0 - (112.0 if raised else 42.0) - 70.0 - 300.0, 240.0, 450.0)
 	d.custom_minimum_size = Vector2(side, side)
 	d.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	d.size = d.custom_minimum_size

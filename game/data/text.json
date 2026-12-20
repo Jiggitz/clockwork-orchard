@@ -40,14 +40,18 @@
       { "mood": "neutral", "text": "See the watch up in the corner? It was Ottilie's. Its hand sweeps round to your next Chime, and Chimes bring presents.", "look": "watch" }] },
     { "id": "sap",       "title": "The Sap Tap", "teach": true, "who": "bink", "stat": "total:gears", "target": 90, "lines": [
       { "mood": "neutral", "text": "There's a bud on the left of the fork. Click it and you can grow the Sap Tap, your first branch.",
-        "do": [{ "at": "grow:sap_tap", "stat": "rings:sap_tap", "reach": 1, "hint": "Click the Sap Tap's bud, then press Grow" }] }] },
+        "do": [{ "at": "grow:sap_tap", "stat": "rings:sap_tap", "reach": 1, "hint": "Click the Sap Tap's bud, then press Grow" }] },
+      { "mood": "happy", "text": "Look at the brass ribbon along the bottom. The big number is how much you have. The line under it, like Sap +2/s, is how much more comes in every second, all on its own." },
+      { "mood": "neutral", "text": "Every branch makes one thing, and only that. The Trunk turns out Gears. The Sap Tap draws Sap. Later the Refinery cooks Oil and the Bloom opens Blossoms. Grow a branch and its number per second climbs." }] },
     { "id": "fitting",   "title": "Fittings", "teach": true, "who": "bink", "stat": "afford_fit:trunk", "target": 1, "lines": [
       { "mood": "determined", "text": "The Trunk is thick enough to take a Fitting now. Fittings are permanent parts for this tree. Look on the Trunk's card.",
         "do": [{ "at": "fit:trunk", "also": ["limb:trunk"], "stat": "fittings", "more": 1, "hint": "Add the Fitting from the Trunk's card" }] }] },
     { "id": "refinery",  "title": "The Refinery", "teach": true, "who": "bink", "stat": "afford:refinery", "target": 1, "lines": [
       { "mood": "neutral", "text": "Sap's no use raw. The Refinery cooks it into Oil. Its bud is on the right.",
         "do": [{ "at": "grow:refinery", "stat": "rings:refinery", "reach": 1, "hint": "Click the Refinery's bud, then press Grow" }] },
-      { "mood": "determined", "text": "Every branch feeds the next one, so watch for the slowest link." }] },
+      { "mood": "determined", "text": "Every branch feeds the next one, so watch for the slowest link." },
+      { "mood": "neutral", "text": "Growing a branch costs what the branches before it make. The Trunk and the Sap Tap grow on Gears. The Refinery needs Gears and Sap. The Bloom wants Gears and Oil. The price is always under Grow, on the branch's card." },
+      { "mood": "neutral", "text": "And a working branch eats as it goes. The Refinery drinks Sap to cook Oil, and the Bloom burns Oil and Gears to open Blossoms. If something runs short, that branch slows, and its card says which link is the slowest. Grow that one next." }] },
     { "id": "oil",       "title": "Oiling the gears", "teach": true, "who": "bink", "stat": "afford_oil", "target": 1, "lines": [
       { "mood": "happy", "text": "Oil! Spend a little on the Trunk's card to oil the gears, and everything ticks twice as fast for a minute.",
         "do": [{ "at": "oil", "also": ["limb:trunk"], "stat": "oilings", "more": 1, "hint": "Open the Trunk's card and press Oil the gears" }] }] },
@@ -164,9 +168,14 @@
     { "id": "skies",     "title": "Skies and Marks", "who": "bink", "teach": true, "stat": "skies_seen", "target": 1, "lines": [
       { "mood": "happy", "text": "The sky's changing! Weather hasn't come over the glass since the Stillness. Each spell changes one thing for a while." },
       { "mood": "neutral", "text": "Fruit caught under a special sky gets a Mark, and Marks make it worth far more. Marked Fruit goes in my Satchel. Here's one to start you off." }] },
+    { "id": "seeds",     "title": "Seed Packets", "who": "bink", "teach": true, "stat": "items:seed_packet", "target": 1, "lines": [
+      { "mood": "happy", "text": "Ooh, a Seed Packet! Ottilie kept these in a tin. It's a cutting from one of Aldous's old trees, though you never know which kind until you open it." },
+      { "mood": "neutral", "text": "Cuttings are for grafting. The Grafting Bench opens with the Graft Sapling, after your first Prune. Until then the packet waits in my Satchel. It won't spoil, I promise." }] },
     { "id": "tools",     "title": "Pocket Tools", "who": "bink", "teach": true, "stat": "prunes", "target": 1, "lines": [
       { "mood": "happy", "text": "Ottilie's Pocket Tools! The Tuning Fork and the Bellows were in her coat. They sit down in the corner, ready when you are.",
         "look": "tools" },
+      { "mood": "neutral", "text": "Strike the Tuning Fork and every branch ticks in step: everything the tree makes comes in twice as fast for 15 seconds. Save it for a big moment, like a Golden Hour or a long Strike Run." },
+      { "mood": "determined", "text": "The Bellows blow warm air through the glass. One pump melts the frost off every branch, chases off Rust Mites, and breaks up a surge before it hits. Keep them for winter, or for trouble." },
       { "mood": "neutral", "text": "Each one rests a while after use. You can swap what you carry in my Satchel, but swaps take tokens. Here's a spare." }] },
     { "id": "town",      "title": "Hollowmere", "who": "bink", "teach": true, "stat": "thaw", "target": 1, "lines": [
       { "mood": "happy", "text": "The road to Hollowmere is clear! There's a market. Sell crates of Fruit for Pennies, and watch the price. It drifts every season." },

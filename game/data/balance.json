@@ -147,7 +147,7 @@
     "honey_jar": {"name": "Honey Jar", "text": "Marrow's best. Fifteen minutes of Blossoms at once."},
     "spare_spring": {"name": "Spare Spring", "text": "Twenty Clean Strikes' worth of winding at once, at your streak's multiplier."},
     "pocket_lantern": {"name": "Pocket Lantern", "text": "Brings the evening in for three minutes: the lanterns come up and the Lantern Wick works."},
-    "seed_packet": {"name": "Seed Packet", "text": "A cutting for the Grafting Bench, of a kind you can't choose."},
+    "seed_packet": {"name": "Seed Packet", "text": "A cutting for the Grafting Bench, of a kind you can't choose. The Bench opens with the Graft Sapling, after your first Prune."},
     "oil_flask": {"name": "Oil Flask", "text": "Oils the gears for free."}
   },
   "box_level_bonus": 0.05, "box_other_share": 0.1,
@@ -283,8 +283,8 @@
     "mark_cap": 50, "gilded_chance": 0.02, "golden_gilded_mul": 5, "satchel_fruit_max": 30,
     "golden_needs": 3, "golden_mul": 1.5,
     "tools": [
-      { "id": "fork",    "name": "Tuning Fork", "text": "Every branch ticks in step: 2x all Yield for 15 seconds.", "cool": 300,  "need": "prune" },
-      { "id": "bellows", "name": "Bellows",     "text": "Melts all frost and drives off Rust Mites and a gathering surge.", "cool": 480, "need": "prune" },
+      { "id": "fork",    "name": "Tuning Fork", "text": "Strike it and every branch ticks in step: everything the tree makes comes in twice as fast for 15 seconds. Then it rings for 5 minutes before it can be struck again.", "cool": 300,  "need": "prune" },
+      { "id": "bellows", "name": "Bellows",     "text": "One pump of warm air melts the frost off every branch, chases off Rust Mites and breaks up a surge before it hits. Then it takes 8 minutes to fill again.", "cool": 480, "need": "prune" },
       { "id": "snips",   "name": "Snips",       "text": "Snip a dead twig: 30 seconds of Blossoms and Fruit at once.", "cool": 180, "need": "thaw" },
       { "id": "oilcan",  "name": "Oil Can",     "text": "Oils every joint at once, at no Oil cost: 1.2x on every branch for 60 seconds.", "cool": 240, "need": "bought" }
     ],
