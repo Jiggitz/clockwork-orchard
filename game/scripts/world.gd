@@ -980,6 +980,8 @@ func settle(s: Sim) -> void:
 	for f: Dictionary in falling:
 		f.node.queue_free()
 	falling.clear()
+	catcher.reset()
+	bink.come_home_now()
 	show_ring("")
 	at_desk = false
 	hill_view = false

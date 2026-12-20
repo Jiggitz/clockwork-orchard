@@ -839,6 +839,83 @@ func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	hud.toggle_panel("")
 	sim.skies.start_sky("clear", 0.0)
 
+## Beta 0.0.1.12: Rob's playtest fixes.
+func check_0112(sim: Sim, world: World, hud: Hud) -> void:
+	var hd := sim.hands
+	# One window at a time on the right side bar.
+	hud.toggle_panel("board")
+	await wait(0.3)
+	hud.select("trunk")
+	await wait(0.3)
+	check("a branch card closes an open menu", hud.panel_open == "" and hud.card.visible)
+	check("the card docks in the right side bar", hud.card.get_global_rect().end.x > hud.root.size.x - 40.0 and hud.card.position.y >= hud.side_top() - 1.0)
+	hud.toggle_panel("board")
+	await wait(0.3)
+	check("a menu closes the branch card", hud.selected == "" and not hud.card.visible and hud.panel_open == "board")
+	var hints := 0
+	for n in hud.panel_body.find_children("*", "Label", true, false):
+		if (n as Label).text == "A hint":
+			hints += 1
+	check("the Board hints at the next three Hallmarks (%d)" % hints, hints == mini(3, hd.unfound().size()))
+	# The wheel over a menu leaves the camera alone.
+	await wait(0.4)
+	var zoom := world._zoom_goal
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_WHEEL_UP
+	e.pressed = true
+	e.position = hud.panel.get_global_rect().get_center()
+	main._unhandled_input(e)
+	check("scrolling over a menu doesn't zoom", is_equal_approx(world._zoom_goal, zoom) and hud.over_ui(e.position))
+	# The Movement fills the side and never scrolls.
+	hud.toggle_panel("movement")
+	await wait(0.8)
+	var sc := hud.panel_body.get_parent() as ScrollContainer
+	check("the Movement has no scroll bar", not sc.get_v_scroll_bar().visible and hud.panel.position.y < 40.0)
+	hud.toggle_panel("")
+	await wait(0.3)
+	# Fast taps on a branch's gear once its card is open.
+	hud.select("sap_tap")
+	await wait(0.2)
+	var taps := int(hd.h.get("branch_taps", 0))
+	var sap: float = sim.s.total.sap
+	main.hands_view.begin_wind("sap_tap")
+	main._release_wind()
+	check("a quick click on an open branch's gear is a fast tap", int(hd.h.get("branch_taps", 0)) == taps + 1 and sim.s.total.sap > sap and hud.selected == "sap_tap")
+	# A Strike Run of 50 on a branch's gear earns the Hallmark.
+	hd.h.run = 49
+	hd.jam = 0.0
+	hd.strike_branch("sap_tap", 1.0, 0)
+	check("Strike Runs on any gear count for Steady Wrist", "strike_50" in hd.h.hallmarks)
+	hd.h.run = 0
+	await finish_guiding()
+	# Open All.
+	sim.s.boxes["tin"] = int(sim.s.boxes.get("tin", 0)) + 5
+	hud.toggle_panel("satchel")
+	await wait(0.4)
+	await press(find("Open All  ·  %d Music Boxes" % int(sim.s.boxes.tin), hud.panel) if find("Open All  ·  %d Music Boxes" % int(sim.s.boxes.tin), hud.panel) else hud.targets.get("open_all"))
+	await wait(1.6)
+	check("Open All winds every Music Box", int(sim.s.boxes.get("tin", 0)) == 0 and "boxes_five" in hd.h.hallmarks and hud.veil.visible)
+	await shot("12-open-all")
+	await press(find("Lovely", hud.modal))
+	hud.toggle_panel("")
+	# Apples wiggle before they drop, and can be picked then.
+	world.drop_fruit(false)
+	await wait(0.2)
+	check("a ripe apple wiggles on the branch first", world.wiggling(world.falling.size() - 1))
+	var fruit: float = sim.s.total.fruit
+	await click(world.cam.unproject_position(world.falling[-1].node.global_position))
+	check("a wiggling apple can be picked", sim.s.total.fruit > fruit)
+	# Bink goes out on an errand and is not there to click.
+	sim.town.t.errand = {"id": "market", "left": 600.0}
+	await wait(2.5)
+	check("Bink leaves on an errand, with her journey shown", not world.bink.is_home() and hud.journey.visible)
+	await shot("12-journey")
+	sim.town.t.errand = {}
+	world.bink.come_home_now()
+	await wait(0.3)
+	check("Bink is home again", world.bink.is_home() and world.bink.visible)
+
+
 func _ready() -> void:
 	main = get_parent()
 	shots = Game.args.get("test", "1")
@@ -1523,6 +1600,7 @@ func _run() -> void:
 	await click(world.cam.unproject_position(world.falling[-1].node.global_position))
 	check("falling Fruit can be caught", sim.s.total.fruit > fruit)
 	await check_hands(sim, world, main.hands_view)
+	await check_0112(sim, world, hud)
 	await shot("5-autumn")
 	sim.s.season = 3
 	sim.s.season_t = 5.0

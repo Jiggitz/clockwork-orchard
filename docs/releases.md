@@ -2,6 +2,21 @@
 
 The build name has one source: `application/config/version` in game/project.godot, shown as "Pre Release Beta <version>" (Game.CHANNEL). The window title, the main menu, the pause menu, saves and the Ledger all read it. The Windows file version in export_presets.cfg must match it with plain numbers (0.0.1.02 becomes 0.0.1.2); the smoke test checks that.
 
+## Pre Release Beta 0.0.1.12: Playtest Fixes
+
+Windows file version 0.0.1.12. Everything from Rob's hour with 0.0.1.11 (the pinned list in the project files, plans/beta-0.0.1.12-changes.md).
+
+- **Clicking:** solid things (gears, curios, Bink, the hatch) are picked nearest the camera first, so nothing is clicked through a gear. Bink's hitbox is her body (`hit_center()` in bink.gd).
+- **Camera:** no sway and no glide after a drag; it moves only when the player moves it. The main menu's slow pan stays. The mouse wheel never zooms over the interface (`Hud.over_ui`).
+- **Right side bar:** branch cards dock there (`Hud.CARD_W`, `side_top()`), and only one window is open at a time: a card closes a menu and a menu closes a card. The Movement fills the whole right side and sizes its dial to fit.
+- **Boost plates:** each boost, the sky and Golden Hour get a brass plate with a draining bezel (scripts/boost_plate.gd). "Open All" winds every Music Box at once.
+- **Bink:** about 25 new idle lines, some gated on the story (`bink_idle` entries can carry `if`). The summer and autumn lines only speak of Fruit once the Bloom is grown (`season_word`, `Sim.can_fruit`); apples only drop then too. On an errand she leaps off the planter and trots out of view, and walks back when it ends. Her talks wait for her; warnings become toasts. Bink's Journey (scripts/journey.gd) shows the road, Bink on it and a countdown dial.
+- **Tree:** the Sap Tap's drop hangs from a brass spout. Each branch's big gear drives a meshed copper gear, and loose gears against it are snapped into mesh (`_mesh_gear` in clock_tree.gd). Winter has real snowfall outside the glass. The Refinery gauge is an ornate brass gauge whose needle never stops, and clicks read the needle as drawn.
+- **Fruit:** apples wiggle on the branch for 3 seconds (pickable then) before they drop, one every ~7 s instead of 11. The Fruit Catcher is a brass arm on a pedestal that nets apples and tips them into its basket (scripts/fruit_catcher.gd).
+- **Winding:** with a branch's card open, quick clicks on its gear are fast taps (`Hands.tap_branch`). Strike Runs on any gear count for the Hallmarks.
+- **Hallmarks:** 16 in all (strike 50/100/200 and 11 more), each with a hint. The Board hints at the next three; Bink hints at any now and then.
+- **Lessons:** Yield per second and what each branch makes (Sap Tap talk), what each branch costs and eats (Refinery talk), Seed Packets (new talk), and what the Tuning Fork and Bellows do.
+
 ## Pre Release Beta 0.0.1.11: End of the Demo
 
 Windows file version 0.0.1.11. The first build with an installer. It holds everything in 0.0.1.10 below, which Rob play-tested but which was never built as an .exe.

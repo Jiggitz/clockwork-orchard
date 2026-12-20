@@ -103,6 +103,19 @@ func in_reach(at: Vector3) -> bool:
 	return at.distance_to(_pivot) < L1 + L2 - 0.08
 
 
+## A new orchard: nothing in the net, an empty basket.
+func reset() -> void:
+	if not _job.is_empty():
+		(_job.node as Node3D).queue_free()
+	for f: Dictionary in _flicks:
+		(f.node as Node3D).queue_free()
+	_job = {}
+	_flicks.clear()
+	for a in _apples:
+		a.visible = false
+	_pose(_rest)
+
+
 func busy() -> bool:
 	return not _job.is_empty()
 

@@ -127,6 +127,8 @@ func _hands_options() -> void:
 func _set_the_stage() -> void:
 	_pressed = false
 	world.settle(sim)
+	_bink_seen = false
+	_bink_home = true
 	world.tree.advance(0.05, 0.0)
 	world.snap_cam()
 	Game.sfx.season = sim.season()

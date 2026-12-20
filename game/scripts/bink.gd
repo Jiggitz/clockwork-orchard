@@ -459,6 +459,16 @@ func hit_center() -> Vector3:
 	return global_position + Vector3(0, -0.12, 0)
 
 
+## A new orchard: she is home, on her spot, whatever she was doing.
+func come_home_now() -> void:
+	away = false
+	_trip = ""
+	_walk = 0.0
+	visible = true
+	_hop = 1.0
+	_body.position.y = STAND
+
+
 ## Out when the game opens with an errand under way: she is simply not there.
 func leave_now() -> void:
 	away = true
