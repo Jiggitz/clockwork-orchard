@@ -2,6 +2,13 @@
 
 The build name has one source: `application/config/version` in game/project.godot, shown as "Pre Release Beta <version>" (Game.CHANNEL). The window title, the main menu, the pause menu, saves and the Ledger all read it. The Windows file version in export_presets.cfg must match it with plain numbers (0.0.1.02 becomes 0.0.1.2); the smoke test checks that.
 
+## Pre Release Beta 0.0.1.11: End of the Demo
+
+Windows file version 0.0.1.11. The first build with an installer. It holds everything in 0.0.1.10 below, which Rob play-tested but which was never built as an .exe.
+
+- **End-of-demo message (Rob):** once Marrow has shown the brass bees and the Night Visitor has come and gone, a message thanks the player and names the build. It shows once per orchard, and play goes on. The words are in text.json, `demo_end`. Move its trigger (`story_done()` in hud.gd) when more story is written. The story check ends on it too.
+- **Installer:** installer/clockwork-orchard.iss, made with Inno Setup 6. Export the .exe first, then run ISCC on it.
+
 ## Pre Release Beta 0.0.1.10: Bink
 
 Windows file version 0.0.1.10. The companion is now Bink, a charcoal Chartreux cat with brass works, in place of Pim the clockwork sparrow.

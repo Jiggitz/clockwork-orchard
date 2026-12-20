@@ -892,7 +892,7 @@ func check_main_menu() -> void:
 	presets.load("res://export_presets.cfg")
 	var win := ".".join(Array(ver.split(".")).map(func(p: String) -> String: return str(int(p))))
 	check("the build name comes from project.godot (%s), and Windows says the same" % ver, Game.BUILD == Game.CHANNEL + " " + ver and str(presets.get_value("preset.0.options", "application/file_version", "")) == win)
-	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.10" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
+	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.11" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
 	var bink: BinkBody = main.world.bink
 	check("music at 80 is as loud as 30 used to be, and silent at 0", is_equal_approx(Game.slider_gain("Music", 80), 0.30) and Game.slider_gain("Music", 0) == 0.0 and is_equal_approx(Game.slider_gain("Effects", 80), 0.8))
 	check("Bink is a whole cat: bones (%d), coat, two eyes and collar gears" % bink._bones.size(), bink._bones.size() >= 25 and bink._coat.get_shader_parameter("coat") != null and bink._lids.size() == 2 and bink._gears.size() == 3)
@@ -987,7 +987,39 @@ func check_dev() -> void:
 		sc.next_beat()
 		played.append(hud._talk.get("id", "") if hud.lesson.visible else "")
 		await wait(0.2)
-	check("every story beat plays with no gameplay (%s)" % [played], int(sim.s.story_beat) == sc.beats.size() and "marrow3" in played and int(sim.s.thaw) >= 2 and (not sim.hands.visitor.is_empty() or "frost_print" in sim.s.pages))
+	var all_played: bool = int(sim.s.story_beat) == sc.beats.size() and "marrow3" in played and int(sim.s.thaw) >= 2 and (not sim.hands.visitor.is_empty() or "frost_print" in sim.s.pages)
+	check("the last beat is the end-of-demo message, with this build's name", hud.veil.visible and find_text(hud.modal, "Congratulations!") and find_text(hud.modal, "You have reached the end of demo version %s." % Game.BUILD.replace(" ", "\u00a0")) and find_text(hud.modal, "Thank you!"))
+	await wait(0.5)
+	await shot("0-demo-end")
+	# In a real orchard it comes by itself, once, after the bees, the Visitor and its page.
+	hud.close_modal()
+	for left: String in ["bees", "page", "visitor"]:
+		sim.s.demo_end = false
+		sim.hands.visitor = {}
+		sim.hands.h.visitor_done = left != "visitor"
+		sim.s.pages.erase("frost_print")
+		if left != "page":
+			sim.s.pages.append("frost_print")
+		sim.s.lessons.erase("marrow3")
+		if left != "bees":
+			sim.s.lessons.append("marrow3")
+		hud._check_lessons()
+		check("no end-of-demo message while the story still has the %s to come" % left, not hud.story_done() and not sim.s.demo_end)
+	sim.hands.h.visitor_done = true
+	# The arrival and its first lesson are still going here, so finish them.
+	hud._arriving = false
+	if hud.lesson.visible:
+		hud._end_talk()
+	var tries := 0
+	while not sim.s.demo_end and tries < 100:
+		tries += 1
+		await step()
+		await wait(0.05)
+	check("the end-of-demo message comes by itself", sim.s.demo_end and hud.veil.visible and find_text(hud.modal, "Congratulations!"))
+	await press(find("Keep playing", hud.modal))
+	await wait(0.6)
+	check("and only once, with the orchard still running", not hud.veil.visible and hud.story_done())
+	check("every story beat plays with no gameplay (%s)" % [played], all_played)
 	main._to_menu()
 	Game.dev_codes.clear()
 	Game.slot = 0

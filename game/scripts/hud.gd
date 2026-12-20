@@ -1128,6 +1128,32 @@ func _check_lessons() -> void:
 				sim.s.lessons.append(l.id)
 	if not lesson.visible and not veil.visible and not _queue.is_empty():
 		start_talk(_queue.pop_front())
+	elif story_done() and not sim.s.demo_end and not lesson.visible and not veil.visible and _pages_waiting == 0:
+		show_demo_end()
+
+
+## Everything written so far has been told: Marrow's brass bees and the Night Visitor, whose
+## frost-written page is the last word. The two can come in either order.
+func story_done() -> bool:
+	return Game.DEMO and sim.hands.h.visitor_done and sim.hands.visitor.is_empty() and sim.hands.cfg.visitor_page in sim.s.pages and "marrow3" in sim.s.lessons
+
+
+## Rob's thank-you at the end of the demo's story. Shown once per orchard; play goes on.
+func show_demo_end() -> void:
+	sim.s.demo_end = true
+	var d: Dictionary = txt.demo_end
+	var v := _open_modal(d.title, 560)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 20)
+	v.add_child(h)
+	h.add_child(_portrait("bink", 150, "happy"))
+	var t := VBoxContainer.new()
+	t.add_theme_constant_override("separation", 12)
+	h.add_child(t)
+	for line: String in d.text:
+		t.add_child(para(line.replace("%s", Game.BUILD.replace(" ", "\u00a0")), 390, 18, CREAM))
+	v.add_child(button(d.button, close_modal))
+	Game.sfx.tune([12, 16, 19, 24, 28], 0.12, 0.35)
 
 
 func start_talk(l: Dictionary, then := Callable(), replay := false) -> void:
@@ -1516,9 +1542,14 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			_rebuild_card()
 
 
+var _pages_waiting := 0
+
+
 func _queue_page(id: String) -> void:
+	_pages_waiting += 1
 	while veil.visible or lesson.visible or _arriving:
 		await _beat(0.5)
+	_pages_waiting -= 1
 	show_page(id)
 
 

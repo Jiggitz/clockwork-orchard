@@ -30,7 +30,5 @@ Earlier versions kept one orchard in `%APPDATA%\ClockworkOrchard` (no space). Th
 
 ## For the installer and Steam
 
-There is no installer yet. When there is one:
-
-- Uninstalling should leave `%APPDATA%\Clockwork Orchard` in place.
+- The installer (installer/clockwork-orchard.iss) never touches `%APPDATA%\Clockwork Orchard`, so updating or uninstalling keeps every save.
 - Steam Cloud should sync `saves\*.save` only. Settings such as resolution belong to each PC.

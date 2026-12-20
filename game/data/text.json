@@ -24,6 +24,11 @@
     "autumn": { "name": "Autumn", "note": "Blossoms ripen into Fruit.", "bark": "The Fruit is ripening! Catch the falling ones." },
     "winter": { "name": "Winter", "note": "Slow ticking, but Fittings cost 30% less.", "bark": "The Stillness is creeping in. Brush the frost off the branches." }
   },
+  "demo_end": {
+    "title": "Congratulations!",
+    "text": ["You have reached the end of demo version %s.", "Feel free to continue playing, building, exploring, and unlocking achievements.", "The storyline ends here, for now! We hope to see you in the full version after release to continue!", "Thank you!"],
+    "button": "Keep playing"
+  },
   "lessons": [
     { "id": "hello",     "title": "Winding the mainspring", "who": "bink", "stat": "always", "target": 0, "lines": [
       { "mood": "worried", "text": "So, {name}. Her note says keep it growing, and the tree is barely ticking. Let's start there." },

@@ -18,6 +18,7 @@ func setup(s: Sim, h: Hud, w: World) -> void:
 	sim = s
 	hud = h
 	world = w
+	sim.s.demo_end = true  # the last beat shows it instead
 	beats = [
 		{"title": "Bink's first lesson", "talk": "hello"},
 		{"title": "A page in the summer: Ottilie's journal", "page": "summer", "talk": "page_summer", "prep": func() -> void: _season(1)},
@@ -35,7 +36,7 @@ func setup(s: Sim, h: Hud, w: World) -> void:
 			sim.s.roots.marrow = maxi(int(sim.s.roots.get("marrow", 0)), 10)},
 		{"title": "The second Thaw ring", "prep": func() -> void: _thaw(2)},
 		{"title": "The Night Visitor (set piece)", "visitor": true, "prep": func() -> void: _season(3)},
-		{"title": "The end of what's written so far", "end": true},
+		{"title": "The end of the demo's story", "end": true},
 	]
 	# The beats play their own conversations, so the usual triggers leave them be.
 	for b: Dictionary in beats:
@@ -99,7 +100,7 @@ func _play(b: Dictionary, again := false) -> void:
 					sim.s.lessons.append(l.id)
 				hud.start_talk(l, Callable(), again)
 	if b.get("end", false):
-		hud.toast("That's every story beat in this build.", Hud.TEAL)
+		hud.show_demo_end()
 
 
 func _season(n: int) -> void:
