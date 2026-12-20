@@ -24,6 +24,11 @@
     "autumn": { "name": "Autumn", "note": "Blossoms ripen into Fruit.", "bark": "The Fruit is ripening! Catch the falling ones.", "note_bare": "The leaves turn. Fruit comes once the Bloom grows.", "bark_bare": "Autumn already. The leaves go copper. Once the Bloom grows, this is when the Fruit comes." },
     "winter": { "name": "Winter", "note": "Slow ticking, but Fittings cost 30% less.", "bark": "The Stillness is creeping in. Brush the frost off the branches." }
   },
+  "fair_ribbon": {
+    "Gold": { "mood": "happy", "text": "Gold. I'd argue, but I've eaten the evidence." },
+    "Silver": { "mood": "neutral", "text": "Silver. Sound fruit, good weight. One more Mark on it and you'd have had the lot." },
+    "Bronze": { "mood": "neutral", "text": "Bronze. You've had the tree on your mind. It shows in the fruit. Bring me a better one next autumn." }
+  },
   "demo_end": {
     "title": "Congratulations!",
     "text": ["You have reached the end of %s.", "Feel free to continue playing, building, exploring and unlocking achievements.", "The story ends here for now. We hope you'll join us in the full version to see what happens next.", "Thank you!"],
@@ -97,6 +102,16 @@
           { "mood": "worried", "text": "If there is, I'm not telling me either. There's frost where the answer should be." }] },
         { "flag": "tp1_order", "tone": "firm", "add": {"overwind": 1}, "text": "Stay off the glass at night. I'll deal with it.", "answer": [
           { "mood": "sad", "text": "Yes, {name}. ...Ottilie used to say that. \"I'll deal with it.\"" }] }] },
+    { "id": "fair",      "who": "bink", "stat": "fair_open", "target": 1, "lines": [
+      { "mood": "happy", "text": "It's the Harvest Fair! Well. It's Marrow, a trestle table and a ribbon he found in a drawer. But it's the first one in twelve years, and that makes it the biggest." }] },
+    { "id": "fair_marrow", "who": "marrow", "stat": "fair_open", "target": 1, "lines": [
+      { "mood": "neutral", "text": "I've judged this Fair thirty years. Aldous won it nineteen of them. The other eleven, he'd lent his best tree to whoever won." },
+      { "mood": "sad", "text": "Then there were the summer years. Fruit the size of your head, every stall the same, and nothing to choose between them. Worst Fairs we ever had. I gave everyone gold and went home." }],
+      "replies": [
+        { "flag": "fair_frost", "tone": "honest", "roots": { "marrow": 1 }, "text": "What made Aldous's apples the best?", "answer": [
+          { "mood": "happy", "text": "Frost. He'd leave them on the branch till the first one bit. Said it put the sugar in. ...Funny thing to have forgotten." }] },
+        { "flag": "fair_gold", "tone": "teasing", "roots": { "marrow": 1 }, "text": "Everyone gold sounds all right to me.", "answer": [
+          { "mood": "annoyed", "text": "You weren't there. A prize everybody gets isn't a prize. It's a receipt." }] }] },
     { "id": "hatch",     "who": "bink", "stat": "hatch_clicks", "target": 1, "lines": [
       { "mood": "worried", "text": "That? That's just a hatch. It's locked. It has always been locked." },
       { "mood": "happy", "text": "...Anyway! The tree. Let's look at the tree." }] },

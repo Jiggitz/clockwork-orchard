@@ -68,6 +68,17 @@ func step() -> void:
 			await wait(0.2)
 
 
+## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
+## as a player would, so it doesn't sit over what the test clicks next.
+func clear_popups() -> void:
+	var hud: Hud = main.hud
+	var g := 0
+	while (hud.veil.visible or (hud.lesson.visible and hud._step.is_empty())) and g < 60:
+		g += 1
+		await step()
+		await wait(0.1)
+
+
 ## Does what Bink's ring asks, by clicking inside it, as a player would.
 func do_step() -> void:
 	var hud: Hud = main.hud
@@ -100,6 +111,7 @@ func check_orchard(sim: Sim, hud: Hud) -> void:
 	var ov: OrchardView = main.orchard_view
 	check("the Sapling stands in the glasshouse", ov._root.visible)
 	check("tending slots read 2 of 2", find_text(hud.panel_body, "Tending slots  2 of 2"))
+	await clear_popups()
 	orc.o.bud_ready = true
 	hud.toggle_panel("")
 	# A branch's card left open by a lesson can cover the bud.
@@ -107,7 +119,10 @@ func check_orchard(sim: Sim, hud: Hud) -> void:
 	await wait(0.5)
 	var g := int(sim.s.grafts)
 	print("debug: the bud's click picks '%s'" % main._pick(world_point(ov.bud_pos())))
+	var vp := get_viewport()
+	var over: Control = vp.gui_get_hovered_control() if vp else null
 	await click(world_point(ov.bud_pos()))
+	print("debug: after the bud click: grafts %d -> %d, ready=%s, pick now '%s', hovered=%s, ui=%s, panel='%s', lesson=%s" % [g, int(sim.s.grafts), orc.o.bud_ready, main._pick(world_point(ov.bud_pos())), over.get_path() if over else "none", hud.over_ui(world_point(ov.bud_pos())), hud.panel_open, hud.lesson.visible])
 	check("clicking the Graft Bud picks it for a Graft", int(sim.s.grafts) == g + 1 and not orc.o.bud_ready)
 	if hud.panel_open != "orchard":
 		await press(hud.medals.orchard.b)
@@ -773,6 +788,7 @@ func hold(at: Vector2, sec: float) -> void:
 ## Active play (docs/active-play.md), by mouse on the real scene.
 func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	var hd := sim.hands
+	await clear_popups()
 	# No apples on the way down past the gear: this is about winding.
 	for f: Dictionary in world.falling:
 		f.node.queue_free()
@@ -1097,7 +1113,7 @@ func check_dev() -> void:
 		sc.next_beat()
 		played.append(hud._talk.get("id", "") if hud.lesson.visible else "")
 		await wait(0.2)
-	var all_played: bool = int(sim.s.story_beat) == sc.beats.size() and "marrow3" in played and int(sim.s.thaw) >= 2 and (not sim.hands.visitor.is_empty() or "frost_print" in sim.s.pages)
+	var all_played: bool = int(sim.s.story_beat) == sc.beats.size() and "marrow3" in played and "tp1" in played and int(sim.s.thaw) >= 2 and (not sim.hands.visitor.is_empty() or "frost_print" in sim.s.pages)
 	check("the last beat is the end-of-demo message, with this build's name", hud.veil.visible and find_text(hud.modal, "Congratulations!") and find_text(hud.modal, "You have reached the end of %s." % Game.BUILD.replace(" ", "\u00a0")) and find_text(hud.modal, "Thank you!"))
 	await wait(0.5)
 	await shot("0-demo-end")
@@ -1116,6 +1132,11 @@ func check_dev() -> void:
 		hud._check_lessons()
 		check("no end-of-demo message while the story still has the %s to come" % left, not hud.story_done() and not sim.s.demo_end)
 	sim.hands.h.visitor_done = true
+	sim.s.lessons.erase("tp1")
+	hud._seen["tp1"] = true
+	hud._check_lessons()
+	check("no end-of-demo message before the Turning Point talk after the Visitor", not hud.story_done() and not sim.s.demo_end)
+	sim.s.lessons.append("tp1")
 	# The arrival and its first lesson are still going here, so finish them.
 	hud._arriving = false
 	if hud.lesson.visible:
@@ -1426,10 +1447,11 @@ func _run() -> void:
 		await arrive_short(false)
 		done()
 		return
-	await check_main_menu()
-	await check_dev()
-	await check_slots()
-	await check_settings()
+	if not Game.args.has("from_orchard"):
+		await check_main_menu()
+		await check_dev()
+		await check_slots()
+		await check_settings()
 	await press(in_menu("New Game"))
 	check("New Game takes the first empty slot", Game.slot == 1 and Game.playing)
 	await wait(0.5)
@@ -1554,10 +1576,13 @@ func _run() -> void:
 	for id: String in hud.medals:
 		check("medallion shows: " + id, hud.medals[id].b.visible)
 		await finish_guiding()
+		await clear_popups()
 		# A guided step may have opened this panel already.
 		if hud.panel_open != id:
 			await press(hud.medals[id].b)
 		await wait(0.5)
+		if hud.panel_open != id:
+			print("debug: panel %s not open: open='%s' lesson=%s talk=%s veil=%s queue=%s blocks=%s modal=%s" % [id, hud.panel_open, hud.lesson.visible, hud._talk.get("id", ""), hud.veil.visible, hud._queue.map(func(l: Dictionary) -> String: return l.id), hud.blocks_world(), " | ".join(hud.modal.find_children("*", "Label", true, false).map(func(n: Label) -> String: return n.text.left(60))) + " / " + " | ".join(hud.modal.find_children("*", "RichTextLabel", true, false).map(func(n: RichTextLabel) -> String: return n.text.left(60)))])
 		check("panel opens: " + id, hud.panel_open == id)
 		await shot("3-" + id)
 		if id == "workbench":
@@ -1616,6 +1641,10 @@ func _run() -> void:
 				if hud.panel_open != "satchel":
 					hud.toggle_panel("satchel")
 					await wait(0.3)
+			await clear_popups()
+			if hud.panel_open != "satchel":
+				hud.toggle_panel("satchel")
+				await wait(0.3)
 			var wb: Button = find("Wind", hud.panel)
 			await press(wb)
 			await wait(1.4)

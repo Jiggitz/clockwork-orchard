@@ -36,6 +36,10 @@ func setup(s: Sim, h: Hud, w: World) -> void:
 			sim.s.roots.marrow = maxi(int(sim.s.roots.get("marrow", 0)), 10)},
 		{"title": "The second Thaw Ring", "prep": func() -> void: _thaw(2)},
 		{"title": "The Night Visitor (set piece)", "visitor": true, "prep": func() -> void: _season(3)},
+		{"title": "Turning Point 1: after the Night Visitor", "talk": "tp1", "prep": func() -> void:
+			# The visitor backs away the usual way, leaving its page.
+			if not sim.hands.visitor.is_empty():
+				sim.hands._visitor_ends()},
 		{"title": "The end of the demo's story", "end": true},
 	]
 	# The beats play their own conversations, so the usual triggers leave them be.

@@ -293,6 +293,10 @@ func _on_event(kind: String, d: Dictionary) -> void:
 		"fair":
 			if d.ribbon != "":
 				hud.toast("Harvest Fair: a %s ribbon!" % d.ribbon, GOLD)
+				# Marrow is the only judge in Act I, and says why.
+				var said: Dictionary = Game.text.get("fair_ribbon", {}).get(d.ribbon, {})
+				if not said.is_empty():
+					hud._queue.append({"id": "fair_ribbon", "who": "marrow", "lines": [said]})
 			else:
 				hud.toast("Harvest Fair: no ribbon this Year. The villagers will be back.", Hud.TEAL)
 
