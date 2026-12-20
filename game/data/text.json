@@ -70,7 +70,7 @@
       { "mood": "happy", "text": "Blossoms pay for Schematics at the Workbench. Draw one up and I'll have a contraption doing your chores.",
         "do": [{ "at": "schematic", "stat": "schematics", "more": 1, "hint": "Open the Workbench and draw up a Schematic" }] }] },
     { "id": "season",    "title": "The Year", "teach": true, "who": "bink", "stat": "seasons_seen", "target": 1, "lines": [
-      { "mood": "happy", "text": "The Year turned! Four seasons, about twelve minutes all told. Each one changes what's worth doing.", "look": "year" }] },
+      { "mood": "happy", "text": "The Year turned! That's four seasons in about twelve minutes, all told. Each one changes what's worth doing.", "look": "year" }] },
     { "id": "autumn",    "title": "Ripening Fruit", "teach": true, "who": "bink", "stat": "fruit_lesson", "target": 1, "lines": [
       { "mood": "happy", "text": "In autumn your Blossoms ripen into Fruit. Some of it drops. Click it before it rolls away!" },
       { "mood": "neutral", "text": "Spend Blossoms before autumn if you need them. Whatever is left will ripen." }] },
@@ -89,7 +89,7 @@
       "replies": [
         { "flag": "summer_asked", "tone": "kind", "warm": true, "text": "I would have asked.", "answer": [
           { "mood": "happy", "text": "She'd have liked you. She'd have talked until the lamp went out." }] },
-        { "flag": "summer_doubt", "tone": "honest", "text": "Eleven good years isn't luck.", "answer": [
+        { "flag": "summer_doubt", "tone": "honest", "text": "Eleven good years in a row can't be luck.", "answer": [
           { "mood": "worried", "text": "No. I don't think it was. Let's keep ticking, shall we?" }] },
         { "flag": "summer_honey", "tone": "teasing", "text": "I'd have asked for the honey.", "answer": [
           { "mood": "happy", "text": "Ha! So did I. It gums up the whiskers something awful." }] }] },
@@ -105,11 +105,11 @@
     { "id": "fair",      "who": "bink", "stat": "fair_open", "target": 1, "lines": [
       { "mood": "happy", "text": "It's the Harvest Fair! Well. It's Marrow, a trestle table and a ribbon he found in a drawer. But it's the first one in twelve years, and that makes it the biggest." }] },
     { "id": "fair_marrow", "who": "marrow", "stat": "fair_open", "target": 1, "lines": [
-      { "mood": "neutral", "text": "I've judged this Fair thirty years. Aldous won it nineteen of them. The other eleven, he'd lent his best tree to whoever won." },
-      { "mood": "sad", "text": "Then there were the summer years. Fruit the size of your head, every stall the same, and nothing to choose between them. Worst Fairs we ever had. I gave everyone gold and went home." }],
+      { "mood": "neutral", "text": "I've judged this Fair for thirty years. Aldous won it in nineteen of them. In the other eleven, he'd lent his best tree to whoever won." },
+      { "mood": "sad", "text": "Then there were the summer years. Fruit the size of your head, every stall the same, and nothing to choose between them. They were the worst Fairs we ever had. I gave everyone gold and went home." }],
       "replies": [
         { "flag": "fair_frost", "tone": "honest", "roots": { "marrow": 1 }, "text": "What made Aldous's apples the best?", "answer": [
-          { "mood": "happy", "text": "Frost. He'd leave them on the branch till the first one bit. Said it put the sugar in. ...Funny thing to have forgotten." }] },
+          { "mood": "happy", "text": "Frost. He'd leave them on the branch till the first one bit. He said it put the sugar in. ...Funny thing to have forgotten." }] },
         { "flag": "fair_gold", "tone": "teasing", "roots": { "marrow": 1 }, "text": "Giving everyone gold seems alright to me.", "answer": [
           { "mood": "annoyed", "text": "You weren't there. A prize everybody gets isn't a prize. It's a receipt." }] }] },
     { "id": "hatch",     "who": "bink", "stat": "hatch_clicks", "target": 1, "lines": [
@@ -140,7 +140,7 @@
       "after": [
         { "mood": "neutral", "text": "Do me a Favor, {name}, and I'll make it worth your while. It's written up in the Archive." }] },
     { "id": "marrow2",   "who": "marrow", "stat": "favors", "target": 1, "lines": [
-      { "mood": "happy", "text": "Hm. Good Oil, that. First hive's humming already." },
+      { "mood": "happy", "text": "Hm. Good Oil, that. The first hive's humming already." },
       { "if": "marrow_help", "mood": "happy", "text": "You said you'd help, {lad}, and you did. That's rarer than honey." },
       { "if": "marrow_joke", "mood": "happy", "text": "And not one sting on you. You do know which end to avoid." },
       { "if": "marrow_busy", "mood": "neutral", "text": "Busy with the tree, you said. You made the time all the same." },
@@ -148,7 +148,7 @@
       "replies": [
         { "flag": "honey_kept", "tone": "kind", "if": "page:summer", "roots": { "marrow": 4 }, "text": "She wrote about your honey.", "answer": [
           { "mood": "happy", "text": "Did she, now? Well. I never knew she'd noticed." }] },
-        { "flag": "honey_how", "tone": "honest", "roots": { "marrow": 3 }, "text": "Did you ever ask her how?", "answer": [
+        { "flag": "honey_how", "tone": "honest", "roots": { "marrow": 3 }, "text": "Did you ever ask her how she did it?", "answer": [
           { "mood": "annoyed", "text": "No. None of us did. We liked the sunshine too well." }] },
         { "flag": "honey_later", "tone": "guarded", "roots": { "marrow": 2 }, "text": "I should get back to the tree.", "answer": [
           { "mood": "neutral", "text": "Go on, then, {lad}. The bees and I will be here." }] }],
@@ -157,7 +157,7 @@
     { "id": "marrow3",   "who": "marrow", "stat": "roots:marrow", "target": 10, "lines": [
       { "mood": "neutral", "text": "Here, {name}. I don't show these to just anybody." },
       { "mood": "neutral", "text": "Brass bees. I built the first one when I couldn't face losing another hive." },
-      { "mood": "neutral", "text": "I told them about you. Said {they} {has|have} steady hands, and {theyre} good to {their} tree." },
+      { "mood": "neutral", "text": "I told them about you. I said {they} {has|have} steady hands, and {theyre} good to {their} tree." },
       { "mood": "happy", "text": "The Schematic's on your Workbench. Be gentle with them. They're soft on Blossoms." }] },
     { "id": "strike",    "title": "Clean Strikes", "who": "bink", "teach": true, "stat": "tends", "target": 15, "lines": [
       { "mood": "happy", "text": "You've got the knack, {name}. Now try holding the mainspring down instead of tapping it." },
@@ -207,21 +207,21 @@
       { "mood": "neutral", "text": "I can run errands too, even while you're away. And there's a Seasonal Trial each Year, for medals that last.",
         "do": [{ "at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere" }] }] },
     { "id": "cart",      "title": "Marrow's Honey Cart", "who": "bink", "teach": true, "stat": "favors", "target": 1, "lines": [
-      { "mood": "happy", "text": "Marrow's opened his Honey Cart for you. It's in Hollowmere, and it sells Wax Seals, Tonics, Frost Wards and the Oil Can, if you've the Pennies." }] },
+      { "mood": "happy", "text": "Marrow's opened his Honey Cart for you. It's in Hollowmere, and it sells Wax Seals, Tonics, Frost Wards and the Oil Can, if you have the Pennies." }] },
     {
       "id": "sapling", "title": "The Graft Sapling", "who": "bink", "teach": true, "stat": "sapling", "target": 1,
       "lines": [
-        { "mood": "happy", "text": "Before we cut, I saved a sprig. Look, it took! In Ottilie's old copper pot.", "look": "sapling" },
+        { "mood": "happy", "text": "Before we cut, I saved a sprig. Look, it took root in Ottilie's old copper pot!", "look": "sapling" },
         { "mood": "neutral", "text": "It's ready already. See the bud? A Graft Bud swells every fifteen minutes. Pick it.", "do": [ { "at": "bud", "stat": "orchard:buds", "more": 1, "hint": "Pick the Graft Bud" } ] },
         { "mood": "neutral", "text": "Her notes say Aldous taught her to graft. Two cuttings, bound tight, and sometimes they grow into something neither one was." },
         { "mood": "happy", "text": "I laid out a pair on the Grafting Bench. Join them and see if they take.", "do": [ { "at": "medal:orchard", "until": "panel:orchard", "hint": "Open the Graft Sapling" }, { "at": "join", "stat": "orchard:joins", "more": 1, "hint": "Join the two cuttings" } ] },
-        { "mood": "happy", "text": "Whatever takes stays through every Prune: a hybrid trait, or each cutting a little stronger. One join per Prune, so choose your pairs well." }
+        { "mood": "happy", "text": "Whatever takes will stay through every Prune: a hybrid trait, or each cutting grown a little stronger. One join per Prune, so choose your pairs well." }
       ]
     },
     {
       "id": "fork", "title": "Branch Forks", "who": "bink", "teach": true, "stat": "forks_ready", "target": 1,
       "lines": [
-        { "mood": "happy", "text": "Ring 25! A branch this strong can fork. Two ways to grow, and you pick.", "do": [ { "at": "fork:any", "stat": "forks", "more": 1, "hint": "Choose a fork on the branch's card" } ] },
+        { "mood": "happy", "text": "Ring 25! A branch this strong can fork. There are two ways to grow, and you pick.", "do": [ { "at": "fork:any", "stat": "forks", "more": 1, "hint": "Choose a fork on the branch's card" } ] },
         { "mood": "happy", "text": "A Prune clears the fork with the branch, so next time you can try the other side. Here's a Graft for being brave." }
       ]
     },
@@ -230,8 +230,8 @@
       "lines": [
         { "mood": "happy", "text": "Pennies in the purse! Come and look past the glass. Aldous cut those terraces for an orchard that never came.", "do": [ { "at": "medal:hillside", "until": "panel:hillside", "hint": "Open the Hillside" } ] },
         { "mood": "neutral", "text": "Choose a glowing spot on a walk, then set something down. Each kind helps the tree, and picking a piece back up returns every Penny.", "do": [ { "at": "spot", "stat": "dressed", "more": 1, "hint": "Set something down on a walk" } ] },
-        { "mood": "happy", "text": "See the little clocks under the Pocket Watch? Harvest clocks. When one glows, click it for a basket of windfall from the Brass Apple, or a Graft Bud.", "look": "harvest" },
-        { "mood": "neutral", "text": "And at the end of every season the evening draws in. That's when the lanterns are loveliest. Here, Pennies back for your first piece, and the basket's full." }
+        { "mood": "happy", "text": "See the little clocks under the Pocket Watch? Those are harvest clocks. When one glows, click it for a basket of windfall from the Brass Apple, or a Graft Bud.", "look": "harvest" },
+        { "mood": "neutral", "text": "And at the end of every season the evening draws in. That's when the lanterns are loveliest. Here, have your Pennies back for your first piece, and I've filled the basket." }
       ]
     },
     { "id": "golden",    "title": "Golden Hour", "who": "bink", "teach": true, "stat": "skies:golden_seen", "target": 1, "lines": [
@@ -279,12 +279,12 @@
   "hill_walk": { "marrow": {
     "lantern": ["A lantern on the walk. My hives sleep easier with a light nearby.", "Good. Frost hates a warm lamp. And I hate frost.", "Aldous used to leave one burning down here. I'd forgotten."],
     "windbreak": ["Hedge-wattle. The petals will thank you when the wind comes.", "Smart. Wind steals blossom faster than any thief."],
-    "bee_box": ["Oh! A box for my girls. They'll find it by tomorrow.", "Listen. Hear that? They've already moved in.", "You've no idea how happy this makes me. Well. Maybe some idea."],
-    "chime": ["A wind chime in tune with the tree. You've a good ear.", "Ting. Ting. Like the old valley clocks."],
+    "bee_box": ["Oh! A box for my girls. They'll find it by tomorrow.", "Listen. Hear that? They've already moved in.", "You have no idea how happy this makes me. Well. Maybe some idea."],
+    "chime": ["A wind chime in tune with the tree. You have a good ear.", "Ting. Ting. Like the old valley clocks."],
     "bench": ["A bench! Mind if I sit a moment? My knees say yes.", "Ottilie used to sit with Aldous out here. On a bench just like this."],
-    "bare": ["Bare walks. Set something down, Keeper. A lantern, a bench. Make it yours.", "Quiet out here. A bee box would liven it, if you're asking."],
+    "bare": ["Bare walks. Set something down, Keeper. A lantern, a bench. Make it yours.", "It's quiet out here. A bee box would liven it up, if you're asking."],
     "hello": ["Evening, Keeper. Or morning. Hard to tell with you lot.", "Ah, it's you. Come to check on me checking on you?", "Hello there. The hill's looking more lived-in."],
-    "bink": ["Morning, Bink. Keeping the Keeper honest?", "Hello, little one. No, I've no honey for you.", "There she is. Mind the glass, Bink.", "Bink! You've been rolling in sawdust again."],
+    "bink": ["Morning, Bink. Keeping the Keeper honest?", "Hello, little one. No, I have no honey for you.", "There she is. Mind the glass, Bink.", "Bink! You've been rolling in sawdust again."],
     "again": ["Still here! Just walking.", "You've said hello already. I like it, though.", "Mm? Oh, just thinking about honey."]
   } },
   "curios": {
@@ -309,7 +309,7 @@
       {"who": "bink", "text": "Her vise still holds a half-filed key. Too long for any lock up here."},
       {"who": "bink", "text": "Three scratches in the varnish, all in a row. Like a fork. Or toes."},
       {"who": "bink", "text": "She filed brass here till her fingers bled. I wasn't allowed to watch. I watched.", "if": "thaw>=1"},
-      {"who": "marrow", "text": "Ottilie fixed my smoker on that bench once. Wouldn't take a Penny. Said she owed the valley.", "if": "marrow"},
+      {"who": "marrow", "text": "Ottilie fixed my smoker on that bench once. She wouldn't take a Penny. She said she owed the valley.", "if": "marrow"},
       {"who": "bink", "text": "There's a page corner caught in the jaws. Just the word \"wound\". Wound like a spring, or wound like a hurt?", "if": "hands:visitors>=1"}
     ],
     "spyglass": [

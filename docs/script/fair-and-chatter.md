@@ -34,7 +34,7 @@ MARROW (sad): Then there were the summer years. Fruit the size of your head, eve
 > A. "What made Aldous's apples the best?"
 > MARROW (happy): Frost. He'd leave them on the branch till the first one bit. Said it put the sugar in. ...Funny thing to have forgotten.
 >
-> B. "Everyone gold sounds all right to me."
+> B. "Giving everyone gold seems alright to me."
 > MARROW (annoyed): You weren't there. A prize everybody gets isn't a prize. It's a receipt.
 
 **Act III** *(after "Luck" and scene 3.5)*
