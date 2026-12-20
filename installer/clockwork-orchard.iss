@@ -27,6 +27,11 @@ OutputBaseFilename=Clockwork Orchard Beta {#Version} Setup
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+#ifdef SIGN
+; build-signed.bat passes /DSIGN and defines the "azure" sign tool
+SignTool=azure
+SignedUninstaller=yes
+#endif
 
 [Tasks]
 Name: "desktopicon"; Description: "Put a shortcut on the desktop"
