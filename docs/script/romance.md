@@ -76,7 +76,7 @@ WREN (tender): Stay with me till it's light. Then go down your stairs, and come 
 
 WREN (tender): Everyone's down in the square. I said I had filing. Nobody in the history of this valley has ever questioned that.
 WREN (tearful): I thought about you every hour you were under that hill. I counted them. I couldn't help it. Fifty-one.
-WREN (flustered): You've snow on your mouth.
+WREN (flustered): You have snow on your mouth.
 *She deals with the snow.*
 WREN (tender): I'm shaking. It isn't the cold. Don't you dare tell me it's the cold.
 
@@ -110,7 +110,7 @@ WREN (flustered): I had a whole stern-librarian manner planned and I've gone red
 
 ## Small lines once Entwined (Wren)
 
-- *(visiting the Archive)* WREN (flustered): Don't lean on the desk like that. I've work to do, and I've just read the same line six times.
+- *(visiting the Archive)* WREN (flustered): Don't lean on the desk like that. I have work to do, and I've just read the same line six times.
 - *(rain sky)* WREN (teasing): Rain on the skylight. You know what that does to me. You found out in April.
 - *(the player returns after hours away)* WREN (tender): You were gone four hours. I'm told that's a normal amount to miss a person. I've checked three sources.
 - *(winter)* WREN (flustered): My hands are cold. I know somewhere warm to put them. Hold still.
@@ -126,7 +126,7 @@ Her heat is speed. She does everything at once and out loud, and what undoes her
 *Behind the stall, straight after the confession. The rain box has run down. Bell has not stopped talking.*
 
 BELL (eager): — and the comb's cut from a saw blade, that's why the notes are sharp, and I — why are you looking at me like that?
-BELL (smitten): You're looking at my mouth. You are. I've a smudge, haven't I. I've always a smudge.
+BELL (smitten): You're looking at my mouth. You are. I have a smudge, don't I? I have always a smudge.
 
 > A. *Wipe the smudge off with your thumb.*
 > BELL (smitten): Oh.
@@ -138,7 +138,7 @@ BELL (smitten): You're looking at my mouth. You are. I've a smudge, haven't I. I
 
 BELL (smitten): ...
 BELL (smitten): I didn't know I could be quiet. Do that again. I want to see how long I can manage.
-*The second time she goes up on her toes and gets a fistful of the player's shirt, and knocks a tray of springs off the bench, and does not look round.*
+*The second time she goes up on her toes and gets a fistful of the player's shirt, and knocks a tray of springs off the bench, and does not look around.*
 BELL (happy): I've gone hot all over. Is that usual? My ears are burning. Feel my ears. No, don't, I'll never get anything done again.
 BELL (tender): I build things that go fast. I've never once wanted a thing to last. I want this to take all night.
 
@@ -155,7 +155,7 @@ BELL (smitten): I'm dripping on your floor. I'm wet through. My shirt's — don'
 > A. "I'm looking."
 > BELL (smitten): Good. Keep doing it. Nobody's ever looked at me like I was the finished thing and not the working drawing.
 >
-> B. *Fetch Aldous's old blanket and put it round her. Keep hold of the edges.*
+> B. *Fetch Aldous's old blanket and put it around her. Keep hold of the edges.*
 > BELL (tender): You've trapped me. I'm trapped in a blanket with you. That's the cleverest thing anyone's ever built.
 
 *There is still lightning in her. When the player's hand touches her bare wrist there is a small blue snap, and they both jump, and Bell laughs with her whole body and does not let go.*
@@ -195,7 +195,7 @@ BELL (smitten): Your heart's going. I can feel it. That's the best mechanism in 
 BELL (eager): I've had an idea!
 BELL (smitten): It's not about brass. It's about that thing you did on Thursday. I think it could be improved.
 
-> A. "Improved how?"
+> A. "How could it be improved?"
 > BELL (smitten): By doing it again. Several times. Under controlled conditions. I'll take notes afterwards. Much afterwards.
 >
 > B. "Bram's just outside."
@@ -220,11 +220,11 @@ His heat is patience. He is careful with everything, and what the player learns 
 
 *The glasshouse step, the dusk of the confession. The crooked lantern is lit between them. Bram is sitting very straight.*
 
-BRAM (cute): I don't know the next part. I know how to mend a thing. I don't know how to — I've not had the practice.
+BRAM (cute): I don't know the next part. I know how to mend a thing. I don't know how to — I haven't had the practice.
 BRAM (smitten): I've thought about it. I'll say that. A fair bit. More than's decent, for a man who's meant to be checking drawings.
 
 > A. "What did you think about?"
-> BRAM (smitten): Your hands, mostly. On the big gear. You've a way of holding it. I've dropped spanners over it.
+> BRAM (smitten): Your hands, mostly. On the big gear. You have a way of holding it. I've dropped wrenches over it.
 >
 > B. *Move the lantern out from between you.*
 > BRAM (cute): Right. Yes. That was in the way. Good. Structural improvement.
@@ -233,8 +233,8 @@ BRAM (smitten): I've thought about it. I'll say that. A fair bit. More than's de
 
 BRAM (smitten): I check a thing three times before I trust it. I've checked this for half a year. I'm sure.
 *He kisses like he works: unhurried, thorough, nothing skipped. When he draws back he is red to the roots of his copper hair and breathing as if he has carried something heavy up the hill.*
-BRAM (happy): Well. That fits. That's a proper fit, that. No play in it at all.
-BRAM (smitten): I'd like to do that for about an hour. If you've an hour. I've nowhere to be. I've never had nowhere to be before.
+BRAM (happy): Well. That fits. That's a perfect fit. No play in it at all.
+BRAM (smitten): I'd like to do that for about an hour. If you have an hour. I have nowhere to be. I've never had nowhere to be before.
 
 *The lantern burns down. Nobody trims it.*
 
@@ -243,17 +243,17 @@ BRAM (smitten): I'd like to do that for about an hour. If you've an hour. I've n
 *The glasshouse, the night before the Furnace Deep. Bram has brought a parcel: the player's boots, resoled, and a coil of rope he has tested inch by inch.*
 
 BRAM (desperate): I've done the boots. And the rope's good for twice your weight, I hung the anvil off it. And the lamp's filled. I couldn't think what else to mend.
-BRAM (sad): I can't fix where you're going. That's what's got me. First thing in my life that mattered and I can't get a spanner on it.
+BRAM (sad): I can't fix where you're going. That's what's got me. It's the first thing in my life that mattered, and I can't get a wrench on it.
 
 > A. "You've done everything, Bram. Come here."
-> BRAM (exhausted): I've not. I've not done the thing I walked up here to do.
+> BRAM (exhausted): I haven't. I haven't done the thing I walked up here to do.
 >
 > B. *Take the rope out of his hands and put them on your waist.*
 > BRAM (smitten): ...That's not where the rope goes.
 > BRAM (smitten): Don't move them. I'll never get them to let go.
 
-BRAM (smitten): I'm a patient man. Everybody says. A lifetime of waiting for Bell to finish a sentence. I thought I'd no end of it.
-BRAM (smitten): I've run out. Tonight. Clean out. I look at you and I've none left.
+BRAM (smitten): I'm a patient man. Everybody says. A lifetime of waiting for Bell to finish a sentence. I thought I had no end of it.
+BRAM (smitten): I've run out. Tonight. Clean out. I look at you and I have none left.
 *He lifts the player onto the edge of the workbench, carefully, as if setting down glass, and then is not careful at all.*
 BRAM (desperate): Tell me to go back down the hill and I'll go. I'd hate it, and I'd go.
 
@@ -278,7 +278,7 @@ BRAM (cute): There's only the one chair. I never needed two. I'll build another.
 > BRAM (smitten): No. There's the rug. I put the rug down this morning. I wasn't assuming. I was hoping. There's a difference, and it's about a yard of sheepskin.
 
 BRAM (smitten): You're cold right through. Give me your hands. No — here. Under my shirt. I run warm. Bell says I'm a boiler with opinions.
-BRAM (smitten): I thought I'd be shy. I was shy for half a year. I've no idea where it's gone.
+BRAM (smitten): I thought I'd be shy. I was shy for half a year. I have no idea where it's gone.
 *He undoes the player's collar buttons one at a time, without hurrying, watching his own hands as though it is the finest work he has ever been trusted with.*
 BRAM (smitten): I've mended things for other people all my life. I want to learn one thing by heart that's only mine. I want to take all night over it.
 
@@ -288,11 +288,11 @@ BRAM (smitten): I've mended things for other people all my life. I want to learn
 
 *Spring. Bram is on the glasshouse roof, replacing a pane, shirt sleeves rolled, in the first real sun.*
 
-BRAM (happy): Don't come up. It's not safe. I've only the one harness.
+BRAM (happy): Don't come up. It's not safe. I have only the one harness.
 BRAM (cute): You're coming up. Of course you are. Mind the third rung.
 
-> A. "You've brass dust on your neck."
-> BRAM (smitten): Have I. Well. You'd best see to it. I've my hands full.
+> A. "You have brass dust on your neck."
+> BRAM (smitten): Have I. Well. You'd best see to it. I have my hands full.
 >
 > B. "Take the afternoon off, Bram."
 > BRAM (exhausted): I've never taken an afternoon off. I don't know how it's done.
@@ -303,7 +303,7 @@ BRAM (cute): You're coming up. Of course you are. Mind the third rung.
 ## Small lines once Entwined (Bram)
 
 - *(visiting the stall)* BRAM (smitten): Your top button's loose. I could sew it. Or I could leave it. I'm leaning toward leaving it.
-- *(winter)* BRAM (cute): Cold out. I've banked the stove and put the rug down. No reason. Just mentioning the rug.
+- *(winter)* BRAM (cute): It's cold out. I've banked the stove and put the rug down. No reason. Just mentioning the rug.
 - *(the player returns after hours away)* BRAM (happy): You're back. I mended six things and looked at the door after each one.
 - *(a squeaky joint oiled nearby)* BRAM (smitten): Good hands. I've said it before. I'll be thinking about it all afternoon and blaming you.
 
@@ -315,7 +315,7 @@ Bink is never in these scenes, and she is not fooled.
 
 - *(the morning after any scene 2)* BINK (happy): I slept on the hillside. I don't sleep. I lay on the hillside with my ears shut. You're welcome.
 - *(Wren)* BINK (neutral): Wren stamped something 'Received' this morning and then put it in the stove. I've never seen her burn paper. She was smiling.
-- *(Bell)* BINK (happy): Bell walked into a door. Twice. Same door. She said your name at it.
+- *(Bell)* BINK (happy): Bell walked into a door. Twice. The same door. She said your name at it.
 - *(Bram)* BINK (happy): Bram oiled my ear and whistled. He doesn't whistle. He's very bad at it.
 - *(any)* BINK (worried): Your collar's done up wrong. One out, all the way down. No, leave it. I think it's supposed to be a secret, and it's the nicest secret this valley's had in twelve years.
 

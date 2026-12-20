@@ -42,7 +42,7 @@ OTTILIE (worried): They're all here. {name}, they know. You told them. They know
 MARROW (neutral): We know.
 MARROW (sad): You wished somebody would ask how. Bink read us that page. Eleven years of jars I sent you, and not once did I ask. That's ours to carry too.
 *He holds out a jar of honey. Real honey, cloudy, with a bit of comb in it.*
-MARROW (happy): Off the living hive. It's poor stuff. Take it anyway.
+MARROW (happy): It's from the living hive. It's poor stuff. Take it anyway.
 
 OTTILIE (sad): I'm sorry. I don't have a bigger word. I looked for one for twelve years.
 WREN (tender): Sorry will do to start the page. I've left room underneath.
@@ -53,7 +53,7 @@ BELL (eager): Is it true you built the Governor in a week? Don't answer that. An
 HESK (warm): I've read it, Ottilie. The {lad} gave it me. Out of a clear sky.
 OTTILIE (sad): Hesk. I let you —
 HESK (warm): You did. And I wound your bird for twelve years and stole your cat. I'd say we're a pair.
-HESK (sad): I'm not past it. I'll not pretend I'm past it. But I've a boat, and the river's open, and it's the first snow. He'd want somebody to tell him.
+HESK (sad): I'm not past it. I won't pretend I'm past it. But I have a boat, and the river's open, and it's the first snow. He'd want somebody to tell him.
 OTTILIE (tender): Will you row me over?
 HESK (warm): Slowly. I'm told I'm allowed to row slowly now.
 
@@ -141,7 +141,7 @@ OTTILIE (sad): ...Thank you. I think. I don't know if that's the word.
 MARROW (happy): There she is! Twelve years, and she's fixed it! I said she would!
 BELL (eager): Three cheers for Ottilie Vane! Hip hip —
 
-*They ring the bells in the town. They carry her round the square on a chair. She waves.*
+*They ring the bells in the town. They carry her around the square on a chair. She waves.*
 
 *That night. The Harvest Fair, lanterns, music. Ottilie and the player stand side by side at the edge of the light, each holding a cup of something hot, both smiling at the crowd.*
 
@@ -172,7 +172,7 @@ OTTILIE (determined): This spring will take a year to run down, and somebody has
 OTTILIE (sad): And I can't face them. There. That's the true reason, and I've said it. I can face a machine. I always could.
 
 > A. "I'll come down every day."
-> OTTILIE (tender): Come every week. You've an orchard. I'll not have it said I kept a second apprentice underground.
+> OTTILIE (tender): Come every week. You have an orchard. I won't have it said I kept a second apprentice underground.
 >
 > B. "They'd rather have you than be owed an apology."
 > OTTILIE (sad): I know they would. That's what makes it hard to climb.
@@ -207,7 +207,7 @@ BRAM (smitten): I brought your lantern. The crooked one. I've held it at this ha
 
 **The Valley Gathers** (not Entwined; Rooted with two or more). *Everyone the player is Rooted with is at the hatch. Marrow has brought a table. Bram has brought the wrong chairs.*
 
-MARROW (happy): First winter festival in twelve years, and not a thing ready. Somebody find a fiddle. {name}, you're at the head. Don't argue.
+MARROW (happy): It's the first winter festival in twelve years, and there's not a thing ready. Somebody find a fiddle. {name}, you're at the head. Don't argue.
 
 **The Quiet Keeper** (Rooted with fewer than two). *Nobody is waiting at the hatch. The glasshouse is empty and full of snow-light.*
 
@@ -250,7 +250,7 @@ BINK (worried): {name}. No. {name}, that's not — she told us. In the tube. 'Do
 **Epilogue, played like a happy ending.** *Gold light. Music. The valley in full leaf.*
 
 *Summer. The bells ringing. Marrow hauling a cart of honey up the hill.*
-MARROW (happy): Best year I've ever had! Don't ask me how!
+MARROW (happy): It's the best year I've ever had! Don't ask me how!
 
 *The Harvest Fair. Bell and Bram arguing over a prize marrow. Wren pasting a page into the archive, smiling.*
 

@@ -27,14 +27,14 @@ BINK (neutral): Six weeks, though. In autumn. That's a lot of luck, isn't it?
 > B. "Bink. Was it luck?"
 > BINK (worried): I wasn't built yet. I only know she never used that word again.
 >
-> C. "Luck's as good as anything. Back to work."
+> C. "Luck is as good an answer as any. Let's get back to work."
 > BINK (neutral): Back to work. The willow wants winding.
 
 ## 2.2 The twins arrive
 
 **When:** the first storm sky, about hour 8. Thunder, then a handcart on the path.
 
-BELL (eager): Told you! Told you it was ticking! You can hear it from the mill road!
+BELL (eager): I told you! I told you it was ticking! You can hear it from the mill road!
 BRAM (exhausted): She's told me every quarter mile. Bram. This is my sister. I apologize in advance.
 BELL (happy): Bell. We're tinkers. We fix what's broken, and I improve what isn't.
 BRAM (annoyed): And then I fix that.
@@ -48,9 +48,9 @@ BELL (eager): You're the apprentice? You're the one who got it going? What's the
 > BELL (eager): It TALKS.
 >
 > C. "I'm still learning it myself."
-> BRAM (happy): Honest. That's rare up a hill. We'll get on.
+> BRAM (happy): You're honest. That's rare up a hill. We'll get on.
 
-BRAM (happy): We'll set up a stall at the foot of the path. Blueprints, parts, the odd miracle. Fair prices.
+BRAM (happy): We'll set up a stall at the foot of the path. We sell blueprints, parts and the odd miracle, at fair prices.
 BELL (annoyed): His prices. Mine would be fairer.
 
 *The Tinker Stall opens. On the handcart, under a tarpaulin, is a crate stencilled O. VANE.*
@@ -60,22 +60,22 @@ BELL (annoyed): His prices. Mine would be fairer.
 **When:** the next morning. Marrow is standing over the handcart.
 
 MARROW (annoyed): Come and look at this, {lad}. Come and look what your new friends wheeled in.
-MARROW (annoyed): Her name on the lid. Her papers inside. And every page that turns up round here has a piece torn out of it.
+MARROW (annoyed): Her name on the lid. Her papers inside. And every page that turns up around here has a piece torn out of it.
 BELL (annoyed): We FOUND it. In the shed by the mill, under a foot of frost. We saved it!
 BRAM (sad): We did find it. I can't prove it. I know how it looks.
 MARROW (annoyed): It looks like two strangers and a box of a missing woman's secrets. Send them back down the road.
 
 > A. "They pulled it out of the frost. That's more than anyone else did. They stay." [flag crate_vouch]
 > BRAM (happy): ...Thank you. I didn't expect that.
-> MARROW (annoyed): On your head, then. I'll be watching the both of them.
+> MARROW (annoyed): It's on your head, then. I'll be watching the both of them.
 > *The twins open the crate for the player themselves, that evening.*
 >
 > B. "Then we open it here, now, with everyone watching." [flag crate_open]
 > BELL (eager): Yes! Finally, someone sensible. Bram, the crowbar.
-> MARROW (neutral): Hm. Fair. I'll hold the lid.
+> MARROW (neutral): Hm. That's fair. I'll hold the lid.
 >
 > C. "Leave it with me tonight. I'll go through it alone." [flag crate_alone; overwind +1]
-> MARROW (neutral): Aye. Best one pair of eyes sees it first.
+> MARROW (neutral): Aye. It's best if one pair of eyes sees it first.
 > BINK (worried): Just you? ...I can hold the lamp. If you want. I don't have to read anything.
 
 ## 2.4 What was in the crate
@@ -112,7 +112,7 @@ BINK (sad): In the drawer, then. With the other things we don't say.
 
 **PAGE: "The bells"**
 
-> They rang the bells for the ninth harvest and carried me round the square on a chair.
+> They rang the bells for the ninth harvest and carried me around the square on a chair.
 >
 > I let them. God help me, I waved.
 
@@ -147,19 +147,19 @@ BINK (worried): She knew by then. She knew something was wrong, and she kept win
 **When:** the river thaws to the first bend (about hour 14). A bell rings at the landing.
 
 HESK (warm): Ahoy the hill! Is that brass I hear ticking, or have I finally gone soft in the head?
-HESK (warm): Hesk. I've had the ferry on this river since before your teacher could reach a workbench. Fifty years, near enough.
-HESK (neutral): And how's the little cat? Still wound? Still got her collar on?
+HESK (warm): Hesk. I've had the ferry on this river since before your teacher could reach a workbench. It's been fifty years, near enough.
+HESK (neutral): And how's the little cat? Is she still wound? Has she still got her collar on?
 BINK (happy): I'm right here. I can hear you.
 HESK (warm): So you are. So you can. Good. That's good.
 
 > A. "You know Bink?"
-> HESK (warm): Rowed her mistress's brass up this river for years. Every cog in that cat came over my gunwale.
+> HESK (warm): I rowed her mistress's brass up this river for years. Every cog in that cat came over my gunwale.
 >
-> B. "Fifty years. You must have known Aldous."
+> B. "Fifty years? You must have known Aldous."
 > HESK (sad): Aye. I knew Aldous. ...There's a trader waiting on the far bank who'll want to meet you. Shall I fetch him?
 >
 > C. "Can you take me upriver?"
-> HESK (serious): As far as the bend. Not past it. The boat doesn't like the water past the bend.
+> HESK (serious): I can take you as far as the bend, but not past it. The boat doesn't like the water past the bend.
 
 *If the player asks again later, at any time before scene 3.4:*
 HESK (serious): I said the boat doesn't like it. Leave it there, {lad}.
@@ -185,7 +185,7 @@ BINK (happy): I signed them. Paw print, bottom left.
 > B. "The cat does my correspondence."
 > WREN (laughing): She has better handwriting than the mayor did.
 >
-> C. "What have you made of them? The pages."
+> C. "What have you made of the pages?"
 > WREN (worried): That somebody doesn't want them read. Look at this. It came in with the frost this morning.
 
 *She lays a scrap on the desk. Ottilie's hand, torn top and bottom along two long scratches.*
@@ -212,7 +212,7 @@ MARROW (annoyed): She'd keep.
 >
 > B. "Bink, what's in your collar? Tell me and this ends." [flag tp3_ask]
 > BINK (worried): I can't. I open my mouth and there's frost where the words should be. I'm not hiding it. It's hidden from me.
-> MARROW (neutral): Convenient.
+> MARROW (neutral): That's convenient.
 > WREN (tender): Or cruel. Depending who did it to her.
 >
 > C. "Give me the collar, Bink. Just until we know." [flag tp3_collar; overwind +1]
@@ -232,7 +232,7 @@ WREN (worried): Humor me. Lay the ruler across the tear. Now the next page. Now 
 
 *A small hands-on moment: the player drags a brass ruler over three pages. Each tear is the same width.*
 
-WREN (amazed): The same. To the hair. A hand's width between the scratches, every time.
+WREN (amazed): They're the same, to the hair. A hand's width between the scratches, every time.
 WREN (worried): Teeth wander. A knife wanders. This is one edge, very long, very hard, used by something that does not get tired.
 BINK (worried): A beak.
 WREN (worried): A beak. And nothing in Hollowmere has a beak that long. Nothing alive.
@@ -266,7 +266,7 @@ HESK (serious): Mind the landing, if you can spare it. If you can't, you can't.
 *The lamps gutter. Outside, close, the long dry sound of paper tearing.*
 WREN (tearful): That's a page. Somebody's tearing a page, right now, out there.
 MARROW (neutral): ...
-MARROW (sad): And the pair of them are stood right here. Where I can see them.
+MARROW (sad): And the pair of them are standing right here. Where I can see them.
 BRAM (exhausted): We've been telling you that for nine hours of every day.
 MARROW (sad): Aye. You have. I was wrong, {lad}. Both of you. I was wrong.
 
@@ -295,10 +295,10 @@ WREN (worried): {name}. What is she doing out there? What does she want kept sec
 
 > A. "I don't know yet. I'll find out, and I'll tell you all of it." [flag tp4_promise; ledger_valley can reach 2]
 > WREN (tender): All of it. I'm writing that down, you know. With the date.
-> HESK (neutral): That's a large promise, {lad}. I'd not make it lightly.
+> HESK (neutral): That's a large promise, {lad}. I wouldn't make it lightly.
 >
 > B. "I don't know." [flag tp4_dontknow]
-> MARROW (neutral): No. Nor do I. First honest thing anyone's said all night.
+> MARROW (neutral): No. Neither do I. That's the first honest thing anyone has said all night.
 >
 > C. "You heard the wind in a cracked pane. Go home, all of you. I'll see to it." [flag tp4_wind; overwind +1]
 > MARROW (annoyed): I know wind, and I know her.
@@ -306,7 +306,7 @@ WREN (worried): {name}. What is she doing out there? What does she want kept sec
 
 *As the others leave, Hesk is the last out. He stops by the barrels, and rests his hand flat on the lid for a moment.*
 
-HESK (warm): Long night. You did well by them. Get some sleep, {lad}.
+HESK (warm): It was a long night. You did well by them. Get some sleep, {lad}.
 
 **PAGE: "Torn in the dark"** (found on the path at dawn; the page that was torn in wave two)
 

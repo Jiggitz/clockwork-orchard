@@ -62,7 +62,7 @@ BINK (worried): Don't move. Don't wind. Don't tick.
 BINK (sad): It didn't even look at you. It undid your work as if you were weather.
 BINK (worried): Did you see its key? Turning sweet as anything. That's a fresh winding. Today. Somebody wound it today.
 
-> A. "The lantern on the stairs."
+> A. "It was the lantern on the stairs."
 > BINK (worried): Somebody with a boat. Somebody who's down here with us right now.
 >
 > B. "It could have taken you. It didn't."
@@ -123,7 +123,7 @@ BINK (sad): It isn't her breathing. She always breathed in before she said my na
 > BINK (sad): All that time I thought I was broken. I used to apologize to you for it. You remember. On the very first day.
 >
 > C. *Put it in the Satchel and say nothing for now.* [overwind +1]
-> BINK (neutral): Anything good?
+> BINK (neutral): Is it anything good?
 > BINK (neutral): ...No. Don't tell me. Your face has gone like hers used to.
 > *Bink reads it herself that night. The next morning:*
 > BINK (sad): I read it. You could have told me. I'm small, {name}. I'm not fragile.
@@ -161,7 +161,7 @@ MARROW (annoyed): It snowed. In my yard. In August. On my bees. I've had twelve 
 > MARROW (sad): We liked the sunshine too well. I said that to you once. I didn't know I was confessing.
 >
 > B. "I can't tell you yet. I will. I promise you that."
-> MARROW (annoyed): I'll hold you to it. I've a long memory and nothing else to do.
+> MARROW (annoyed): I'll hold you to it. I have a long memory and nothing else to do.
 >
 > C. "It's only weather. Go back to your hives." [overwind +1; only if ledger_valley = 0]
 > MARROW (annoyed): 'Only weather.' That's what we said for eleven years.
@@ -172,8 +172,8 @@ MARROW (annoyed): It snowed. In my yard. In August. On my bees. I've had twelve 
 
 *The Warden walks a fixed round of the hall, re-freezing every tile its shadow crosses. The player routes roots around its path. Frozen tiles can be reclaimed.*
 
-BINK (worried): Here it comes. Left of the fourth wheel, then along the wall. Same as last time. It's a clock. It can't help being regular.
-BINK (determined): Go round behind it. It never looks back. It was never told to.
+BINK (worried): Here it comes. It goes left of the fourth wheel, then along the wall, the same as last time. It's a clock. It can't help being regular.
+BINK (determined): Go around behind it. It never looks back. It was never told to.
 
 *Each time the Warden re-freezes a tile, one of these, in turn:*
 OTTILIE'S VOICE: Keep it wound.
@@ -197,7 +197,7 @@ HESK (warm): Everything's frosty, little cat. It's a frosty sort of place.
 > HESK (warm): I was hoping you'd say that. I can carry. I'm good for carrying yet.
 >
 > B. "How long have you been down here, Hesk?"
-> HESK (neutral): Hard to say without a sky. A day. Two. Time's poor company down here.
+> HESK (neutral): It's hard to say without a sky. A day, maybe two. Time's poor company down here.
 >
 > C. "You said you'd want to know if I went under the hill. You came anyway."
 > HESK (serious): I did. Does that trouble you? It would trouble me. Shall I go back up?
@@ -245,7 +245,7 @@ BINK (worried): {name}. That rope.
 BINK (sad): That's the knot on his mooring post.
 
 > A. "Leave it sleeping. It's only doing what it was told." [flag tp10_leave]
-> BINK (neutral): It is. So was I, for twelve years. I'd not want my spring pulled for it.
+> BINK (neutral): It is. So was I, for twelve years. I wouldn't want my spring pulled for it.
 > *The player takes the pages. The Archive fills.*
 >
 > B. "We take her pages back. Every one. And we go." [flag tp10_pages]
@@ -260,14 +260,14 @@ BINK (sad): That's the knot on his mooring post.
 
 *Leaving, in every version, the player passes Hesk on the landing with the long key in plain sight in Bink's Satchel, or left on its nail.*
 
-HESK (neutral): Find anything?
+HESK (neutral): Did you find anything?
 
-> A. "A key. With your knot on it."
+> A. "I found a key with your knot on it."
 > HESK (sad): ...
 > HESK (sad): Not here. Not yet. Let me see you to the bottom first. Then I'll tell it all, and you can do what you like with me.
 >
 > B. "Nothing."
-> HESK (warm): No. Well. Old places.
+> HESK (warm): No. Well. These are old places.
 > BINK (worried): Why didn't you say? {name}, why didn't you say?
 
 # The Furnace Deep (hours 40 to 45)
@@ -325,7 +325,7 @@ OTTILIE'S VOICE: Wind the Governor. Wind the Governor. It is perfectly safe.
 HESK (serious): I'd do as she says, {lad}. She built the place.
 
 > A. "No. It runs down, and we do this the hard way." [flag tp11_rundown]
-> BINK (happy): The hard way. Good. I've a feeling the hard way has the better view.
+> BINK (happy): The hard way. Good. I have a feeling the hard way has the better view.
 > HESK (neutral): ...As you like.
 > *The Furnace Deep stays at full difficulty: the hardest stretch of the story. Clearing its last tile pays a Gilded Music Box and the Run-Down Spring, a Fitting that makes every tree tick 10% faster in winter.*
 >
@@ -343,7 +343,7 @@ HESK (sad): I said I'd tell it at the bottom. This is the bottom.
 HESK (sad): Twelve years back, the week we buried Aldous, she came down to the landing with that key. She said, Hesk, I've built a thing that will see nobody ever dies of a winter again. It wants winding. I can't always get to it. Will you?
 HESK (sad): And I'd just rowed her husband to his death. What do you think I said?
 HESK (serious): 'Keep it wound, Hesk. Whatever happens. Whatever happens to me.' Her words.
-HESK (sad): When the gray came, I thought: it's the bird that's holding the worst of it back. If I stop, it all goes. So I rowed out in the frost every week and wound it, and marked the lid of her barrel so I'd not lose count, and told nobody.
+HESK (sad): When the gray came, I thought: it's the bird that's holding the worst of it back. If I stop, it all goes. So I rowed out in the frost every week and wound it, and marked the lid of her barrel so I wouldn't lose count, and told nobody.
 HESK (sad): And then she spoke to me. Out of a drain by the landing, the autumn you came. Her own voice. 'Keep it wound. Keep it secret.' She was alive, and she was telling me I'd done right.
 
 BINK (sad): Hesk. It isn't her.

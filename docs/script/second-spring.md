@@ -23,7 +23,7 @@ OTTILIE (determined): Three more. Saltmarsh, on the coast. Emberfell, in the eas
 OTTILIE (sad): I built them better than ours. That is the worst of it. Ours jammed in twelve years. Theirs are still running.
 
 > A. "Then we go and stop them. Together."
-> OTTILIE (tender): Together. I had rather hoped you would say it first. I've no right to ask.
+> OTTILIE (tender): Together. I had rather hoped you would say it first. I have no right to ask.
 >
 > B. "Do the people there know what they are living in?"
 > OTTILIE (worried): Some. In one of them, all. That one frightens me the most.
@@ -97,7 +97,7 @@ HESK (sad): I didn't think you'd want to see me. I've been making myself useful 
 
 *Bram has laid every piece out on the stall floor, numbered.*
 
-BRAM (exhausted): Six hundred and twelve parts. I've no drawing. She says she can't remember how its neck went.
+BRAM (exhausted): Six hundred and twelve parts. I have no drawing. She says she can't remember how its neck went.
 BELL (eager): I can see how its neck went! It's obvious! It's a double helix with a — give me that.
 BRAM (happy): That's it. She guesses and I check. It's the first time that's felt like one job.
 
@@ -127,14 +127,14 @@ TAMSIN (wary): High water, nine years. No ebb, so no drownings. That was the bar
 > A. "Who made the bargain?"
 > TAMSIN (wary): We all said yes. But only one man winds it. Ask at the light.
 >
-> B. "No drownings sounds worth something."
+> B. "Having no drownings sounds like it is worth something."
 > TAMSIN (bold): That's what we said. Now ask me how many of us have left the quay in nine years.
 
 ## 1.2 The light
 
 *The lighthouse. Its lamp turns, though no ship has moved in nine years. The keeper is polishing brass that does not need it.*
 
-JORY (gentle): Regulator No. 2. Under the lamp room. I wind it at dusk and at dawn. I've not missed one.
+JORY (gentle): Regulator No. 2. Under the lamp room. I wind it at dusk and at dawn. I haven't missed one.
 JORY (gentle): My Elsie went out on the ebb, the autumn she was nineteen. The tide took the boat off the bar like a hand. Mrs. Vane came the spring after and said, 'I can make it so the tide never goes out again.' I'd have given her the lighthouse.
 
 *The first twist: at the harbor mouth, in the still gray water, a small boat sits with its sail half filled. There is someone in it.*
@@ -152,7 +152,7 @@ JORY (desperate): If I stop, the tide goes out. The wave she's on comes down. Yo
 > JORY (breaking): No. No. She isn't, is she. She's nineteen, and I'm an old man.
 >
 > B. "We'll be in a boat beside her when it lets go. Tamsin rows. I wind."
-> TAMSIN (bold): I've the fastest skiff on the quay and nine years of sitting still in my arms.
+> TAMSIN (bold): I have the fastest skiff on the quay and nine years of sitting still in my arms.
 >
 > C. "Ottilie. Can you bring a Still Pool down slowly?"
 > OTTILIE (determined): I have done nothing for a year but learn how to let things go slowly.
@@ -197,7 +197,7 @@ OTTILIE (sad): This is the one I told you frightened me. In Hollowmere nobody as
 *The player works the Lantern Pine through a long dusk that never ends. Small wrongnesses add up.*
 
 SEFA (quiet): I blow glass. I've made the same lantern four thousand times. I'd like to make a different one, but it's never tomorrow, so I never start.
-ODO (cheerful, hollow): I light the lamps at dusk. It's always dusk. I've not put the ladder down in seven years.
+ODO (cheerful, hollow): I light the lamps at dusk. It's always dusk. I haven't put the ladder down in seven years.
 SEFA (quiet): My boy was six when they voted. He's six now. He's been asking when his birthday is for seven years.
 
 *The second twist: there is no secret to find here, and no traitor. The rota on the church door has every name in town on it, including the dead, whose turns are quietly covered by their neighbors.*
@@ -221,7 +221,7 @@ BINK (sad): There's no thief to unmask. They all did it. They're all still doing
 
 *The vote is taken by lantern: lit for keeping the evening, dark for letting night come. One by one, across the square, the lanterns go out. Finch's is the last.*
 
-FINCH (small): I've not seen the stars since I was a younger man. I'd forgotten I was afraid of them.
+FINCH (small): I haven't seen the stars since I was a younger man. I'd forgotten I was afraid of them.
 
 *Night falls on Emberfell. Somebody's child shrieks with joy at the dark. In the morning it is tomorrow.*
 
@@ -364,7 +364,7 @@ OTTILIE (sad): I loved him. I will always have loved him. That is not a thing I 
 OTTILIE (flustered): And I have noticed that I look for you. In a room. Before I look for anything else. I have noticed it for some months. I thought it was gratitude. It is not gratitude. I know what gratitude feels like, and it does not do this to my hands.
 OTTILIE (tender): It is not instead of him. I need you to know that I know that. It is as well as. If that is a thing you could want.
 
-> A. "As well as is all I'd ever ask." [Entwined with Ottilie]
+> A. "'As well as' is all I would ever ask." [Entwined with Ottilie]
 > OTTILIE (flustered): Oh. Good. I had prepared for no. I had not prepared at all for yes.
 >
 > B. "You're my dearest friend, Ottilie. I'd keep it that."
