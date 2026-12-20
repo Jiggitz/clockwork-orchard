@@ -12,8 +12,11 @@ The full story script for the main game, Acts I to V and every ending. Approved 
 | endings.md | Five earned endings, the failure, and who is waiting for you |
 | villagers.md | Each villager's four Favors, friendship scenes and the three romances |
 | fair-and-chatter.md | The Harvest Fair, Bink's idle chatter and the workshop curios for Acts II to V |
+| romance.md | The four scenes after "yes" for Wren, Bell and Bram: steamy, implied, fade to black |
+| gate-and-board.md | Visitors at the gate and Commission Board orders for Acts II to V |
+| second-spring.md | The postgame: three valleys and their Winders, Ottilie's arc and romance, the true ending |
 
-Not in these files yet: Second Spring, visitors at the gate, and Commission Board orders for Acts II to V.
+Not in these files yet: everyday lines for the three Second Spring valleys (their villagers' Favors, fairs and chatter).
 
 ## How to read a scene
 

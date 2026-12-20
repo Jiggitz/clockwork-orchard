@@ -14,6 +14,9 @@ The full script is in `docs/script/` (Acts I to V and every ending). Where this 
 - **Replays.** The Archive's "Remember the First Snow" replays only the last two Turning Points. A different path through the first eleven needs a new game.
 - **Every act ends on a cliffhanger**, and no question is opened that the story does not answer on screen.
 - **Spelling is American** and the streak is the **Wind Streak**.
+- **Romance tone.** After a successful romance the dialogue is very steamy but never explicit: heavy attraction, blushing, heat, and every scene fades to black (`docs/script/romance.md`). This replaces "a kiss at most" below. Rob may add an adults-only DLC later; the fade points are where it would attach.
+- **Second Spring.** Each new valley has a Winder: Jory Pell in Saltmarsh, the whole town in Emberfell, and Corin Ashby, Ottilie's first apprentice, in the Glass Peaks (`docs/script/second-spring.md`).
+- **Versions.** Building Act II ends the demo beta phase. The demo is finalized and the game moves to 0.1.2.01.
 
 ## Premise
 
