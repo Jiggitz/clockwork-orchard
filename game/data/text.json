@@ -260,6 +260,7 @@
     "bench": ["A bench! Mind if I sit a moment? My knees say yes.", "Ottilie used to sit with Aldous out here. On a bench just like this."],
     "bare": ["Bare walks. Set something down, Keeper. A lantern, a bench. Make it yours.", "Quiet out here. A bee box would liven it, if you're asking."],
     "hello": ["Evening, Keeper. Or morning. Hard to tell with you lot.", "Ah, it's you. Come to check on me checking on you?", "Hello there. The hill's looking more lived-in."],
+    "bink": ["Morning, Bink. Keeping the Keeper honest?", "Hello, little one. No, I've no honey for you.", "There she is. Mind the glass, Bink.", "Bink! You've been rolling in sawdust again."],
     "again": ["Still here! Just walking.", "You've said hello already. I like it, though.", "Mm? Oh, just thinking about honey."]
   } },
   "curios": {

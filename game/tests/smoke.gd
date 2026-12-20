@@ -914,6 +914,27 @@ func check_0112(sim: Sim, world: World, hud: Hud) -> void:
 	world.bink.come_home_now()
 	await wait(0.3)
 	check("Bink is home again", world.bink.is_home() and world.bink.visible)
+	# Her idle life: she hops down to play, and a lesson brings her straight back.
+	var play := world.bink.play
+	play.force("cog")
+	await wait(2.0)
+	check("Bink hops down to play with the cog", play.running == "cog" and play.on_ground)
+	await shot("12-bink-play")
+	play.recall()
+	var guard := 0
+	while play.running != "" and guard < 60:
+		guard += 1
+		await wait(0.1)
+	check("called back, she hurries home to her planter", play.running == "" and not play.on_ground and world.bink.position.y > 1.0)
+	play.force("loaf")
+	await wait(1.0)
+	sim.town.t.errand = {"id": "market", "left": 600.0}
+	await wait(0.5)
+	check("sent on an errand mid-nap, she goes", not world.bink.is_home() and play.running == "")
+	sim.town.t.errand = {}
+	world.bink.come_home_now()
+	await wait(0.3)
+	play.quiet = true
 
 
 func _ready() -> void:
@@ -1403,6 +1424,8 @@ func _run() -> void:
 	var sim: Sim = Game.sim
 	var hud: Hud = main.hud
 	var world: World = main.world
+	# Bink keeps to her planter while the other checks click about; check_0112 tries her play.
+	world.bink.play.quiet = true
 	await arrive()
 	check("Bink starts out worried", hud.lesson_pic.texture == hud.face("bink", "worried"))
 	await press(hud.lesson_more)

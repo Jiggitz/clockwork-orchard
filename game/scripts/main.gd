@@ -219,6 +219,14 @@ func _process(dt: float) -> void:
 		world.bink.leave_now()
 	_bink_seen = true
 	world.bink.away = out
+	# Her idle life: only while nothing is being taught or said, and she watches you wind.
+	var play := world.bink.play
+	play.idle_ok = hud != null and not hud.lesson.visible and not hud._arriving and not hud.blocks_world()
+	play.watch_at = world.tree.gear_pos(hands_view.wind_on) if hands_view and hands_view.winding else null
+	play.watch_fast = world.tree.spin > 1.5
+	play.marrow = orchard_view.walker if orchard_view else null
+	if not play.idle_ok:
+		play.recall()
 	world.catcher.visible = sim.has_fx("auto_catch")
 	if world.catcher.visible:
 		for i in range(world.falling.size() - 1, -1, -1):
@@ -400,6 +408,7 @@ func _click(mouse: Vector2) -> void:
 		if hud.selected != "trunk":
 			hud.select("trunk")
 	elif hit == "bink":
+		world.bink.play.recall()
 		hud.say(hud.bink_line(), 4.0)
 		Game.sfx.note(24, 0.2)
 	elif hit == "hatch":
@@ -583,6 +592,9 @@ func _shoot() -> void:
 	if a.has("drop"):
 		for i in 4:
 			world.drop_fruit(i == 0)
+	if a.has("play"):
+		# --play=cog: Bink starts that bit of play at once (--wait to see it under way).
+		world.bink.play.force(a.play)
 	if a.has("schem"):
 		# --schem=fruit_catcher: a schematic drawn up, for pictures of it at work.
 		for id: String in str(a.schem).split(","):

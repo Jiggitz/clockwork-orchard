@@ -30,6 +30,7 @@ var ring: MeshInstance3D
 var hatch_pos := Vector3(3.2, 0.1, 4.6)
 var hillside: Hillside           ## the terraced plots below the glasshouse (0.0.1.07)
 var hill_view := false          ## the Orchard view: the camera out over the hillside
+var season_id := "spring"
 var dusk := 0.0                 ## 0 day, 1 night: evening light, lanterns brighter
 var dusk_goal := 0.0
 var dusk_season := 0.0          ## evening drawing in at the end of each season, from Main
@@ -122,6 +123,8 @@ func _ready() -> void:
 	catcher = FruitCatcher.new()
 	add_child(catcher)
 	catcher.build(_brass, _copper, _apple, _apple_mat)
+	bink.play = BinkPlay.new()
+	bink.play.setup(bink, self, _brass, _copper, _apple, _apple_mat)
 	catcher.visible = false
 	catcher.netted.connect(func(golden: bool, at: Vector3) -> void:
 		sparks(at, Color(1.0, 0.85, 0.4) if golden else Color(1.0, 0.6, 0.3))
@@ -921,6 +924,7 @@ func _advance_fruit(dt: float) -> void:
 # --- Seasons and camera --------------------------------------------------------------
 
 func set_season(id: String, at_once := false) -> void:
+	season_id = id
 	goal = LOOKS[id]
 	if at_once or look.is_empty():
 		look = goal.duplicate()
