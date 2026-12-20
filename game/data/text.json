@@ -110,7 +110,7 @@
       "replies": [
         { "flag": "fair_frost", "tone": "honest", "roots": { "marrow": 1 }, "text": "What made Aldous's apples the best?", "answer": [
           { "mood": "happy", "text": "Frost. He'd leave them on the branch till the first one bit. Said it put the sugar in. ...Funny thing to have forgotten." }] },
-        { "flag": "fair_gold", "tone": "teasing", "roots": { "marrow": 1 }, "text": "Everyone gold sounds all right to me.", "answer": [
+        { "flag": "fair_gold", "tone": "teasing", "roots": { "marrow": 1 }, "text": "Giving everyone gold seems alright to me.", "answer": [
           { "mood": "annoyed", "text": "You weren't there. A prize everybody gets isn't a prize. It's a receipt." }] }] },
     { "id": "hatch",     "who": "bink", "stat": "hatch_clicks", "target": 1, "lines": [
       { "mood": "worried", "text": "That? That's just a hatch. It's locked. It has always been locked." },
