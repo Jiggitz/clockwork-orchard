@@ -592,6 +592,19 @@ func _shoot() -> void:
 	if a.has("drop"):
 		for i in 4:
 			world.drop_fruit(i == 0)
+	if a.has("marrow"):
+		# --marrow=x,y,z: Marrow out on a stroll, seen from that offset (--walk=0 stands still).
+		var v: PackedStringArray = str(a.marrow).split(",")
+		orchard_view.walker.start()
+		orchard_view.walker._a = World.HILL_A + float(a.get("along", "0.1"))
+		world.follow = orchard_view.walker
+		world.close_up = Vector3(float(v[0]), float(v[1]), float(v[2]))
+		world.cam.fov = float(a.get("fov", "35"))
+	if a.has("hillcam"):
+		var v: PackedStringArray = str(a.hillcam).split(",")
+		world._hill_yaw_goal = float(v[0])
+		world._hill_pitch_goal = float(v[1])
+		world._hill_dist_goal = float(v[2])
 	if a.has("play"):
 		# --play=cog: Bink starts that bit of play at once (--wait to see it under way).
 		world.bink.play.force(a.play)

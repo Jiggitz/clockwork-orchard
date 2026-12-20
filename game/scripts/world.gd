@@ -30,6 +30,13 @@ var ring: MeshInstance3D
 var hatch_pos := Vector3(3.2, 0.1, 4.6)
 var hillside: Hillside           ## the terraced plots below the glasshouse (0.0.1.07)
 var hill_view := false          ## the Orchard view: the camera out over the hillside
+var follow: Node3D = null       ## screenshots: who the close-up camera follows
+var hill_yaw := 0.0             ## the Orchard view's own turn, tilt and distance, by drag and wheel
+var hill_pitch := 0.733
+var hill_dist := 21.7
+var _hill_yaw_goal := 0.0
+var _hill_pitch_goal := 0.733
+var _hill_dist_goal := 21.7
 var season_id := "spring"
 var dusk := 0.0                 ## 0 day, 1 night: evening light, lanterns brighter
 var dusk_goal := 0.0
@@ -925,6 +932,8 @@ func _advance_fruit(dt: float) -> void:
 
 func set_season(id: String, at_once := false) -> void:
 	season_id = id
+	if hillside:
+		hillside.garden.set_season(id)
 	goal = LOOKS[id]
 	if at_once or look.is_empty():
 		look = goal.duplicate()
@@ -1071,6 +1080,8 @@ func advance(dt: float) -> void:
 		_apply_look()
 	_thaw = move_toward(_thaw, _thaw_goal, dt * maxf(0.4, absf(_thaw_goal - _thaw) * 0.5))
 	_flow += dt * (1.0 - look.get("snow", 0.0) * 0.7)
+	if hillside:
+		hillside.garden.set_thaw(_thaw)
 	for m in _valley:
 		m.set_shader_parameter("thaw", _thaw)
 		m.set_shader_parameter("flow", _flow)
@@ -1091,12 +1102,20 @@ func advance(dt: float) -> void:
 
 
 func drag(rel: Vector2) -> void:
+	if hill_view:
+		# Out over the hillside: turn round the terraces and tilt, within the view of them.
+		_hill_yaw_goal = clampf(_hill_yaw_goal - rel.x * 0.004 * turn_speed, -1.25, 1.25)
+		_hill_pitch_goal = clampf(_hill_pitch_goal + rel.y * 0.003 * turn_speed * (-1.0 if invert else 1.0), 0.22, 1.15)
+		return
 	_yaw_v = -rel.x * 0.0035 * turn_speed
 	yaw += _yaw_v
 	_pitch_goal = clampf(_pitch_goal + rel.y * 0.003 * turn_speed * (-1.0 if invert else 1.0), -0.10, 0.85)
 
 
 func zoom_by(f: float) -> void:
+	if hill_view:
+		_hill_dist_goal = clampf(_hill_dist_goal * f, 8.0, 34.0)
+		return
 	_zoom_goal = clampf(_zoom_goal * f, 0.55, 1.45)
 
 
@@ -1136,15 +1155,25 @@ func _advance_cam(dt: float) -> void:
 		# The Orchard view: out past the glass, over the terraces, turning a little with a drag.
 		var hd := hill_dir()
 		var side := Vector3(-hd.z, 0, hd.x)
-		var swing := clampf((yaw - 0.57) * 0.6, -0.7, 0.7)
+		hill_yaw = lerpf(hill_yaw, _hill_yaw_goal, 1.0 - exp(-dt * 8.0))
+		hill_pitch = lerpf(hill_pitch, _hill_pitch_goal, 1.0 - exp(-dt * 8.0))
+		hill_dist = lerpf(hill_dist, _hill_dist_goal, 1.0 - exp(-dt * 6.0))
 		var look_at := hd * 25.0 + Vector3(0, -3.6, 0)
-		var from := look_at + ((hd * cos(swing) + side * sin(swing)) * 14.0 + side * 8.0 + Vector3(0, 14.5, 0)) * zoom
+		var az := 0.519 + hill_yaw
+		var way := hd * cos(az) + side * sin(az)
+		var from := look_at + (way * cos(hill_pitch) + Vector3(0, sin(hill_pitch), 0)) * hill_dist
+		from.y = maxf(from.y, height(from.x, from.z) + 1.2)
 		pos = pos.lerp(from, hk)
 		target = target.lerp(look_at, hk)
 	if photo:
 		target = photo_target
 		pos = target + Vector3(sin(photo_yaw) * cos(photo_pitch), sin(photo_pitch), cos(photo_yaw) * cos(photo_pitch)) * photo_dist
 		pos.y = maxf(pos.y, height(pos.x, pos.z) + 0.35)
+	elif close_up != Vector3.ZERO and follow:
+		# Screenshots: a close look at someone out on the hill.
+		var fb: Node3D = follow.get("_body")
+		target = follow.global_position + Vector3(0, 1.2, 0)
+		pos = target + (fb.global_basis.orthonormalized() * close_up if fb else close_up)
 	elif close_up != Vector3.ZERO:
 		target = bink.global_position + Vector3(0, 0.05, 0)
 		pos = target + (close_up if Game.args.has("spot") else bink.global_basis * close_up)  # --spot: seen from the room
