@@ -7,6 +7,7 @@ The build name has one source: `application/config/version` in game/project.godo
 Windows file version 0.0.1.13. Not built yet.
 
 - **Ledger:** the identity reads "Non-Binary" on screen (`Ledger.shown`). Saves still hold "Non-binary", so older orchards load unchanged.
+- **Full-text grammar check (Rob):** every string in the game, not only the dialogue (list in the project files, plans/beta-0.0.1.13-grammar-check.md). Multipliers use × everywhere, the Refinery's hand action is always its valve, and Prune, Marked Fruit and Keeper are always capitalized.
 
 ## Pre Release Beta 0.0.1.12: Playtest Fixes
 
