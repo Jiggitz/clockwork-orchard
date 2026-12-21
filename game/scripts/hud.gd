@@ -496,7 +496,7 @@ func _fit_card() -> void:
 	if card_scroll == null or not card.visible:
 		return
 	var raised := medal_strip != null and medal_strip.offset_bottom < -30.0
-	var room := root.size.y - side_top() - (112.0 if raised else 42.0) - 50.0 - 40.0
+	var room := root.size.y - side_top() - (112.0 if raised else 42.0) - 56.0 - card.get_theme_stylebox("panel").get_minimum_size().y
 	card_scroll.custom_minimum_size.y = maxf(120.0, minf(card_scroll.get_child(0).get_combined_minimum_size().y, room))
 	card.reset_size()
 
