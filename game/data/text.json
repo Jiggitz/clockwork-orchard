@@ -26,8 +26,8 @@
   },
   "fair_ribbon": {
     "Gold": { "mood": "happy", "text": "Gold. I'd argue, but I've eaten the evidence." },
-    "Silver": { "mood": "neutral", "text": "Silver. Sound fruit, good weight. One more Mark on it and you'd have had the lot." },
-    "Bronze": { "mood": "neutral", "text": "Bronze. You've had the tree on your mind. It shows in the fruit. Bring me a better one next autumn." }
+    "Silver": { "mood": "neutral", "text": "Silver. Sound Fruit, good weight. One more Mark on it and you'd have taken the gold." },
+    "Bronze": { "mood": "neutral", "text": "Bronze. You've had the tree on your mind. It shows in the Fruit. Bring me a better one next autumn." }
   },
   "demo_end": {
     "title": "Congratulations!",
@@ -36,13 +36,13 @@
   },
   "lessons": [
     { "id": "hello",     "title": "Winding the mainspring", "who": "bink", "stat": "always", "target": 0, "lines": [
-      { "mood": "worried", "text": "So, {name}. Her note says keep it growing, and the tree is barely ticking. Let's start there." },
+      { "mood": "worried", "text": "So, {name}. Her note says to keep it growing, and the tree is barely ticking. Let's start there." },
       { "teach": true, "mood": "neutral", "text": "Click the big gear on the Trunk. That winds the mainspring and shakes out a few Gears. We call that tending.",
         "do": [{ "at": "limb:trunk", "stat": "tends", "more": 5, "hint": "Click the Trunk's big gear" }] }] },
     { "id": "grow",      "title": "Growing Rings", "teach": true, "who": "bink", "stat": "total:gears", "target": 10, "lines": [
       { "mood": "happy", "text": "Lovely. Now spend Gears to grow the Trunk. Each time you grow it, it gains a Ring.",
         "do": [{ "at": "grow:trunk", "also": ["limb:trunk"], "stat": "rings:trunk", "more": 1, "hint": "Grow the Trunk: open its card, then press Grow" }] },
-      { "mood": "neutral", "text": "See the watch up in the corner? It was Ottilie's. Its hand sweeps round to your next Chime, and Chimes bring presents.", "look": "watch" }] },
+      { "mood": "neutral", "text": "See the watch up in the corner? It was Ottilie's. Its hand sweeps around to your next Chime, and Chimes bring presents.", "look": "watch" }] },
     { "id": "sap",       "title": "The Sap Tap", "teach": true, "who": "bink", "stat": "total:gears", "target": 90, "lines": [
       { "mood": "neutral", "text": "There's a bud on the left of the fork. Click it and you can grow the Sap Tap, your first branch.",
         "do": [{ "at": "grow:sap_tap", "stat": "rings:sap_tap", "reach": 1, "hint": "Click the Sap Tap's bud, then press Grow" }] },
@@ -52,7 +52,7 @@
       { "mood": "determined", "text": "The Trunk is thick enough to take a Fitting now. Fittings are permanent parts for this tree. Look on the Trunk's card.",
         "do": [{ "at": "fit:trunk", "also": ["limb:trunk"], "stat": "fittings", "more": 1, "hint": "Add the Fitting from the Trunk's card" }] }] },
     { "id": "refinery",  "title": "The Refinery", "teach": true, "who": "bink", "stat": "afford:refinery", "target": 1, "lines": [
-      { "mood": "neutral", "text": "Sap's no use raw. The Refinery cooks it into Oil. Its bud is on the right.",
+      { "mood": "neutral", "text": "Raw Sap is no use. The Refinery cooks it into Oil. Its bud is on the right.",
         "do": [{ "at": "grow:refinery", "stat": "rings:refinery", "reach": 1, "hint": "Click the Refinery's bud, then press Grow" }] },
       { "mood": "determined", "text": "Every branch feeds the next one, so watch for the slowest link." },
       { "mood": "neutral", "text": "Growing a branch costs what the branches before it make. The Trunk and the Sap Tap grow on Gears. The Refinery needs Gears and Sap. The Bloom wants Gears and Oil. The price is always under Grow, on the branch's card." },
@@ -109,14 +109,14 @@
       { "mood": "sad", "text": "Then there were the summer years. Fruit the size of your head, every stall the same, and nothing to choose between them. They were the worst Fairs we ever had. I gave everyone gold and went home." }],
       "replies": [
         { "flag": "fair_frost", "tone": "honest", "roots": { "marrow": 1 }, "text": "What made Aldous's apples the best?", "answer": [
-          { "mood": "happy", "text": "Frost. He'd leave them on the branch till the first one bit. He said it put the sugar in. ...Funny thing to have forgotten." }] },
+          { "mood": "happy", "text": "Frost. He'd leave them on the branch till the first one bit. He said it put the sugar in. ...It's a funny thing to have forgotten." }] },
         { "flag": "fair_gold", "tone": "teasing", "roots": { "marrow": 1 }, "text": "Giving everyone gold seems alright to me.", "answer": [
           { "mood": "annoyed", "text": "You weren't there. A prize everybody gets isn't a prize. It's a receipt." }] }] },
     { "id": "hatch",     "who": "bink", "stat": "hatch_clicks", "target": 1, "lines": [
       { "mood": "worried", "text": "That? That's just a hatch. It's locked. It has always been locked." },
       { "mood": "happy", "text": "...Anyway! The tree. Let's look at the tree." }] },
     { "id": "prune",     "title": "Pruning", "teach": true, "who": "bink", "stat": "prune_ready", "target": 1, "lines": [
-      { "mood": "determined", "text": "Deep breath. The tree's as big as it will get this way, so it's time to prune." },
+      { "mood": "determined", "text": "Deep breath. The tree's as big as it will get this way, so it's time to Prune." },
       { "mood": "sad", "text": "We cut it back to a stump. You lose your Yield and branches, but the Fruit it made becomes Grafts, and Grafts are for good." },
       { "mood": "happy", "text": "Open the shears and have a look. Prune when you're ready. It'll grow back faster, I promise.",
         "do": [{ "at": "medal:shears", "until": "panel:shears", "hint": "Open the shears" }] }] },
@@ -128,8 +128,8 @@
       { "mood": "worried", "text": "And there's somebody on the path." }] },
     { "id": "marrow",    "who": "marrow", "stat": "thaw", "target": 1, "lines": [
       { "mood": "neutral", "text": "So it's true. Somebody got the old tree ticking." },
-      { "mood": "annoyed", "text": "Marrow. I keep bees, or I did. My hives are seized solid and I'm short of Oil." },
-      { "mood": "neutral", "text": "You'll be the apprentice, then, {lad}. Know anything about bees?" }],
+      { "mood": "annoyed", "text": "I'm Marrow. I keep bees, or I did. My hives are seized solid and I'm short of Oil." },
+      { "mood": "neutral", "text": "You'll be the apprentice, then, {lad}. Do you know anything about bees?" }],
       "replies": [
         { "flag": "marrow_help", "tone": "kind", "roots": { "marrow": 4 }, "text": "No, but I'd like to help yours.", "answer": [
           { "mood": "happy", "text": "Ha! That's the best answer I've had in years." }] },
@@ -140,7 +140,7 @@
       "after": [
         { "mood": "neutral", "text": "Do me a Favor, {name}, and I'll make it worth your while. It's written up in the Archive." }] },
     { "id": "marrow2",   "who": "marrow", "stat": "favors", "target": 1, "lines": [
-      { "mood": "happy", "text": "Hm. Good Oil, that. The first hive's humming already." },
+      { "mood": "happy", "text": "Hm. That is good Oil. The first hive's humming already." },
       { "if": "marrow_help", "mood": "happy", "text": "You said you'd help, {lad}, and you did. That's rarer than honey." },
       { "if": "marrow_joke", "mood": "happy", "text": "And not one sting on you. You do know which end to avoid." },
       { "if": "marrow_busy", "mood": "neutral", "text": "Busy with the tree, you said. You made the time all the same." },
@@ -167,9 +167,9 @@
     { "id": "drop",      "title": "The Sap drop", "who": "bink", "teach": true, "stat": "rings:sap_tap", "target": 1, "lines": [
       { "mood": "happy", "text": "See the drop swelling under the Sap Tap? When it glows, click it. A full drop is a good splash of Sap.",
         "do": [{ "at": "hand:drop", "stat": "hands:drops", "more": 1, "hint": "Click the drop when it glows" }] }] },
-    { "id": "valve",     "title": "The Refinery's gauge", "who": "bink", "teach": true, "stat": "rings:refinery", "target": 1, "lines": [
-      { "mood": "neutral", "text": "The Refinery has a pressure gauge. Its needle swings back and forth: click while it's in the green and the Oil runs faster for a good while. The green moves every time.",
-        "do": [{ "at": "hand:valve", "stat": "hands:valves", "more": 1, "hint": "Click the Refinery's gauge" }] }] },
+    { "id": "valve",     "title": "The Refinery's valve", "who": "bink", "teach": true, "stat": "rings:refinery", "target": 1, "lines": [
+      { "mood": "neutral", "text": "The Refinery has a valve with a pressure needle. The needle swings back and forth: click while it's in the green and the Oil runs faster for a good while. The green moves every time.",
+        "do": [{ "at": "hand:valve", "stat": "hands:valves", "more": 1, "hint": "Click the Refinery's valve" }] }] },
     { "id": "blossom",   "title": "Picking Blossoms", "who": "bink", "teach": true, "stat": "rings:bloom", "target": 1, "lines": [
       { "mood": "happy", "text": "Blossoms open on the Bloom branch now and then. Pick the pink ones before the next ones crowd in.",
         "do": [{ "at": "hand:bloom", "stat": "hands:picks", "more": 1, "hint": "Click a pink blossom when one opens" }] }] },
@@ -212,7 +212,7 @@
       "id": "sapling", "title": "The Graft Sapling", "who": "bink", "teach": true, "stat": "sapling", "target": 1,
       "lines": [
         { "mood": "happy", "text": "Before we cut, I saved a sprig. Look, it took root in Ottilie's old copper pot!", "look": "sapling" },
-        { "mood": "neutral", "text": "It's ready already. See the bud? A Graft Bud swells every fifteen minutes. Pick it.", "do": [ { "at": "bud", "stat": "orchard:buds", "more": 1, "hint": "Pick the Graft Bud" } ] },
+        { "mood": "neutral", "text": "It already has a bud. Do you see it? A Graft Bud swells every fifteen minutes. Pick it.", "do": [ { "at": "bud", "stat": "orchard:buds", "more": 1, "hint": "Pick the Graft Bud" } ] },
         { "mood": "neutral", "text": "Her notes say Aldous taught her to graft. Two cuttings, bound tight, and sometimes they grow into something neither one was." },
         { "mood": "happy", "text": "I laid out a pair on the Grafting Bench. Join them and see if they take.", "do": [ { "at": "medal:orchard", "until": "panel:orchard", "hint": "Open the Graft Sapling" }, { "at": "join", "stat": "orchard:joins", "more": 1, "hint": "Join the two cuttings" } ] },
         { "mood": "happy", "text": "Whatever takes will stay through every Prune: a hybrid trait, or each cutting grown a little stronger. One join per Prune, so choose your pairs well." }
@@ -246,7 +246,7 @@
       { "mood": "happy", "text": "There you are! I found the Apprentice's Ledger behind the Oil, and your page is blank." },
       { "mood": "neutral", "text": "Would you sign it? Then everybody will know what to call you." }] },
     "ask": { "id": "ask", "who": "bink", "lines": [
-      { "mood": "happy", "text": "{name}! That's it. That's a good name for a keeper." },
+      { "mood": "happy", "text": "{name}! That's it. That's a good name for a Keeper." },
       { "mood": "neutral", "text": "Have you tended a clockwork tree before, {name}?" }],
       "replies": [
         { "flag": "lessons_teach", "lessons": "teach", "text": "Teach me.", "answer": [
@@ -275,17 +275,17 @@
     "frost_print": { "mood": "worried", "title": "Sketched from the frosted glass", "body": "(Not Ottilie's hand. Yours, the morning after: a three-toed print, longer than your forearm, pressed into the frost on the glasshouse roof.)\n\nBink won't look at it. When you ask what bird walks like that, Bink says, very quietly, \"Not one of ours.\"" }
   },
   "people": { "bink": "Bink", "marrow": "Marrow", "ottilie": "Ottilie Vane" },
-  "bink_idle": ["Tick, tick, tick. Nice.", "I like it when the leaves do that.", "You're good at this, you know.", "Did you hear something under the floor? No. Me neither.", "If you listen very closely, the tree hums in B flat. Ottilie said A. Ottilie was wrong.", "My whiskers are brass. Did you know? Don't tell anyone. It's a whole thing.", "I counted the panes in the glasshouse. Three hundred and twelve. Then I lost count and started again.", "Sun on the glass. Warm floor. Best spot in the valley, this.", "I tried to catch my own tail once. It's wound on a spring. It caught me.", "Ottilie hummed when she worked. You don't. That's all right. I'll hum for both of us.", "The little gears are my favorite. They have to turn twice as fast just to keep up. I know the feeling.", "Do you ever think the tree is listening? I do. I'm careful what I say near the roots.", "If you hear scratching at night, that's me. Probably.", "Someone has to keep an eye on things. I keep two. They glow, so it's easier.", "I'm not napping. I'm conserving my mainspring.", {"text": "Look how much it's grown, {name}. It was all bare wire when you came.", "if": "rings:sap_tap>=10"}, {"text": "Blossoms make my nose itch. Glass pollen. It tinkles when I sneeze.", "if": "rings:bloom>=1"}, {"text": "The gray stepped back a little today. I saw it. It doesn't like the ticking.", "if": "thaw>=1"}, {"text": "The valley smells different now. Like rain that remembers being rain.", "if": "thaw>=2"}, {"text": "Marrow's bees fly in figure eights round the Trunk. He says it's a dance. I say it's showing off.", "if": "marrow"}, {"text": "Something walked on the roof again. I stayed very still. Cats are good at that. Clockwork cats are better.", "if": "hands:visitors>=1"}, {"text": "Three toes. Why does it always have to be three toes?", "if": "hands:visitors>=2"}, {"text": "The hatch was warm this morning. Hatches shouldn't be warm.", "if": "thaw>=1"}, "Ottilie used to wind my key every morning. Now I do it myself. It's harder to reach than you'd think.", {"text": "The little tree on the hill waves at me. I wave back. Don't laugh.", "if": "sapling"}, {"text": "Pruning day makes me sad and happy at once. Like the end of a good song.", "if": "prunes>=1"}, {"text": "Hollowmere has a bakery. I can't eat. I go and smell it anyway.", "if": "town:pennies>=1"}, {"text": "I used to sit here and wait for Ottilie to come back. Now I sit here and wait for you to look up. You always do.", "if": "seasons_seen>=4"}],
+  "bink_idle": ["Tick, tick, tick. Nice.", "I like it when the leaves do that.", "You're good at this, you know.", "Did you hear something under the floor? No. Me neither.", "If you listen very closely, the tree hums in B flat. Ottilie said A. Ottilie was wrong.", "My whiskers are brass. Did you know? Don't tell anyone. It's a whole thing.", "I counted the panes in the glasshouse. Three hundred and twelve. Then I lost count and started again.", "Sun on the glass. Warm floor. This is the best spot in the valley.", "I tried to catch my own tail once. It's wound on a spring. It caught me.", "Ottilie hummed when she worked. You don't. That's all right. I'll hum for both of us.", "The little gears are my favorite. They have to turn twice as fast just to keep up. I know the feeling.", "Do you ever think the tree is listening? I do. I'm careful what I say near the roots.", "If you hear scratching at night, that's me. Probably.", "Someone has to keep an eye on things. I keep two. They glow, so it's easier.", "I'm not napping. I'm conserving my mainspring.", {"text": "Look how much it's grown, {name}. It was all bare wire when you came.", "if": "rings:sap_tap>=10"}, {"text": "Blossoms make my nose itch. Glass pollen. It tinkles when I sneeze.", "if": "rings:bloom>=1"}, {"text": "The gray stepped back a little today. I saw it. It doesn't like the ticking.", "if": "thaw>=1"}, {"text": "The valley smells different now. Like rain that remembers being rain.", "if": "thaw>=2"}, {"text": "Marrow's bees fly in figure eights around the Trunk. He says it's a dance. I say it's showing off.", "if": "marrow"}, {"text": "Something walked on the roof again. I stayed very still. Cats are good at that. Clockwork cats are better.", "if": "hands:visitors>=1"}, {"text": "Three toes. Why does it always have to be three toes?", "if": "hands:visitors>=2"}, {"text": "The hatch was warm this morning. Hatches shouldn't be warm.", "if": "thaw>=1"}, "Ottilie used to wind my key every morning. Now I do it myself. It's harder to reach than you'd think.", {"text": "The little tree on the hill waves at me. I wave back. Don't laugh.", "if": "sapling"}, {"text": "Pruning day makes me sad and happy at once. Like the end of a good song.", "if": "prunes>=1"}, {"text": "Hollowmere has a bakery. I can't eat. I go and smell it anyway.", "if": "town:pennies>=1"}, {"text": "I used to sit here and wait for Ottilie to come back. Now I sit here and wait for you to look up. You always do.", "if": "seasons_seen>=4"}],
   "hill_walk": { "marrow": {
     "lantern": ["A lantern on the walk. My hives sleep easier with a light nearby.", "Good. Frost hates a warm lamp. And I hate frost.", "Aldous used to leave one burning down here. I'd forgotten."],
-    "windbreak": ["Hedge-wattle. The petals will thank you when the wind comes.", "Smart. Wind steals blossom faster than any thief."],
+    "windbreak": ["Hedge-wattle. The petals will thank you when the wind comes.", "Smart. Wind steals blossoms faster than any thief."],
     "bee_box": ["Oh! A box for my girls. They'll find it by tomorrow.", "Listen. Hear that? They've already moved in.", "You have no idea how happy this makes me. Well. Maybe some idea."],
     "chime": ["A wind chime in tune with the tree. You have a good ear.", "Ting. Ting. Like the old valley clocks."],
     "bench": ["A bench! Mind if I sit a moment? My knees say yes.", "Ottilie used to sit with Aldous out here. On a bench just like this."],
     "bare": ["Bare walks. Set something down, Keeper. A lantern, a bench. Make it yours.", "It's quiet out here. A bee box would liven it up, if you're asking."],
-    "hello": ["Evening, Keeper. Or morning. Hard to tell with you lot.", "Ah, it's you. Come to check on me checking on you?", "Hello there. The hill's looking more lived-in."],
-    "bink": ["Morning, Bink. Keeping the Keeper honest?", "Hello, little one. No, I have no honey for you.", "There she is. Mind the glass, Bink.", "Bink! You've been rolling in sawdust again."],
-    "again": ["Still here! Just walking.", "You've said hello already. I like it, though.", "Mm? Oh, just thinking about honey."]
+    "hello": ["Evening, Keeper. Or morning. It's hard to tell with you folks.", "Ah, it's you. Have you come to check on me checking on you?", "Hello there. The hill's looking more lived-in."],
+    "bink": ["Morning, Bink. Are you keeping the Keeper honest?", "Hello, little one. No, I have no honey for you.", "There she is. Mind the glass, Bink.", "Bink! You've been rolling in sawdust again."],
+    "again": ["I'm still here! I'm just walking.", "You've said hello already. I like it, though.", "Mm? Oh, I was just thinking about honey."]
   } },
   "curios": {
     "clock": [
@@ -303,7 +303,7 @@
       {"who": "marrow", "text": "Smells like the old orchard. Like before the gray came. Don't let it go to waste.", "if": "marrow"},
       {"who": "bink", "text": "Someone scratched a tally on the lid. Ninety-one marks. Then they stop."},
       {"who": "bink", "text": "Ninety-two marks on the lid now. It was ninety-one. I counted twice.", "if": "hands:visitors>=1"},
-      {"who": "bink", "text": "Frost on the inside of the barrel, not the outside. That's the wrong way round.", "if": "thaw>=1"}
+      {"who": "bink", "text": "Frost on the inside of the barrel, not the outside. That's the wrong way around.", "if": "thaw>=1"}
     ],
     "vise": [
       {"who": "bink", "text": "Her vise still holds a half-filed key. Too long for any lock up here."},

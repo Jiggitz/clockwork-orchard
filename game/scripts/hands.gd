@@ -631,7 +631,7 @@ func random_hint() -> String:
 	if left.is_empty():
 		return ""
 	var d: Dictionary = left.pick_random()
-	return ["I've a hunch about a Hallmark... ", "Ottilie once told me: ", "Here's a secret of the tree. ", "Psst. "].pick_random() + String(d.hint)
+	return ["I have a hunch about a Hallmark... ", "Ottilie once told me: ", "Here's a secret of the tree. ", "Psst. "].pick_random() + String(d.hint)
 
 
 func note_errand(id: String) -> void:
