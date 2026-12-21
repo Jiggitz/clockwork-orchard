@@ -62,10 +62,10 @@ OTTILIE'S VOICE: Keep it wound. Keep it secret. Keep it wound.
 
 *Hesk is standing between the heron and a small shape on the floor behind him. He is gray to the knees and cannot move his feet. He has the long key gripped in both hands like an oar. Bink is behind his boots, wound, bright-eyed, unharmed.*
 
-HESK (serious): Stay back, you great brass lie. You'll not have her.
-HESK (sad): {name}. I carried her in here to that. To HER. Stood there like a statue with her mouth shut, and her voice coming out of that thing's chest.
+HESK (serious): Stay back, you great brass lie. You won't have her.
+HESK (sad): {name}. I carried her in here to that. To HER. She was standing there like a statue with her mouth shut, and her voice was coming out of that thing's chest.
 HESK (sad): Twelve years I wound it. I thought I was keeping her promise. I was keeping her prisoner.
-BINK (happy): He turned round, {name}! The second he saw her. He put me down and he turned round. I watched him do it.
+BINK (happy): He turned around, {name}! The second he saw her. He put me down and he turned around. I watched him do it.
 
 **If hesk_kind = 0:**
 
@@ -87,7 +87,7 @@ BINK (worried): Hesk. Put me down. Please. You know now. Put me down.
 > *He sets Bink down, lays the key on the floor, and stands against the wall with his cap in his hands.*
 >
 > C. "You sold a friend to a machine. Don't speak to me." [hesk_fate = condemned]
-> HESK (sad): No. I'll not. You've the right.
+> HESK (sad): No. I won't. You have the right.
 > *He sets Bink down very gently, and does not look up again.*
 
 BINK (happy): I'm all right. I'm all right! He kept my collar done up the whole way. He just kept saying sorry to it.
@@ -99,7 +99,7 @@ BINK (happy): I'm all right. I'm all right! He kept my collar done up the whole 
 > HESK (sad): Out of a clear sky.
 > HESK (sad): I said that for twelve years. Out of a clear sky. I thought it was a thing you say.
 > HESK (sad): She let me. She came to my landing the week we buried him and asked me a favor, and she knew, and she let me.
-> HESK (warm): ...And I'm glad to know it. God help me, I'm glad. Wake her up, {lad}. I've a thing or two to say to her, and then I think I'll row her over to see him.
+> HESK (warm): ...And I'm glad to know it. God help me, I'm glad. Wake her up, {lad}. I have a thing or two to say to her, and then I think I'll row her over to see him.
 >
 > B. *Keep the page in the Satchel.* "Let's get her out of here."
 > HESK (neutral): Aye. Let's.
@@ -151,7 +151,7 @@ BINK (determined): I've got a message for you. It's from her. It's newer than yo
 *Bink takes three steps, stops, and looks back.*
 
 BINK (worried): I can do it. I think I can do it.
-BINK (sad): Or you can. If you'd rather it was you. I know I've not always been... I know you weren't always sure of me.
+BINK (sad): Or you can. If you'd rather it was you. I know I haven't always been... I know you weren't always sure of me.
 
 > A. "It was always going to be you, Bink. Go on. I'm right here." [bink_trust = 2]
 > BINK (happy): Right there. Don't move. I'm going to look back once and I want you to be exactly there.
@@ -182,7 +182,7 @@ BINK (happy): Hello, brother. You can stop now. All safe.
 
 *The husk has no eyes to clear. It was moving on frost alone. As the order plays, the frost lets go, and the heron comes apart where it stands: a leg, a wing, a slow rain of small brass feathers. The key rolls across the floor and stops against Bink's paw.*
 
-BINK (sad): It heard her. I think it heard her. It just hadn't anything left to hear with.
+BINK (sad): It heard her. I think it heard her. It just had nothing left to hear with.
 BINK (sad): I'm sorry. We could have let you do that standing up.
 
 ## 5.6 The seed
@@ -205,7 +205,7 @@ OTTILIE (flustered): You're {name}. You're my apprentice. You came. How long hav
 BINK (happy): Twelve years of summer and then a bit. You owe me the ends of two sentences.
 OTTILIE (tender): Oh, Bink. Oh, my good girl. You opened the hatch.
 BINK (sad): I did. I read the second tube, too. We'll talk about that. Not now. But we will.
-OTTILIE (sad): Yes. We will. You'll talk and I'll listen. I've got that the wrong way round for long enough.
+OTTILIE (sad): Yes. We will. You'll talk and I'll listen. I've had that the wrong way around for long enough.
 
 ## 5.7 Ottilie's Plea (Turning Point 13)
 
@@ -220,7 +220,7 @@ OTTILIE (worried): No. No, that's — it's the first of the twelve. It's all com
 
 OTTILIE (pleading): Wind it back.
 OTTILIE (pleading): Please. Just a turn. One turn of the key, to hold it till spring, till I can think. You don't know what it does. I do. I've seen what it does to a man.
-OTTILIE (pleading): I can't lose anything else to the cold. I haven't anything else. Please, {name}. I'm begging you. One more turn.
+OTTILIE (pleading): I can't lose anything else to the cold. I don't have anything else. Please, {name}. I'm begging you. One more turn.
 
 *Bink walks between them. Her collar window lights. She plays back a page in Ottilie's own younger voice, bright, laughing.*
 

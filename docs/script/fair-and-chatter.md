@@ -12,7 +12,7 @@ Every autumn from Marrow's return. The player enters one Fruit. Each villager wh
 
 - **Act I:** BINK (happy): It's the Harvest Fair! Well. It's Marrow, a trestle table and a ribbon he found in a drawer. But it's the first one in twelve years, and that makes it the biggest.
 - **Act II:** BINK (happy): Five judges this year! Bell's built a weighing machine. Bram's checking it. Hesk brought a fish, which isn't a Fruit, but nobody's had the heart to say.
-- **Act III:** BINK (neutral): Fair day. Everybody's being very cheerful at each other. You can hear how hard they're working at it.
+- **Act III:** BINK (neutral): It's Fair day. Everybody's being very cheerful at each other. You can hear how hard they're working at it.
 - **Act IV:** BINK (happy): They've put the tables right by the hatch, so you can smell the pies from the Cellars. That's Marrow's doing. He says it's so we know which way is up.
 
 ## Ribbons (any judge, by result)
@@ -28,11 +28,11 @@ Every autumn from Marrow's return. The player enters one Fruit. Each villager wh
 
 **Act I**
 
-MARROW (neutral): I've judged this Fair thirty years. Aldous won it nineteen of them. The other eleven, he'd lent his best tree to whoever won.
-MARROW (sad): Then there were the summer years. Fruit the size of your head, every stall the same, and nothing to choose between them. Worst Fairs we ever had. I gave everyone gold and went home.
+MARROW (neutral): I've judged this Fair for thirty years. Aldous won it in nineteen of them. In the other eleven, he'd lent his best tree to whoever won.
+MARROW (sad): Then there were the summer years. Fruit the size of your head, every stall the same, and nothing to choose between them. They were the worst Fairs we ever had. I gave everyone gold and went home.
 
 > A. "What made Aldous's apples the best?"
-> MARROW (happy): Frost. He'd leave them on the branch till the first one bit. Said it put the sugar in. ...Funny thing to have forgotten.
+> MARROW (happy): Frost. He'd leave them on the branch till the first one bit. He said it put the sugar in. ...Funny thing to have forgotten.
 >
 > B. "Giving everyone gold seems alright to me."
 > MARROW (annoyed): You weren't there. A prize everybody gets isn't a prize. It's a receipt.
@@ -67,11 +67,11 @@ BELL (happy): It's lopsided. I love it. Don't tell anyone I said so.
 
 BRAM (happy): I'm not entering. I'm on tables. Somebody has to be on tables. Twenty trestles, and not one will wobble. That's my entry, if you like.
 
-> A. *Lean on a table.* "Doesn't wobble."
+> A. *Lean on a table.* "It doesn't wobble."
 > BRAM (cute): You tested it. Nobody ever tests it. They just assume.
 >
 > B. "You should enter something, Bram."
-> BRAM (sad): I'd not know what to put my name to. Ask me next year.
+> BRAM (sad): I wouldn't know what to put my name to. Ask me next year.
 
 **Act IV** *(if Favor 4 is open or done)*
 
@@ -82,21 +82,21 @@ BRAM (happy): Next year. I've said it out loud now, so it'll have to be.
 
 **Act II**
 
-HESK (warm): I've brought a pike. Biggest thing out of that river in twelve years. I'm told it's the wrong sort of fair.
-HESK (warm): Ottilie used to judge the clockwork table. Every child in the valley brought her something that ticked, and she'd find a kind word for each one. Took her till dark. She never hurried a single one.
+HESK (warm): I've brought a pike. It's the biggest thing to come out of that river in twelve years. I'm told it's the wrong sort of fair.
+HESK (warm): Ottilie used to judge the clockwork table. Every child in the valley brought her something that ticked, and she'd find a kind word for each one. It took her until dark. She never hurried a single one.
 
 > A. "You were fond of her."
 > HESK (sad): I owed her. It's not the same thing, though from outside it looks alike.
 >
 > B. "What did you ever enter, Hesk?"
-> HESK (warm): Knots. There was a knot table. I'd the red ribbon nine years running. Ferryman's hitch. Nobody ties it like me. You'd know mine anywhere.
+> HESK (warm): Knots. There was a knot table. I had the red ribbon nine years running. Ferryman's hitch. Nobody ties it like me. You'd know mine anywhere.
 
 *That last line is a planted clue. The knot is on the Warden's key in act-4.md, scene 4.9.*
 
 **Act III** *(after the river bend)*
 
 HESK (neutral): Good crowd. Good to see the square full.
-HESK (serious): I'll not stay for the lamps. I've an errand on the water. I've always an errand on the water. Save me a slice of something.
+HESK (serious): I won't stay for the lamps. I have an errand on the water. I have always an errand on the water. Save me a slice of something.
 
 ## Wren at the Fair
 
@@ -107,7 +107,7 @@ WREN (teasing): I'm keeping the book. Every entry, every ribbon. The last entry 
 > A. "Ottilie."
 > WREN (tender): Aldous. Posthumously. Somebody entered an apple off the wedding tree in his name. It doesn't say who. The handwriting's hers.
 >
-> B. "Marrow. For honey."
+> B. "Marrow, for his honey."
 > WREN (laughing): He's never won. He judges. He says it's the only way to be sure the judging's fair.
 
 **Act III** *(only if tp8_tell: the valley is told the truth at this Fair)*
@@ -124,7 +124,7 @@ WREN (tearful): It's in the record now. All of it. I've written 'read aloud at t
 
 *An hour later Marrow comes back up the hill with a jar of honey, sets it on the judges' table in front of the player, and sits down.*
 
-MARROW (sad): We liked the sunshine too well. All of us. I'll not have her carry the whole of it.
+MARROW (sad): We liked the sunshine too well. All of us. I won't have her carry the whole of it.
 MARROW (neutral): Well? Is somebody judging these apples or not?
 
 ---
@@ -156,8 +156,8 @@ Added to her Act I chatter. Each shows only once its condition is met.
 
 **Act IV**
 
-- *(Cellars)* Everything echoes down here. I said 'hello' an hour ago, and it's still going round.
-- *(after the Voice)* I listened at the horn while you were working. It said 'thank goodness' eleven times. Same catch, every one. People don't repeat. Only clocks repeat.
+- *(Cellars)* Everything echoes down here. I said 'hello' an hour ago, and it's still going around.
+- *(after the Voice)* I listened at the horn while you were working. It said 'thank goodness' eleven times. It was the same catch, every time. People don't repeat. Only clocks repeat.
 - *(after the second tube)* I've decided I'm allowed to be cross with someone I love. I didn't know that was a setting I had.
 - *(Gear Halls)* Twelve winters in twelve wheels. I looked into one. It's snowing in there on a house I think I know.
 - *(Hesk helping)* Hesk hums when he carries. It's the tune she used to hum. I didn't know he knew it.
@@ -182,7 +182,7 @@ New lines for the four objects in the workshop, plus the hatch. Each shows after
 - *(after the river bend)* BINK: Ninety-four. And the lid was warm.
 - *(hatch open)* BINK: Ninety-five. And the knife's still lying on the lid.
 - *(after scene 4.12)* BINK: One mark for every winding. He never missed a week. I'd admire it, if it were anything else.
-- *(after the ending, Hesk in the valley)* HESK: I've planed the lid smooth. Took an afternoon. Ninety-five's enough for any man.
+- *(after the ending, Hesk in the valley)* HESK: I've planed the lid smooth. It took an afternoon. Ninety-five's enough for any man.
 
 ## The vise
 

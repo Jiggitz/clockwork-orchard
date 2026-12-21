@@ -116,7 +116,7 @@ PART 2: THE FIRST LESSONS
 [L0056] (on-screen hint) Open the Workbench and draw up a Schematic
 
 --- The Year ---
-[L0057] BINK (happy): The Year turned! Four seasons, about twelve minutes all told. Each one changes what's worth doing.
+[L0057] BINK (happy): The Year turned! That's four seasons in about twelve minutes, all told. Each one changes what's worth doing.
 
 ======================================================================
 PART 3: THE FIRST YEAR
@@ -139,7 +139,7 @@ PART 3: THE FIRST YEAR
 [L0065] BINK (sad): "I wish someone would ask how." What would you have said to her?
 [L0066] (YOUR REPLY 1) I would have asked.
 [L0067] (  answer to reply 1) BINK (happy): She'd have liked you. She'd have talked until the lamp went out.
-[L0068] (YOUR REPLY 2) Eleven good years isn't luck.
+[L0068] (YOUR REPLY 2) Eleven good years in a row can't be luck.
 [L0069] (  answer to reply 2) BINK (worried): No. I don't think it was. Let's keep ticking, shall we?
 [L0070] (YOUR REPLY 3) I'd have asked for the honey.
 [L0071] (  answer to reply 3) BINK (happy): Ha! So did I. It gums up the whiskers something awful.
@@ -209,14 +209,14 @@ PART 4: THE FIRST PRUNE
 [L0101] BINK (neutral): Each one rests a while after use. You can swap what you carry in my Satchel, but swaps take tokens. Here's a spare.
 
 --- The Graft Sapling ---
-[L0102] BINK (happy): Before we cut, I saved a sprig. Look, it took! In Ottilie's old copper pot.
+[L0102] BINK (happy): Before we cut, I saved a sprig. Look, it took root in Ottilie's old copper pot!
 [L0103] BINK (neutral): It's ready already. See the bud? A Graft Bud swells every fifteen minutes. Pick it.
 [L0104] (on-screen hint) Pick the Graft Bud
 [L0105] BINK (neutral): Her notes say Aldous taught her to graft. Two cuttings, bound tight, and sometimes they grow into something neither one was.
 [L0106] BINK (happy): I laid out a pair on the Grafting Bench. Join them and see if they take.
 [L0107] (on-screen hint) Open the Graft Sapling
 [L0108] (on-screen hint) Join the two cuttings
-[L0109] BINK (happy): Whatever takes stays through every Prune: a hybrid trait, or each cutting a little stronger. One join per Prune, so choose your pairs well.
+[L0109] BINK (happy): Whatever takes will stay through every Prune: a hybrid trait, or each cutting grown a little stronger. One join per Prune, so choose your pairs well.
 
 ======================================================================
 PART 5: THE FIRST THAW RING
@@ -261,26 +261,26 @@ PART 5: THE FIRST THAW RING
 [L0133] (message) Marrow shares a Schematic. Look at the Workbench.
 
 --- Marrow's first Favor is done ---
-[L0134] MARROW (happy): Hm. Good Oil, that. First hive's humming already.
+[L0134] MARROW (happy): Hm. Good Oil, that. The first hive's humming already.
 [L0135] (only if you told Marrow "No, but I'd like to help yours.") MARROW (happy): You said you'd help, {lad}, and you did. That's rarer than honey.
 [L0136] (only if you told Marrow "I know which end to avoid.") MARROW (happy): And not one sting on you. You do know which end to avoid.
 [L0137] (only if you told Marrow "The tree keeps me busy.") MARROW (neutral): Busy with the tree, you said. You made the time all the same.
 [L0138] MARROW (neutral): I used to send Ottilie a jar every summer. Funny. There were an awful lot of summers.
 [L0139] (YOUR REPLY 1, only if you read the summer page) She wrote about your honey.
 [L0140] (  answer to reply 1) MARROW (happy): Did she, now? Well. I never knew she'd noticed.
-[L0141] (YOUR REPLY 2) Did you ever ask her how?
+[L0141] (YOUR REPLY 2) Did you ever ask her how she did it?
 [L0142] (  answer to reply 2) MARROW (annoyed): No. None of us did. We liked the sunshine too well.
 [L0143] (YOUR REPLY 3) I should get back to the tree.
 [L0144] (  answer to reply 3) MARROW (neutral): Go on, then, {lad}. The bees and I will be here.
 [L0145] MARROW (neutral): There's a second hive, if you can spare the Blossoms. I've left another Favor in the Archive.
 
 --- Marrow's Honey Cart ---
-[L0146] BINK (happy): Marrow's opened his Honey Cart for you. It's in Hollowmere, and it sells Wax Seals, Tonics, Frost Wards and the Oil Can, if you've the Pennies.
+[L0146] BINK (happy): Marrow's opened his Honey Cart for you. It's in Hollowmere, and it sells Wax Seals, Tonics, Frost Wards and the Oil Can, if you have the Pennies.
 
 --- Rooted with Marrow (the brass bees) ---
 [L0147] MARROW (neutral): Here, {name}. I don't show these to just anybody.
 [L0148] MARROW (neutral): Brass bees. I built the first one when I couldn't face losing another hive.
-[L0149] MARROW (neutral): I told them about you. Said {they} {has|have} steady hands, and {theyre} good to {their} tree.
+[L0149] MARROW (neutral): I told them about you. I said {they} {has|have} steady hands, and {theyre} good to {their} tree.
 [L0150] MARROW (happy): The Schematic's on your Workbench. Be gentle with them. They're soft on Blossoms.
 
 --- Skies and Marks ---
@@ -301,7 +301,7 @@ PART 6: FORKS AND THE HILLSIDE
 ======================================================================
 
 --- Branch Forks ---
-[L0158] BINK (happy): Ring 25! A branch this strong can fork. Two ways to grow, and you pick.
+[L0158] BINK (happy): Ring 25! A branch this strong can fork. There are two ways to grow, and you pick.
 [L0159] (on-screen hint) Choose a fork on the branch's card
 [L0160] BINK (happy): A Prune clears the fork with the branch, so next time you can try the other side. Here's a Graft for being brave.
 
@@ -310,8 +310,8 @@ PART 6: FORKS AND THE HILLSIDE
 [L0162] (on-screen hint) Open the Hillside
 [L0163] BINK (neutral): Choose a glowing spot on a walk, then set something down. Each kind helps the tree, and picking a piece back up returns every Penny.
 [L0164] (on-screen hint) Set something down on a walk
-[L0165] BINK (happy): See the little clocks under the Pocket Watch? Harvest clocks. When one glows, click it for a basket of windfall from the Brass Apple, or a Graft Bud.
-[L0166] BINK (neutral): And at the end of every season the evening draws in. That's when the lanterns are loveliest. Here, Pennies back for your first piece, and the basket's full.
+[L0165] BINK (happy): See the little clocks under the Pocket Watch? Those are harvest clocks. When one glows, click it for a basket of windfall from the Brass Apple, or a Graft Bud.
+[L0166] BINK (neutral): And at the end of every season the evening draws in. That's when the lanterns are loveliest. Here, have your Pennies back for your first piece, and I've filled the basket.
 
 --- Marrow on the hillside walk (random lines) ---
 [L0167] (lantern) MARROW: A lantern on the walk. My hives sleep easier with a light nearby.
@@ -321,13 +321,13 @@ PART 6: FORKS AND THE HILLSIDE
 [L0171] (windbreak) MARROW: Smart. Wind steals blossom faster than any thief.
 [L0172] (bee_box) MARROW: Oh! A box for my girls. They'll find it by tomorrow.
 [L0173] (bee_box) MARROW: Listen. Hear that? They've already moved in.
-[L0174] (bee_box) MARROW: You've no idea how happy this makes me. Well. Maybe some idea.
-[L0175] (chime) MARROW: A wind chime in tune with the tree. You've a good ear.
+[L0174] (bee_box) MARROW: You have no idea how happy this makes me. Well. Maybe some idea.
+[L0175] (chime) MARROW: A wind chime in tune with the tree. You have a good ear.
 [L0176] (chime) MARROW: Ting. Ting. Like the old valley clocks.
 [L0177] (bench) MARROW: A bench! Mind if I sit a moment? My knees say yes.
 [L0178] (bench) MARROW: Ottilie used to sit with Aldous out here. On a bench just like this.
 [L0179] (bare) MARROW: Bare walks. Set something down, Keeper. A lantern, a bench. Make it yours.
-[L0180] (bare) MARROW: Quiet out here. A bee box would liven it, if you're asking.
+[L0180] (bare) MARROW: It's quiet out here. A bee box would liven it up, if you're asking.
 [L0181] (hello) MARROW: Evening, Keeper. Or morning. Hard to tell with you lot.
 [L0182] (hello) MARROW: Ah, it's you. Come to check on me checking on you?
 [L0183] (hello) MARROW: Hello there. The hill's looking more lived-in.
@@ -385,7 +385,7 @@ ANY TIME: CURIOS YOU CAN CLICK IN THE WORKSHOP
 [L0205] BINK: Her vise still holds a half-filed key. Too long for any lock up here.
 [L0206] BINK: Three scratches in the varnish, all in a row. Like a fork. Or toes.
 [L0207] (after the first Thaw ring) BINK: She filed brass here till her fingers bled. I wasn't allowed to watch. I watched.
-[L0208] (after meeting Marrow) MARROW: Ottilie fixed my smoker on that bench once. Wouldn't take a Penny. Said she owed the valley.
+[L0208] (after meeting Marrow) MARROW: Ottilie fixed my smoker on that bench once. She wouldn't take a Penny. She said she owed the valley.
 [L0209] (after the Night Visitor) BINK: There's a page corner caught in the jaws. Just the word "wound". Wound like a spring, or wound like a hurt?
 
 --- The spyglass ---

@@ -12,9 +12,9 @@ Each visit gives a little Roots and a Tin Music Box, whichever reply is chosen.
 
 - **Act II:** MARROW (neutral): Those two tinkers have set up under my best lime tree. I'd complain, but the tall one mended my gate without being asked.
   > A. "That's Bram. He does that." / MARROW (happy): Does he. I'll leave a jar on the gatepost, then. Don't tell him it was me.
-  > B. "Still think they tore the pages?" / MARROW (annoyed): I think what I think till I'm shown different. I'm not proud of it.
+  > B. "Do you still think they tore the pages?" / MARROW (annoyed): I think what I think till I'm shown different. I'm not proud of it.
 - **Act III:** MARROW (sad): I walked past the cat this morning and she flinched. From me. I did that.
-  > A. "She'll come round. She's forgiven worse." / MARROW (neutral): Has she. That's a hard thing to hear about a cat.
+  > A. "She'll come around. She's forgiven worse." / MARROW (neutral): Has she. That's a hard thing to hear about a cat.
   > B. "Wind her on Thursdays. She likes routine." / MARROW (happy): Thursdays. I can do Thursdays.
 - **Act IV:** MARROW (neutral): I've put a chair by your hatch. I sit there evenings. Somebody should be at the top when you come up.
   > A. "Thank you, Marrow." / MARROW (annoyed): Don't thank me. I like the chair.
@@ -46,18 +46,18 @@ Each visit gives a little Roots and a Tin Music Box, whichever reply is chosen.
 
 ## Hesk
 
-- **Act II:** HESK (warm): Brought you a perch. Fresh this morning. And how's the little cat? Sleeping well? Not wandering?
+- **Act II:** HESK (warm): I brought you a perch, fresh this morning. And how's the little cat? Is she sleeping well? She's not wandering?
   > A. "She doesn't sleep, Hesk." / HESK (neutral): No. No, I don't suppose she does. Nor do I, much.
-  > B. "Why do you always ask about Bink?" / HESK (warm): Habit. I carried every part of her up this river. A man likes to know his cargo arrived.
-- **Act III:** HESK (serious): You'll want to mind that hatch of yours. Old floors. I'd not go lifting it for curiosity's sake.
+  > B. "Why do you always ask about Bink?" / HESK (warm): It's habit. I carried every part of her up this river. A man likes to know his cargo arrived.
+- **Act III:** HESK (serious): You'll want to mind that hatch of yours. It's an old floor. I wouldn't go lifting it for curiosity's sake.
   > A. "What do you know about the hatch?" / HESK (neutral): That it's a hatch. And that she never let me past it.
   > B. "I'll be careful." / HESK (warm): See that you are. I've lost one friend off this hill.
 - **Act IV, before 4.8:** *Hesk does not visit. The ferry bell at the landing rings once, by itself, in the wind.*
 
 ## Wren
 
-- **Act II:** WREN (teasing): I've come to audit your Satchel. Bink says you've three pages in there you've not handed in.
-  > A. "Guilty. Here." / WREN (laughing): A clean confession. The archive is lenient with first offenders.
+- **Act II:** WREN (teasing): I've come to audit your Satchel. Bink says you have three pages in there you haven't handed in.
+  > A. "Guilty. Here they are." / WREN (laughing): A clean confession. The archive is lenient with first offenders.
   > B. "Bink talks too much." / WREN (teasing): Bink is my most reliable source. She signs everything.
 - **Act III:** WREN (worried): Do you think it's wrong to love someone and still write down the worst thing they did?
   > A. "I think that's what a true record is." / WREN (tender): Then I'll keep writing. With a softer pencil.
