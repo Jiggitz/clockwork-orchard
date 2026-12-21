@@ -164,11 +164,10 @@ func advance(dt: float) -> void:
 	_label.offset_left = _label.offset_right - 536.0
 	var parts: Array = sk.golden_parts()
 	if sk.golden():
-		_label.text = "Golden Hour: all Yield +%d%%\n%s" % [roundi((float(sk.cfg.golden_mul) - 1.0) * 100.0), ", ".join(parts)]
+		_label.text = ", ".join(parts)
 		_label.add_theme_color_override("font_color", GOLD)
 	elif sky != "clear":
-		_label.text = "%s: %s,  %s left" % [sk.kind(sky).name, sk.kind(sky).short, Sim.clock(float(sk.k.sky_left))]
-		_label.add_theme_color_override("font_color", Hud.TEAL)
+		_label.text = ""   # shown on its own plate under the Chime Clock
 	else:
 		_label.text = ""
 	_advance_bar()
@@ -288,12 +287,16 @@ func _on_event(kind: String, d: Dictionary) -> void:
 				bits.append("a Copper Music Box")
 			if got.get("demand", false):
 				bits.append("news that Marrow is baking (Fruit sells 1.5x this season)")
-			hud.say("I'm back! I brought %s." % ", ".join(bits), 6.0)
+			hud.say_when_home("I'm back! I brought %s." % ", ".join(bits), 6.0)
 		"trial":
 			hud.toast("Seasonal Trial: %s medal for %s" % [["", "Bronze", "Silver", "Gold"][int(d.tier)], d.text], GOLD)
 		"fair":
 			if d.ribbon != "":
 				hud.toast("Harvest Fair: a %s ribbon!" % d.ribbon, GOLD)
+				# Marrow is the only judge in Act I, and says why.
+				var said: Dictionary = Game.text.get("fair_ribbon", {}).get(d.ribbon, {})
+				if not said.is_empty():
+					hud._queue.append({"id": "fair_ribbon", "who": "marrow", "lines": [said]})
 			else:
 				hud.toast("Harvest Fair: no ribbon this Year. The villagers will be back.", Hud.TEAL)
 

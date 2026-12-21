@@ -22,8 +22,10 @@ var _turned := false
 var _pause := 0.0
 var _seen: Dictionary = {}  ## spot indexes already remarked on this stroll
 var _fade := 0.0
+var _move := 0.0
 var _step := 0.0
 var _body: Node3D
+var _fig: VillagerBody
 var _legs: Array[Node3D] = []
 var _arms: Array[Node3D] = []
 var _say: Label3D
@@ -65,109 +67,15 @@ func _part(parent: Node3D, mesh: Mesh, mat: Material, at: Vector3, rot := Vector
 	return m
 
 
-## Marrow the beekeeper: a straw hat with a gauze veil, a waxed olive coat, a honey-brass
-## smoker at the belt, and a little lantern-glow of a bee or two about them.
+## Marrow the beekeeper, as in the portraits: see scripts/villager_body.gd.
 func _build() -> void:
-	_body = Node3D.new()
-	add_child(_body)
-	var coat := _mat(Color(0.42, 0.40, 0.22))
-	var coat_hi := _mat(Color(0.52, 0.48, 0.28))
-	var trousers := _mat(Color(0.28, 0.20, 0.13))
-	var boots := _mat(Color(0.14, 0.09, 0.06), 0.6)
-	var skin := _mat(Color(0.86, 0.66, 0.52), 0.7)
-	var straw := _mat(Color(0.86, 0.74, 0.46))
-	var band := _mat(Color(0.55, 0.20, 0.12))
-	var veil := _mat(Color(0.95, 0.95, 0.90, 0.38), 0.95)
-	veil.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var brass := _mat(Color(0.86, 0.64, 0.28), 0.35)
-	brass.metallic = 0.85
-	# Legs, hung from the hip so they can swing.
-	for side: float in [-1.0, 1.0]:
-		var hip := Node3D.new()
-		hip.position = Vector3(side * 0.11, 0.86, 0)
-		_body.add_child(hip)
-		var leg := CapsuleMesh.new()
-		leg.radius = 0.075
-		leg.height = 0.82
-		_part(hip, leg, trousers, Vector3(0, -0.41, 0))
-		var boot := BoxMesh.new()
-		boot.size = Vector3(0.14, 0.1, 0.26)
-		_part(hip, boot, boots, Vector3(0, -0.82, 0.05))
-		_legs.append(hip)
-	# A long coat, flared at the hem, with a brass-buttoned front.
-	var c := CylinderMesh.new()
-	c.top_radius = 0.19
-	c.bottom_radius = 0.30
-	c.height = 0.78
-	_part(_body, c, coat, Vector3(0, 1.08, 0))
-	var chest := CylinderMesh.new()
-	chest.top_radius = 0.17
-	chest.bottom_radius = 0.2
-	chest.height = 0.3
-	_part(_body, chest, coat_hi, Vector3(0, 1.5, 0))
-	var btn := SphereMesh.new()
-	btn.radius = 0.022
-	btn.height = 0.044
-	for k in 4:
-		_part(_body, btn, brass, Vector3(0, 1.58 - k * 0.15, 0.2 + k * 0.012))
-	# The smoker at the hip.
-	var sm := CylinderMesh.new()
-	sm.top_radius = 0.05
-	sm.bottom_radius = 0.06
-	sm.height = 0.16
-	_part(_body, sm, brass, Vector3(0.27, 1.0, 0.05))
-	# Arms from the shoulder.
-	for side: float in [-1.0, 1.0]:
-		var sh := Node3D.new()
-		sh.position = Vector3(side * 0.22, 1.6, 0)
-		_body.add_child(sh)
-		var arm := CapsuleMesh.new()
-		arm.radius = 0.06
-		arm.height = 0.62
-		_part(sh, arm, coat, Vector3(0, -0.3, 0), Vector3(0, 0, side * 0.12))
-		var hand := SphereMesh.new()
-		hand.radius = 0.055
-		hand.height = 0.11
-		_part(sh, hand, skin, Vector3(side * 0.04, -0.62, 0))
-		_arms.append(sh)
-	# Head, hat and veil.
-	var head := SphereMesh.new()
-	head.radius = 0.13
-	head.height = 0.27
-	_part(_body, head, skin, Vector3(0, 1.82, 0))
-	var brim := CylinderMesh.new()
-	brim.top_radius = 0.34
-	brim.bottom_radius = 0.34
-	brim.height = 0.025
-	_part(_body, brim, straw, Vector3(0, 1.93, 0))
-	var crown := CylinderMesh.new()
-	crown.top_radius = 0.13
-	crown.bottom_radius = 0.15
-	crown.height = 0.14
-	_part(_body, crown, straw, Vector3(0, 2.0, 0))
-	var bd := CylinderMesh.new()
-	bd.top_radius = 0.152
-	bd.bottom_radius = 0.152
-	bd.height = 0.035
-	_part(_body, bd, band, Vector3(0, 1.955, 0))
-	var vl := CylinderMesh.new()
-	vl.top_radius = 0.33
-	vl.bottom_radius = 0.22
-	vl.height = 0.34
-	vl.cap_top = false
-	vl.cap_bottom = false
-	_part(_body, vl, veil, Vector3(0, 1.76, 0))
-	# A couple of bees, glowing faintly, circling the hat.
-	var bee := SphereMesh.new()
-	bee.radius = 0.03
-	bee.height = 0.05
-	var bm := _mat(Color(1.0, 0.8, 0.25))
-	bm.emission_enabled = true
-	bm.emission = Color(1.0, 0.75, 0.2)
-	bm.emission_energy_multiplier = 1.5
-	for k in 2:
-		var b := _part(_body, bee, bm, Vector3.ZERO)
-		b.set_meta("bee", k)
+	# The figure itself: scripts/villager_body.gd.
+	var fig := VillagerBody.new()
+	add_child(fig)
+	fig.build_marrow()
+	_fig = fig
+	_body = fig
+	_mats = fig.mats
 	# What they say: a little line of warm text above the hat.
 	_say = Label3D.new()
 	_say.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -266,12 +174,8 @@ func advance(dt: float) -> void:
 	var fwd := Hillside.at(1.0, _a + _dir * 0.01) - Hillside.at(1.0, _a)
 	var look := fwd.normalized() if moving else -(p * Vector3(1, 0, 1)).normalized()
 	_body.rotation.y = lerp_angle(_body.rotation.y, atan2(look.x, look.z), 1.0 - exp(-dt * 6.0))
-	var sw := sin(_step) * (0.45 if moving else 0.0)
-	_legs[0].rotation.x = sw
-	_legs[1].rotation.x = -sw
-	_arms[0].rotation.x = -sw * 0.7
-	_arms[1].rotation.x = sw * 0.7
-	_body.position.y = absf(cos(_step)) * 0.035 if moving else 0.0
+	_move = move_toward(_move, 1.0 if moving else 0.0, dt * 4.0)
+	_fig.pose(dt, _step, _move, clampf(_say_t, 0.0, 1.0) if _pause > 0.0 else 0.0)
 	# Fade in at the stair, out at the end.
 	_fade = move_toward(_fade, 1.0 if walking else 0.0, dt * 1.5)
 	for m in _mats:
@@ -280,11 +184,6 @@ func advance(dt: float) -> void:
 		m.set_meta("a", base_a)
 		m.albedo_color = Color(c.r, c.g, c.b, base_a * _fade)
 	visible = _fade > 0.01
-	for b in _body.get_children():
-		if b.has_meta("bee"):
-			var k := float(b.get_meta("bee"))
-			var t := Time.get_ticks_msec() / 1000.0 * (2.2 + k * 0.7) + k * 2.0
-			(b as Node3D).position = Vector3(cos(t) * 0.42, 2.05 + 0.08 * sin(t * 3.0), sin(t) * 0.42)
 	if _say_t > 0.0:
 		_say_t -= dt
 		_say.modulate.a = clampf(_say_t, 0.0, 1.0)

@@ -8,6 +8,7 @@ extends Node3D
 const WARM := Color(1.0, 0.68, 0.34)
 
 var world: World
+var garden: HillGarden                 ## grass, flowers, shrubs, hives, old trees, butterflies (0.0.1.12)
 var plots: Array[Vector3] = []        ## nine plot centres
 var stakes: Array[Node3D] = []        ## each plot's label stake, taken up once a tree is planted there
 var spots: Array[Vector3] = []        ## twelve dressing spots along the walks
@@ -46,6 +47,9 @@ func build(w: World) -> void:
 	_build_walks()
 	_build_stair()
 	_build_sap_line()
+	garden = HillGarden.new()
+	add_child(garden)
+	garden.build(w, _wood, _iron, _brass)
 
 
 func _mat(c: Color, rough := 0.9, metal := 0.0) -> StandardMaterial3D:
@@ -124,6 +128,15 @@ func _stones(blocks: Array) -> void:
 	add_child(n)
 
 
+var _furrow: StandardMaterial3D
+
+
+func _furrow_mat() -> StandardMaterial3D:
+	if _furrow == null:
+		_furrow = _mat(Color(0.27, 0.17, 0.10), 1.0)
+	return _furrow
+
+
 # --- Plots, walks, stair --------------------------------------------------------------
 
 func _build_plots() -> void:
@@ -146,6 +159,19 @@ func _build_plots() -> void:
 			m.material_override = soil
 			m.position = p + Vector3(0, 0.03, 0)
 			add_child(m)
+			# Hoed furrows across the bed.
+			var fur := Meshes.begin()
+			var across: float = World.HILL_A + c * 0.27
+			for k in 5:
+				var x := -1.0 + k * 0.5
+				var half := sqrt(maxf(0.0, 1.22 * 1.22 - x * x))
+				Meshes.box_into(fur, Vector3(0.16, 0.07, half * 2.0), Transform3D(Basis.IDENTITY, Vector3(x, 0.1, 0)))
+			var fm := MeshInstance3D.new()
+			fm.mesh = fur.commit()
+			fm.material_override = _furrow_mat()
+			fm.position = p
+			fm.rotation.y = -across
+			add_child(fm)
 			for k in 14:
 				var a := TAU * k / 14.0 + _rng.randf() * 0.1
 				var q := p + Vector3(cos(a) * 1.42, 0.06, sin(a) * 1.42)
@@ -408,6 +434,7 @@ func set_lamp(lamp: float, dusk: float) -> void:
 
 func advance(dt: float) -> void:
 	_t += dt
+	garden.advance(dt, _dusk)
 	# Lanterns: quiet in bright day, glowing at dusk and in winter, each flickering in its own time.
 	var base := clampf(0.3 + 0.8 * _lamp, 0.4, 4.0)
 	_glass_mat.emission_energy_multiplier = 1.4 + 1.4 * _lamp

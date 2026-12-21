@@ -20,7 +20,7 @@ static func fill(hud: Hud) -> void:
 	hud.panel_body.add_child(top)
 	hud._live.append(func() -> void: top.text = "Purse: " + pennies(int(tw.t.pennies)))
 	if not tw.market_open():
-		hud.panel_body.add_child(hud.para("The road down to the town is still white with frost. It opens with the first Thaw ring.", 420, 15))
+		hud.panel_body.add_child(hud.para("The road down to the town is still white with frost. It opens with the first Thaw Ring.", 420, 15))
 		return
 	hud.panel_body.add_child(hud.para(EARN, 420, 15, Hud.SOFT))
 	# The market.

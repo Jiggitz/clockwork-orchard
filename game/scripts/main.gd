@@ -21,6 +21,8 @@ func _ready() -> void:
 	sim = Game.sim
 	world = World.new()
 	add_child(world)
+	# A caught apple pays its Fruit (and a golden one its Music Box).
+	world.fruit_caught.connect(_on_caught)
 	world.apply_options(Game.opts)
 	Game.opts.changed.connect(func(_tab: String) -> void:
 		world.apply_options(Game.opts)
@@ -127,6 +129,8 @@ func _hands_options() -> void:
 func _set_the_stage() -> void:
 	_pressed = false
 	world.settle(sim)
+	_bink_seen = false
+	_bink_home = true
 	world.tree.advance(0.05, 0.0)
 	world.snap_cam()
 	Game.sfx.season = sim.season()
@@ -201,12 +205,43 @@ func _on_chosen(what: String, slot: int) -> void:
 func _busy() -> bool:
 	return hud == null or Game.paused or hud.blocks_world() or hud._arriving
 
+var _bink_seen := false
+var _bink_home := true
+
+
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.25)
 	for id in Sim.LIMBS:
 		world.tree.set_frost(id, float(sim.s.frost[id]))
 		world.tree.set_bud(id, sim.bud_open(id) and int(sim.s.rings[id]) == 0)
 	world.set_thaw(sim.thaw_radius())
+	# Bink is out while an errand runs. Opening the game mid-errand, she is already gone.
+	var out: bool = not sim.town.t.errand.is_empty()
+	if out and not _bink_seen and not world.bink.away:
+		world.bink.leave_now()
+	_bink_seen = true
+	world.bink.away = out
+	# Her idle life: only while nothing is being taught or said, and she watches you wind.
+	var play := world.bink.play
+	play.idle_ok = hud != null and not hud.lesson.visible and not hud._arriving and not hud.blocks_world()
+	play.watch_at = world.tree.gear_pos(hands_view.wind_on) if hands_view and hands_view.winding else null
+	play.watch_fast = world.tree.spin > 1.5
+	play.marrow = orchard_view.walker if orchard_view else null
+	if not play.idle_ok:
+		play.recall()
+	world.catcher.visible = sim.has_fx("auto_catch")
+	if world.catcher.visible:
+		for i in range(world.falling.size() - 1, -1, -1):
+			# The arm nets an apple as it falls within reach; one that never comes near is
+			# flicked into the basket before it can roll away.
+			var f: Dictionary = world.falling[i]
+			if not world.wiggling(i) and f.age > 0.2 and (world.catcher.in_reach(f.node.global_position) or f.age > 2.5):
+				world.catcher_take(i)
+	# Home from an errand: a few seconds to say hello (the Welcome Home Hallmark).
+	var home := world.bink.is_home()
+	if home and not _bink_home:
+		sim.hands.welcome = 10.0
+	_bink_home = home
 	world.tree.spin = 2.2 if sim.oiled_left() > 0.0 else (1.6 if sim.speed() > 1.0 else 1.0)
 	world.advance(dt)
 	_tick += dt
@@ -228,15 +263,11 @@ func _process(dt: float) -> void:
 		_steer(dt)
 	elif hands_view.winding:
 		hands_view.cancel_wind()
-	if sim.has_fx("auto_catch"):
-		for i in range(world.falling.size() - 1, -1, -1):
-			if world.falling[i].age > 1.6:
-				world.catch_at(i)
 	_idle -= dt
 	if _idle <= 0.0:
 		_idle = randf_range(50.0, 100.0)
-		if not hud.lesson.visible and not hud._arriving:
-			hud.say(Game.text.bink_idle.pick_random(), 4.5)
+		if not hud.lesson.visible and not hud._arriving and world.bink.is_home():
+			hud.say(hud.bink_line(), 4.5)
 
 
 ## Keys held down, and the mouse resting at the edge of the screen.
@@ -274,9 +305,11 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
 		match e.button_index:
 			MOUSE_BUTTON_WHEEL_UP:
-				world.zoom_by(0.93)
+				if not hud.over_ui(e.position):
+					world.zoom_by(0.93)
 			MOUSE_BUTTON_WHEEL_DOWN:
-				world.zoom_by(1.075)
+				if not hud.over_ui(e.position):
+					world.zoom_by(1.075)
 			MOUSE_BUTTON_LEFT:
 				if e.pressed:
 					_pressed = true
@@ -322,27 +355,37 @@ func _pick(mouse: Vector2) -> String:
 	if o != "":
 		return "o:" + o
 	for i in world.falling.size():
-		if _hits(world.falling[i].node.global_position, 0.2, mouse, 18.0) < INF:
+		# Tight around the apple itself, so one dropping past a gear doesn't steal the wind.
+		if _hits(world.falling[i].node.global_position, 0.2, mouse, 6.0) < INF:
 			return "fruit:%d" % i
-	var c := curios.pick(mouse) if curios and not world.hill_view else ""
-	if c != "":
-		return "c:" + c
-	var best := INF
+	# The solid things: the curios, the gears, Bink and the hatch. Where two overlap on
+	# screen, the one nearest the camera takes the click, so nothing is hit through a gear.
+	var cam_at := world.cam.global_position
+	var near := INF
 	var found := ""
+	if curios and not world.hill_view:
+		var c := curios.pick(mouse)
+		if c != "":
+			near = cam_at.distance_to(curios.spots[c].at)
+			found = "c:" + c
 	for id: String in sim.bal.branch_order:
 		if id != "trunk" and not sim.bud_open(id):
 			continue
-		var d := _hits(world.tree.gear_pos(id), world.tree.gear_radius(id), mouse)
-		if d < best:
-			best = d
-			found = id
-	if found != "":
-		return found
-	if _hits(world.bink.global_position, 0.4, mouse) < INF:
-		return "bink"
-	if _hits(world.hatch_pos, 0.8, mouse, 0.0) < INF:
+		var at := world.tree.gear_pos(id)
+		if _hits(at, world.tree.gear_radius(id), mouse) < INF:
+			# A gear is a disc: its rim is as near as its middle.
+			var d := cam_at.distance_to(at) - world.tree.gear_radius(id) * 0.5
+			if d < near:
+				near = d
+				found = id
+	if world.bink.visible and world.bink.is_home():
+		var b := world.bink.hit_center()
+		if _hits(b, 0.24, mouse, 2.0) < INF and cam_at.distance_to(b) < near:
+			near = cam_at.distance_to(b)
+			found = "bink"
+	if found == "" and _hits(world.hatch_pos, 0.8, mouse, 0.0) < INF:
 		return "hatch"
-	return ""
+	return found
 
 
 func _click(mouse: Vector2) -> void:
@@ -368,14 +411,15 @@ func _click(mouse: Vector2) -> void:
 		if hud.selected != "trunk":
 			hud.select("trunk")
 	elif hit == "bink":
-		hud.say(Game.text.bink_idle.pick_random(), 4.0)
+		world.bink.play.recall()
+		hud.say(hud.bink_line(), 4.0)
 		Game.sfx.note(24, 0.2)
 	elif hit == "hatch":
 		sim.click_hatch()
 		Game.sfx.play("thud", 0.8)
 	elif hit != "":
-		if float(sim.s.frost[hit]) > 0.1:
-			sim.brush(hit)
+		if float(sim.s.frost[hit]) > 0.1 and sim.brush(hit):
+			sim.hands.note_brush(hit)
 		hud.select(hit)
 	else:
 		hud.select("")
@@ -402,7 +446,8 @@ func _wind() -> void:
 	sim.hands.visitor_tick(1.0)
 
 
-func _on_caught(golden: bool, at: Vector3) -> void:
+func _on_caught(golden: bool, at: Vector3, by_hand: bool, wiggling: bool) -> void:
+	sim.hands.note_catch(golden, by_hand, wiggling)
 	var n := sim.catch_fruit(golden)
 	hud.float_text(at, "+%s Fruit" % Sim.fmt(n), Color(1.0, 0.75, 0.4))
 	Game.sfx.note(19 if golden else 12, 0.3)
@@ -550,6 +595,36 @@ func _shoot() -> void:
 	if a.has("drop"):
 		for i in 4:
 			world.drop_fruit(i == 0)
+	if a.has("marrow"):
+		# --marrow=x,y,z: Marrow out on a stroll, seen from that offset (--walk=0 stands still).
+		var v: PackedStringArray = str(a.marrow).split(",")
+		orchard_view.walker.start()
+		orchard_view.walker._a = World.HILL_A + float(a.get("along", "0.1"))
+		world.follow = orchard_view.walker
+		world.close_up = Vector3(float(v[0]), float(v[1]), float(v[2]))
+		world.cam.fov = float(a.get("fov", "35"))
+	if a.has("hillcam"):
+		var v: PackedStringArray = str(a.hillcam).split(",")
+		world._hill_yaw_goal = float(v[0])
+		world._hill_pitch_goal = float(v[1])
+		world._hill_dist_goal = float(v[2])
+	if a.has("play"):
+		# --play=cog: Bink starts that bit of play at once (--wait to see it under way).
+		world.bink.play.force(a.play)
+	if a.has("schem"):
+		# --schem=fruit_catcher: a schematic drawn up, for pictures of it at work.
+		for id: String in str(a.schem).split(","):
+			if not id in sim.s.schematics:
+				sim.s.schematics.append(id)
+		sim.recalc()
+		world.catcher.visible = sim.has_fx("auto_catch")
+	if a.has("errand"):
+		# --errand=market: Bink is out, part way through.
+		sim.town.t.errand = {"id": a.errand, "left": float(sim.town.errand_def(a.errand).hours) * 3600.0 * float(a.get("left", "0.6"))}
+	if a.has("boosts"):
+		sim.s.boosts.append({"name": "Oiled gears", "stat": "oiled", "mul": 2.0, "left": 40.0, "full": 60.0})
+		sim.s.boosts.append({"name": "Tuning Fork", "stat": "sap", "mul": 2.0, "left": 6.0, "full": 15.0})
+		sim.s.boosts.append({"name": "Valve in the green", "stat": "oil", "mul": 1.5, "left": 25.0, "full": 30.0})
 	await get_tree().create_timer(float(a.get("wait", "2.0"))).timeout
 	if a.has("strike"):
 		hud.watch.strike()

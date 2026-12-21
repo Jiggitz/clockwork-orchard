@@ -36,6 +36,8 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 		if not saved.has("played"):
 			s.played = s.time
 		_bring_up_to_date()
+		# Saves already past the first Night Visitor get Turning Point 1 (talk "tp1") on their
+		# next load, since its stat is already met (Rob).
 	hands = Hands.new(self)
 	skies = Skies.new(self)
 	town = Town.new(self)
@@ -63,6 +65,8 @@ func fresh_state() -> Dictionary:
 		"lessons_mode": "", "learned": [], "trinkets": [], "gifted": [],
 		"free_ring": 0, "extra_choice": 0,
 		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "story_beat": 0, "demo_end": false,
+		# Hidden for now (Act I Turning Point 1, 0.0.1.12); the endings read them later.
+		"overwind": 0, "bink_trust": 0,
 	}
 	for y in YIELDS:
 		st["yield"][y] = 0.0
@@ -326,7 +330,7 @@ func _tick_frost(dt: float) -> void:
 			continue
 		if w and int(s.ward) <= 0:
 			# Outer branches take turns: each starts a little later than the last.
-			if s.season_t > 8.0 + 14.0 * ((i + int(s.seasons_seen) / 4) % 3):
+			if s.season_t > (8.0 + 14.0 * ((i + int(s.seasons_seen) / 4) % 3)) * float(bal.season_seconds) / 180.0:
 				var was := frozen(b)
 				s.frost[b] = minf(float(tp.frost_most), s.frost[b] + dt * stat("frost") * float(tp.frost) / float(bal.frost.seconds_to_freeze))
 				s.frost_max = maxf(s.frost_max, s.frost[b])
@@ -338,8 +342,13 @@ func _tick_frost(dt: float) -> void:
 			brush(b)
 
 
+## Whether the tree can grow Fruit: only once the Bloom has grown.
+func can_fruit() -> bool:
+	return int(s.rings.get("bloom", 0)) > 0
+
+
 func _tick_drops(dt: float) -> void:
-	if season() != "autumn" or ripen_rate() <= 0.05:
+	if season() != "autumn" or ripen_rate() <= 0.05 or not can_fruit():
 		return
 	_drop_t += dt
 	if _drop_t < float(bal.falling_fruit.every):
@@ -876,6 +885,7 @@ func stat_of(k: String) -> float:
 					return 1.0
 			return 0.0
 		"sapling": return 1.0 if orchard.planted() else 0.0
+		"fair_open": return 1.0 if town.fair_open() else 0.0
 		"forks_ready": return orchard.forks_waiting()
 		"hillside_ready": return 1.0 if orchard.hillside_open() and int(town.t.pennies) >= 20 else 0.0
 		"dressed": return s.orchard.dressing.size()
@@ -897,6 +907,7 @@ func stat_of(k: String) -> float:
 		"gold_star": return 1.0 if "gold_star" in s.trinkets else 0.0
 		"favors": return s.favors.size()
 		"prune_ready": return 1.0 if can_prune() else 0.0
+		"fruit_lesson": return 1.0 if can_fruit() and float(s.total.fruit) >= 1.0 else 0.0
 		"skies_seen": return s.skies.seen.size() if s.has("skies") else 0.0
 	return float(s.get(k, 0.0))
 
@@ -1056,6 +1067,9 @@ func answer(talk: String, reply: Dictionary) -> void:
 	if s.answers.has(talk):
 		return
 	s.answers[talk] = reply.flag
+	# Hidden tallies a reply can nudge: "add": {"bink_trust": 1}.
+	for k: String in reply.get("add", {}):
+		s[k] = int(s.get(k, 0)) + int(reply.add[k])
 	for who: String in reply.get("roots", {}):
 		grow_roots(who, int(reply.roots[who]))
 

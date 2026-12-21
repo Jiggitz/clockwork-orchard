@@ -17,7 +17,7 @@ const LOOKS := {
 		"grass": Color(0.40, 0.46, 0.50), "field": Color(0.50, 0.54, 0.58), "far": Color(0.30, 0.37, 0.48), "snow": 1.0, "frost": 1.0, "lit": 0.22, "mix": 0.30, "mote": Color(0.75, 0.90, 1.0), "clouds": 0.6, "heart": 5.0, "lamp": 2.4},
 }
 
-signal fruit_caught(golden: bool, at: Vector3)
+signal fruit_caught(golden: bool, at: Vector3, by_hand: bool, wiggling: bool)
 
 var tree: ClockTree
 var bink: BinkBody
@@ -30,12 +30,21 @@ var ring: MeshInstance3D
 var hatch_pos := Vector3(3.2, 0.1, 4.6)
 var hillside: Hillside           ## the terraced plots below the glasshouse (0.0.1.07)
 var hill_view := false          ## the Orchard view: the camera out over the hillside
+var follow: Node3D = null       ## screenshots: who the close-up camera follows
+var hill_yaw := 0.0             ## the Orchard view's own turn, tilt and distance, by drag and wheel
+var hill_pitch := 0.733
+var hill_dist := 21.7
+var _hill_yaw_goal := 0.0
+var _hill_pitch_goal := 0.733
+var _hill_dist_goal := 21.7
+var season_id := "spring"
 var dusk := 0.0                 ## 0 day, 1 night: evening light, lanterns brighter
 var dusk_goal := 0.0
 var dusk_season := 0.0          ## evening drawing in at the end of each season, from Main
 var sun_col_now := Color.WHITE
 var sun_e_now := 1.0             ## the sun's strength after dusk, for SkiesView
 var _hill := 0.0
+var catcher: FruitCatcher        ## the Fruit Catcher's arm, once the schematic is drawn
 var gather_missed := false       ## the Keeper's Bench gathers missed Fruit
 var _dusk_shown := -1.0
 var falling: Array = []
@@ -71,6 +80,8 @@ var _valley: Array[ShaderMaterial] = []
 var _glass: ShaderMaterial
 var _floor: ShaderMaterial
 var _motes: GPUParticles3D
+var _snow: GPUParticles3D
+var _snow_near: GPUParticles3D
 var _petals: GPUParticles3D
 var _lamps: Array[OmniLight3D] = []
 var _lamp_mat: StandardMaterial3D
@@ -116,6 +127,15 @@ func _ready() -> void:
 	_gold_mat = ClockTree.metal(Color(1.0, 0.82, 0.35), 0.12, 0.0)
 	_gold_mat.set_shader_parameter("glow", Color(1.0, 0.75, 0.25))
 	_gold_mat.set_shader_parameter("glow_power", 1.6)
+	catcher = FruitCatcher.new()
+	add_child(catcher)
+	catcher.build(_brass, _copper, _apple, _apple_mat)
+	bink.play = BinkPlay.new()
+	bink.play.setup(bink, self, _brass, _copper, _apple, _apple_mat)
+	catcher.visible = false
+	catcher.netted.connect(func(golden: bool, at: Vector3) -> void:
+		sparks(at, Color(1.0, 0.85, 0.4) if golden else Color(1.0, 0.6, 0.3))
+		fruit_caught.emit(golden, at, false, false))
 	ring = MeshInstance3D.new()
 	var tm := TorusMesh.new()
 	tm.inner_radius = 1.12
@@ -714,6 +734,66 @@ func _build_particles() -> void:
 	_motes.position.y = 6.0
 	add_child(_motes)
 
+	# Winter snow: big soft flakes drifting down outside the glass, over the hillside and
+	# the valley, swaying as they fall.
+	_snow = GPUParticles3D.new()
+	_snow.amount = 2400
+	_snow.lifetime = 24.0
+	_snow.preprocess = 24.0
+	_snow.emitting = false
+	_snow.visibility_aabb = AABB(Vector3(-60, -40, -60), Vector3(120, 70, 120))
+	var sn := ParticleProcessMaterial.new()
+	sn.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+	sn.emission_ring_axis = Vector3.UP
+	sn.emission_ring_radius = 46.0
+	sn.emission_ring_inner_radius = 16.8
+	sn.emission_ring_height = 4.0
+	sn.direction = Vector3(0.15, -1, 0.05)
+	sn.spread = 8.0
+	sn.initial_velocity_min = 0.9
+	sn.initial_velocity_max = 1.5
+	sn.gravity = Vector3(0.04, -0.05, 0.0)
+	sn.turbulence_enabled = true
+	sn.turbulence_noise_strength = 0.9
+	sn.turbulence_noise_scale = 6.0
+	sn.turbulence_noise_speed = Vector3(0.2, 0, 0.1)
+	sn.scale_min = 0.7
+	sn.scale_max = 1.6
+	var sf := Gradient.new()
+	sf.set_color(0, Color(1, 1, 1, 0))
+	sf.set_color(1, Color(1, 1, 1, 0))
+	sf.add_point(0.06, Color.WHITE)
+	sf.add_point(0.9, Color.WHITE)
+	var sr := GradientTexture1D.new()
+	sr.gradient = sf
+	sn.color_ramp = sr
+	_snow.process_material = sn
+	var flake := QuadMesh.new()
+	flake.size = Vector2(0.22, 0.22)
+	flake.material = _dot_mat(true)
+	_snow.draw_pass_1 = flake
+	_snow.position.y = 22.0
+	add_child(_snow)
+	# A lighter fall of flakes just outside the glass, close enough to see them tumble.
+	_snow_near = GPUParticles3D.new()
+	_snow_near.amount = 900
+	_snow_near.lifetime = 14.0
+	_snow_near.preprocess = 14.0
+	_snow_near.emitting = false
+	_snow_near.visibility_aabb = AABB(Vector3(-24, -6, -24), Vector3(48, 28, 48))
+	var sn2: ParticleProcessMaterial = sn.duplicate()
+	sn2.emission_ring_radius = 22.0
+	sn2.emission_ring_inner_radius = 16.6
+	sn2.initial_velocity_min = 0.7
+	sn2.initial_velocity_max = 1.1
+	_snow_near.process_material = sn2
+	var sq2 := QuadMesh.new()
+	sq2.size = Vector2(0.12, 0.12)
+	sq2.material = _dot_mat(true)
+	_snow_near.draw_pass_1 = sq2
+	_snow_near.position.y = 15.0
+	add_child(_snow_near)
+
 	_petals = GPUParticles3D.new()
 	_petals.amount = 46
 	_petals.lifetime = 9.0
@@ -775,23 +855,51 @@ func sparks(at: Vector3, col := Color(1.0, 0.78, 0.35)) -> void:
 	sp.restart()
 
 
+const WIGGLE := 3.0             ## seconds an apple shakes on the branch before it drops
+
+
+## An apple ripe enough to drop: it wiggles on its branch for three seconds, when it can
+## already be picked, then falls.
 func drop_fruit(golden: bool) -> void:
-	var n := _mesh(_apple, _gold_mat if golden else _apple_mat, tree.canopy_point())
+	var at := tree.canopy_point()
+	var n := _mesh(_apple, _gold_mat if golden else _apple_mat, at)
 	n.scale = Vector3.ONE * (1.35 if golden else 1.15)
-	falling.append({"node": n, "v": Vector3(randf_range(-0.5, 0.5), 0, randf_range(0.1, 0.9)), "golden": golden, "age": 0.0})
+	falling.append({"node": n, "v": Vector3(randf_range(-0.5, 0.5), 0, randf_range(0.1, 0.9)), "golden": golden, "age": 0.0, "wiggle": WIGGLE, "hang": at})
 
 
-func catch_at(i: int) -> void:
+## Whether the apple is still shaking on its branch.
+func wiggling(i: int) -> bool:
+	return float(falling[i].get("wiggle", 0.0)) > 0.0
+
+
+func catch_at(i: int, by_hand := true) -> void:
 	var f: Dictionary = falling[i]
+	var wig := wiggling(i)
 	falling.remove_at(i)
 	sparks(f.node.global_position, Color(1.0, 0.85, 0.4) if f.golden else Color(1.0, 0.6, 0.3))
-	fruit_caught.emit(f.golden, f.node.global_position)
+	fruit_caught.emit(f.golden, f.node.global_position, by_hand, wig)
 	f.node.queue_free()
+
+
+## The Fruit Catcher takes a falling apple: its arm nets it and tips it in the basket.
+func catcher_take(i: int) -> void:
+	var f: Dictionary = falling[i]
+	falling.remove_at(i)
+	catcher.take(f.node, f.golden)
 
 
 func _advance_fruit(dt: float) -> void:
 	for i in range(falling.size() - 1, -1, -1):
 		var f: Dictionary = falling[i]
+		if float(f.get("wiggle", 0.0)) > 0.0:
+			# Shaking on its stalk, harder as the moment comes, swinging from where it hangs.
+			f.wiggle = float(f.wiggle) - dt
+			var k := 1.0 - float(f.wiggle) / WIGGLE
+			var amp := 0.10 + 0.30 * k
+			var w := sin(_t * (16.0 + 10.0 * k)) * amp
+			f.node.rotation = Vector3(w, 0.0, sin(_t * 13.0 + 1.0) * amp * 0.8)
+			f.node.position = (f.hang as Vector3) + Vector3(sin(_t * 15.0) * 0.012 * (1.0 + k), 0, 0)
+			continue
 		f.age += dt
 		f.v.y -= 5.5 * dt
 		var p: Vector3 = f.node.position + f.v * dt
@@ -811,7 +919,7 @@ func _advance_fruit(dt: float) -> void:
 		f.node.rotation.z -= f.v.x * dt * 5.0
 		if f.age > 10.0 and gather_missed:
 			# The Keeper's Bench: Bink gathers what you missed.
-			catch_at(i)
+			catch_at(i, false)
 			continue
 		if f.age > 10.0:
 			f.node.scale *= 1.0 - minf(1.0, dt * 4.0)
@@ -823,6 +931,9 @@ func _advance_fruit(dt: float) -> void:
 # --- Seasons and camera --------------------------------------------------------------
 
 func set_season(id: String, at_once := false) -> void:
+	season_id = id
+	if hillside:
+		hillside.garden.set_season(id)
 	goal = LOOKS[id]
 	if at_once or look.is_empty():
 		look = goal.duplicate()
@@ -837,7 +948,10 @@ func set_season(id: String, at_once := false) -> void:
 	var pm: StandardMaterial3D = _petals.material_override
 	pm.albedo_color = c
 	pm.emission = c
-	_motes.speed_scale = 0.12 if id == "winter" else 1.0
+	# Dust drifts as usual in winter too; the snow is what falls.
+	_motes.speed_scale = 1.0
+	_snow.emitting = id == "winter"
+	_snow_near.emitting = id == "winter"
 
 
 func set_thaw(r: float, at_once := false) -> void:
@@ -865,6 +979,8 @@ func apply_options(o: Settings) -> void:
 	env.adjustment_brightness = g.brightness / 100.0
 	var many: float = {"low": 0.35, "medium": 0.7, "high": 1.0}[g.particles]
 	_motes.amount_ratio = many
+	_snow.amount_ratio = many
+	_snow_near.amount_ratio = many
 	for sp in _spark_pool:
 		sp.amount_ratio = many
 	_petal_share = many
@@ -877,6 +993,8 @@ func settle(s: Sim) -> void:
 	for f: Dictionary in falling:
 		f.node.queue_free()
 	falling.clear()
+	catcher.reset()
+	bink.come_home_now()
 	show_ring("")
 	at_desk = false
 	hill_view = false
@@ -962,6 +1080,8 @@ func advance(dt: float) -> void:
 		_apply_look()
 	_thaw = move_toward(_thaw, _thaw_goal, dt * maxf(0.4, absf(_thaw_goal - _thaw) * 0.5))
 	_flow += dt * (1.0 - look.get("snow", 0.0) * 0.7)
+	if hillside:
+		hillside.garden.set_thaw(_thaw)
 	for m in _valley:
 		m.set_shader_parameter("thaw", _thaw)
 		m.set_shader_parameter("flow", _flow)
@@ -974,6 +1094,7 @@ func advance(dt: float) -> void:
 	_petals.position = tree.fork + Vector3(0, 2.6 * tree.size(), 0)
 	_petals.amount_ratio = clampf(tree.size() * 1.2 - 0.3, 0.0, 1.0) * _petal_share
 	_advance_fruit(dt)
+	catcher.advance(dt)
 	hillside.advance(dt)
 	hillside.sway(dt)
 	_advance_cam(dt)
@@ -981,26 +1102,34 @@ func advance(dt: float) -> void:
 
 
 func drag(rel: Vector2) -> void:
+	if hill_view:
+		# Out over the hillside: turn round the terraces and tilt, within the view of them.
+		_hill_yaw_goal = clampf(_hill_yaw_goal - rel.x * 0.004 * turn_speed, -1.25, 1.25)
+		_hill_pitch_goal = clampf(_hill_pitch_goal + rel.y * 0.003 * turn_speed * (-1.0 if invert else 1.0), 0.22, 1.15)
+		return
 	_yaw_v = -rel.x * 0.0035 * turn_speed
 	yaw += _yaw_v
 	_pitch_goal = clampf(_pitch_goal + rel.y * 0.003 * turn_speed * (-1.0 if invert else 1.0), -0.10, 0.85)
 
 
 func zoom_by(f: float) -> void:
+	if hill_view:
+		_hill_dist_goal = clampf(_hill_dist_goal * f, 8.0, 34.0)
+		return
 	_zoom_goal = clampf(_zoom_goal * f, 0.55, 1.45)
 
 
 func _advance_cam(dt: float) -> void:
 	_size = lerpf(_size, tree.size(), 1.0 - exp(-dt * 0.9))
-	_yaw_v *= exp(-dt * 4.0)
-	yaw += _yaw_v * dt * 20.0
+	# The camera turns only when the player turns it: no glide after a drag, no sway.
+	_yaw_v = 0.0
 	pitch = lerpf(pitch, _pitch_goal, 1.0 - exp(-dt * 8.0))
 	zoom = lerpf(zoom, _zoom_goal, 1.0 - exp(-dt * 6.0))
 	var target := Vector3(0, lerpf(2.45, 4.75, _size), 0)
 	var dist := lerpf(7.4, 14.6, _size) * zoom
 	dist = minf(dist, 15.2)
-	var y := yaw + sin(_t * 0.07) * 0.14
-	var p := pitch + sin(_t * 0.11) * 0.012
+	var y := yaw
+	var p := pitch
 	var pos := target + Vector3(sin(y) * cos(p), sin(p), cos(y) * cos(p)) * dist
 	pos.y = maxf(pos.y, 0.7)
 	_drift = move_toward(_drift, 1.0 if drifting else 0.0, dt * 0.7)
@@ -1026,15 +1155,25 @@ func _advance_cam(dt: float) -> void:
 		# The Orchard view: out past the glass, over the terraces, turning a little with a drag.
 		var hd := hill_dir()
 		var side := Vector3(-hd.z, 0, hd.x)
-		var swing := clampf((yaw - 0.57) * 0.6, -0.7, 0.7)
+		hill_yaw = lerpf(hill_yaw, _hill_yaw_goal, 1.0 - exp(-dt * 8.0))
+		hill_pitch = lerpf(hill_pitch, _hill_pitch_goal, 1.0 - exp(-dt * 8.0))
+		hill_dist = lerpf(hill_dist, _hill_dist_goal, 1.0 - exp(-dt * 6.0))
 		var look_at := hd * 25.0 + Vector3(0, -3.6, 0)
-		var from := look_at + ((hd * cos(swing) + side * sin(swing)) * 14.0 + side * 8.0 + Vector3(0, 14.5, 0)) * zoom
+		var az := 0.519 + hill_yaw
+		var way := hd * cos(az) + side * sin(az)
+		var from := look_at + (way * cos(hill_pitch) + Vector3(0, sin(hill_pitch), 0)) * hill_dist
+		from.y = maxf(from.y, height(from.x, from.z) + 1.2)
 		pos = pos.lerp(from, hk)
 		target = target.lerp(look_at, hk)
 	if photo:
 		target = photo_target
 		pos = target + Vector3(sin(photo_yaw) * cos(photo_pitch), sin(photo_pitch), cos(photo_yaw) * cos(photo_pitch)) * photo_dist
 		pos.y = maxf(pos.y, height(pos.x, pos.z) + 0.35)
+	elif close_up != Vector3.ZERO and follow:
+		# Screenshots: a close look at someone out on the hill.
+		var fb: Node3D = follow.get("_body")
+		target = follow.global_position + Vector3(0, 1.2, 0)
+		pos = target + (fb.global_basis.orthonormalized() * close_up if fb else close_up)
 	elif close_up != Vector3.ZERO:
 		target = bink.global_position + Vector3(0, 0.05, 0)
 		pos = target + (close_up if Game.args.has("spot") else bink.global_basis * close_up)  # --spot: seen from the room

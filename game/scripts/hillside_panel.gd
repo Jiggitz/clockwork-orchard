@@ -14,7 +14,7 @@ static func fill(hud: Hud) -> void:
 	hud.panel_body.add_child(hud.para("Three terraces of plots below the glasshouse, waiting for the trees to come. Dress the walks: each kind works once, however many you set down, and picking a thing up gives every Penny back.", 420))
 	hud.panel_body.add_child(hud.label("Purse: %d Pennies" % pennies, 18, TownPanel.COPPER, true))
 	if not sim.town.market_open():
-		hud.panel_body.add_child(hud.para("Pennies come from Hollowmere's market, once the first Thaw ring wakes the valley.", 420, 15))
+		hud.panel_body.add_child(hud.para("Pennies come from Hollowmere's market, once the first Thaw Ring wakes the valley.", 420, 15))
 	elif pennies < 20:
 		hud.panel_body.add_child(hud.para(TownPanel.EARN, 420, 15, Hud.SOFT))
 

@@ -229,7 +229,7 @@ func _make_gears(l: Limb, meshes: Array, dir: Vector3) -> void:
 	l.gear.mesh = meshes[1]
 	l.gear.material_override = l.mats[1].duplicate()
 	l.node.add_child(l.gear)
-	l.gears.append({"seg": 0, "side": l.gear_side, "r": 0.46, "node": l.gear, "speed": 1.0, "rot": 0.0})
+	l.gears.append({"seg": 0, "side": l.gear_side, "r": 0.46, "node": l.gear, "speed": 1.0, "rot": 0.0, "teeth": 16})
 	for i in l.segs.size():
 		var sg := l.segs[i]
 		if i == 0 or sg.depth > 3 or (sg.depth > 1 and _rng.randf() > 0.55):
@@ -240,7 +240,41 @@ func _make_gears(l: Limb, meshes: Array, dir: Vector3) -> void:
 		n.material_override = l.mats[2 if _rng.randf() < 0.35 else 1]
 		l.node.add_child(n)
 		var r := clampf(sg.rad * _rng.randf_range(1.25, 1.8), 0.1, 0.36)
-		l.gears.append({"seg": i, "side": side, "r": r, "node": n, "speed": (0.42 / r) * (1.0 if _rng.randf() < 0.5 else -1.0), "rot": _rng.randf() * TAU})
+		l.gears.append({"seg": i, "side": side, "r": r, "node": n, "speed": (0.42 / r) * (1.0 if _rng.randf() < 0.5 else -1.0), "rot": _rng.randf() * TAU, "teeth": [12, 16, 20][meshes.find(n.mesh)]})
+	# A smaller gear driven by the branch's own big gear: same face, teeth meshed, turning
+	# the other way and faster, as real gears would.
+	var c := MeshInstance3D.new()
+	c.material_override = l.mats[2]
+	l.node.add_child(c)
+	l.gears.append({"seg": 0, "side": l.gear_side, "r": 0.46 * 10.0 / 16.0, "node": c, "speed": 0.0, "rot": 0.0, "teeth": 10, "mesh_to": 0, "at": 2.2})
+	c.mesh = _gear_mesh(10)
+
+
+static var _gear_cache := {}
+
+
+## A unit gear with n teeth, kept so gears with the same count share one mesh.
+static func _gear_mesh(n: int) -> ArrayMesh:
+	if not _gear_cache.has(n):
+		_gear_cache[n] = Meshes.gear(1.0, n, 0.2 if n < 14 else 0.17, 5 if n % 2 == 0 else 4)
+	return _gear_cache[n]
+
+
+## Sets a driven gear's place and turn from the gear driving it, so the teeth always
+## interleave: the driven gear sits on the same face, touching at the pitch circle, and a
+## tooth of the driver always meets a gap of the driven.
+func _mesh_gear(drv: Dictionary, g: Dictionary) -> void:
+	var tm := int(drv.teeth)
+	var tc := int(g.teeth)
+	var R: float = drv.size_now
+	var r: float = R * float(tc) / float(tm)
+	g.size_now = r
+	g.face = drv.face
+	var phi: float = g.at
+	var fb: Basis = drv.face
+	g.node.position = (drv.node.position as Vector3) + (fb.x * cos(phi) + fb.y * sin(phi)) * 0.92 * (R + r)
+	var a := (phi - float(drv.rot)) * tm / TAU - 0.5
+	g.rot = phi + PI - (1.0 - a) * TAU / tc
 
 
 func _make_bud(l: Limb) -> void:
@@ -408,9 +442,14 @@ func advance(dt: float, t: float) -> void:
 		l.gear.material_override.set_shader_parameter("glow", BRASS)
 		l.gear.material_override.set_shader_parameter("glow_power", l.pulse * 1.5)
 		for g: Dictionary in l.gears:
-			if g.node.visible:
+			if g.node.visible and not g.has("mesh_to"):
 				g.rot += dt * g.speed * 0.6 * spin * l.life * season_life * (1.0 + l.pulse * 5.0)
-				_pose_gear(g, g.size_now * (1.0 + (0.12 * sin(l.pulse * PI) if g.seg == 0 else 0.0)))
+				_pose_gear(g, g.size_now * (1.0 + (0.12 * sin(l.pulse * PI) if g.seg == 0 and g == l.gears[0] else 0.0)))
+		for g: Dictionary in l.gears:
+			if g.has("mesh_to") and g.node.visible:
+				var drv: Dictionary = l.gears[int(g.mesh_to)]
+				_mesh_gear(drv, g)
+				_pose_gear(g, g.size_now)
 		if l.bud.visible:
 			l.bud.scale = Vector3.ONE * (1.0 + 0.14 * sin(t * 3.0))
 
@@ -516,6 +555,8 @@ func _layout_limb(l: Limb, full: bool) -> void:
 	for g: Dictionary in l.gears:
 		if not full and l.moved[g.seg] == 0:
 			continue
+		if g.has("mesh_to"):
+			continue
 		var sg := l.segs[g.seg]
 		g.size_now = g.r * rs * lerpf(0.5, 1.0, sg.s)
 		g.node.visible = sg.s > 0.04
@@ -525,6 +566,25 @@ func _layout_limb(l: Limb, full: bool) -> void:
 			# The branch's own big gear sits out along the limb, clear of the trunk and its
 			# neighbours' gears.
 			g.node.position += sg.dir * g.size_now * 1.25
+	# Gears the main gear drives: on its face, teeth meshed. A loose gear that ended up
+	# against the main gear's rim is made to mesh with it too.
+	var main: Dictionary = l.gears[0]
+	for g: Dictionary in l.gears:
+		if g == main or not g.node.visible and not g.has("mesh_to"):
+			continue
+		if not g.has("mesh_to"):
+			var d: float = (g.node.position as Vector3).distance_to(main.node.position)
+			if d > (main.size_now + g.size_now) * 1.45:
+				continue
+			# Snap it: keep the side it was on, and give it teeth that match the driver's.
+			var off: Vector3 = g.node.position - main.node.position
+			var fb: Basis = main.face
+			g.at = atan2(off.dot(fb.y), off.dot(fb.x))
+			g.teeth = maxi(8, roundi(16.0 * g.size_now / maxf(main.size_now, 0.01)))
+			g.node.mesh = _gear_mesh(int(g.teeth))
+			g.mesh_to = 0
+		g.node.visible = main.node.visible
+		_mesh_gear(main, g)
 	l.bud.basis = _along(l.segs[0].dir)
 	if l.shown >= 0.05:
 		l.bud.visible = false

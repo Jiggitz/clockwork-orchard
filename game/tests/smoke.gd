@@ -68,6 +68,53 @@ func step() -> void:
 			await wait(0.2)
 
 
+## For --only: set up what each part of the run expects, then run just that part.
+func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
+	hud._arriving = false
+	if hud.lesson.visible:
+		hud._end_talk()
+	sim.s.lessons_mode = "skip"
+	match part:
+		"orchard":
+			if not sim.orchard.planted():
+				sim.orchard.on_prune()
+			await wait(1.0)
+			hud.toggle_panel("orchard")
+			await wait(0.5)
+			await check_orchard(sim, hud)
+		"hands":
+			# As the full run reaches it: grown, and in autumn with apples dropping.
+			for b: String in ["trunk", "sap_tap", "refinery", "bloom"]:
+				sim.s.rings[b] = maxi(int(sim.s.rings[b]), 12)
+			world.tree.set_rings(sim.s.rings, true)
+			sim.s.season = 2
+			sim.s.season_t = 5.0
+			sim.event.emit("season", {"season": sim.season()})
+			await wait(8.0)
+			await check_hands(sim, world, main.hands_view)
+		"0112":
+			for b: String in ["trunk", "sap_tap", "refinery", "bloom"]:
+				sim.s.rings[b] = maxi(int(sim.s.rings[b]), 12)
+			world.tree.set_rings(sim.s.rings, true)
+			for y: String in ["gears", "sap", "oil", "blossoms"]:
+				sim.gain(y, 4000.0)
+			await wait(2.0)
+			await check_0112(sim, world, hud)
+		_:
+			check("--only knows the part '%s' (orchard, hands, 0112)" % part, false)
+
+
+## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
+## as a player would, so it doesn't sit over what the test clicks next.
+func clear_popups() -> void:
+	var hud: Hud = main.hud
+	var g := 0
+	while (hud.veil.visible or hud.lesson.visible) and g < 60:
+		g += 1
+		await step()
+		await wait(0.1)
+
+
 ## Does what Bink's ring asks, by clicking inside it, as a player would.
 func do_step() -> void:
 	var hud: Hud = main.hud
@@ -88,7 +135,7 @@ func do_step() -> void:
 		at = dial.get_global_transform() * dial.node_pos(pick)
 	if str(hud._step.get("stat", "")) == "hands:strikes":
 		# A Clean Strike is a hold, let go in the gold.
-		await hold(at, float(main.sim.hands.cfg.wind_seconds) * 0.9)
+		await hold_to(at, main.hands_view, float(main.sim.hands.cfg.wind_seconds) * 0.9)
 	else:
 		await click(at)
 	await wait(0.05)
@@ -100,11 +147,25 @@ func check_orchard(sim: Sim, hud: Hud) -> void:
 	var ov: OrchardView = main.orchard_view
 	check("the Sapling stands in the glasshouse", ov._root.visible)
 	check("tending slots read 2 of 2", find_text(hud.panel_body, "Tending slots  2 of 2"))
+	await clear_popups()
 	orc.o.bud_ready = true
 	hud.toggle_panel("")
 	# A branch's card left open by a lesson can cover the bud.
 	hud.select("")
 	await wait(0.5)
+	# Bink's Sapling lesson may ask for the bud itself: let her finish, then ready a fresh one.
+	await clear_popups()
+	orc.o.bud_ready = true
+	hud.toggle_panel("")
+	hud.select("")
+	# Earlier checks turn and zoom the camera; look from where a new orchard does, so the
+	# Sapling is on screen.
+	main.world.hill_view = false
+	main.world.yaw = 0.57
+	main.world._yaw_v = 0.0
+	main.world._pitch_goal = 0.15
+	main.world._zoom_goal = 1.0
+	await wait(1.5)
 	var g := int(sim.s.grafts)
 	await click(world_point(ov.bud_pos()))
 	check("clicking the Graft Bud picks it for a Graft", int(sim.s.grafts) == g + 1 and not orc.o.bud_ready)
@@ -414,11 +475,11 @@ func check_roots() -> void:
 		a.answer("marrow", talk("marrow").replies[0])
 		a.grow_roots("marrow", -5)
 		check("an answer counts once and Roots never shrink", a.s.roots.marrow == had)
-		a.s.season_oil = 4000.0
+		a.s.season_oil = 13000.0
 		a.tick(0.1)
 		check("the second Favor follows the first", a.favor_open(a.bal.favors[1]) and a.s.favors.size() == 1)
 		a.answer("marrow2", talk("marrow2").replies.filter(a.fits)[-1 if pick == 2 else 0])
-		a.s.season_blossoms = 6000.0
+		a.s.season_blossoms = 20000.0
 		a.tick(0.1)
 		check("reply path %d reaches Rooted (%d)" % [pick, a.s.roots.marrow], a.roots_tier("marrow") == 2)
 		a.gain("blossoms", 5000.0)
@@ -521,9 +582,9 @@ func check_tempos() -> void:
 		check("%s: Rings, Fittings and Schematics cost x%s" % [id, w[1]], ok)
 		a.s.rings.sap_tap = 10
 		a.s.season = 3
-		a.s.season_t = 60.0
+		a.s.season_t = float(a.bal.season_seconds) * 0.5
 		a._tick_frost(10.0)
-		ok = is_equal_approx(a.s.frost.sap_tap, 10.0 * w[2] / 75.0)
+		ok = is_equal_approx(a.s.frost.sap_tap, 10.0 * w[2] / float(a.bal.frost.seconds_to_freeze))
 		for i in 60:
 			a._tick_frost(10.0)
 		check("%s: frost x%s%s" % [id, w[2], ", never a full freeze" if id == "sunday_garden" else ""], ok and a.frozen("sap_tap") == (id != "sunday_garden"))
@@ -754,6 +815,30 @@ func shot(n: String) -> void:
 
 
 ## Holds the left button down for sec, then lets go.
+## Presses, and lets go once the winding dial has filled this far.
+func hold_to(at: Vector2, view: HandsView, sec: float) -> void:
+	var p := get_viewport().get_screen_transform() * at
+	for down: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = down
+		e.position = p
+		e.global_position = p
+		Input.parse_input_event(e)
+		await get_tree().process_frame
+		if down:
+			# The let-go lands a frame or two later, so leave room for slow frames.
+			var g := 0
+			var last := 0.0
+			var step := 0.0
+			while view.winding and view.wind_t + step * 1.5 < sec and g < 2000:
+				g += 1
+				await get_tree().process_frame
+				step = view.wind_t - last
+				last = view.wind_t
+	await get_tree().process_frame
+
+
 func hold(at: Vector2, sec: float) -> void:
 	var p := get_viewport().get_screen_transform() * at
 	for down: bool in [true, false]:
@@ -772,10 +857,23 @@ func hold(at: Vector2, sec: float) -> void:
 ## Active play (docs/active-play.md), by mouse on the real scene.
 func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	var hd := sim.hands
+	await clear_popups()
+	# No apples on the way down past the gear: this is about winding. Autumn now lasts ten
+	# minutes, so step out of it or the tree keeps dropping them.
+	if sim.season() == "autumn":
+		sim.s.season = 0
+		sim.s.season_t = 5.0
+		sim.event.emit("season", {"season": sim.season()})
+		await wait(0.5)
+	for f: Dictionary in world.falling:
+		f.node.queue_free()
+	world.falling.clear()
 	var trunk := world.cam.unproject_position(world.tree.gear_pos("trunk"))
 	var strikes := int(hd.h.strikes)
 	var gears: float = sim.s.total.gears
-	await hold(trunk, float(hd.cfg.wind_seconds) * 0.9)
+	# Held by the dial, not the clock: a slow frame must not carry it past the gold.
+	await hold_to(trunk, view, float(hd.cfg.wind_seconds) * 0.9)
+	print("      (let go at %.2f of %.2f s)" % [view.wind_t, float(hd.cfg.wind_seconds)])
 	check("holding the mainspring into the gold gives a Clean Strike", int(hd.h.strikes) == strikes + 1 and int(hd.h.run) >= 1 and sim.s.total.gears > gears)
 	await hold(trunk, 0.6)
 	check("letting go early is a plain tend and ends the run", int(hd.h.run) == 0 and hd.jam <= 0.0)
@@ -839,6 +937,113 @@ func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	hud.toggle_panel("")
 	sim.skies.start_sky("clear", 0.0)
 
+## Beta 0.0.1.12: Rob's playtest fixes.
+func check_0112(sim: Sim, world: World, hud: Hud) -> void:
+	var hd := sim.hands
+	# One window at a time on the right side bar.
+	hud.toggle_panel("board")
+	await wait(0.3)
+	hud.select("trunk")
+	await wait(0.3)
+	check("a branch card closes an open menu", hud.panel_open == "" and hud.card.visible)
+	check("the card docks in the right side bar", hud.card.get_global_rect().end.x > hud.root.size.x - 40.0 and hud.card.position.y >= hud.side_top() - 1.0)
+	hud.toggle_panel("board")
+	await wait(0.3)
+	check("a menu closes the branch card", hud.selected == "" and not hud.card.visible and hud.panel_open == "board")
+	var hints := 0
+	for n in hud.panel_body.find_children("*", "Label", true, false):
+		if (n as Label).text == "A hint":
+			hints += 1
+	check("the Board hints at the next three Hallmarks (%d)" % hints, hints == mini(3, hd.unfound().size()))
+	# The wheel over a menu leaves the camera alone.
+	await wait(0.4)
+	var zoom := world._zoom_goal
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_WHEEL_UP
+	e.pressed = true
+	e.position = hud.panel.get_global_rect().get_center()
+	main._unhandled_input(e)
+	check("scrolling over a menu doesn't zoom", is_equal_approx(world._zoom_goal, zoom) and hud.over_ui(e.position))
+	# The Movement fills the side and never scrolls.
+	hud.toggle_panel("movement")
+	await wait(0.8)
+	var sc := hud.panel_body.get_parent() as ScrollContainer
+	check("the Movement has no scroll bar", not sc.get_v_scroll_bar().visible and hud.panel.position.y < 40.0)
+	hud.toggle_panel("")
+	await wait(0.3)
+	# Fast taps on a branch's gear once its card is open.
+	hud.select("sap_tap")
+	await wait(0.2)
+	var taps := int(hd.h.get("branch_taps", 0))
+	var sap: float = sim.s.total.sap
+	main.hands_view.begin_wind("sap_tap")
+	main._release_wind()
+	check("a quick click on an open branch's gear is a fast tap", int(hd.h.get("branch_taps", 0)) == taps + 1 and sim.s.total.sap > sap and hud.selected == "sap_tap")
+	# A Strike Run of 50 on a branch's gear earns the Hallmark.
+	hd.h.run = 49
+	hd.jam = 0.0
+	hd.strike_branch("sap_tap", 1.0, 0)
+	check("Strike Runs on any gear count for Steady Wrist", "strike_50" in hd.h.hallmarks)
+	hd.h.run = 0
+	await finish_guiding()
+	# Open All.
+	sim.s.boxes["tin"] = int(sim.s.boxes.get("tin", 0)) + 5
+	hud.toggle_panel("satchel")
+	await wait(0.4)
+	await press(find("Open All  ·  %d Music Boxes" % int(sim.s.boxes.tin), hud.panel) if find("Open All  ·  %d Music Boxes" % int(sim.s.boxes.tin), hud.panel) else hud.targets.get("open_all"))
+	await wait(1.6)
+	check("Open All winds every Music Box", int(sim.s.boxes.get("tin", 0)) == 0 and "boxes_five" in hd.h.hallmarks and hud.veil.visible)
+	await shot("12-open-all")
+	await press(find("Lovely", hud.modal))
+	hud.toggle_panel("")
+	# Apples wiggle before they drop, and can be picked then.
+	world.drop_fruit(false)
+	await wait(0.2)
+	check("a ripe apple wiggles on the branch first", world.wiggling(world.falling.size() - 1))
+	var fruit: float = sim.s.total.fruit
+	# Straight to the scene's own click, where the apple is this frame: at the test machine's
+	# frame rate it has swung away by the time a mouse event lands.
+	print("      (the apple's spot picks '%s'; %d on the tree)" % [main._pick(world.cam.unproject_position(world.falling[-1].node.global_position)), world.falling.size()])
+	main._click(world.cam.unproject_position(world.falling[-1].node.global_position))
+	await get_tree().process_frame
+	check("a wiggling apple can be picked", sim.s.total.fruit > fruit)
+	# Bink goes out on an errand and is not there to click.
+	sim.town.t.errand = {"id": "market", "left": 600.0}
+	await wait(2.5)
+	check("Bink leaves on an errand, with her journey shown", not world.bink.is_home() and hud.journey.visible)
+	await shot("12-journey")
+	sim.town.t.errand = {}
+	world.bink.come_home_now()
+	await wait(0.3)
+	check("Bink is home again", world.bink.is_home() and world.bink.visible)
+	# Her idle life: she hops down to play, and a lesson brings her straight back.
+	var play := world.bink.play
+	var guard := 0
+	while (hud.lesson.visible or hud.veil.visible) and guard < 80:
+		guard += 1
+		await step()
+		await wait(0.1)
+	play.force("cog")
+	await wait(2.0)
+	check("Bink hops down to play with the cog", play.running == "cog" and play.on_ground)
+	await shot("12-bink-play")
+	play.recall()
+	guard = 0
+	while play.running != "" and guard < 60:
+		guard += 1
+		await wait(0.1)
+	check("called back, she hurries home to her planter", play.running == "" and not play.on_ground and world.bink.position.y > 1.0)
+	play.force("loaf")
+	await wait(1.0)
+	sim.town.t.errand = {"id": "market", "left": 600.0}
+	await wait(0.5)
+	check("sent on an errand mid-nap, she goes", not world.bink.is_home() and play.running == "")
+	sim.town.t.errand = {}
+	world.bink.come_home_now()
+	await wait(0.3)
+	play.quiet = true
+
+
 func _ready() -> void:
 	main = get_parent()
 	shots = Game.args.get("test", "1")
@@ -892,7 +1097,7 @@ func check_main_menu() -> void:
 	presets.load("res://export_presets.cfg")
 	var win := ".".join(Array(ver.split(".")).map(func(p: String) -> String: return str(int(p))))
 	check("the build name comes from project.godot (%s), and Windows says the same" % ver, Game.BUILD == Game.CHANNEL + " " + ver and str(presets.get_value("preset.0.options", "application/file_version", "")) == win)
-	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.11" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
+	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.12" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
 	var bink: BinkBody = main.world.bink
 	check("music at 80 is as loud as 30 used to be, and silent at 0", is_equal_approx(Game.slider_gain("Music", 80), 0.30) and Game.slider_gain("Music", 0) == 0.0 and is_equal_approx(Game.slider_gain("Effects", 80), 0.8))
 	check("Bink is a whole cat: bones (%d), coat, two eyes and collar gears" % bink._bones.size(), bink._bones.size() >= 25 and bink._coat.get_shader_parameter("coat") != null and bink._lids.size() == 2 and bink._gears.size() == 3)
@@ -987,8 +1192,8 @@ func check_dev() -> void:
 		sc.next_beat()
 		played.append(hud._talk.get("id", "") if hud.lesson.visible else "")
 		await wait(0.2)
-	var all_played: bool = int(sim.s.story_beat) == sc.beats.size() and "marrow3" in played and int(sim.s.thaw) >= 2 and (not sim.hands.visitor.is_empty() or "frost_print" in sim.s.pages)
-	check("the last beat is the end-of-demo message, with this build's name", hud.veil.visible and find_text(hud.modal, "Congratulations!") and find_text(hud.modal, "You have reached the end of demo version %s." % Game.BUILD.replace(" ", "\u00a0")) and find_text(hud.modal, "Thank you!"))
+	var all_played: bool = int(sim.s.story_beat) == sc.beats.size() and "marrow3" in played and "tp1" in played and int(sim.s.thaw) >= 2 and (not sim.hands.visitor.is_empty() or "frost_print" in sim.s.pages)
+	check("the last beat is the end-of-demo message, with this build's name", hud.veil.visible and find_text(hud.modal, "Congratulations!") and find_text(hud.modal, "You have reached the end of %s." % Game.BUILD.replace(" ", "\u00a0")) and find_text(hud.modal, "Thank you!"))
 	await wait(0.5)
 	await shot("0-demo-end")
 	# In a real orchard it comes by itself, once, after the bees, the Visitor and its page.
@@ -1006,6 +1211,11 @@ func check_dev() -> void:
 		hud._check_lessons()
 		check("no end-of-demo message while the story still has the %s to come" % left, not hud.story_done() and not sim.s.demo_end)
 	sim.hands.h.visitor_done = true
+	sim.s.lessons.erase("tp1")
+	hud._seen["tp1"] = true
+	hud._check_lessons()
+	check("no end-of-demo message before the Turning Point talk after the Visitor", not hud.story_done() and not sim.s.demo_end)
+	sim.s.lessons.append("tp1")
 	# The arrival and its first lesson are still going here, so finish them.
 	hud._arriving = false
 	if hud.lesson.visible:
@@ -1316,17 +1526,27 @@ func _run() -> void:
 		await arrive_short(false)
 		done()
 		return
-	await check_main_menu()
-	await check_dev()
-	await check_slots()
-	await check_settings()
+	if not Game.args.has("from_orchard"):
+		await check_main_menu()
+		await check_dev()
+		await check_slots()
+		await check_settings()
 	await press(in_menu("New Game"))
 	check("New Game takes the first empty slot", Game.slot == 1 and Game.playing)
 	await wait(0.5)
 	var sim: Sim = Game.sim
 	var hud: Hud = main.hud
 	var world: World = main.world
+	# Bink keeps to her planter while the other checks click about; check_0112 tries her play.
+	world.bink.play.quiet = true
 	await arrive()
+	# Skip ahead (Rob, 0.0.1.12): --only=<section> jumps a fresh orchard straight to one part
+	# of the run, with what that part needs set up, then stops. A minute instead of half an hour.
+	if Game.args.has("only"):
+		await skip_ahead(String(Game.args.only), sim, world, hud)
+		print("\n%d FAIL (only %s)" % [fails, Game.args.only])
+		get_tree().quit(mini(fails, 99))
+		return
 	check("Bink starts out worried", hud.lesson_pic.texture == hud.face("bink", "worried"))
 	await press(hud.lesson_more)
 	if hud.lesson_text.text.begins_with("So, Tamsin"):
@@ -1442,10 +1662,18 @@ func _run() -> void:
 	for id: String in hud.medals:
 		check("medallion shows: " + id, hud.medals[id].b.visible)
 		await finish_guiding()
+		await clear_popups()
 		# A guided step may have opened this panel already.
 		if hud.panel_open != id:
 			await press(hud.medals[id].b)
 		await wait(0.5)
+		# A page or a talk that turned up just then took the click: read it, then open the panel.
+		if hud.panel_open != id:
+			print("      (%s did not open: lesson %s '%s', veil %s, open '%s')" % [id, hud.lesson.visible, hud._talk.get("id", ""), hud.veil.visible, hud.panel_open])
+			await clear_popups()
+			if hud.panel_open != id:
+				await press(hud.medals[id].b)
+			await wait(0.5)
 		check("panel opens: " + id, hud.panel_open == id)
 		await shot("3-" + id)
 		if id == "workbench":
@@ -1504,6 +1732,10 @@ func _run() -> void:
 				if hud.panel_open != "satchel":
 					hud.toggle_panel("satchel")
 					await wait(0.3)
+			await clear_popups()
+			if hud.panel_open != "satchel":
+				hud.toggle_panel("satchel")
+				await wait(0.3)
 			var wb: Button = find("Wind", hud.panel)
 			await press(wb)
 			await wait(1.4)
@@ -1523,6 +1755,7 @@ func _run() -> void:
 	await click(world.cam.unproject_position(world.falling[-1].node.global_position))
 	check("falling Fruit can be caught", sim.s.total.fruit > fruit)
 	await check_hands(sim, world, main.hands_view)
+	await check_0112(sim, world, hud)
 	await shot("5-autumn")
 	sim.s.season = 3
 	sim.s.season_t = 5.0

@@ -46,7 +46,8 @@ static func fresh() -> Dictionary:
 		"joints": 0, "gilded": 0, "gilded_seen": 0, "squeaks_seen": 0, "mites_seen": 0, "surges_seen": 0, "event_gift": false, "gilded_miss": 0, "mites": 0, "surges": 0, "surge_year": -1,
 		"seized": {}, "seized_year": -1, "seized_done": 0,
 		"orders": [], "orders_done": 0, "order_next": 0,
-		"hallmarks": [], "bink_pokes": 0,
+		"hallmarks": [], "bink_pokes": 0, "errands_tried": [], "curios_touched": [], "golden_caught": 0,
+		"autumn_catch": 0, "autumn_of": -1, "jam_at": -1,
 		"visitor_done": false, "visitor_year": -1, "visitors": 0,
 	}
 
@@ -77,6 +78,7 @@ func tick(dt: float) -> void:
 	_tick_orders()
 	_tick_winter()
 	_tick_visitor(dt)
+	_tick_marks(dt)
 
 
 func _tick_drop(dt: float) -> void:
@@ -251,6 +253,7 @@ func strike(frac: float, beat := 0, quick := false) -> Dictionary:
 	if frac > 1.0 and not easy():
 		jam = float(cfg.jam_seconds)
 		h.run = 0
+		h.jam_at = int(sim.s.seasons_seen)
 		sim.event.emit("jam", {})
 		return {"kind": "jam", "n": 0.0}
 	var clean := easy() or frac >= 1.0 - zone()
@@ -281,11 +284,22 @@ func strike(frac: float, beat := 0, quick := false) -> Dictionary:
 	if not easy():
 		h.run = int(h.run) + 1
 		h.best_run = maxi(int(h.best_run), int(h.run))
-		if int(h.run) >= 50:
-			hallmark("strike_50")
+		run_marks()
 	h.strikes = int(h.strikes) + 1
 	sim.event.emit("strike", {"run": int(h.run), "mul": mul})
 	return {"kind": "clean", "n": n, "run": int(h.run), "mul": mul, "spread": spread}
+
+
+## A fast tap on a branch's gear while its card is open, like a quick tend of the
+## mainspring: a plain payment in that branch's Yield, and the streak is left alone.
+func tap_branch(b: String) -> Dictionary:
+	if jam > 0.0 or int(sim.s.rings[b]) <= 0:
+		return {"kind": "jammed", "n": 0.0}
+	var y: String = sim.bal.branches[b].makes
+	var p := sim.potential(b) * float(cfg.branch_plain_ticks)
+	sim.gain(y, p)
+	h.branch_taps = int(h.get("branch_taps", 0)) + 1
+	return {"kind": "plain", "n": p, "yield": y}
 
 
 ## Winding a branch's own gear: the same dial and the same streak, paid in that branch's
@@ -297,6 +311,7 @@ func strike_branch(b: String, frac: float, beat := 0) -> Dictionary:
 	if frac > 1.0 and not easy():
 		jam = float(cfg.jam_seconds)
 		h.run = 0
+		h.jam_at = int(sim.s.seasons_seen)
 		sim.event.emit("jam", {})
 		return {"kind": "jam", "n": 0.0}
 	var clean := easy() or frac >= 1.0 - zone()
@@ -313,6 +328,7 @@ func strike_branch(b: String, frac: float, beat := 0) -> Dictionary:
 	if not easy():
 		h.run = int(h.run) + 1
 		h.best_run = maxi(int(h.best_run), int(h.run))
+		run_marks()
 	h.strikes = int(h.strikes) + 1
 	h.branch_winds = int(h.get("branch_winds", 0)) + 1
 	sim.event.emit("strike", {"run": int(h.run), "mul": mul, "branch": b})
@@ -376,6 +392,8 @@ func nudge_valve(at := -1.0) -> bool:
 	var secs := float(cfg.valve_miss)
 	if in_green(n):
 		var close := 1.0 - absf(n - valve_at) / (float(cfg.valve_green) * 0.5)
+		if close >= 0.85:
+			hallmark("valve_center")
 		secs = lerpf(float(cfg.valve_best[0]), float(cfg.valve_best[1]), close) * sim.rng.randf_range(0.9, 1.1)
 	valve_full = secs
 	var g := float(cfg.valve_green) * 0.5
@@ -590,6 +608,88 @@ func claim_order(i: int) -> bool:
 
 # --- Hallmarks --------------------------------------------------------------------
 
+## The Strike Run Hallmarks. The run is shared by every gear that winds.
+func run_marks() -> void:
+	for n: int in [50, 100, 200]:
+		if int(h.run) >= n:
+			hallmark("strike_%d" % n)
+
+
+## The Hallmarks still to find, in the order they're listed.
+func unfound() -> Array:
+	return cfg.hallmarks.filter(func(d: Dictionary) -> bool: return not d.id in h.hallmarks)
+
+
+## Only the next three unfound Hallmarks show their hint on the Board.
+func hinted() -> Array:
+	return unfound().slice(0, 3).map(func(d: Dictionary) -> String: return d.id)
+
+
+## A hunch from Bink about any Hallmark not yet found, now and then.
+func random_hint() -> String:
+	var left := unfound()
+	if left.is_empty():
+		return ""
+	var d: Dictionary = left.pick_random()
+	return ["I've a hunch about a Hallmark... ", "Ottilie once told me: ", "Here's a secret of the tree. ", "Psst. "].pick_random() + String(d.hint)
+
+
+func note_errand(id: String) -> void:
+	if not id in h.errands_tried:
+		h.errands_tried.append(id)
+	if h.errands_tried.size() >= sim.town.cfg.errands.size():
+		hallmark("errands_all")
+
+
+func note_curio(id: String, all: int) -> void:
+	if not id in h.curios_touched:
+		h.curios_touched.append(id)
+	if h.curios_touched.size() >= all:
+		hallmark("curios_all")
+
+
+## A falling apple caught, by hand or by the Fruit Catcher. "wiggling" is one picked
+## off the branch before it fell.
+func note_catch(golden: bool, by_hand: bool, wiggling := false) -> void:
+	if golden:
+		h.golden_caught = int(h.golden_caught) + 1
+		if int(h.golden_caught) >= 5:
+			hallmark("golden_five")
+		if wiggling and by_hand:
+			hallmark("wiggle_gold")
+	if by_hand:
+		if int(h.autumn_of) != int(sim.s.seasons_seen):
+			h.autumn_of = int(sim.s.seasons_seen)
+			h.autumn_catch = 0
+		h.autumn_catch = int(h.autumn_catch) + 1
+		if int(h.autumn_catch) >= 10:
+			hallmark("catch_ten")
+
+
+var _brushed := {}               ## branch -> time it was last brushed, for Quick Brush
+var welcome := 0.0               ## seconds left to greet Bink as she comes home
+
+
+func note_brush(b: String) -> void:
+	var now := float(sim.s.time)
+	_brushed[b] = now
+	for l: String in Sim.LIMBS:
+		if now - float(_brushed.get(l, -100.0)) > 10.0:
+			return
+	hallmark("frost_quick")
+
+
+func _tick_marks(dt: float) -> void:
+	welcome = maxf(0.0, welcome - dt)
+	if int(h.jam_at) < 0:
+		h.jam_at = int(sim.s.seasons_seen)
+	if int(sim.s.seasons_seen) - int(h.jam_at) >= 4 and int(h.strikes) >= 20:
+		hallmark("year_nojam")
+	var hour := int(Time.get_datetime_dict_from_system().hour)
+	if hour < 4 and not sim.away:
+		hallmark("night_owl")
+
+
 func hallmark(id: String) -> void:
 	if id in h.hallmarks:
 		return
@@ -604,6 +704,8 @@ func hallmark(id: String) -> void:
 ## Ten pokes at Bink in a row (another click resets the count).
 func poke_bink() -> void:
 	h.bink_pokes = int(h.bink_pokes) + 1
+	if welcome > 0.0:
+		hallmark("pet_return")
 	if int(h.bink_pokes) >= 10:
 		hallmark("bink_ten")
 

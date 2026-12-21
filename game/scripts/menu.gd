@@ -567,7 +567,7 @@ func _tab_controls(b: VBoxContainer) -> void:
 		_refresh.append(func() -> void: kb.text = "Press a key..." if _catching == k else key_name(Game.opts.read("controls", k)))
 		_line(b, Settings.KEYS[k], kb)
 	b.add_child(ghost(_b("Reset keys", Game.opts.reset_keys)))
-	b.add_child(para("The mouse does everything else: click a gear to select it, hold the trunk or any grown branch to wind it, click Fruit to catch it, and use the wheel to move closer. A gamepad works in the menus, and its Start button opens this one.", 820, 15))
+	b.add_child(para("The mouse does everything else: click a gear to select it, hold the Trunk or any grown branch to wind it, click Fruit to catch it, and use the wheel to move closer. A gamepad works in the menus, and its Start button opens this one.", 820, 15))
 
 
 static func key_name(k: int) -> String:

@@ -1,6 +1,22 @@
 # Clockwork Orchard: story
 
-Version 0.7, December 2026. Bink the clockwork cat is the companion (Rob, December 19, 2026), and the torn page now reads "Don't trust the one with the key". Version 0.6 added the real orchard, the mysteries and tension layer (the Warden, the torn pages, "Don't trust the one with the key"), and the story side of active play. Approved by Rob on December 17, 2026.
+Version 0.8, December 20, 2026 (see the next section). Version 0.7, December 2026. Bink the clockwork cat is the companion (Rob, December 19, 2026), and the torn page now reads "Don't trust the one with the key". Version 0.6 added the real orchard, the mysteries and tension layer (the Warden, the torn pages, "Don't trust the one with the key"), and the story side of active play. Approved by Rob on December 17, 2026.
+
+## Version 0.8: what Rob approved on December 20, 2026
+
+The full script is in `docs/script/` (Acts I to V and every ending). Where this note and the script differ, the script wins. The approved changes:
+
+- **Three betrayals.** Old Hesk is the Winder: he has wound the Warden's key for twelve years, on Ottilie's old request. The voice in the Underworks pipes is the Warden splicing Ottilie's wax recordings. And the blizzard that killed Aldous was Ottilie's own doing: a small frost engine she built to protect the split wedding graft held six weeks of cold and let it go at once. She let Hesk carry the blame.
+- **"Don't trust the one with the key"** has three readings: Bink (red herring), the Warden (Act III), and Hesk, who holds the key (the Act III cliffhanger).
+- **Smaller secrets.** Wren hid the page that proves the endless summer. Bell built a small regulator of her own. Ottilie herself fitted the lock on Bink's memory.
+- **Thirteen Turning Points** feed four saved values: Overwind (hidden; control, force or secrecy), Bink's Trust, the Open Ledger (who was told the truth) and Roots. See `docs/script/README.md`.
+- **Endings.** Five earned endings (A Real Winter, Come and See It With Me, First Snow, The Kept Secret, The Long Way Up), the three "who is waiting" scenes, and one failure, **One More Turn**, offered only at Overwind 5 or more. After the failure the player winds back to the Heartwood door. This replaces the old rule that no ending is a failure.
+- **Replays.** The Archive's "Remember the First Snow" replays only the last two Turning Points. A different path through the first eleven needs a new game.
+- **Every act ends on a cliffhanger**, and no question is opened that the story does not answer on screen.
+- **Spelling is American** and the streak is the **Wind Streak**.
+- **Romance tone.** After a successful romance the dialogue is very steamy but never explicit: heavy attraction, blushing, heat, and every scene fades to black (`docs/script/romance.md`). This replaces "a kiss at most" below. Rob may add an adults-only DLC later; the fade points are where it would attach.
+- **Second Spring.** Each new valley has a Winder: Jory Pell in Saltmarsh, the whole town in Emberfell, and Corin Ashby, Ottilie's first apprentice, in the Glass Peaks (`docs/script/second-spring.md`).
+- **Versions.** Building Act II ends the demo beta phase. The demo is finalized and the game moves to 0.1.2.01.
 
 ## Premise
 
@@ -136,7 +152,7 @@ Non-romance characters cap at **Rooted+**, a close friendship with its own final
 - Tone: warm and cozy. Romance is shown through shared moments (stargazing from the Crown, a hand held at the first snow, a kiss at most), never anything explicit.
 
 ### Endings
-No ending is a failure; each one is a reward for how you played. An ending is built from **two layers**, so every combination is covered and none can contradict another.
+Superseded in part by version 0.8 above: there is now one true failure, One More Turn, and two bittersweet endings. The layers below still apply to the earned endings. An ending is built from **two layers**, so every combination is covered and none can contradict another.
 
 **Layer 1, Ottilie (decided at the Plea):**
 

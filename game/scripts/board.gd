@@ -30,12 +30,18 @@ static func fill(hud: Hud) -> void:
 			b.disabled = p < 1.0)
 	var found: Array = hd.h.hallmarks
 	hud.panel_body.add_child(hud.label("Hallmarks  %d of %d" % [found.size(), hd.cfg.hallmarks.size()], 19, Hud.TEAL, true))
-	hud.panel_body.add_child(hud.para("Little secrets of the tree, stamped in brass when you find one.", 420, 15))
+	hud.panel_body.add_child(hud.para("Little secrets of the tree, stamped in brass when you find one. The next three to find are hinted at here. Bink has hunches about the rest.", 420, 15))
+	var hints := hd.hinted()
+	var hidden := 0
 	for m: Dictionary in hd.cfg.hallmarks:
 		if m.id in found:
 			hud._row(m.name, m.text).modulate = Color(0.8, 1.0, 0.92)
+		elif m.id in hints:
+			hud._row("A hint", String(m.hint)).modulate = Color(1.0, 0.93, 0.78, 0.85)
 		else:
-			hud._row("Not yet found", "?").modulate = Color(1, 1, 1, 0.55)
+			hidden += 1
+	if hidden > 0:
+		hud._row("Still hidden", "%d more Hallmark%s, not yet hinted at." % [hidden, "" if hidden == 1 else "s"]).modulate = Color(1, 1, 1, 0.5)
 
 
 ## How many requests are ready to hand in, for the medallion's badge.
