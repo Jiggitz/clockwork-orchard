@@ -1,0 +1,1228 @@
+class_name World
+extends Node3D
+## The glasshouse, the valley, the light, the camera and everything that falls.
+
+const DOME_R := 16.0
+const RIBS := 16
+const FLOOR_R := 16.5
+
+const LOOKS := {
+	"spring": {"top": Color(0.36, 0.60, 0.86), "mid": Color(0.93, 0.89, 0.78), "bot": Color(0.50, 0.47, 0.36), "sun": Color(1.0, 0.93, 0.78), "sun_e": 1.9, "amb": 0.75, "exp": 1.0, "fog": Color(0.86, 0.87, 0.80), "fog_d": 0.002,
+		"grass": Color(0.30, 0.56, 0.22), "field": Color(0.62, 0.74, 0.34), "far": Color(0.45, 0.60, 0.48), "snow": 0.0, "frost": 0.0, "lit": 0.28, "mix": 0.12, "mote": Color(1.0, 0.86, 0.90), "clouds": 0.75, "heart": 2.4, "lamp": 0.7},
+	"summer": {"top": Color(0.20, 0.50, 0.88), "mid": Color(0.98, 0.90, 0.70), "bot": Color(0.50, 0.45, 0.30), "sun": Color(1.0, 0.90, 0.68), "sun_e": 2.3, "amb": 0.8, "exp": 1.0, "fog": Color(0.90, 0.88, 0.74), "fog_d": 0.0016,
+		"grass": Color(0.24, 0.50, 0.15), "field": Color(0.86, 0.74, 0.30), "far": Color(0.42, 0.58, 0.46), "snow": 0.0, "frost": 0.0, "lit": 0.30, "mix": 0.18, "mote": Color(1.0, 0.92, 0.65), "clouds": 0.45, "heart": 2.2, "lamp": 0.6},
+	"autumn": {"top": Color(0.42, 0.40, 0.52), "mid": Color(0.96, 0.74, 0.52), "bot": Color(0.40, 0.31, 0.24), "sun": Color(1.0, 0.80, 0.56), "sun_e": 1.9, "amb": 0.7, "exp": 0.92, "fog": Color(0.80, 0.64, 0.50), "fog_d": 0.0024,
+		"grass": Color(0.46, 0.44, 0.16), "field": Color(0.82, 0.48, 0.16), "far": Color(0.64, 0.48, 0.32), "snow": 0.0, "frost": 0.0, "lit": 0.34, "mix": 0.46, "mote": Color(1.0, 0.80, 0.50), "clouds": 0.8, "heart": 2.8, "lamp": 1.2},
+	"winter": {"top": Color(0.035, 0.07, 0.15), "mid": Color(0.20, 0.30, 0.45), "bot": Color(0.09, 0.12, 0.18), "sun": Color(0.55, 0.72, 1.0), "sun_e": 0.85, "amb": 0.6, "exp": 1.12, "fog": Color(0.20, 0.29, 0.42), "fog_d": 0.0045,
+		"grass": Color(0.40, 0.46, 0.50), "field": Color(0.50, 0.54, 0.58), "far": Color(0.30, 0.37, 0.48), "snow": 1.0, "frost": 1.0, "lit": 0.22, "mix": 0.30, "mote": Color(0.75, 0.90, 1.0), "clouds": 0.6, "heart": 5.0, "lamp": 2.4},
+}
+
+signal fruit_caught(golden: bool, at: Vector3, by_hand: bool, wiggling: bool)
+
+var tree: ClockTree
+var bink: BinkBody
+var cam: Camera3D
+var env: Environment
+var sun: DirectionalLight3D
+var heart: OmniLight3D
+var core_mat: StandardMaterial3D
+var ring: MeshInstance3D
+var hatch_pos := Vector3(3.2, 0.1, 4.6)
+var hillside: Hillside           ## the terraced plots below the glasshouse (0.0.1.07)
+var hill_view := false          ## the Orchard view: the camera out over the hillside
+var follow: Node3D = null       ## screenshots: who the close-up camera follows
+var hill_yaw := 0.0             ## the Orchard view's own turn, tilt and distance, by drag and wheel
+var hill_pitch := 0.733
+var hill_dist := 21.7
+var _hill_yaw_goal := 0.0
+var _hill_pitch_goal := 0.733
+var _hill_dist_goal := 21.7
+var season_id := "spring"
+var dusk := 0.0                 ## 0 day, 1 night: evening light, lanterns brighter
+var dusk_goal := 0.0
+var dusk_season := 0.0          ## evening drawing in at the end of each season, from Main
+var sun_col_now := Color.WHITE
+var sun_e_now := 1.0             ## the sun's strength after dusk, for SkiesView
+var _hill := 0.0
+var catcher: FruitCatcher        ## the Fruit Catcher's arm, once the schematic is drawn
+var gather_missed := false       ## the Keeper's Bench gathers missed Fruit
+var _dusk_shown := -1.0
+var falling: Array = []
+var look: Dictionary = {}
+var goal: Dictionary = {}
+
+var yaw := 0.57
+var pitch := 0.15
+var zoom := 1.0
+var photo := false              ## the Camera Obscura's free camera is in charge
+var photo_target := Vector3.ZERO
+var photo_yaw := 0.0
+var photo_pitch := 0.2
+var photo_dist := 12.0
+var turn_speed := 1.0
+var invert := false
+var drifting := false           ## the slow camera behind the main menu
+var _drift := 0.0
+var _petal_share := 1.0
+var close_up := Vector3.ZERO      ## screenshots: a camera offset from Bink, or zero
+var at_desk := false            ## look at the Ledger on Ottilie's workbench
+var _desk := 0.0
+var _yaw_v := 0.0
+var _pitch_goal := 0.15
+var _zoom_goal := 1.0
+var _size := 0.0
+var _t := 0.0
+var _flow := 0.0
+var _thaw := 24.0
+var _thaw_goal := 24.0
+var _sky: ShaderMaterial
+var _valley: Array[ShaderMaterial] = []
+var _glass: ShaderMaterial
+var _floor: ShaderMaterial
+var _motes: GPUParticles3D
+var _snow: GPUParticles3D
+var _snow_near: GPUParticles3D
+var _petals: GPUParticles3D
+var _lamps: Array[OmniLight3D] = []
+var _lamp_mat: StandardMaterial3D
+var _windows: StandardMaterial3D
+var _hatch_light: OmniLight3D
+var _spark_pool: Array[GPUParticles3D] = []
+var _spark_i := 0
+var _noise := FastNoiseLite.new()
+var _apple: ArrayMesh
+var _apple_mat: ShaderMaterial
+var _gold_mat: ShaderMaterial
+var _brass: ShaderMaterial
+var _copper: ShaderMaterial
+var _dark: ShaderMaterial
+var _rng := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	_rng.seed = 12
+	_noise.seed = 5
+	_noise.frequency = 0.018
+	_brass = ClockTree.metal(ClockTree.BRASS, 0.26, 0.35)
+	_copper = ClockTree.metal(ClockTree.COPPER, 0.34, 0.55)
+	_dark = ClockTree.metal(Color(0.22, 0.15, 0.10), 0.5, 0.4)
+	_build_light()
+	_build_floor()
+	_build_glasshouse()
+	_build_planter()
+	_build_props()
+	_build_valley()
+	hillside = Hillside.new()
+	add_child(hillside)
+	hillside.build(self)
+	tree = ClockTree.new()
+	add_child(tree)
+	bink = BinkBody.new()
+	add_child(bink)
+	_build_particles()
+	_apple = Meshes.lathe(Meshes.apple_profile(), 18)
+	_apple_mat = ClockTree.metal(Color(0.86, 0.36, 0.13), 0.2, 0.25, 2.0)
+	_apple_mat.set_shader_parameter("glow", Color(0.9, 0.3, 0.05))
+	_apple_mat.set_shader_parameter("glow_power", 0.5)
+	_gold_mat = ClockTree.metal(Color(1.0, 0.82, 0.35), 0.12, 0.0)
+	_gold_mat.set_shader_parameter("glow", Color(1.0, 0.75, 0.25))
+	_gold_mat.set_shader_parameter("glow_power", 1.6)
+	catcher = FruitCatcher.new()
+	add_child(catcher)
+	catcher.build(_brass, _copper, _apple, _apple_mat)
+	bink.play = BinkPlay.new()
+	bink.play.setup(bink, self, _brass, _copper, _apple, _apple_mat)
+	catcher.visible = false
+	catcher.netted.connect(func(golden: bool, at: Vector3) -> void:
+		sparks(at, Color(1.0, 0.85, 0.4) if golden else Color(1.0, 0.6, 0.3))
+		fruit_caught.emit(golden, at, false, false))
+	ring = MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 1.12
+	tm.outer_radius = 1.18
+	tm.rings = 64
+	ring.mesh = tm
+	var rm := StandardMaterial3D.new()
+	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rm.albedo_color = Color(0.5, 0.95, 0.8)
+	ring.material_override = rm
+	ring.visible = false
+	add_child(ring)
+	cam = Camera3D.new()
+	cam.fov = 42
+	cam.far = 600
+	add_child(cam)
+	cam.make_current()
+
+
+func _mesh(mesh: Mesh, mat: Material, pos := Vector3.ZERO, shadow := true) -> MeshInstance3D:
+	var n := MeshInstance3D.new()
+	n.mesh = mesh
+	n.material_override = mat
+	n.position = pos
+	if not shadow:
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(n)
+	return n
+
+
+func _flat(c: Color, rough := 0.9, metal := 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = rough
+	m.metallic = metal
+	return m
+
+
+# --- Light -------------------------------------------------------------------
+
+func _build_light() -> void:
+	_sky = ShaderMaterial.new()
+	_sky.shader = preload("res://shaders/sky.gdshader")
+	var sky := Sky.new()
+	sky.sky_material = _sky
+	sky.radiance_size = Sky.RADIANCE_SIZE_256
+	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	env = Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_white = 6.0
+	env.glow_enabled = true
+	env.glow_intensity = 0.55
+	env.glow_strength = 1.0
+	env.glow_bloom = 0.03
+	env.glow_hdr_threshold = 1.15
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env.set_glow_level(1, 0.5)
+	env.set_glow_level(2, 1.0)
+	env.set_glow_level(4, 0.8)
+	env.ssao_radius = 0.8
+	env.ssao_intensity = 1.6
+	env.fog_enabled = true
+	env.fog_aerial_perspective = 0.3
+	env.fog_sky_affect = 0.0
+	env.volumetric_fog_density = 0.0035
+	env.volumetric_fog_length = 40.0
+	env.volumetric_fog_anisotropy = 0.5
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.08
+	env.adjustment_saturation = 0.98
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	sun = DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 60.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.light_angular_distance = 0.6
+	sun.shadow_blur = 1.2
+	add_child(sun)
+	sun.look_at_from_position(Vector3(-13, 17, 11), Vector3(0, 3, 0))
+	_sky.set_shader_parameter("sun_dir", Vector3(-0.62, 0.34, -0.70))
+	heart = OmniLight3D.new()
+	heart.light_color = Color(1.0, 0.68, 0.30)
+	heart.omni_range = 9.0
+	heart.omni_attenuation = 1.3
+	heart.position = Vector3(0.0, 1.9, 1.5)
+	add_child(heart)
+	var rim := OmniLight3D.new()
+	rim.light_color = Color(0.45, 0.88, 0.76)
+	rim.light_energy = 1.2
+	rim.omni_range = 14.0
+	rim.position = Vector3(3.5, 7.5, -4.5)
+	add_child(rim)
+
+
+# --- Glasshouse ----------------------------------------------------------------
+
+func _dome(a: float) -> Vector2:
+	return Vector2(DOME_R * pow(maxf(cos(a), 0.0), 0.62), 1.3 + 14.6 * sin(a))
+
+
+func _build_glasshouse() -> void:
+	var ribs := Meshes.begin()
+	for i in RIBS:
+		var az := TAU * (i + 0.5) / RIBS
+		var d := Vector3(cos(az), 0, sin(az))
+		var pts: Array = [d * DOME_R + Vector3(0, 0.0, 0)]
+		for k in 27:
+			var p := _dome(k / 26.0 * PI * 0.5)
+			pts.append(d * maxf(p.x, 0.2) + Vector3(0, p.y, 0))
+		Meshes.tube_into(ribs, pts, 0.09, 8)
+		# Foot of each rib.
+		Meshes.lathe_into(ribs, [Vector2(0.28, 0), Vector2(0.28, 0.15), Vector2(0.18, 0.25), Vector2(0.15, 1.1), Vector2(0.24, 1.2), Vector2(0.24, 1.36), Vector2(0, 1.4)], Transform3D(Basis.IDENTITY, d * DOME_R), 14)
+	for a: float in [0.0, 0.2, 0.42, 0.68, 0.98, 1.28]:
+		var p := _dome(a)
+		var pts: Array = []
+		for i in 97:
+			var az := TAU * i / 96.0
+			pts.append(Vector3(cos(az) * p.x, p.y, sin(az) * p.x))
+		Meshes.tube_into(ribs, pts, 0.075 if a == 0.0 else 0.045, 6)
+	Meshes.lathe_into(ribs, [Vector2(0.9, -0.15), Vector2(0.95, 0.1), Vector2(0.4, 0.35), Vector2(0.18, 0.8), Vector2(0.3, 1.0), Vector2(0.12, 1.25), Vector2(0.0, 2.1)], Transform3D(Basis.IDENTITY, Vector3(0, 15.8, 0)), 20)
+	_mesh(ribs.commit(), _brass)
+
+	_glass = ShaderMaterial.new()
+	_glass.shader = preload("res://shaders/glass.gdshader")
+	var st := Meshes.begin()
+	var cols := RIBS * 2
+	var rows := 12
+	for j in rows:
+		var p0 := _dome(float(j) / rows * 1.5)
+		var p1 := _dome(float(j + 1) / rows * 1.5)
+		for i in cols:
+			var a0 := TAU * (i + 1.0) / cols
+			var a1 := TAU * (i + 2.0) / cols
+			var v := [Vector3(cos(a0) * p0.x, p0.y, sin(a0) * p0.x), Vector3(cos(a1) * p0.x, p0.y, sin(a1) * p0.x), Vector3(cos(a1) * p1.x, p1.y, sin(a1) * p1.x), Vector3(cos(a0) * p1.x, p1.y, sin(a0) * p1.x)]
+			var uv := [Vector2(i, j), Vector2(i + 1, j), Vector2(i + 1, j + 1), Vector2(i, j + 1)]
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				st.set_normal((v[k] - Vector3(0, v[k].y * 0.55, 0)).normalized())
+				st.set_uv(uv[k])
+				st.add_vertex(v[k])
+	_mesh(st.commit(), _glass, Vector3.ZERO, false)
+
+	# Knee wall with riveted panels.
+	var wall := Meshes.begin()
+	for i in RIBS:
+		var a0 := TAU * (i + 0.5) / RIBS
+		var a1 := TAU * (i + 1.5) / RIBS
+		var p0 := Vector3(cos(a0), 0, sin(a0)) * DOME_R
+		var p1 := Vector3(cos(a1), 0, sin(a1)) * DOME_R
+		var mid := (p0 + p1) * 0.5
+		var inw := -mid.normalized()
+		var along := (p1 - p0).normalized()
+		var xf := Transform3D(Basis(along, Vector3.UP, along.cross(Vector3.UP)), mid + Vector3(0, 0.62, 0))
+		Meshes.box_into(wall, Vector3(p0.distance_to(p1), 1.24, 0.12), xf)
+		for k in 3:
+			var c := mid + along * (k - 1) * 1.9 + inw * 0.1 + Vector3(0, 0.64, 0)
+			Meshes.box_into(wall, Vector3(1.6, 0.8, 0.06), Transform3D(xf.basis, c))
+	_mesh(wall.commit(), ClockTree.metal(Color(0.30, 0.22, 0.15), 0.45, 0.6))
+
+
+func _build_floor() -> void:
+	_floor = ShaderMaterial.new()
+	_floor.shader = preload("res://shaders/wood.gdshader")
+	_mesh(Meshes.lathe([Vector2(FLOOR_R, -0.02), Vector2(FLOOR_R, 0.0), Vector2(0.0, 0.0)], 72), _floor)
+	_mesh(Meshes.lathe([Vector2(17.6, -2.2), Vector2(17.1, -0.05), Vector2(16.4, 0.02)], 72), _flat(Color(0.34, 0.29, 0.24)))
+	# A clock face set into the boards.
+	var st := Meshes.begin()
+	for r: float in [2.6, 4.55, 4.75]:
+		Meshes.lathe_into(st, [Vector2(r - 0.045, 0.004), Vector2(r, 0.014), Vector2(r + 0.045, 0.004)], Transform3D.IDENTITY, 96)
+	for i in 60:
+		var a := TAU * i / 60.0
+		var big := i % 5 == 0
+		var ln := 1.2 if big else 0.22
+		var xf := Transform3D(Basis(Vector3.UP, -a), Vector3(cos(a), 0, sin(a)) * (4.4 - ln * 0.5) + Vector3(0, 0.005, 0))
+		Meshes.box_into(st, Vector3(ln, 0.014, 0.11 if big else 0.035), xf)
+	_mesh(st.commit(), _brass, Vector3.ZERO, false)
+
+
+func _build_planter() -> void:
+	_mesh(Meshes.lathe([Vector2(0.95, 0), Vector2(1.18, 0.02), Vector2(1.2, 0.12), Vector2(1.06, 0.18), Vector2(1.14, 0.35), Vector2(1.3, 0.7), Vector2(1.38, 0.98)], 56), _copper)
+	var st := Meshes.begin()
+	Meshes.lathe_into(st, [Vector2(1.28, 0.98), Vector2(1.36, 1.03), Vector2(1.43, 1.1), Vector2(1.5, 1.03), Vector2(1.46, 0.94), Vector2(1.36, 0.9)], Transform3D.IDENTITY, 64)
+	Meshes.lathe_into(st, [Vector2(1.2, 0.3), Vector2(1.24, 0.35), Vector2(1.2, 0.4)], Transform3D.IDENTITY, 56)
+	for i in 24:
+		var a := TAU * i / 24.0
+		Meshes.lathe_into(st, [Vector2(0.04, 0), Vector2(0.03, 0.025), Vector2(0, 0.035)], Transform3D(Basis(Quaternion(Vector3.UP, Vector3(cos(a), -0.25, sin(a)).normalized())), Vector3(cos(a), 0, sin(a)) * 1.345 + Vector3(0, 0.82, 0)), 8)
+	for i in 6:
+		var a := TAU * (i + 0.5) / 6.0
+		var ball := [Vector2(0.0, 0.0), Vector2(0.12, 0.05), Vector2(0.15, 0.13), Vector2(0.1, 0.22), Vector2(0, 0.25)]
+		Meshes.lathe_into(st, ball, Transform3D(Basis.IDENTITY, Vector3(cos(a), 0, sin(a)) * 1.22), 12)
+	_mesh(st.commit(), _brass)
+	_mesh(Meshes.lathe([Vector2(1.36, 0.93), Vector2(0.9, 0.97), Vector2(0.0, 1.0)], 40), _flat(Color(0.10, 0.06, 0.035), 1.0))
+	# The seed at the heart of the tree, under glass.
+	core_mat = StandardMaterial3D.new()
+	core_mat.albedo_color = Color(1.0, 0.75, 0.4)
+	core_mat.emission_enabled = true
+	core_mat.emission = Color(1.0, 0.62, 0.22)
+	core_mat.emission_energy_multiplier = 2.4
+	var at := Vector3(0.80, 1.2, 0.12)
+	var seed_m := SphereMesh.new()
+	seed_m.radius = 0.13
+	seed_m.height = 0.34
+	_mesh(seed_m, core_mat, at, false)
+	var bell := _flat(Color(1.0, 0.95, 0.85, 0.16), 0.03)
+	bell.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bell.rim_enabled = true
+	_mesh(Meshes.lathe([Vector2(0.24, -0.22), Vector2(0.25, 0.1), Vector2(0.18, 0.27), Vector2(0.0, 0.35)], 24), bell, at, false)
+	var foot := Meshes.begin()
+	Meshes.lathe_into(foot, [Vector2(0.31, -0.3), Vector2(0.31, -0.22), Vector2(0.24, -0.18), Vector2(0.0, -0.18)], Transform3D.IDENTITY, 24)
+	Meshes.lathe_into(foot, [Vector2(0.05, 0.34), Vector2(0.06, 0.4), Vector2(0.0, 0.46)], Transform3D.IDENTITY, 12)
+	_mesh(foot.commit(), _brass, at)
+
+
+func _build_props() -> void:
+	# The locked hatch, with Ottilie's mark.
+	var hb := Meshes.begin()
+	Meshes.lathe_into(hb, [Vector2(1.02, 0.0), Vector2(1.06, 0.08), Vector2(1.16, 0.1), Vector2(1.24, 0.05), Vector2(1.26, 0.0)], Transform3D.IDENTITY, 48)
+	for i in 12:
+		var a := TAU * i / 12.0
+		Meshes.lathe_into(hb, [Vector2(0.05, 0.08), Vector2(0.035, 0.12), Vector2(0, 0.13)], Transform3D(Basis.IDENTITY, Vector3(cos(a), 0, sin(a)) * 1.15), 8)
+	for s: float in [-1.0, 1.0]:
+		Meshes.box_into(hb, Vector3(0.09, 0.03, 0.78), Transform3D(Basis(Vector3.UP, 0.36 * s), Vector3(0.14 * s, 0.065, 0.0)))
+	Meshes.lathe_into(hb, [Vector2(0.64, 0.055), Vector2(0.67, 0.075), Vector2(0.7, 0.055)], Transform3D.IDENTITY, 48)
+	_mesh(hb.commit(), _brass, hatch_pos - Vector3(0, 0.1, 0))
+	_mesh(Meshes.lathe([Vector2(1.04, 0.05), Vector2(0.0, 0.05)], 40), _dark, hatch_pos - Vector3(0, 0.1, 0))
+	_hatch_light = OmniLight3D.new()
+	_hatch_light.light_color = Color(1.0, 0.6, 0.25)
+	_hatch_light.omni_range = 2.6
+	_hatch_light.position = hatch_pos + Vector3(0, 0.35, 0)
+	add_child(_hatch_light)
+
+	# Hanging lanterns.
+	_lamp_mat = StandardMaterial3D.new()
+	_lamp_mat.albedo_color = Color(1.0, 0.8, 0.5)
+	_lamp_mat.emission_enabled = true
+	_lamp_mat.emission = Color(1.0, 0.62, 0.25)
+	var cage := Meshes.begin()
+	var globes := Meshes.begin()
+	for i in 6:
+		var a := TAU * i / 6.0 + 0.35
+		var p := Vector3(cos(a) * 9.5, 6.6 + 0.5 * sin(i * 2.4), sin(a) * 9.5)
+		var xf := Transform3D(Basis.IDENTITY, p)
+		Meshes.lathe_into(cage, [Vector2(0.0, 0.62), Vector2(0.1, 0.5), Vector2(0.3, 0.36), Vector2(0.3, 0.3)], xf, 16)
+		Meshes.lathe_into(cage, [Vector2(0.3, -0.3), Vector2(0.26, -0.38), Vector2(0.0, -0.5)], xf, 16)
+		for k in 6:
+			var b := TAU * k / 6.0
+			var q := p + Vector3(cos(b), 0, sin(b)) * 0.28
+			Meshes.tube_into(cage, [q + Vector3(0, -0.32, 0), q + Vector3(0, 0.32, 0)], 0.018, 5)
+		Meshes.tube_into(cage, [p + Vector3(0, 0.6, 0), p + Vector3(0, 6.4, 0)], 0.018, 5)
+		Meshes.lathe_into(globes, [Vector2(0, -0.22), Vector2(0.15, -0.16), Vector2(0.2, 0.0), Vector2(0.15, 0.16), Vector2(0, 0.22)], xf, 16)
+		if i % 2 == 0:
+			var o := OmniLight3D.new()
+			o.light_color = Color(1.0, 0.66, 0.32)
+			o.omni_range = 9.0
+			o.position = p
+			add_child(o)
+			_lamps.append(o)
+	_mesh(cage.commit(), _brass)
+	_mesh(globes.commit(), _lamp_mat, Vector3.ZERO, false)
+
+	# Ottilie's workbench.
+	var wood := _flat(Color(0.30, 0.17, 0.09), 0.55)
+	var st := Meshes.begin()
+	Meshes.box_into(st, Vector3(4.2, 0.14, 1.5), Transform3D(Basis.IDENTITY, Vector3(0, 1.4, 0)))
+	Meshes.box_into(st, Vector3(4.2, 1.5, 0.1), Transform3D(Basis.IDENTITY, Vector3(0, 2.2, -0.72)))
+	Meshes.box_into(st, Vector3(4.2, 0.08, 0.42), Transform3D(Basis.IDENTITY, Vector3(0, 2.4, -0.5)))
+	Meshes.box_into(st, Vector3(1.1, 0.9, 1.3), Transform3D(Basis.IDENTITY, Vector3(-1.4, 0.9, 0)))
+	for x: float in [-1.95, 1.95]:
+		for z: float in [-0.6, 0.6]:
+			Meshes.box_into(st, Vector3(0.15, 1.4, 0.15), Transform3D(Basis.IDENTITY, Vector3(x, 0.7, z)))
+	var bench_xf := Transform3D(Basis(Vector3.UP, 0.75), Vector3(-9.2, 0, -5.6))
+	_mesh(st.commit(), wood).transform = bench_xf
+	# The Apprentice's Ledger, lying open.
+	var book := Meshes.begin()
+	Meshes.box_into(book, Vector3(1.0, 0.04, 0.68), Transform3D(Basis.IDENTITY, Vector3(0.72, 1.49, 0.22)))
+	_mesh(book.commit(), _flat(Color(0.36, 0.11, 0.08), 0.6)).transform = bench_xf
+	var leaves := Meshes.begin()
+	for s: float in [-1.0, 1.0]:
+		Meshes.box_into(leaves, Vector3(0.46, 0.05, 0.6), Transform3D(Basis(Vector3.BACK, 0.07 * s), Vector3(0.72 + 0.235 * s, 1.54, 0.22)))
+	_mesh(leaves.commit(), _flat(Color(0.93, 0.87, 0.72), 0.9)).transform = bench_xf
+	var bits := Meshes.begin()
+	for k in 5:
+		var h := 0.3 + 0.12 * (k % 3)
+		Meshes.lathe_into(bits, [Vector2(0.11, 0), Vector2(0.12, h * 0.6), Vector2(0.05, h * 0.8), Vector2(0.05, h), Vector2(0, h)], Transform3D(Basis.IDENTITY, Vector3(-1.7 + k * 0.42, 2.44, -0.5)), 14)
+	Meshes.lathe_into(bits, [Vector2(0.28, 0), Vector2(0.24, 0.06), Vector2(0.05, 0.1), Vector2(0.04, 0.75), Vector2(0.26, 0.8), Vector2(0.06, 1.1), Vector2(0, 1.12)], Transform3D(Basis.IDENTITY, Vector3(1.5, 1.47, -0.2)), 20)
+	_mesh(bits.commit(), _brass).transform = bench_xf
+	for k in 4:
+		var g := _mesh(Meshes.gear(0.2 + 0.07 * k, 12 + k * 2, 0.06), [_brass, _copper][k % 2])
+		g.transform = bench_xf * Transform3D(Basis(Vector3.RIGHT, -PI / 2 if k < 2 else 0.0), Vector3(-0.6 + k * 0.5, 1.53 if k < 2 else 3.0, 0.2 if k < 2 else -0.62))
+
+	# The tall clock, stopped.
+	var clock := Meshes.begin()
+	Meshes.box_into(clock, Vector3(1.5, 0.5, 0.9), Transform3D(Basis.IDENTITY, Vector3(0, 0.25, 0)))
+	Meshes.box_into(clock, Vector3(1.1, 2.9, 0.7), Transform3D(Basis.IDENTITY, Vector3(0, 1.9, 0)))
+	Meshes.box_into(clock, Vector3(1.5, 1.5, 0.85), Transform3D(Basis.IDENTITY, Vector3(0, 4.0, 0)))
+	Meshes.box_into(clock, Vector3(1.75, 0.15, 1.0), Transform3D(Basis.IDENTITY, Vector3(0, 4.8, 0)))
+	var clock_xf := Transform3D(Basis(Vector3.UP, -0.6), Vector3(7.6, 0, -9.2))
+	_mesh(clock.commit(), wood).transform = clock_xf
+	var dial := Meshes.begin()
+	var face_xf := Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 4.0, 0.43))
+	Meshes.lathe_into(dial, [Vector2(0.56, 0.0), Vector2(0.6, 0.06), Vector2(0.66, 0.0)], face_xf, 32)
+	for k in 12:
+		Meshes.box_into(dial, Vector3(0.03, 0.12 if k % 3 == 0 else 0.07, 0.02), Transform3D(Basis(Vector3.BACK, TAU * k / 12.0), Vector3(0, 4.0, 0.46) + Basis(Vector3.BACK, TAU * k / 12.0) * Vector3(0, 0.47, 0)))
+	Meshes.box_into(dial, Vector3(0.035, 0.42, 0.02), Transform3D(Basis(Vector3.BACK, 0.4), Vector3(-0.07, 4.17, 0.48)))
+	Meshes.box_into(dial, Vector3(0.045, 0.3, 0.02), Transform3D(Basis(Vector3.BACK, -1.2), Vector3(0.13, 4.05, 0.48)))
+	Meshes.tube_into(dial, [Vector3(0, 3.1, 0.38), Vector3(0, 1.5, 0.38)], 0.02, 6)
+	Meshes.lathe_into(dial, [Vector2(0.0, 0.05), Vector2(0.24, 0.03), Vector2(0.24, -0.03), Vector2(0, -0.05)], Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 1.35, 0.38)), 24)
+	_mesh(dial.commit(), _brass).transform = clock_xf
+	_mesh(Meshes.lathe([Vector2(0.58, 0.02), Vector2(0, 0.02)], 32), _flat(Color(0.92, 0.86, 0.72), 0.5)).transform = clock_xf * face_xf
+
+	# Barrels, crates and pots along the wall.
+	var barrels := Meshes.begin()
+	var hoops := Meshes.begin()
+	for q: Array in [[-12.2, 1.2, 1.0], [-12.6, 2.7, 0.85], [11.8, -4.0, 1.0], [12.3, -2.4, 0.8], [3.0, -13.0, 1.0]]:
+		var xf := Transform3D(Basis.from_scale(Vector3.ONE * q[2]), Vector3(q[0], 0, q[1]))
+		Meshes.lathe_into(barrels, [Vector2(0.5, 0), Vector2(0.62, 0.45), Vector2(0.64, 0.7), Vector2(0.62, 0.95), Vector2(0.5, 1.4), Vector2(0.45, 1.36), Vector2(0, 1.36)], xf, 20)
+		for y: float in [0.22, 0.5, 0.9, 1.18]:
+			var r := 0.5 + 0.14 * sin(y / 1.4 * PI)
+			Meshes.lathe_into(hoops, [Vector2(r, y - 0.04), Vector2(r + 0.035, y - 0.03), Vector2(r + 0.035, y + 0.03), Vector2(r, y + 0.04)], xf, 20)
+	_mesh(barrels.commit(), wood)
+	_mesh(hoops.commit(), _brass)
+	var pots := Meshes.begin()
+	var ferns := Meshes.begin()
+	for i in 9:
+		var a := 3.55 + i * 0.33
+		var p := Vector3(cos(a), 0, sin(a)) * 13.6
+		var s := _rng.randf_range(0.7, 1.15)
+		Meshes.lathe_into(pots, [Vector2(0.32, 0), Vector2(0.46, 0.62), Vector2(0.54, 0.64), Vector2(0.54, 0.76), Vector2(0.44, 0.76), Vector2(0.42, 0.66), Vector2(0, 0.66)], Transform3D(Basis.from_scale(Vector3.ONE * s), p), 18)
+		for k in 16:
+			var az := TAU * k / 16.0 + _rng.randf() * 0.3
+			var up := _rng.randf_range(0.9, 1.7) * s
+			var out := _rng.randf_range(0.5, 1.0) * s
+			var d := Vector3(cos(az), 0, sin(az))
+			var side := Vector3(-d.z, 0, d.x) * 0.09 * s
+			var base := p + Vector3(0, 0.66 * s, 0)
+			for j in 5:
+				var t0 := j / 5.0
+				var t1 := (j + 1) / 5.0
+				var c0 := base + d * out * t0 + Vector3(0, up * sin(t0 * 2.0), 0)
+				var c1 := base + d * out * t1 + Vector3(0, up * sin(t1 * 2.0), 0)
+				Meshes.quad(ferns, c0 - side * sin(t0 * PI + 0.2), c0 + side * sin(t0 * PI + 0.2), c1 + side * sin(t1 * PI), c1 - side * sin(t1 * PI), Vector3.UP)
+	_mesh(pots.commit(), _flat(Color(0.52, 0.27, 0.16), 0.8))
+	var fern := _flat(Color(0.16, 0.36, 0.17), 0.6)
+	fern.cull_mode = BaseMaterial3D.CULL_DISABLED
+	fern.backlight_enabled = true
+	fern.backlight = Color(0.15, 0.25, 0.08)
+	_mesh(ferns.commit(), fern)
+
+
+# --- Valley ----------------------------------------------------------------------
+
+## The hillside: three terraces of three plots on the slope below the glasshouse.
+const HILL_A := -0.985                       ## its direction round the dome, in radians
+const HILL_ROWS: Array[float] = [21.25, 26.75, 32.25]   ## middle of each terrace, from the centre
+const HILL_HALF_D := 2.25                    ## half a terrace's depth
+const HILL_HALF_A := 0.42                    ## half its width, in radians
+
+
+static func hill_dir() -> Vector3:
+	return Vector3(cos(HILL_A), 0.0, sin(HILL_A))
+
+
+static func _slope_y(d: float) -> float:
+	return lerpf(-1.2, -9.0, smoothstep(17.0, 46.0, d))
+
+
+## How much a point belongs to a terrace (0 to 1) and which one.
+static func terrace_at(x: float, z: float) -> Vector2:
+	var d := Vector2(x, z).length()
+	var da := absf(wrapf(atan2(z, x) - HILL_A, -PI, PI))
+	var side := 1.0 - smoothstep(HILL_HALF_A, HILL_HALF_A + 0.12, da)
+	if side <= 0.0:
+		return Vector2(-1, 0)
+	for r in HILL_ROWS.size():
+		var off := absf(d - HILL_ROWS[r])
+		if off < HILL_HALF_D + 0.6:
+			return Vector2(r, side * (1.0 - smoothstep(HILL_HALF_D, HILL_HALF_D + 0.6, off)))
+	return Vector2(-1, 0)
+
+
+func _river_x(z: float) -> float:
+	return -34.0 + sin(z * 0.045) * 13.0 + sin(z * 0.11) * 3.0
+
+
+func height(x: float, z: float) -> float:
+	var d := Vector2(x, z).length()
+	var y := lerpf(-1.2, -9.0, smoothstep(17.0, 46.0, d))
+	var hills := (_noise.get_noise_2d(x, z) * 7.0 + _noise.get_noise_2d(x * 3.0, z * 3.0) * 1.6) * smoothstep(24.0, 70.0, d)
+	var w := absf(x - _river_x(z))
+	var calm := smoothstep(3.0, 16.0, w)
+	y += hills * lerpf(0.0, 1.0, calm) - (1.0 - smoothstep(1.5, 5.0, w)) * 0.8 * smoothstep(22.0, 34.0, d)
+	var m := smoothstep(105.0, 215.0, d)
+	y += m * (16.0 + absf(_noise.get_noise_2d(x * 0.7 + 90.0, z * 0.7)) * 70.0)
+	var t := terrace_at(x, z)
+	if t.x >= 0.0:
+		y = lerpf(y, _slope_y(HILL_ROWS[int(t.x)]), t.y)
+	return y
+
+
+func _valley_mat(grass: Variant = null) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/valley.gdshader")
+	if grass != null:
+		m.set_shader_parameter("is_tree", true)
+		m.set_meta("fixed", true)
+		m.set_shader_parameter("grass", (grass as Color) * 1.5)
+		m.set_shader_parameter("field", (grass as Color) * 1.1)
+	_valley.append(m)
+	return m
+
+
+func _build_valley() -> void:
+	var st := Meshes.begin()
+	var rings := 84
+	var segs := 168
+	var rad := func(j: int) -> float: return 16.6 * pow(250.0 / 16.6, float(j) / rings)
+	var pts: Array = []
+	for j in rings + 1:
+		var row: Array = []
+		for i in segs:
+			var a := TAU * i / segs
+			var r: float = rad.call(j)
+			row.append(Vector3(cos(a) * r, height(cos(a) * r, sin(a) * r), sin(a) * r))
+		pts.append(row)
+	for j in rings + 1:
+		for i in segs:
+			var p: Vector3 = pts[j][i]
+			var e := 0.6 + 0.01 * j * j * 0.1
+			st.set_normal(Vector3(height(p.x - e, p.z) - height(p.x + e, p.z), 2.0 * e, height(p.x, p.z - e) - height(p.x, p.z + e)).normalized())
+			st.add_vertex(p)
+	for j in rings:
+		for i in segs:
+			var a := j * segs + i
+			var b := j * segs + (i + 1) % segs
+			for k: int in [a, b + segs, b, a, a + segs, b + segs]:
+				st.add_index(k)
+	_mesh(st.commit(), _valley_mat(), Vector3.ZERO, false)
+
+	# Woods.
+	var pine := Meshes.begin()
+	for k in 3:
+		Meshes.lathe_into(pine, [Vector2(0.95 - k * 0.24, 0.7 + k * 0.75), Vector2(0.0, 2.0 + k * 0.78)], Transform3D.IDENTITY, 7, false)
+	Meshes.lathe_into(pine, [Vector2(0.16, -0.4), Vector2(0.12, 0.9)], Transform3D.IDENTITY, 5)
+	var oak := Meshes.begin()
+	Meshes.lathe_into(oak, [Vector2(0.18, -0.4), Vector2(0.12, 1.2)], Transform3D.IDENTITY, 5)
+	for b: Array in [[Vector3(0, 1.9, 0), 1.0], [Vector3(0.6, 1.5, 0.2), 0.7], [Vector3(-0.5, 1.6, -0.3), 0.75]]:
+		Meshes.lathe_into(oak, [Vector2(0.0, -0.9), Vector2(0.75, -0.6), Vector2(1.0, 0.0), Vector2(0.72, 0.65), Vector2(0.0, 0.95)], Transform3D(Basis.from_scale(Vector3.ONE * b[1]), b[0]), 8, false)
+	var spots: Array = [[], []]
+	var tries := 0
+	while spots[0].size() + spots[1].size() < 900 and tries < 9000:
+		tries += 1
+		var a := _rng.randf() * TAU
+		var d := _rng.randf_range(21.0, 135.0)
+		var p := Vector3(cos(a) * d, 0, sin(a) * d)
+		if _noise.get_noise_2d(p.x * 2.2 + 300.0, p.z * 2.2) < (0.04 if d > 45.0 else 0.2) or absf(p.x - _river_x(p.z)) < 6.0 or p.distance_to(Vector3(-13, 0, -42)) < 13.0 or _near_hill(p):
+			continue
+		p.y = height(p.x, p.z)
+		var s := _rng.randf_range(0.8, 1.6)
+		spots[0 if d > 75.0 or _rng.randf() < 0.4 else 1].append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU) * Basis.from_scale(Vector3(s, s * _rng.randf_range(0.9, 1.3), s)), p))
+	_scatter(pine.commit(), spots[0], _valley_mat())
+	_valley[-1].set_shader_parameter("is_tree", true)
+	_scatter(oak.commit(), spots[1], _valley_mat())
+	_valley[-1].set_shader_parameter("is_tree", true)
+
+	# Hollowmere.
+	var walls := Meshes.begin()
+	Meshes.box_into(walls, Vector3(2.2, 1.6, 1.7), Transform3D(Basis.IDENTITY, Vector3(0, 0.6, 0)))
+	for s: float in [-1.0, 1.0]:
+		Meshes.tri(walls, Vector3(1.1 * s, 1.4, -0.85), Vector3(1.1 * s, 1.4, 0.85), Vector3(1.1 * s, 2.5, 0), Vector3(s, 0, 0))
+	var roofs := Meshes.begin()
+	for s: float in [-1.0, 1.0]:
+		Meshes.box_into(roofs, Vector3(2.6, 0.1, 1.52), Transform3D(Basis(Vector3.RIGHT, 0.92 * s), Vector3(0, 1.98, 0.5 * s)))
+	Meshes.box_into(roofs, Vector3(0.35, 1.1, 0.35), Transform3D(Basis.IDENTITY, Vector3(0.6, 2.5, -0.3)))
+	var win := Meshes.begin()
+	for s: float in [-1.0, 1.0]:
+		for x: float in [-0.6, 0.6]:
+			Meshes.box_into(win, Vector3(0.36, 0.46, 0.04), Transform3D(Basis.IDENTITY, Vector3(x, 0.75, 0.86 * s)))
+		Meshes.box_into(win, Vector3(0.04, 0.46, 0.36), Transform3D(Basis.IDENTITY, Vector3(1.11 * s, 0.75, 0)))
+	var homes: Array = []
+	for i in 26:
+		var p := Vector3(-13, 0, -42) + Vector3(_rng.randfn(0, 6.5), 0, _rng.randfn(0, 5.0))
+		if i >= 17:
+			var a := _rng.randf() * TAU
+			p = Vector3(cos(a), 0, sin(a)) * _rng.randf_range(34.0, 70.0)
+		if absf(p.x - _river_x(p.z)) < 6.5:
+			p.x += 14.0
+		if _near_hill(p):
+			continue
+		var ok := true
+		for h: Transform3D in homes:
+			ok = ok and Vector2(h.origin.x - p.x, h.origin.z - p.z).length() > 3.6
+		if ok:
+			p.y = height(p.x, p.z)
+			homes.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * _rng.randf_range(1.1, 1.5)), p))
+	_scatter(walls.commit(), homes, _valley_mat(Color(0.82, 0.72, 0.56)))
+	_scatter(roofs.commit(), homes, _valley_mat(Color(0.50, 0.22, 0.13)))
+	_windows = StandardMaterial3D.new()
+	_windows.albedo_color = Color(0.9, 0.7, 0.4)
+	_windows.emission_enabled = true
+	_windows.emission = Color(1.0, 0.65, 0.25)
+	_scatter(win.commit(), homes, _windows)
+	# The clock tower that stopped.
+	var tower := Meshes.begin()
+	Meshes.box_into(tower, Vector3(2.4, 9.0, 2.4), Transform3D(Basis.IDENTITY, Vector3(0, 3.5, 0)))
+	Meshes.box_into(tower, Vector3(2.9, 2.6, 2.9), Transform3D(Basis.IDENTITY, Vector3(0, 8.8, 0)))
+	var tp := Vector3(-12, height(-12, -41), -41)
+	_mesh(tower.commit(), _valley_mat(Color(0.70, 0.62, 0.50)), tp, false)
+	_mesh(Meshes.lathe([Vector2(2.2, 10.0), Vector2(0.9, 12.0), Vector2(0.0, 15.5)], 8, false), _valley_mat(Color(0.26, 0.42, 0.38)), tp, false)
+	var face := _mesh(Meshes.lathe([Vector2(1.05, 0.0), Vector2(1.0, 0.06), Vector2(0, 0.06)], 28), _flat(Color(0.95, 0.88, 0.70)), tp + Vector3(0, 8.8, 1.46), false)
+	face.rotation.x = PI / 2
+
+
+func set_glass_tint(c: Color) -> void:
+	_glass.set_shader_parameter("tint", c)
+
+
+func _near_hill(p: Vector3) -> bool:
+	var d := Vector2(p.x, p.z).length()
+	var da := absf(wrapf(atan2(p.z, p.x) - HILL_A, -PI, PI))
+	return d < 38.0 and da < HILL_HALF_A + 0.25
+
+
+func _scatter(mesh: Mesh, at: Array, mat: Material) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = at.size()
+	for i in at.size():
+		mm.set_instance_transform(i, at[i])
+	var n := MultiMeshInstance3D.new()
+	n.multimesh = mm
+	n.material_override = mat
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(n)
+
+
+# --- Particles ---------------------------------------------------------------------
+
+func _dot_mat(additive: bool) -> StandardMaterial3D:
+	var g := Gradient.new()
+	g.set_color(0, Color.WHITE)
+	g.set_color(1, Color(1, 1, 1, 0))
+	g.add_point(0.3, Color(1, 1, 1, 0.6))
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(0.5, 0.0)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if additive:
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = tex
+	return m
+
+
+func _build_particles() -> void:
+	_motes = GPUParticles3D.new()
+	_motes.amount = 340             # the most, at High particle density
+	_motes.lifetime = 16.0
+	_motes.preprocess = 16.0
+	_motes.visibility_aabb = AABB(Vector3(-11, 0, -11), Vector3(22, 13, 22))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(9, 5.5, 9)
+	pm.gravity = Vector3(0, -0.012, 0)
+	pm.initial_velocity_min = 0.02
+	pm.initial_velocity_max = 0.14
+	pm.spread = 180
+	pm.scale_min = 0.4
+	pm.scale_max = 1.3
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 0.25
+	pm.turbulence_noise_scale = 4.0
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 0))
+	fade.set_color(1, Color(1, 1, 1, 0))
+	fade.add_point(0.2, Color.WHITE)
+	fade.add_point(0.8, Color.WHITE)
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = fade
+	pm.color_ramp = ramp
+	_motes.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.06, 0.06)
+	q.material = _dot_mat(true)
+	_motes.draw_pass_1 = q
+	_motes.position.y = 6.0
+	add_child(_motes)
+
+	# Winter snow: big soft flakes drifting down outside the glass, over the hillside and
+	# the valley, swaying as they fall.
+	_snow = GPUParticles3D.new()
+	_snow.amount = 2400
+	_snow.lifetime = 24.0
+	_snow.preprocess = 24.0
+	_snow.emitting = false
+	_snow.visibility_aabb = AABB(Vector3(-60, -40, -60), Vector3(120, 70, 120))
+	var sn := ParticleProcessMaterial.new()
+	sn.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+	sn.emission_ring_axis = Vector3.UP
+	sn.emission_ring_radius = 46.0
+	sn.emission_ring_inner_radius = 16.8
+	sn.emission_ring_height = 4.0
+	sn.direction = Vector3(0.15, -1, 0.05)
+	sn.spread = 8.0
+	sn.initial_velocity_min = 0.9
+	sn.initial_velocity_max = 1.5
+	sn.gravity = Vector3(0.04, -0.05, 0.0)
+	sn.turbulence_enabled = true
+	sn.turbulence_noise_strength = 0.9
+	sn.turbulence_noise_scale = 6.0
+	sn.turbulence_noise_speed = Vector3(0.2, 0, 0.1)
+	sn.scale_min = 0.7
+	sn.scale_max = 1.6
+	var sf := Gradient.new()
+	sf.set_color(0, Color(1, 1, 1, 0))
+	sf.set_color(1, Color(1, 1, 1, 0))
+	sf.add_point(0.06, Color.WHITE)
+	sf.add_point(0.9, Color.WHITE)
+	var sr := GradientTexture1D.new()
+	sr.gradient = sf
+	sn.color_ramp = sr
+	_snow.process_material = sn
+	var flake := QuadMesh.new()
+	flake.size = Vector2(0.22, 0.22)
+	flake.material = _dot_mat(true)
+	_snow.draw_pass_1 = flake
+	_snow.position.y = 22.0
+	add_child(_snow)
+	# A lighter fall of flakes just outside the glass, close enough to see them tumble.
+	_snow_near = GPUParticles3D.new()
+	_snow_near.amount = 900
+	_snow_near.lifetime = 14.0
+	_snow_near.preprocess = 14.0
+	_snow_near.emitting = false
+	_snow_near.visibility_aabb = AABB(Vector3(-24, -6, -24), Vector3(48, 28, 48))
+	var sn2: ParticleProcessMaterial = sn.duplicate()
+	sn2.emission_ring_radius = 22.0
+	sn2.emission_ring_inner_radius = 16.6
+	sn2.initial_velocity_min = 0.7
+	sn2.initial_velocity_max = 1.1
+	_snow_near.process_material = sn2
+	var sq2 := QuadMesh.new()
+	sq2.size = Vector2(0.12, 0.12)
+	sq2.material = _dot_mat(true)
+	_snow_near.draw_pass_1 = sq2
+	_snow_near.position.y = 15.0
+	add_child(_snow_near)
+
+	_petals = GPUParticles3D.new()
+	_petals.amount = 46
+	_petals.lifetime = 9.0
+	_petals.visibility_aabb = _motes.visibility_aabb
+	var pp := ParticleProcessMaterial.new()
+	pp.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pp.emission_box_extents = Vector3(3.4, 0.8, 3.0)
+	pp.gravity = Vector3(0.05, -0.16, 0.0)
+	pp.initial_velocity_max = 0.25
+	pp.spread = 180
+	pp.angular_velocity_min = -90
+	pp.angular_velocity_max = 90
+	pp.angle_max = 360
+	pp.particle_flag_rotate_y = true
+	pp.scale_min = 0.18
+	pp.scale_max = 0.36
+	pp.turbulence_enabled = true
+	pp.turbulence_noise_strength = 0.6
+	_petals.process_material = pp
+	_petals.draw_pass_1 = Meshes.leaf()
+	var lm := _flat(Color(1, 1, 1), 0.4)
+	lm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	lm.emission_enabled = true
+	lm.emission_energy_multiplier = 0.4
+	_petals.material_override = lm
+	add_child(_petals)
+
+	for i in 6:
+		var sp := GPUParticles3D.new()
+		sp.amount = 26
+		sp.lifetime = 0.9
+		sp.one_shot = true
+		sp.explosiveness = 0.95
+		sp.emitting = false
+		var m := ParticleProcessMaterial.new()
+		m.direction = Vector3(0, 0.7, 1)
+		m.spread = 70
+		m.initial_velocity_min = 0.8
+		m.initial_velocity_max = 2.8
+		m.gravity = Vector3(0, -4.0, 0)
+		m.scale_min = 0.5
+		m.scale_max = 1.6
+		m.color_ramp = ramp
+		m.color = Color(1.0, 0.78, 0.35)
+		sp.process_material = m
+		var sq := QuadMesh.new()
+		sq.size = Vector2(0.055, 0.055)
+		sq.material = _dot_mat(true)
+		sp.draw_pass_1 = sq
+		add_child(sp)
+		_spark_pool.append(sp)
+
+
+func sparks(at: Vector3, col := Color(1.0, 0.78, 0.35)) -> void:
+	var sp := _spark_pool[_spark_i]
+	_spark_i = (_spark_i + 1) % _spark_pool.size()
+	sp.global_position = at + Vector3(0, 0, 0.1)
+	(sp.process_material as ParticleProcessMaterial).color = col
+	sp.restart()
+
+
+const WIGGLE := 3.0             ## seconds an apple shakes on the branch before it drops
+
+
+## An apple ripe enough to drop: it wiggles on its branch for three seconds, when it can
+## already be picked, then falls.
+func drop_fruit(golden: bool) -> void:
+	var at := tree.canopy_point()
+	var n := _mesh(_apple, _gold_mat if golden else _apple_mat, at)
+	n.scale = Vector3.ONE * (1.35 if golden else 1.15)
+	falling.append({"node": n, "v": Vector3(randf_range(-0.5, 0.5), 0, randf_range(0.1, 0.9)), "golden": golden, "age": 0.0, "wiggle": WIGGLE, "hang": at})
+
+
+## Whether the apple is still shaking on its branch.
+func wiggling(i: int) -> bool:
+	return float(falling[i].get("wiggle", 0.0)) > 0.0
+
+
+func catch_at(i: int, by_hand := true) -> void:
+	var f: Dictionary = falling[i]
+	var wig := wiggling(i)
+	falling.remove_at(i)
+	sparks(f.node.global_position, Color(1.0, 0.85, 0.4) if f.golden else Color(1.0, 0.6, 0.3))
+	fruit_caught.emit(f.golden, f.node.global_position, by_hand, wig)
+	f.node.queue_free()
+
+
+## The Fruit Catcher takes a falling apple: its arm nets it and tips it in the basket.
+func catcher_take(i: int) -> void:
+	var f: Dictionary = falling[i]
+	falling.remove_at(i)
+	catcher.take(f.node, f.golden)
+
+
+func _advance_fruit(dt: float) -> void:
+	for i in range(falling.size() - 1, -1, -1):
+		var f: Dictionary = falling[i]
+		if float(f.get("wiggle", 0.0)) > 0.0:
+			# Shaking on its stalk, harder as the moment comes, swinging from where it hangs.
+			f.wiggle = float(f.wiggle) - dt
+			var k := 1.0 - float(f.wiggle) / WIGGLE
+			var amp := 0.10 + 0.30 * k
+			var w := sin(_t * (16.0 + 10.0 * k)) * amp
+			f.node.rotation = Vector3(w, 0.0, sin(_t * 13.0 + 1.0) * amp * 0.8)
+			f.node.position = (f.hang as Vector3) + Vector3(sin(_t * 15.0) * 0.012 * (1.0 + k), 0, 0)
+			continue
+		f.age += dt
+		f.v.y -= 5.5 * dt
+		var p: Vector3 = f.node.position + f.v * dt
+		var rr := Vector2(p.x, p.z).length()
+		var ground := 1.2 if rr < 1.45 else 0.15
+		if p.y < ground:
+			if rr < 1.45:
+				var away := Vector2(p.x, p.z).normalized() if rr > 0.1 else Vector2(0, 1)
+				f.v.x += away.x * 0.9
+				f.v.z += away.y * 0.9
+			p.y = ground
+			f.v.y = absf(f.v.y) * 0.42 if absf(f.v.y) > 0.5 else 0.0
+			f.v.x *= 0.82
+			f.v.z *= 0.82
+		f.node.position = p
+		f.node.rotation.x += f.v.z * dt * 5.0
+		f.node.rotation.z -= f.v.x * dt * 5.0
+		if f.age > 10.0 and gather_missed:
+			# The Keeper's Bench: Bink gathers what you missed.
+			catch_at(i, false)
+			continue
+		if f.age > 10.0:
+			f.node.scale *= 1.0 - minf(1.0, dt * 4.0)
+			if f.age > 11.0:
+				f.node.queue_free()
+				falling.remove_at(i)
+
+
+# --- Seasons and camera --------------------------------------------------------------
+
+func set_season(id: String, at_once := false) -> void:
+	season_id = id
+	if hillside:
+		hillside.garden.set_season(id)
+	goal = LOOKS[id]
+	if at_once or look.is_empty():
+		look = goal.duplicate()
+		_apply_look()
+	tree.fruit_goal = 1.0 if id == "autumn" else 0.0
+	tree.blossom_goal = {"spring": 0.7, "summer": 1.0, "autumn": 0.25, "winter": 0.0}[id]
+	if at_once:
+		tree.fruit_amt = tree.fruit_goal
+		tree.blossom_amt = tree.blossom_goal
+	_petals.emitting = id != "winter"
+	var c: Color = {"spring": Color(1.0, 0.78, 0.86), "summer": Color(1.0, 0.86, 0.90), "autumn": Color(0.95, 0.50, 0.15), "winter": Color.WHITE}[id]
+	var pm: StandardMaterial3D = _petals.material_override
+	pm.albedo_color = c
+	pm.emission = c
+	# Dust drifts as usual in winter too; the snow is what falls.
+	_motes.speed_scale = 1.0
+	_snow.emitting = id == "winter"
+	_snow_near.emitting = id == "winter"
+
+
+func set_thaw(r: float, at_once := false) -> void:
+	_thaw_goal = r
+	if at_once:
+		_thaw = r
+
+
+## Graphics and camera options, straight from the settings.
+func apply_options(o: Settings) -> void:
+	var g: Dictionary = o.all.graphics
+	var vp := get_viewport()
+	sun.shadow_enabled = g.shadows != "off"
+	var tier: int = {"off": 0, "low": 0, "medium": 1, "high": 2, "ultra": 3}[g.shadows]
+	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096, 8192][tier], true)
+	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA][tier])
+	vp.msaa_3d = {"msaa2": Viewport.MSAA_2X, "msaa4": Viewport.MSAA_4X}.get(g.aa, Viewport.MSAA_DISABLED)
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if g.aa == "fxaa" else Viewport.SCREEN_SPACE_AA_DISABLED
+	vp.scaling_3d_scale = g.render_scale / 100.0
+	env.ssao_enabled = g.ssao
+	env.glow_enabled = g.glow
+	env.volumetric_fog_enabled = g.mist
+	env.ssr_enabled = g.mist
+	env.ssr_max_steps = 96 if g.preset == "ultra" else 48
+	env.adjustment_brightness = g.brightness / 100.0
+	var many: float = {"low": 0.35, "medium": 0.7, "high": 1.0}[g.particles]
+	_motes.amount_ratio = many
+	_snow.amount_ratio = many
+	_snow_near.amount_ratio = many
+	for sp in _spark_pool:
+		sp.amount_ratio = many
+	_petal_share = many
+	turn_speed = o.read("controls", "sensitivity") / 100.0
+	invert = o.read("controls", "invert")
+
+
+## A clean stage for another orchard: the main menu, a new game or a loaded one.
+func settle(s: Sim) -> void:
+	for f: Dictionary in falling:
+		f.node.queue_free()
+	falling.clear()
+	catcher.reset()
+	bink.come_home_now()
+	show_ring("")
+	at_desk = false
+	hill_view = false
+	dusk = 0.0
+	dusk_goal = 0.0
+	yaw = 0.57
+	_yaw_v = 0.0
+	_pitch_goal = 0.15
+	_zoom_goal = 1.0
+	tree.set_rings(s.s.rings, true)
+	set_season(s.season(), true)
+	set_thaw(s.thaw_radius(), true)
+
+
+func _apply_look() -> void:
+	var l := _dusked(look)
+	for k: String in ["top", "mid", "bot", "clouds"]:
+		_sky.set_shader_parameter(k, l[k])
+	_sky.set_shader_parameter("sun_col", l.sun)
+	sun.light_color = l.sun
+	sun.light_energy = l.sun_e
+	sun_e_now = l.sun_e
+	sun_col_now = l.sun
+	env.ambient_light_energy = l.amb
+	env.tonemap_exposure = l.exp
+	env.fog_light_color = l.fog
+	env.fog_density = l.fog_d
+	env.volumetric_fog_albedo = l.fog
+	for m in _valley:
+		if not m.has_meta("fixed"):
+			m.set_shader_parameter("grass", l.grass)
+			m.set_shader_parameter("field", l.field)
+			m.set_shader_parameter("far_col", l.far)
+		m.set_shader_parameter("snow", l.snow)
+	_glass.set_shader_parameter("frost", l.frost)
+	_floor.set_shader_parameter("frost", l.frost)
+	_lamp_mat.emission_energy_multiplier = 0.6 + l.lamp * 1.2
+	for o in _lamps:
+		o.light_energy = l.lamp
+	tree.set_leaf_look(l.lit, l.mix)
+	if hillside:
+		hillside.set_lamp(float(l.lamp), dusk)
+	((_motes.process_material) as ParticleProcessMaterial).color = l.mote
+
+
+## Evening over a look: the sky deepens to violet and blue, the sun sinks and warms,
+## and every lantern brightens.
+func _dusked(l: Dictionary) -> Dictionary:
+	if dusk <= 0.001:
+		return l
+	var d := dusk
+	var o := l.duplicate()
+	o.top = (l.top as Color).lerp(Color(0.025, 0.04, 0.12), d)
+	o.mid = (l.mid as Color).lerp(Color(0.34, 0.20, 0.32), d * 0.92)
+	o.bot = (l.bot as Color).lerp(Color(0.05, 0.05, 0.09), d)
+	# Low gold at first, then the cool blue of moonlight.
+	o.sun = (l.sun as Color).lerp(Color(1.0, 0.52, 0.30), minf(1.0, d * 1.6)).lerp(Color(0.55, 0.65, 1.0), smoothstep(0.55, 1.0, d))
+	o.sun_e = float(l.sun_e) * (1.0 - 0.9 * d)
+	o.amb = float(l.amb) * (1.0 - 0.68 * d)
+	o.exp = float(l.exp) * (1.0 + 0.05 * d)
+	o.heart = float(l.heart) * (1.0 + 0.6 * d)
+	o.fog = (l.fog as Color).lerp(Color(0.14, 0.13, 0.24), d)
+	o.lamp = float(l.lamp) + 2.4 * d
+	o.clouds = lerpf(float(l.clouds), 0.5, d)
+	return o
+
+
+func advance(dt: float) -> void:
+	_t += dt
+	dusk = move_toward(dusk, dusk_goal if photo else maxf(dusk_goal, dusk_season), dt * 0.25)
+	if absf(dusk - _dusk_shown) > 0.004 and not look.is_empty():
+		_dusk_shown = dusk
+		_apply_look()
+	if look != goal and not goal.is_empty():
+		var k := 1.0 - exp(-dt * 1.1)
+		var done := true
+		for id: String in goal:
+			look[id] = lerp(look[id], goal[id], k)
+			if goal[id] is float and absf(look[id] - goal[id]) > 0.002:
+				done = false
+		if done:
+			look = goal.duplicate()
+		_apply_look()
+	_thaw = move_toward(_thaw, _thaw_goal, dt * maxf(0.4, absf(_thaw_goal - _thaw) * 0.5))
+	_flow += dt * (1.0 - look.get("snow", 0.0) * 0.7)
+	if hillside:
+		hillside.garden.set_thaw(_thaw)
+	for m in _valley:
+		m.set_shader_parameter("thaw", _thaw)
+		m.set_shader_parameter("flow", _flow)
+	_windows.emission_energy_multiplier = smoothstep(34.0, 48.0, _thaw) * (0.7 + look.get("lamp", 1.0))
+	tree.season_life = lerpf(1.0, 0.45, look.get("snow", 0.0))
+	tree.advance(dt, _t)
+	heart.light_energy = look.get("heart", 2.0) * (1.0 + 0.12 * sin(_t * 2.0))
+	core_mat.emission_energy_multiplier = 2.6 + 0.8 * sin(_t * 2.0)
+	_hatch_light.light_energy = 0.5 + 0.25 * maxf(0.0, sin(_t * TAU * 0.5))
+	_petals.position = tree.fork + Vector3(0, 2.6 * tree.size(), 0)
+	_petals.amount_ratio = clampf(tree.size() * 1.2 - 0.3, 0.0, 1.0) * _petal_share
+	_advance_fruit(dt)
+	catcher.advance(dt)
+	hillside.advance(dt)
+	hillside.sway(dt)
+	_advance_cam(dt)
+	bink.advance(dt, cam.global_position)
+
+
+func drag(rel: Vector2) -> void:
+	if hill_view:
+		# Out over the hillside: turn round the terraces and tilt, within the view of them.
+		_hill_yaw_goal = clampf(_hill_yaw_goal - rel.x * 0.004 * turn_speed, -1.25, 1.25)
+		_hill_pitch_goal = clampf(_hill_pitch_goal + rel.y * 0.003 * turn_speed * (-1.0 if invert else 1.0), 0.22, 1.15)
+		return
+	_yaw_v = -rel.x * 0.0035 * turn_speed
+	yaw += _yaw_v
+	_pitch_goal = clampf(_pitch_goal + rel.y * 0.003 * turn_speed * (-1.0 if invert else 1.0), -0.10, 0.85)
+
+
+func zoom_by(f: float) -> void:
+	if hill_view:
+		_hill_dist_goal = clampf(_hill_dist_goal * f, 8.0, 34.0)
+		return
+	_zoom_goal = clampf(_zoom_goal * f, 0.55, 1.45)
+
+
+func _advance_cam(dt: float) -> void:
+	_size = lerpf(_size, tree.size(), 1.0 - exp(-dt * 0.9))
+	# The camera turns only when the player turns it: no glide after a drag, no sway.
+	_yaw_v = 0.0
+	pitch = lerpf(pitch, _pitch_goal, 1.0 - exp(-dt * 8.0))
+	zoom = lerpf(zoom, _zoom_goal, 1.0 - exp(-dt * 6.0))
+	var target := Vector3(0, lerpf(2.45, 4.75, _size), 0)
+	var dist := lerpf(7.4, 14.6, _size) * zoom
+	dist = minf(dist, 15.2)
+	var y := yaw
+	var p := pitch
+	var pos := target + Vector3(sin(y) * cos(p), sin(p), cos(y) * cos(p)) * dist
+	pos.y = maxf(pos.y, 0.7)
+	_drift = move_toward(_drift, 1.0 if drifting else 0.0, dt * 0.7)
+	if _drift > 0.0:
+		# A slow look around the glasshouse, with the tree off to the right of the menu.
+		var k := smoothstep(0.0, 1.0, _drift)
+		var a := y + sin(_t * 0.045) * 0.55 * k
+		var far := lerpf(dist, 13.6 + sin(_t * 0.06) * 0.9, k)
+		var lift := p + (0.05 + sin(_t * 0.05) * 0.06) * k
+		pos = target + Vector3(sin(a) * cos(lift), sin(lift), cos(a) * cos(lift)) * far
+		pos.y = maxf(pos.y, 0.7)
+		cam.h_offset = -2.6 * k
+	elif cam.h_offset != 0.0:
+		cam.h_offset = 0.0
+	_desk = move_toward(_desk, 1.0 if at_desk else 0.0, dt * 0.8)
+	var d := smoothstep(0.0, 1.0, _desk)
+	if d > 0.0:
+		pos = pos.lerp(Vector3(-6.0, 3.3, -3.4), d)
+		target = target.lerp(Vector3(-7.4, 1.5, -6.6), d)
+	_hill = move_toward(_hill, 1.0 if hill_view else 0.0, dt * 0.55)
+	var hk := smoothstep(0.0, 1.0, _hill)
+	if hk > 0.0:
+		# The Orchard view: out past the glass, over the terraces, turning a little with a drag.
+		var hd := hill_dir()
+		var side := Vector3(-hd.z, 0, hd.x)
+		hill_yaw = lerpf(hill_yaw, _hill_yaw_goal, 1.0 - exp(-dt * 8.0))
+		hill_pitch = lerpf(hill_pitch, _hill_pitch_goal, 1.0 - exp(-dt * 8.0))
+		hill_dist = lerpf(hill_dist, _hill_dist_goal, 1.0 - exp(-dt * 6.0))
+		var look_at := hd * 25.0 + Vector3(0, -3.6, 0)
+		var az := 0.519 + hill_yaw
+		var way := hd * cos(az) + side * sin(az)
+		var from := look_at + (way * cos(hill_pitch) + Vector3(0, sin(hill_pitch), 0)) * hill_dist
+		from.y = maxf(from.y, height(from.x, from.z) + 1.2)
+		pos = pos.lerp(from, hk)
+		target = target.lerp(look_at, hk)
+	if photo:
+		target = photo_target
+		pos = target + Vector3(sin(photo_yaw) * cos(photo_pitch), sin(photo_pitch), cos(photo_yaw) * cos(photo_pitch)) * photo_dist
+		pos.y = maxf(pos.y, height(pos.x, pos.z) + 0.35)
+	elif close_up != Vector3.ZERO and follow:
+		# Screenshots: a close look at someone out on the hill.
+		var fb: Node3D = follow.get("_body")
+		target = follow.global_position + Vector3(0, 1.2, 0)
+		pos = target + (fb.global_basis.orthonormalized() * close_up if fb else close_up)
+	elif close_up != Vector3.ZERO:
+		target = bink.global_position + Vector3(0, 0.05, 0)
+		pos = target + (close_up if Game.args.has("spot") else bink.global_basis * close_up)  # --spot: seen from the room
+	cam.position = pos
+	cam.look_at(target)
+
+
+## The Camera Obscura starts where the camera is now, looking at what it looks at.
+func photo_from_cam() -> void:
+	var fwd := -cam.global_basis.z
+	photo_dist = clampf(cam.global_position.y / maxf(0.15, -fwd.y), 4.0, 22.0) if fwd.y < -0.05 else 12.0
+	photo_target = cam.global_position + fwd * photo_dist
+	var back := -fwd
+	photo_yaw = atan2(back.x, back.z)
+	photo_pitch = asin(clampf(back.y, -1.0, 1.0))
+
+
+func photo_turn(rel: Vector2) -> void:
+	photo_yaw -= rel.x * 0.005
+	photo_pitch = clampf(photo_pitch + rel.y * 0.004, -0.25, 1.45)
+
+
+func photo_slide(rel: Vector2) -> void:
+	var k := photo_dist * 0.0016
+	var right := cam.global_basis.x
+	var fwd := Vector3(-sin(photo_yaw), 0, -cos(photo_yaw))
+	photo_target += (-right * rel.x + fwd * rel.y) * k
+	photo_target.y = clampf(photo_target.y, -8.0, 14.0)
+	var flat := Vector2(photo_target.x, photo_target.z)
+	if flat.length() > 60.0:
+		flat = flat.normalized() * 60.0
+		photo_target.x = flat.x
+		photo_target.z = flat.y
+
+
+func photo_zoom(f: float) -> void:
+	photo_dist = clampf(photo_dist * f, 1.6, 48.0)
+
+
+func snap_cam() -> void:
+	_size = tree.size()
+	_advance_cam(0.0)
+
+
+func show_ring(id: String) -> void:
+	if id == "":
+		ring.visible = false
+		return
+	ring.visible = true
+	ring.position = tree.gear_pos(id)
+	var n: Vector3 = ClockTree.FRONT if id == "trunk" else tree.limbs[id].gear_side
+	ring.basis = Basis(Quaternion(Vector3.UP, n)) * Basis.from_scale(Vector3.ONE * tree.gear_radius(id))

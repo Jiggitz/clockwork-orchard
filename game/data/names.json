@@ -1,0 +1,9 @@
+{
+  "_note": "pick: names Bink suggests. blocked: rot13, matched anywhere in a name, at the start of a word, or as a whole word.",
+  "pick": ["Ash", "Tamsin", "Jory", "Rowan", "Hazel", "Linden", "Bryony", "Perrin", "Sorrel", "Alder", "Juniper", "Corwin", "Marigold", "Wick", "Tansy", "Ember", "Quill", "Larkin", "Posy", "Thistle", "Fennel", "Merritt", "Copper", "Elowen"],
+  "blocked": {
+    "anywhere": ["shpx", "avttre", "avttn", "snttbg", "ovgpu", "juber", "uvgyre", "zbgureshpx"],
+    "start": ["fuvg", "phag", "nffubyr", "nefrubyr", "encvfg", "ergneq", "fyhg", "cbea", "chffl", "jnax", "gjng", "onfgneq", "qvpxurnq", "pbpxfhpx"],
+    "whole": ["nff", "nefr", "phz", "gvg", "gvgf", "pbpx", "pbpxf", "encr", "snt", "sntf", "anmv", "anmvf", "xvxr", "fcvp", "puvax", "tbbx", "genaal", "cravf", "intvan"]
+  }
+}

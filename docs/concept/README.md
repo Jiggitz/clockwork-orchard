@@ -11,4 +11,4 @@ First-pass concept screens for review (December 2026). Generated from code (`scr
 1. `01-tree-autumn.png`: the main tree view in autumn.
 2. `02-tree-winter.png`: winter at night, with the Stillness creeping in.
 3. `03-underworks.png`: the Underworks map beneath the orchard.
-4. `04-interface.png`: Ottilie's Pocket Watch, a Music Box, the Movement and Pim's Satchel.
+4. `04-interface.png`: Ottilie's Pocket Watch, a Music Box, the Movement and the Satchel (labelled "Pim's", the companion's name back then).

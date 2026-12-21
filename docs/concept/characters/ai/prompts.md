@@ -6,8 +6,10 @@ Shared style ending, keep identical for every character:
 ## Ottilie (approved)
 Hand-painted digital illustration, visual novel character art, waist-up portrait of a beautiful adult woman clockmaker, porcelain skin, large blue-grey eyes, soft confident smile, long dark wavy hair, tilted gold mini top hat with brass goggles and black feathers, deep teal velvet jacket with brown fur collar, burgundy brocade corset with brass gears, gold pocket watch pendant, clean ink linework, soft cel shading, painterly brushwork, isolated on plain flat light grey background
 
-## Pim (approved)
-Hand-painted digital illustration, visual novel character art, a small cute clockwork sparrow companion, polished brass and copper feathers with fine engraved detail, large round teal glass eyes with a soft glow, tiny visible gears turning in a glass window on its chest, wind-up key on its back, cheeky curious head tilt, perched on a brass gear, clean ink linework, soft cel shading, painterly brushwork, isolated on plain flat light grey background
+## Bink (approved by Rob, 2026-12-19)
+Made on pale mint green instead of light grey, because her fur is grey. Cut out with `cut_bink.py`; the icon is drawn by `bink_icon.py`.
+
+Hand-painted digital illustration, visual novel character art, a small cute steampunk Chartreux cat companion, cool blue-grey fur, smoky charcoal tones with soft spiky tufts, stocky round body and round chubby cheeks, large round glowing copper-orange eyes, a gentle Chartreux smile, a brass collar with a tiny glass window of turning gears, a small brass wind-up key on her back, curious head tilt, sitting on a brass gear, clean ink linework, soft cel shading, painterly brushwork, isolated on plain flat pale mint green background
 
 ## Marrow (gruff beekeeper)
 Hand-painted digital illustration, visual novel character art, waist-up portrait of a gruff burly middle-aged beekeeper man, weathered tanned face, bushy grey-streaked beard, squinting kind eyes, honey-coloured canvas apron over a rolled-sleeve shirt, beekeeper veil hat pushed back, a tiny brass clockwork bee resting on his gloved finger, grumpy half smile, clean ink linework, soft cel shading, painterly brushwork, isolated on plain flat light grey background
@@ -26,6 +28,13 @@ Remake 2026-12-17 (first version had three arms; done: wren-transparent.png). Ha
 
 ## Aldous Vane (Ottilie's late husband, seen in sketches)
 Hand-painted digital illustration, visual novel character art, waist-up portrait of a gentle handsome man in his thirties, warm brown eyes, tidy dark hair, soft stubble, cream shirt with rolled sleeves and a green gardener's waistcoat, holding a small seedling in a brass pot, warm tender smile, clean ink linework, soft cel shading, painterly brushwork, isolated on plain flat light grey background
+
+## The Warden (Ottilie's first automaton, the Night Visitor; added 2026-12-17)
+Three images, same style ending as everyone else. It never speaks, so it needs no mouth expressions, only states.
+
+1. **Silhouette** (Acts I to III, the Night Visitor): Hand-painted digital illustration, visual novel character art, full-body view of a tall slender clockwork heron automaton seen as a dark silhouette against a frosted window at dusk, long thin brass legs with three-toed feet, long sharp beak, a faint pale glow where its eyes are, frost crystals on its outline, eerie and still, clean ink linework, soft cel shading, painterly brushwork, isolated on plain flat light grey background
+2. **Stilled** (Acts III to V): Hand-painted digital illustration, visual novel character art, full-body portrait of a tall slender clockwork heron automaton, tarnished brass and verdigris copper plates, grey frost creeping over its joints, rust flaking from its knees, frosted white glass eyes, a large winding key turning in its chest, long sharp beak, standing perfectly upright and watchful, cold and sad rather than monstrous, clean ink linework, soft cel shading, painterly brushwork, isolated on plain flat light grey background
+3. **Freed** (Act V and Second Spring): Hand-painted digital illustration, visual novel character art, full-body portrait of a tall slender clockwork heron automaton, warm polished brass and copper plates, clear amber glass eyes with a gentle glow, no frost, its winding key held loosely in its beak, legs folded in a calm resting pose, peaceful, clean ink linework, soft cel shading, painterly brushwork, isolated on plain flat light grey background
 
 ## Expression checklist (ready to paste)
 
@@ -59,23 +68,23 @@ The portraits already made are each character's **neutral** look. These are the 
 
   > Hand-painted digital illustration, visual novel character art, waist-up portrait of a beautiful woman clockmaker in her early thirties, natural proportions, porcelain skin with a faint freckle dusting, large blue-grey eyes, soft tender smile, warm glistening eyes, a few snowflakes on her hat, long curly auburn-brown hair, tilted worn bronze mini top hat with brass goggles and black feathers, navy blue brocade jacket with brown fur collar, burgundy brocade corset with brass gears, gold pocket watch pendant, both gloved hands cupped together around the gold pocket watch pendant, textured fabric and scuffed brass, clean ink linework, soft cel shading, painterly brushwork, isolated on plain flat light grey background
 
-### Pim (4): the companion who speaks most, including the hatch scenes
+### Bink (4): the companion who speaks most, including the hatch scenes
 
-- [x] **Pim, Happy** (done: pim-happy-transparent.png)
+- [x] **Bink, Happy** (done: bink-happy-transparent.png)
 
-  > Hand-painted digital illustration, visual novel character art, a small cute clockwork sparrow companion, polished brass and copper feathers with fine engraved detail, large round teal glass eyes with a soft glow, tiny visible gears turning in a glass window on its chest, wind-up key on its back, chirping with beak open, wings slightly raised, perched on a brass gear, clean ink linework, soft cel shading, painterly brushwork, isolated on plain flat light grey background
+  > Hand-painted digital illustration, visual novel character art, a small cute steampunk Chartreux cat companion, cool blue-grey fur, smoky charcoal tones with soft spiky tufts, stocky round body and round chubby cheeks, large round glowing copper-orange eyes, a gentle Chartreux smile, a brass collar with a tiny glass window of turning gears, a small brass wind-up key on her back, meowing happily with mouth open, eyes bright, tail curled up, sitting on a brass gear, clean ink linework, soft cel shading, painterly brushwork, isolated on plain flat pale mint green background
 
-- [x] **Pim, Worried** (done: pim-worried-transparent.png)
+- [x] **Bink, Worried** (done: bink-worried-transparent.png)
 
-  > Hand-painted digital illustration, visual novel character art, a small cute clockwork sparrow companion, polished brass and copper feathers with fine engraved detail, large round teal glass eyes with a soft glow, tiny visible gears turning in a glass window on its chest, wind-up key on its back, feathers ruffled, eyes wide, leaning back nervously, perched on a brass gear, clean ink linework, soft cel shading, painterly brushwork, isolated on plain flat light grey background
+  > Hand-painted digital illustration, visual novel character art, a small cute steampunk Chartreux cat companion, cool blue-grey fur, smoky charcoal tones with soft spiky tufts, stocky round body and round chubby cheeks, large round glowing copper-orange eyes, a gentle Chartreux smile, a brass collar with a tiny glass window of turning gears, a small brass wind-up key on her back, fur puffed up and spiky, ears flattened back, eyes wide, leaning back nervously, sitting on a brass gear, clean ink linework, soft cel shading, painterly brushwork, isolated on plain flat pale mint green background
 
-- [x] **Pim, Determined** (done: pim-determined-transparent.png)
+- [x] **Bink, Determined** (done: bink-determined-transparent.png)
 
-  > Hand-painted digital illustration, visual novel character art, a small cute clockwork sparrow companion, polished brass and copper feathers with fine engraved detail, large round teal glass eyes with a soft glow, tiny visible gears turning in a glass window on its chest, wind-up key on its back, chest puffed out, standing tall and brave, perched on a brass gear, clean ink linework, soft cel shading, painterly brushwork, isolated on plain flat light grey background
+  > Hand-painted digital illustration, visual novel character art, a small cute steampunk Chartreux cat companion, cool blue-grey fur, smoky charcoal tones with soft spiky tufts, stocky round body and round chubby cheeks, large round glowing copper-orange eyes, a gentle Chartreux smile, a brass collar with a tiny glass window of turning gears, a small brass wind-up key on her back, mouth closed in a confident little smirk, eyes narrowed with focus, chest puffed out, standing tall and brave, tail raised high, sitting upright on a brass gear, clean ink linework, soft cel shading, painterly brushwork, isolated on plain flat pale mint green background
 
-- [x] **Pim, Sad** (done: pim-sad-transparent.png)
+- [x] **Bink, Sad** (done: bink-sad-transparent.png)
 
-  > Hand-painted digital illustration, visual novel character art, a small cute clockwork sparrow companion, polished brass and copper feathers with fine engraved detail, large round teal glass eyes with a soft glow, tiny visible gears turning in a glass window on its chest, wind-up key on its back, head bowed, wings drooping, perched on a brass gear, clean ink linework, soft cel shading, painterly brushwork, isolated on plain flat light grey background
+  > Hand-painted digital illustration, visual novel character art, a small cute steampunk Chartreux cat companion, cool blue-grey fur, smoky charcoal tones with soft spiky tufts, stocky round body and round chubby cheeks, large round glowing copper-orange eyes, a gentle Chartreux smile, a brass collar with a tiny glass window of turning gears, a small brass wind-up key on her back, head bowed, ears drooping, tail wrapped around her paws, sitting on a brass gear, clean ink linework, soft cel shading, painterly brushwork, isolated on plain flat pale mint green background
 
 ### Marrow (3): grumpy on the outside, soft underneath
 

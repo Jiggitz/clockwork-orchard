@@ -1,0 +1,657 @@
+class_name Menu
+extends UiKit
+## The main menu, the pause menu, the save slots and the settings.
+## Main listens to `chosen` and does the actual opening and leaving.
+
+signal chosen(what: String, slot: int)
+
+const TAB_NAMES := {"audio": "Audio", "video": "Video", "graphics": "Graphics", "gameplay": "Gameplay", "controls": "Controls"}
+
+var page := ""                  ## "", "main", "pause", "load", "new", "settings" or "confirm"
+var tab := "audio"
+var in_orchard := false         ## opened over a running orchard
+var _f1: Array[int] = []        ## when F1 was last pressed on the main menu, for the dev menu
+var dev_box: Control            ## the developer code box, while it is open
+var root: Control
+var _refresh: Array[Callable] = []
+var _catching := ""             ## the action waiting for its new key
+var _back := Callable()
+
+
+func _ready() -> void:
+	layer = 10
+	make_fonts()
+	root = Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = _theme()
+	var ring := box(Color(0, 0, 0, 0), Color(1.0, 0.97, 0.85), 10, 3, 0)
+	ring.set_expand_margin_all(3)
+	root.theme.set_stylebox("focus", "Button", ring)
+	root.theme.set_stylebox("focus", "HSlider", ring)
+	var track := box(Color(0.25, 0.17, 0.08), BRASS, 5, 1, 0)
+	track.content_margin_top = 5
+	track.content_margin_bottom = 5
+	root.theme.set_stylebox("slider", "HSlider", track)
+	for st: String in ["grabber_area", "grabber_area_highlight"]:
+		root.theme.set_stylebox(st, "HSlider", box(Color(0.88, 0.69, 0.32), BRASS, 5, 1, 0))
+	add_child(root)
+	Game.opts.changed.connect(func(_t: String) -> void: _paint())
+
+
+func shut() -> void:
+	_clear("")
+
+
+func _clear(to: String) -> void:
+	page = to
+	_catching = ""
+	_refresh.clear()
+	for c in root.get_children():
+		root.remove_child(c)
+		c.queue_free()
+
+
+func _paint() -> void:
+	for f in _refresh:
+		f.call()
+
+
+## A button that the keyboard and gamepad can reach.
+func _b(s: String, f: Callable, w := 0.0) -> Button:
+	var b := button(s, f)
+	b.focus_mode = Control.FOCUS_ALL
+	b.custom_minimum_size.x = w
+	return b
+
+
+func _focus(b: Control) -> void:
+	b.grab_focus.call_deferred()
+
+
+func _veil(a: float) -> void:
+	var v := ColorRect.new()
+	v.color = Color(0.04, 0.02, 0.01, a)
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(v)
+
+
+## A plate in the middle of the screen.
+func _plate(head: String, w: float, veil := 0.55) -> VBoxContainer:
+	_veil(veil)
+	var mid := CenterContainer.new()
+	mid.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(mid)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", plate(28, 18))
+	mid.add_child(p)
+	var v := VBoxContainer.new()
+	v.custom_minimum_size.x = w
+	v.add_theme_constant_override("separation", 12)
+	p.add_child(v)
+	v.add_child(title(head, 28))
+	return v
+
+
+# --- Main menu and pause menu --------------------------------------------------------
+
+func show_main() -> void:
+	_clear("main")
+	in_orchard = false
+	_back = Callable()
+	var shade := TextureRect.new()
+	var g := Gradient.new()
+	g.set_color(0, Color(0.05, 0.03, 0.015, 0.86))
+	g.set_color(1, Color(0.05, 0.03, 0.015, 0.0))
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	shade.texture = tex
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	shade.anchor_right = 0.62
+	root.add_child(shade)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	v.offset_left = 84
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 12)
+	root.add_child(v)
+	var t := title("Clockwork\nOrchard", 68)
+	t.add_theme_constant_override("line_spacing", -12)
+	t.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+	t.add_theme_constant_override("shadow_offset_y", 4)
+	v.add_child(t)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 14
+	v.add_child(gap)
+	var last := Game.latest_slot()
+	var fresh := _big("New Game", _new_game)
+	var go := _big("Continue", func() -> void: chosen.emit("load", last))
+	go.disabled = last == 0
+	go.focus_mode = Control.FOCUS_NONE if last == 0 else Control.FOCUS_ALL
+	var list: Array[Button] = [fresh, go, _big("Load Game", show_load), _big("Settings", show_settings)]
+	if "2026storyonly" in Game.dev_codes:
+		var sc := _big("Story check (dev)", func() -> void: chosen.emit("story", Game.STORY_SLOT))
+		sc.add_theme_color_override("font_color", Color(1.0, 0.6, 0.5))
+		sc.tooltip_text = "The story beat by beat, in its own save. Off again when the game closes."
+		list.append(sc)
+	list.append(_big("Quit", func() -> void: chosen.emit("quit", 0)))
+	for b: Button in list:
+		v.add_child(b)
+	if last > 0:
+		go.tooltip_text = "%s, saved %s" % [_slot_name(Game.read_slot(last).state), _when(Game.read_slot(last).state)]
+	var ver := _version()
+	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)
+	ver.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_focus(go if last > 0 else fresh)
+
+
+## The build name, small, in a corner. Every build shows it, read from Game.BUILD.
+func _version() -> Label:
+	var ver := label(Game.BUILD, 14, SOFT)
+	ver.name = "Version"
+	ver.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(ver)
+	return ver
+
+
+func _big(s: String, f: Callable) -> Button:
+	var b := _b(s, f, 300)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.add_theme_font_size_override("font_size", 21)
+	return b
+
+
+func show_pause() -> void:
+	_clear("pause")
+	in_orchard = true
+	_back = func() -> void: chosen.emit("resume", 0)
+	var v := _plate("The tree is resting", 320)
+	var first := _big("Resume", _back)
+	v.add_child(first)
+	v.add_child(_big("Settings", show_settings))
+	v.add_child(_big("Camera Obscura", func() -> void: chosen.emit("photo", 0)))
+	var note := para("", 320, 15, TEAL)
+	v.add_child(_big("Save", func() -> void:
+		if Game.save():
+			note.text = "Saved in slot %d." % Game.slot
+		elif not Game.sim.s.ledger.signed:
+			note.text = "There is nothing to save until the Ledger is signed."
+		else:
+			note.text = "The save could not be written. Check that the disk isn't full."))
+	v.add_child(_big("Main Menu", func() -> void: chosen.emit("leave", 0)))
+	v.add_child(_big("Quit", func() -> void: chosen.emit("quit", 0)))
+	for b: Button in v.find_children("*", "Button", true, false):
+		b.size_flags_horizontal = Control.SIZE_FILL
+	note.custom_minimum_size.y = 40
+	note.text = "Your orchard is saved when you leave."
+	v.add_child(note)
+	# Tucked into the very corner, above the Pocket Watch panel.
+	var ver := _version()
+	ver.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 2)
+	ver.position.x = 14
+	_focus(first)
+
+
+# --- Save slots -----------------------------------------------------------------------
+
+func _new_game() -> void:
+	var n := Game.empty_slot()
+	if n > 0:
+		chosen.emit("new", n)
+	else:
+		_slots(true)
+
+
+func show_load() -> void:
+	_slots(false)
+
+
+func _slots(replacing: bool) -> void:
+	_clear("new" if replacing else "load")
+	_back = show_main
+	var v := _plate("New Game" if replacing else "Load Game", 760)
+	if replacing:
+		v.add_child(para("All three slots are full. Which one should the new orchard replace?", 760, 17, CREAM))
+	var first: Button = null
+	for n in range(1, Game.SLOTS + 1):
+		var got := Game.look_at_slot(n)
+		var p := PanelContainer.new()
+		p.name = "Slot%d" % n
+		p.add_theme_stylebox_override("panel", box(Color(0.17, 0.11, 0.055, 0.9), Color(0.45, 0.34, 0.16), 10, 1, 16))
+		v.add_child(p)
+		var h := HBoxContainer.new()
+		h.custom_minimum_size.y = 84
+		p.add_child(h)
+		var t := VBoxContainer.new()
+		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		t.alignment = BoxContainer.ALIGNMENT_CENTER
+		t.add_theme_constant_override("separation", 2)
+		h.add_child(t)
+		var acts: Array[Button] = []
+		if got.is_empty():
+			t.add_child(label("Slot %d" % n, 20, SOFT, true))
+			t.add_child(label("Empty", 16, SOFT))
+		elif got.has("broken"):
+			t.add_child(label("Slot %d" % n, 20, CREAM, true))
+			t.add_child(para("This save and its backup can't be read.", 440, 16, WARN))
+		else:
+			var s := Sim.new(Game.balance, got.state)
+			t.add_child(label("%d.  %s" % [n, _slot_name(got.state)], 21, CREAM, true))
+			t.add_child(label("Act %s · Keeper Level %d · Tempo: %s (%s)" % [Sim.roman(s.act()), s.s.level, s.tp.name, s.tp.plain], 16, SOFT))
+			t.add_child(label("Played %s · Saved %s" % [_played(float(s.s.played)), _when(got.state)], 15, SOFT))
+			if got.rescued:
+				t.add_child(label("The last save was damaged. This is its backup.", 15, WARN))
+			if not replacing:
+				acts.append(_b("Load", func() -> void: chosen.emit("load", n), 90))
+		if replacing:
+			acts.append(_b("Replace", func() -> void: _ask("Replace slot %d?" % n, "The new orchard takes this slot as soon as its Ledger is signed. The old one can't be brought back after that.", "Replace it", func() -> void: chosen.emit("new", n), _slots.bind(true)), 110))
+		elif not got.is_empty():
+			acts.append(ghost(_b("Delete", func() -> void: _ask("Delete slot %d?" % n, _farewell(got), "Delete it", func() -> void:
+				Game.delete_slot(n)
+				show_load(), show_load), 90)))
+		for b in acts:
+			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			h.add_child(b)
+			if first == null:
+				first = b
+	var back := ghost(_b("Back", _back, 120))
+	back.size_flags_horizontal = Control.SIZE_SHRINK_END
+	v.add_child(back)
+	_focus(first if first else back)
+
+
+func _farewell(got: Dictionary) -> String:
+	if got.has("broken"):
+		return "The unreadable files go to the Recycle Bin."
+	return "%s's orchard and its backup go to the Recycle Bin." % _slot_name(got.state)
+
+
+func _ask(head: String, text: String, yes: String, then: Callable, no: Callable) -> void:
+	_clear("confirm")
+	_back = no
+	var v := _plate(head, 460)
+	v.add_child(para(text, 460, 17, CREAM))
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_END
+	var keep := ghost(_b("Keep it", no, 120))
+	h.add_child(keep)
+	h.add_child(_b(yes, then, 120))
+	v.add_child(h)
+	_focus(keep)
+
+
+func _slot_name(s: Dictionary) -> String:
+	var led: Dictionary = s.get("ledger", {})
+	return str(led.name) if led.get("signed", false) else "Ledger not signed yet"
+
+
+func _played(sec: float) -> String:
+	var m := int(sec / 60.0)
+	return "%d min" % m if m < 60 else "%d h %02d min" % [m / 60, m % 60]
+
+
+func _when(s: Dictionary) -> String:
+	var t := int(s.get("saved_at", 0.0))
+	if t <= 0:
+		return "at an unknown time"
+	var d := Time.get_datetime_dict_from_unix_time(t + int(Time.get_time_zone_from_system().bias) * 60)
+	return "%d %s %d, %02d:%02d" % [d.day, ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.month - 1], d.year, d.hour, d.minute]
+
+
+# --- Settings ---------------------------------------------------------------------------
+
+func show_settings(to := "") -> void:
+	if to != "":
+		tab = to
+	_clear("settings")
+	_back = show_pause if in_orchard else show_main
+	_veil(0.6 if in_orchard else 0.45)
+	var edge := MarginContainer.new()
+	edge.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side: String in ["margin_top", "margin_bottom"]:
+		edge.add_theme_constant_override(side, 36)
+	root.add_child(edge)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", plate(28, 18))
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	edge.add_child(p)
+	var v := VBoxContainer.new()
+	v.custom_minimum_size.x = 880
+	v.add_theme_constant_override("separation", 14)
+	p.add_child(v)
+	v.add_child(title("Settings", 28))
+	var tabs := HBoxContainer.new()
+	v.add_child(tabs)
+	for id: String in Settings.TABS:
+		var b := _b(TAB_NAMES[id], func() -> void: show_settings.call_deferred(id))
+		b.name = "Tab_" + id
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if id == tab:
+			_focus(b)
+		else:
+			ghost(b)
+		tabs.add_child(b)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.follow_focus = true
+	v.add_child(sc)
+	var pad := MarginContainer.new()
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side: String in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+		pad.add_theme_constant_override(side, 8)
+	sc.add_child(pad)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 12)
+	pad.add_child(body)
+	match tab:
+		"audio": _tab_audio(body)
+		"video": _tab_video(body)
+		"graphics": _tab_graphics(body)
+		"gameplay": _tab_gameplay(body)
+		"controls": _tab_controls(body)
+	var foot := HBoxContainer.new()
+	v.add_child(foot)
+	foot.add_child(ghost(_b("Restore defaults", func() -> void: Game.opts.reset(tab))))
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(gap)
+	foot.add_child(_b("Back", func() -> void: _back.call(), 120))
+	_paint()
+
+
+func _line(body: VBoxContainer, text: String, c: Control, hint := "") -> void:
+	var h := HBoxContainer.new()
+	h.custom_minimum_size.y = 38
+	var l := VBoxContainer.new()
+	l.custom_minimum_size.x = 290
+	l.alignment = BoxContainer.ALIGNMENT_CENTER
+	l.add_theme_constant_override("separation", 0)
+	l.add_child(label(text, 18))
+	if hint != "":
+		l.add_child(para(hint, 280, 14))
+	h.add_child(l)
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(c)
+	body.add_child(h)
+
+
+func _slider(body: VBoxContainer, text: String, t: String, key: String, unit := "", hint := "") -> void:
+	var h := HBoxContainer.new()
+	var s := HSlider.new()
+	s.name = key
+	s.min_value = Settings.RANGES[t + "." + key][0]
+	s.max_value = Settings.RANGES[t + "." + key][1]
+	s.step = 5
+	s.custom_minimum_size.y = 26
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.value_changed.connect(func(x: float) -> void: Game.opts.change(t, key, int(x)))
+	var n := label("", 17, CREAM, true)
+	n.custom_minimum_size.x = 64
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	h.add_child(s)
+	h.add_child(n)
+	_refresh.append(func() -> void:
+		s.set_value_no_signal(Game.opts.read(t, key))
+		n.text = str(Game.opts.read(t, key)) + unit)
+	_line(body, text, h, hint)
+
+
+func _mark(b: Button, on: bool) -> void:
+	for st: String in ["normal", "hover", "pressed"]:
+		var bg := Color(0.88, 0.69, 0.32) if on else Color(0.3, 0.2, 0.1, 0.9 if st == "hover" else 0.5)
+		b.add_theme_stylebox_override(st, box(bg, BRASS, 9, 1, 10))
+	for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(c, INK if on else CREAM)
+
+
+## A row of buttons, one per answer.
+func _pick(body: VBoxContainer, text: String, t: String, key: String, options: Array = [], hint := "") -> void:
+	var h := HBoxContainer.new()
+	h.name = key
+	h.add_theme_constant_override("separation", 6)
+	for o: Array in (options if not options.is_empty() else Settings.CHOICES[t + "." + key]):
+		var b := _b(o[0], func() -> void: Game.opts.change(t, key, o[1]))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(b)
+		_refresh.append(func() -> void: _mark(b, Game.opts.read(t, key) == o[1]))
+	_line(body, text, h, hint)
+
+
+func _switch(body: VBoxContainer, text: String, t: String, key: String, hint := "") -> void:
+	_pick(body, text, t, key, [["On", true], ["Off", false]], hint)
+
+
+## Earlier and later buttons around the current answer, for long lists.
+func _step(body: VBoxContainer, text: String, t: String, key: String, options: Array, usable := Callable(), hint := "") -> void:
+	var h := HBoxContainer.new()
+	h.name = key
+	var l := label("", 17, CREAM, true)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var at := func() -> int:
+		for i in options.size():
+			if options[i][1] == Game.opts.read(t, key):
+				return i
+		return 0
+	var less := ghost(_b("<", func() -> void: Game.opts.change(t, key, options[maxi(0, at.call() - 1)][1]), 44))
+	var more := ghost(_b(">", func() -> void: Game.opts.change(t, key, options[mini(options.size() - 1, at.call() + 1)][1]), 44))
+	h.add_child(less)
+	h.add_child(l)
+	h.add_child(more)
+	_refresh.append(func() -> void:
+		if options.is_empty():		# e.g. no audio devices to list
+			l.text = "None found"
+			less.disabled = true
+			more.disabled = true
+			return
+		var i: int = at.call()
+		var ok: bool = not usable.is_valid() or usable.call()
+		l.text = options[i][0] if ok else "Same as the monitor"
+		less.disabled = i == 0 or not ok
+		more.disabled = i == options.size() - 1 or not ok)
+	_line(body, text, h, hint)
+
+
+func _tab_audio(b: VBoxContainer) -> void:
+	_slider(b, "Master volume", "audio", "master")
+	_slider(b, "Music", "audio", "music")
+	_slider(b, "Effects", "audio", "effects")
+	_slider(b, "Ambience", "audio", "ambience", "", "Wind and the ticking of the tree")
+	_slider(b, "Interface", "audio", "interface", "", "Button clicks")
+	_switch(b, "Mute in the background", "audio", "mute_away")
+	b.add_child(label("Music track", 19, TEAL, true))
+	b.add_child(para("Follow the story plays the theme of the act you're in, and Winding Up on the main menu. Each track opens when its act is reached. In this demo, all of them are open.", 820, 15))
+	var list := VBoxContainer.new()
+	list.name = "music_track"
+	list.add_theme_constant_override("separation", 6)
+	b.add_child(list)
+	for o: Array in Settings.CHOICES["audio.music_track"]:
+		var id: String = o[1]
+		var t := Sfx.track(id)
+		var open: bool = id == "story" or Game.track_open(id)
+		var text: String = o[0] if t.is_empty() else "%s  ·  %s  ·  Act %s" % [o[0], t.mood, Sim.roman(t.act)]
+		var bt := _b(text if open else "        %s  ·  Reached in Act %s" % [o[0], Sim.roman(t.act)], func() -> void: Game.opts.change("audio", "music_track", id))
+		bt.name = id
+		bt.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		bt.disabled = not open
+		if not open:
+			bt.add_child(_lock())
+		list.add_child(bt)
+		_refresh.append(func() -> void: _mark(bt, Game.opts.read("audio", "music_track") == id))
+
+
+## A small padlock, drawn, for tracks not reached yet.
+func _lock() -> Control:
+	var c := Control.new()
+	c.position = Vector2(14, 9)
+	c.size = Vector2(18, 22)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func() -> void:
+		c.draw_arc(Vector2(9, 9), 5.5, PI, TAU, 12, SOFT, 2.5, true)
+		c.draw_line(Vector2(3.5, 9), Vector2(3.5, 11), SOFT, 2.5)
+		c.draw_line(Vector2(14.5, 9), Vector2(14.5, 11), SOFT, 2.5)
+		c.draw_rect(Rect2(1, 11, 16, 10), SOFT)
+		c.draw_circle(Vector2(9, 15.5), 1.8, INK))
+	return c
+
+
+func _tab_video(b: VBoxContainer) -> void:
+	_pick(b, "Display mode", "video", "mode")
+	_step(b, "Resolution", "video", "resolution", Settings.CHOICES["video.resolution"], func() -> bool: return Game.opts.read("video", "mode") == "windowed", "The window's size. In the other two modes, use Render scale in Graphics.")
+	_step(b, "Monitor", "video", "monitor", Game.screens())
+	_switch(b, "VSync", "video", "vsync")
+	_pick(b, "Frame rate cap", "video", "fps")
+	_step(b, "UI scale", "video", "ui_scale", Settings.CHOICES["video.ui_scale"])
+
+
+func _tab_graphics(b: VBoxContainer) -> void:
+	_pick(b, "Quality", "graphics", "preset")
+	_pick(b, "Shadows", "graphics", "shadows")
+	_pick(b, "Anti-aliasing", "graphics", "aa")
+	_switch(b, "Ambient occlusion", "graphics", "ssao", "Soft shading in corners")
+	_switch(b, "Bloom", "graphics", "glow")
+	_switch(b, "Mist and reflections", "graphics", "mist")
+	_pick(b, "Particle density", "graphics", "particles")
+	_slider(b, "Render scale", "graphics", "render_scale", "%")
+	_slider(b, "Brightness", "graphics", "brightness", "%")
+
+
+func _tab_gameplay(b: VBoxContainer) -> void:
+	b.add_child(label("The Apprentice's Ledger", 19, TEAL, true))
+	if in_orchard and Game.sim.s.ledger.signed and Game.sim.begun():
+		var led: Dictionary = Game.sim.s.ledger
+		_line(b, "Name", _pair(Ledger.called(led), "ledger_name"))
+		_line(b, "I identify as", _pair(led.identity, "ledger_name"))
+		_line(b, "Tempo", _pair("%s (%s)" % [Game.sim.tp.name, Game.sim.tp.plain], "ledger_tempo"), "A Tempo can only be eased, never hastened.")
+		_line(b, "Bink's Lessons", _pair("Hear any lesson again", "lessons", "Open"))
+	else:
+		b.add_child(para("Name, identity, Tempo and Bink's Lessons belong to each orchard. Open one, sign its Ledger, and they appear here.", 820, 16))
+	b.add_child(label("Game", 19, TEAL, true))
+	_pick(b, "Text speed", "gameplay", "text_speed")
+	_pick(b, "Autosave every", "gameplay", "autosave")
+	_switch(b, "Report after time away", "gameplay", "report", "What the tree made while the game was closed")
+	_pick(b, "Number format", "gameplay", "numbers")
+	_switch(b, "Easy hands", "gameplay", "easy_hands", "Any hold is a Clean Strike and never jams; drops and blossoms gather themselves")
+	_switch(b, "Wind to the music", "gameplay", "beat", "Clean Strikes on the beat earn a little more")
+	_switch(b, "Evenings", "gameplay", "evenings", "Dusk draws in at the end of each season and the lanterns come up")
+	_line(b, "Saves", ghost(_b("Open save folder", Game.open_save_folder)))
+	var where := Game.save_folder()
+	if OS.has_environment("APPDATA"):
+		where = where.replace(OS.get_environment("APPDATA"), "%APPDATA%")
+	b.add_child(para(where, 820, 14))
+
+
+func _pair(text: String, what: String, act := "Change") -> HBoxContainer:
+	var h := HBoxContainer.new()
+	var l := label(text, 17, CREAM, true)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(l)
+	h.add_child(ghost(_b(act, func() -> void: chosen.emit(what, 0), 110)))
+	return h
+
+
+func _tab_controls(b: VBoxContainer) -> void:
+	_slider(b, "Camera sensitivity", "controls", "sensitivity", "%")
+	_switch(b, "Invert camera up and down", "controls", "invert")
+	_switch(b, "Drag to turn", "controls", "drag", "Hold the left mouse button and move")
+	_switch(b, "Turn at the screen edges", "controls", "edge")
+	b.add_child(label("Keys", 19, TEAL, true))
+	for k: String in Settings.KEYS:
+		var kb := ghost(_b("", func() -> void:
+			_catching = k
+			_paint()))
+		kb.name = k
+		_refresh.append(func() -> void: kb.text = "Press a key..." if _catching == k else key_name(Game.opts.read("controls", k)))
+		_line(b, Settings.KEYS[k], kb)
+	b.add_child(ghost(_b("Reset keys", Game.opts.reset_keys)))
+	b.add_child(para("The mouse does everything else: click a gear to select it, hold the Trunk or any grown branch to wind it, click Fruit to catch it, and use the wheel to move closer. A gamepad works in the menus, and its Start button opens this one.", 820, 15))
+
+
+static func key_name(k: int) -> String:
+	var code := k
+	if DisplayServer.get_name() != "headless":
+		code = DisplayServer.keyboard_get_keycode_from_physical(k as Key)
+	return OS.get_keycode_string(code if code != 0 else k)
+
+
+# --- Keys ------------------------------------------------------------------------------------
+
+func _input(e: InputEvent) -> void:
+	if page == "main" and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F1:
+		_f1_pressed()
+		get_viewport().set_input_as_handled()
+		return
+	if _catching == "" or not e is InputEventKey or not e.pressed or e.echo:
+		return
+	get_viewport().set_input_as_handled()
+	var what := _catching
+	_catching = ""
+	# Esc backs out, except when it is the menu key itself being set.
+	if e.physical_keycode == KEY_ESCAPE and what != "key_pause":
+		_paint()
+	else:
+		Game.opts.rebind(what, e.physical_keycode)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if page == "" or not (e.is_action_pressed("ui_cancel") or e.is_action_pressed("key_pause")):
+		return
+	get_viewport().set_input_as_handled()
+	if _back.is_valid():
+		_back.call()
+
+
+# --- The developer menu ------------------------------------------------------------------
+# F1 three times on the main menu opens a box for a code. Codes stay on until the game
+# closes, and are never saved, so every launch starts normal.
+
+func _f1_pressed() -> void:
+	var now := Time.get_ticks_msec()
+	_f1 = _f1.filter(func(t: int) -> bool: return now - t < 1500)
+	_f1.append(now)
+	if _f1.size() >= 3 and dev_box == null:
+		_f1.clear()
+		_open_dev_box()
+
+
+func _open_dev_box() -> void:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", plate(16))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	p.add_child(v)
+	v.add_child(title("Developer menu", 22))
+	v.add_child(para("Type a code and press Enter. Codes stay on until the game closes.", 420, 15))
+	var line := LineEdit.new()
+	line.placeholder_text = "Code"
+	line.custom_minimum_size = Vector2(420, 40)
+	v.add_child(line)
+	var note := para("", 420, 15, TEAL)
+	v.add_child(note)
+	if not Game.dev_codes.is_empty():
+		note.text = "On now: " + ", ".join(Game.dev_codes)
+	var row := HBoxContainer.new()
+	v.add_child(row)
+	var close := func() -> void:
+		p.queue_free()
+		dev_box = null
+	var submit := func(code: String) -> void:
+		var said := Game.dev_code(code)
+		if said == "":
+			note.text = "That code does nothing."
+			note.add_theme_color_override("font_color", WARN)
+			return
+		close.call()
+		show_main()
+	line.text_submitted.connect(submit)
+	row.add_child(_b("Enter", func() -> void: submit.call(line.text), 120))
+	row.add_child(ghost(_b("Close", close, 120)))
+	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.grow_vertical = Control.GROW_DIRECTION_BOTH
+	root.add_child(p)
+	dev_box = p
+	line.grab_focus.call_deferred()

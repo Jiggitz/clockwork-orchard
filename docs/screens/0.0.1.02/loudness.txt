@@ -1,0 +1,10 @@
+Loudness, every slider at 100 % (Pre Release Beta 0.0.1.02)
+                               Music     Effects    Ambience   Interface      Master
+Original Theme            -12.5 dBFS -120.0 dBFS  -12.1 dBFS -120.0 dBFS   -8.7 dBFS
+Winding Up                 -5.2 dBFS -120.0 dBFS  -12.1 dBFS -120.0 dBFS   -4.3 dBFS
+The Thaw                   -4.6 dBFS -120.0 dBFS  -12.1 dBFS -120.0 dBFS   -2.5 dBFS
+Deep Roots                 -5.6 dBFS -120.0 dBFS  -12.1 dBFS -120.0 dBFS   -4.3 dBFS
+Beneath                    -3.5 dBFS  -19.7 dBFS  -12.1 dBFS -120.0 dBFS   -2.9 dBFS
+Heartwood                  -3.8 dBFS -120.0 dBFS  -12.1 dBFS -120.0 dBFS   -2.6 dBFS
+Effects over the music     -4.2 dBFS   -7.3 dBFS  -11.9 dBFS  -19.3 dBFS   -2.1 dBFS
+loudest peak on Master: -2.1 dBFS (limit -1 dBFS)

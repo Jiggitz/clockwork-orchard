@@ -1,0 +1,333 @@
+extends Node
+## Screenshots of the active-play features, for checking the look.
+## Run (needs a real renderer): godot --path game --rendering-driver opengl3 -- --screens=out_dir
+
+var main: Node
+
+
+func _shot(dir: String, n: String) -> void:
+	await get_tree().create_timer(0.4).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, n])
+	print("shot ", n)
+
+
+func _ready() -> void:
+	main = get_parent()
+	get_window().mode = Window.MODE_WINDOWED
+	get_window().size = Vector2i(1600, 900)
+	var dir: String = Game.args.get("screens", "user://screens")
+	DirAccess.make_dir_recursive_absolute(dir)
+	var sim: Sim = Game.sim
+	var hud: Hud = main.hud
+	sim.s.lessons_mode = "skip"
+	for l: Dictionary in Game.text.lessons:
+		if not l.id in sim.s.lessons:
+			sim.s.lessons.append(l.id)
+	sim.s.thaw = 1
+	sim.s.prunes = 1
+	sim.s.favors = ["marrow_oil"]
+	sim.s.fittings = ["trunk_1"] if sim.s.fittings.is_empty() else sim.s.fittings
+	for y: String in Sim.YIELDS:
+		sim.gain(y, 50000.0)
+	sim.town.add_pennies(64)
+	await get_tree().create_timer(2.0).timeout
+	if Game.args.get("only", "") == "dev":
+		await _dev(dir, sim, hud)
+		get_tree().quit()
+		return
+	if Game.args.get("only", "") == "hilltree":
+		await _hilltree(dir, sim, hud)
+		get_tree().quit()
+		return
+	if Game.args.get("only", "") == "hill":
+		await _hill(dir, sim, hud)
+		get_tree().quit()
+		return
+	if Game.args.get("only", "") == "gears":
+		hud.root.visible = false
+		for b: String in ["sap_tap", "refinery", "bloom"]:
+			sim.s.rings[b] = 30
+		main.world.tree.set_rings(sim.s.rings)
+		await get_tree().create_timer(4.0).timeout
+		for b: String in ["bloom", "sap_tap", "refinery"]:
+			var g: Vector3 = main.world.tree.gear_pos(b)
+			main.world.close_up = Vector3.ZERO
+			main.world.photo = true
+			main.world.photo_target = g
+			main.world.photo_dist = 3.2
+			main.world.photo_yaw = 0.57
+			main.world.photo_pitch = 0.15
+			await get_tree().create_timer(0.6).timeout
+			await _shot(dir, "gear-" + b)
+		get_tree().quit()
+		return
+	if Game.args.get("only", "") == "new08":
+		await _new08(dir, sim, hud)
+		get_tree().quit()
+		return
+	if Game.args.get("only", "") == "orchard":
+		await _orchard(dir, sim, hud)
+		get_tree().quit()
+		return
+	# Rain over the glasshouse, with the sky's label.
+	sim.skies.start_sky("rain", 300.0)
+	await get_tree().create_timer(2.5).timeout
+	await _shot(dir, "1-rain")
+	# Wind, with petals blowing past.
+	sim.skies.start_sky("wind", 300.0)
+	for i in 4:
+		sim.skies.petals.append({"left": 2.0 + i * 1.2, "seed": 0.15 + i * 0.22})
+	await _shot(dir, "2-wind-petals")
+	sim.skies.start_sky("clear", 0.0)
+	sim.skies.petals.clear()
+	# Golden Hour: autumn, a Tonic and the Tuning Fork.
+	sim.s.season = 2
+	sim.event.emit("season", {"season": "autumn"})
+	sim.s.boosts.append({"name": "Sap Tonic", "stat": "sap", "mul": 2.0, "left": 300.0})
+	sim.s.boosts.append({"name": "Tuning Fork", "stat": "gears", "mul": 2.0, "left": 300.0})
+	await get_tree().create_timer(3.0).timeout
+	await _shot(dir, "3-golden-hour")
+	sim.s.boosts.clear()
+	# Marked Fruit and the Pocket Tools in Bink's Satchel.
+	sim.town.add_fruit(["rain"])
+	sim.town.add_fruit(["rain", "gilded"])
+	sim.town.add_fruit(["frost"])
+	sim.give_item("wax_seal")
+	hud.toggle_panel("satchel")
+	await _shot(dir, "4-satchel-marked-fruit")
+	# Hollowmere: market, Honey Cart, Errands, Trial, Fair.
+	for i in 6:
+		sim.town.t.prices.append(snappedf(randf_range(0.6, 1.6), 0.01))
+	hud.toggle_panel("town")
+	await _shot(dir, "5-hollowmere")
+	hud.panel_body.get_parent().scroll_vertical = 2000
+	await _shot(dir, "6-hollowmere-lower")
+	hud.toggle_panel("board")
+	await _shot(dir, "7-commission-board")
+	hud.toggle_panel("")
+	# Winding: the dial mid-hold.
+	main.hands_view.begin_wind()
+	await get_tree().create_timer(0.55).timeout
+	await _shot(dir, "8-winding-dial")
+	main.hands_view.cancel_wind()
+	get_tree().quit()
+
+
+## The Orchard (0.0.1.06): the Sapling with a bud, its panel, and a fork on a branch card.
+func _orchard(dir: String, sim: Sim, hud: Hud) -> void:
+	var orc := sim.orchard
+	if not orc.planted():
+		orc.on_prune()
+	orc.o.bud_ready = true
+	orc.add_cutting("bloom")
+	orc.add_cutting("fruit", 2)
+	await get_tree().create_timer(1.0).timeout
+	print("sapling on screen ", main.world.cam.unproject_position(main.orchard_view.sapling_pos()))
+	await _shot(dir, "1-sapling")
+	hud.toggle_panel("orchard")
+	OrchardPanel.chosen = [orc.cfg.first_pair[0], orc.cfg.first_pair[1]]
+	hud._fill_panel()
+	await _shot(dir, "2-sapling-panel")
+	orc.join(orc.cfg.first_pair[0], orc.cfg.first_pair[1])
+	hud._fill_panel()
+	hud.panel_body.get_parent().scroll_vertical = 2000
+	await _shot(dir, "3-hybrid-found")
+	hud.toggle_panel("")
+	sim.s.rings.bloom = 26
+	main.world.tree.set_rings(sim.s.rings)
+	hud.select("bloom")
+	await _shot(dir, "4-fork-choice")
+	orc.choose_fork("bloom", "b")
+	await _shot(dir, "5-fork-taken")
+	hud.select("")
+	for br: String in ["trunk", "sap_tap", "refinery"]:
+		sim.s.rings[br] = maxi(int(sim.s.rings[br]), 30)
+	main.world.tree.set_rings(sim.s.rings)
+	orc.choose_fork("trunk", "a")
+	orc.choose_fork("sap_tap", "b")
+	orc.choose_fork("refinery", "a")
+	await get_tree().create_timer(2.0).timeout
+	await _shot(dir, "6-forks-on-tree")
+
+
+## Progressive Jewels and the developer menu with the 2026storyonly story check.
+func _dev(dir: String, sim: Sim, hud: Hud) -> void:
+	var lv := 12
+	sim.s.level = lv
+	sim.s.jewels = sim.jewels_for(lv)
+	sim.event.emit("level", {"level": lv, "jewels": sim.jewels_for(lv)})
+	hud.toggle_panel("movement")
+	await _shot(dir, "6-jewels-level-12")
+	hud.toggle_panel("")
+	main._to_menu()
+	await get_tree().create_timer(1.0).timeout
+	var menu: Menu = main.menu
+	menu._open_dev_box()
+	var line: LineEdit = menu.dev_box.find_children("*", "LineEdit", true, false)[0]
+	line.text = "2026storyonly"
+	await _shot(dir, "7-dev-menu")
+	line.text_submitted.emit(line.text)
+	await get_tree().create_timer(0.5).timeout
+	await _shot(dir, "8-story-check-button")
+	for b: Button in menu.root.find_children("*", "Button", true, false):
+		if b.text.begins_with("Story check"):
+			b.pressed.emit()
+			break
+	await get_tree().create_timer(1.5).timeout
+	var s2: Sim = Game.sim
+	s2.sign_ledger("Rowan", "Other", "they", "true_seasons")
+	var sc: StoryCheck = main.find_children("*", "StoryCheck", true, false)[0]
+	for i in 7:
+		main.hud.close_modal()
+		sc.next_beat()
+		await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(1.0).timeout
+	await _shot(dir, "9-story-check")
+
+
+## The hillside (0.0.1.07): the Orchard view by day and at dusk, dressed the real way.
+func _hill(dir: String, sim: Sim, hud: Hud) -> void:
+	var w: World = main.world
+	var orc: Orchard = sim.orchard
+	if not orc.planted():
+		orc._plant()
+	sim.town.add_pennies(400)
+	var lay := {0: "lantern", 1: "bee_box", 2: "chime", 5: "bench", 6: "windbreak", 9: "lantern", 11: "lantern"}
+	for i: int in lay:
+		orc.place(i, lay[i])
+	for b: String in sim.bal.branch_order:
+		if (b == "trunk" or sim.bud_open(b)) and not orc.lamp_on(b):
+			orc.toggle_lamp(b)
+	orc.set_tint("amber")
+	orc.o.windfall_ready = true
+	orc.o.bud_t = float(sim.bal.orchard.bud_seconds) * 0.6
+	hud.root.visible = Game.args.get("hud", "") == "1"
+	sim.s.season = 1
+	w.set_season("summer", true)
+	hud.toggle_panel("hillside")
+	await get_tree().create_timer(3.5).timeout
+	hud.root.visible = false
+	await _shot(dir, "h1-day")
+	hud.root.visible = true
+	await _shot(dir, "h4-hillside-panel")
+	hud.root.visible = false
+	var wk: HillWalker = main.orchard_view.walker
+	wk.start()
+	wk._row = 1
+	wk._a = World.HILL_A + 0.25
+	await get_tree().create_timer(2.6).timeout
+	wk.greet()
+	await get_tree().create_timer(0.3).timeout
+	await _shot(dir, "h6-marrow-walks")
+	hud.root.visible = false
+	w.dusk_goal = 1.0
+	w.dusk = 0.99
+	await get_tree().create_timer(1.0).timeout
+	await _shot(dir, "h2-dusk")
+	hud.toggle_panel("hillside")
+	await get_tree().create_timer(4.0).timeout
+	await _shot(dir, "h5-tree-lanterns-dusk")
+	w.dusk = 0.0
+	w.dusk_goal = 0.0
+	hud.root.visible = true
+	await get_tree().create_timer(3.0).timeout
+	await _shot(dir, "h3-harvest-clocks")
+	# The Camera Obscura: moonlight over the hillside, from low beside the glass.
+	main._open_menu("pause")
+	await get_tree().create_timer(0.5).timeout
+	await _shot(dir, "h7-esc-menu")
+	main._on_chosen("photo", 0)
+	var ph: PhotoMode = main.photo
+	ph.world.photo_turn(Vector2(-260, -60))
+	ph.world.photo_zoom(1.6)
+	ph._dusk = 0.9
+	ph.world.dusk_goal = 0.9
+	ph.world.dusk = 0.9
+	await get_tree().create_timer(2.0).timeout
+	await _shot(dir, "h8-camera-obscura")
+	await ph.snap()
+	print("photo saved: ", ph.last_path, " ", FileAccess.file_exists(ph.last_path))
+	ph.close()
+	await get_tree().create_timer(0.5).timeout
+	print("photo closed, menu page: ", main.menu.page, " world.photo: ", main.world.photo)
+
+
+## 0.0.1.08: the streak beside the trunk gear, the Sap drop, the valve gauge, the
+## purse, the Workbench, a curio's glint and the Sapling grown on the hillside.
+func _new08(dir: String, sim: Sim, hud: Hud) -> void:
+	var w: World = main.world
+	var hd: Hands = sim.hands
+	for b: String in ["sap_tap", "refinery", "bloom"]:
+		sim.s.rings[b] = maxi(int(sim.s.rings.get(b, 0)), 30)
+	w.tree.set_rings(sim.s.rings)
+	sim.recalc()
+	hd.h.run = 17
+	hd.drop = 1.0
+	await get_tree().create_timer(3.0).timeout
+	await _shot(dir, "n1-streak-drop-gauge")
+	hud.toggle_panel("workbench")
+	await get_tree().create_timer(1.0).timeout
+	await _shot(dir, "n2-workbench")
+	hud.toggle_panel("")
+	# The Sapling grown into a Great Tree on the hillside.
+	var orc: Orchard = sim.orchard
+	if not orc.planted():
+		orc._plant()
+	for hy: Dictionary in orc.cfg.hybrids:
+		if not hy.id in orc.o.hybrids:
+			orc.o.hybrids.append(hy.id)
+	orc.tick(0.1)
+	sim.s.season = 1
+	w.set_season("summer", true)
+	hud.toggle_panel("hillside")
+	await get_tree().create_timer(4.0).timeout
+	hud.root.visible = false
+	await _shot(dir, "n4-great-tree-hillside")
+	hud.root.visible = true
+
+
+## 0.0.1.09: the hillside tree at each stage, close up and from the Orchard view.
+func _hilltree(dir: String, sim: Sim, hud: Hud) -> void:
+	var w: World = main.world
+	var orc: Orchard = sim.orchard
+	if not orc.planted():
+		orc._plant()
+	sim.s.season = 1
+	w.set_season("summer", true)
+	hud.root.visible = false
+	var ids: Array = []
+	for hy: Dictionary in orc.cfg.hybrids:
+		ids.append(hy.id)
+	for n: int in [4, 8, 12]:
+		orc.o.hybrids = ids.slice(0, n)
+		orc.o.bud_ready = n == 12
+		orc.tick(0.1)
+		w.photo = false
+		w.hill_view = true
+		await get_tree().create_timer(5.0).timeout
+		await _shot(dir, "t%d-hill-view" % n)
+		var ht: HillTree = main.orchard_view._hill_tree
+		var f: Vector3 = ht.face
+		w.photo = true
+		w.photo_target = ht.global_position + Vector3(0, [2.3, 3.1, 3.9][n / 4 - 1], 0)
+		w.photo_dist = [8.0, 10.5, 13.0][n / 4 - 1]
+		w.photo_yaw = atan2(f.x, f.z) + 0.25
+		w.photo_pitch = 0.18
+		await get_tree().create_timer(1.0).timeout
+		await _shot(dir, "t%d-close" % n)
+	# The Great Tree at dusk, lanterns lit.
+	w.dusk_goal = 1.0
+	w.dusk = 0.99
+	await get_tree().create_timer(1.5).timeout
+	await _shot(dir, "t12-dusk-close")
+	w.photo = false
+	await get_tree().create_timer(3.0).timeout
+	await _shot(dir, "t12-dusk-hill-view")
+	w.dusk_goal = 0.0
+	w.dusk = 0.0
+	w.photo = true
+	w.photo_yaw += PI * 0.8
+	w.set_season("autumn", true)
+	await get_tree().create_timer(2.5).timeout
+	await _shot(dir, "t12-autumn-back")

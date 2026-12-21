@@ -1,0 +1,1843 @@
+extends Node
+## Drives the real game with real mouse events and checks what happens.
+## Run: godot --path game -- --test            (saves go to a throwaway folder)
+
+var main: Node
+var fails := 0
+var shots := ""
+
+
+func check(what: String, ok: bool) -> void:
+	print(("ok    " if ok else "FAIL  ") + what)
+	fails += 0 if ok else 1
+
+
+func wait(sec: float) -> void:
+	await get_tree().create_timer(sec).timeout
+
+
+func click(at: Vector2) -> void:
+	# Window pixels, so the stretch transform is exercised too.
+	var p := get_viewport().get_screen_transform() * at
+	for down: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = down
+		e.position = p
+		e.global_position = p
+		Input.parse_input_event(e)
+		await get_tree().process_frame
+		await get_tree().process_frame
+
+
+func press(b: Control) -> void:
+	# A page that was only just built needs a moment to lay itself out.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	# A button scrolled out of its panel: scroll to it, as a player would.
+	var sc: Node = b.get_parent()
+	while sc and not sc is ScrollContainer:
+		sc = sc.get_parent()
+	if sc and not (sc as ScrollContainer).get_global_rect().encloses(b.get_global_rect()):
+		(sc as ScrollContainer).ensure_control_visible(b)
+		await wait(0.1)
+	await click(b.get_global_rect().get_center())
+
+
+func find(text: String, root: Node) -> Button:
+	for b: Button in root.find_children("*", "Button", true, false):
+		if b.is_visible_in_tree() and b.text.begins_with(text):
+			return b
+	return null
+
+
+## Clicks through one step of whatever is being said or shown.
+func step() -> void:
+	var hud: Hud = main.hud
+	if hud.lesson.visible and not hud._step.is_empty() and not hud.veil.visible:
+		await do_step()
+	elif hud.lesson.visible and hud.reply_box.visible:
+		await press(hud.reply_box.get_child(0))
+	elif hud.lesson.visible and hud.lesson_more.visible:
+		await press(hud.lesson_more)
+	elif hud.veil.visible:
+		var b := find("", hud.modal)
+		if b:
+			await press(b)
+		else:
+			await wait(0.2)
+
+
+## For --only: set up what each part of the run expects, then run just that part.
+func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
+	hud._arriving = false
+	if hud.lesson.visible:
+		hud._end_talk()
+	sim.s.lessons_mode = "skip"
+	match part:
+		"orchard":
+			if not sim.orchard.planted():
+				sim.orchard.on_prune()
+			await wait(1.0)
+			hud.toggle_panel("orchard")
+			await wait(0.5)
+			await check_orchard(sim, hud)
+		"hands":
+			# As the full run reaches it: grown, and in autumn with apples dropping.
+			for b: String in ["trunk", "sap_tap", "refinery", "bloom"]:
+				sim.s.rings[b] = maxi(int(sim.s.rings[b]), 12)
+			world.tree.set_rings(sim.s.rings, true)
+			sim.s.season = 2
+			sim.s.season_t = 5.0
+			sim.event.emit("season", {"season": sim.season()})
+			await wait(8.0)
+			await check_hands(sim, world, main.hands_view)
+		"0112":
+			for b: String in ["trunk", "sap_tap", "refinery", "bloom"]:
+				sim.s.rings[b] = maxi(int(sim.s.rings[b]), 12)
+			world.tree.set_rings(sim.s.rings, true)
+			for y: String in ["gears", "sap", "oil", "blossoms"]:
+				sim.gain(y, 4000.0)
+			await wait(2.0)
+			await check_0112(sim, world, hud)
+		_:
+			check("--only knows the part '%s' (orchard, hands, 0112)" % part, false)
+
+
+## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
+## as a player would, so it doesn't sit over what the test clicks next.
+func clear_popups() -> void:
+	var hud: Hud = main.hud
+	var g := 0
+	while (hud.veil.visible or hud.lesson.visible) and g < 60:
+		g += 1
+		await step()
+		await wait(0.1)
+
+
+## Does what Bink's ring asks, by clicking inside it, as a player would.
+func do_step() -> void:
+	var hud: Hud = main.hud
+	await get_tree().process_frame
+	if hud._step.is_empty() or hud.guide.shape.is_empty():
+		await wait(0.1)
+		return
+	var at := hud.guide.get_global_transform() * hud.guide._centre()
+	if str(hud._step.at) == "dial" and hud.panel_open == "movement":
+		var dial: MovementDial = hud.targets.dial
+		# The first wheel that can take a Jewel now.
+		var sim: Sim = Game.sim
+		var pick := "torque"
+		for k: Dictionary in sim.bal.skills:
+			if sim.skill_open(k.id) and int(sim.s.skills.get(k.id, 0)) < int(k.ranks) and sim.skill_cost(k.id) <= int(sim.s.jewels):
+				pick = k.id
+				break
+		at = dial.get_global_transform() * dial.node_pos(pick)
+	if str(hud._step.get("stat", "")) == "hands:strikes":
+		# A Clean Strike is a hold, let go in the gold.
+		await hold_to(at, main.hands_view, float(main.sim.hands.cfg.wind_seconds) * 0.9)
+	else:
+		await click(at)
+	await wait(0.05)
+
+
+## The Graft Sapling (0.0.1.06): its bud, the Grafting Bench and a Branch Fork, by clicking.
+func check_orchard(sim: Sim, hud: Hud) -> void:
+	var orc := sim.orchard
+	var ov: OrchardView = main.orchard_view
+	check("the Sapling stands in the glasshouse", ov._root.visible)
+	check("tending slots read 2 of 2", find_text(hud.panel_body, "Tending slots  2 of 2"))
+	await clear_popups()
+	orc.o.bud_ready = true
+	hud.toggle_panel("")
+	# A branch's card left open by a lesson can cover the bud.
+	hud.select("")
+	await wait(0.5)
+	# Bink's Sapling lesson may ask for the bud itself: let her finish, then ready a fresh one.
+	await clear_popups()
+	orc.o.bud_ready = true
+	hud.toggle_panel("")
+	hud.select("")
+	# Earlier checks turn and zoom the camera; look from where a new orchard does, so the
+	# Sapling is on screen.
+	main.world.hill_view = false
+	main.world.yaw = 0.57
+	main.world._yaw_v = 0.0
+	main.world._pitch_goal = 0.15
+	main.world._zoom_goal = 1.0
+	await wait(1.5)
+	var g := int(sim.s.grafts)
+	await click(world_point(ov.bud_pos()))
+	check("clicking the Graft Bud picks it for a Graft", int(sim.s.grafts) == g + 1 and not orc.o.bud_ready)
+	if hud.panel_open != "orchard":
+		await press(hud.medals.orchard.b)
+	await wait(0.2)
+	var gears: float = sim.stat("gears")
+	if orc.o.hybrids.is_empty():
+		OrchardPanel.chosen = []
+		hud._fill_panel()
+		await press(find(orc.kind(orc.cfg.first_pair[0]).name, hud.panel_body))
+		await press(find(orc.kind(orc.cfg.first_pair[1]).name, hud.panel_body))
+		await press(find("Join", hud.panel_body))
+	else:
+		gears = 0.0
+	check("Bink's matched pair takes as a hybrid", orc.o.hybrids.size() == 1 and sim.stat("gears") > gears)
+	check("the Bench shows it found", find_text(hud.panel_body, "Hybrids  1 of 12"))
+	check("no join left until the next Prune", int(orc.o.tries) == 0 and find("Pick two", hud.panel_body) != null and find("Pick two", hud.panel_body).disabled)
+	# A Branch Fork, chosen on the Trunk's card (Bink's fork lesson may have taken one already).
+	orc.o.forks.erase("trunk")
+	sim.s.rings.trunk = maxi(int(sim.s.rings.trunk), orc.fork_ring())
+	hud.toggle_panel("")
+	hud.select("trunk")
+	await wait(0.3)
+	var esc: Button = find("Escapement", hud.card)
+	check("the Trunk's card offers its fork", esc != null and esc.visible)
+	if esc:
+		await press(esc)
+	check("the Escapement is taken", orc.fork_of("trunk") == "b" and find_text(hud.card, "Fork: the Escapement"))
+	var keep: int = orc.o.hybrids.size()
+	orc.on_prune()
+	check("a Prune clears forks but keeps hybrids, and readies a join", orc.fork_of("trunk") == "" and orc.o.hybrids.size() == keep and int(orc.o.tries) == 1)
+	sim.recalc()
+	hud.select("")
+	hud.toggle_panel("orchard")
+	await wait(0.2)
+
+
+## 0.0.1.07: dressing a spot, the harvest clocks, Marrow's stroll and the Camera Obscura.
+func check_hillside(sim: Sim, hud: Hud) -> void:
+	var orc := sim.orchard
+	var w: World = main.world
+	sim.town.add_pennies(100)
+	for k: String in orc.o.dressing.keys():
+		orc.take_up(int(k))
+	HillsidePanel.spot = -1
+	hud._fill_panel()
+	await wait(3.0)
+	check("the Orchard view looks over the hillside", w.hill_view)
+	var sp: Vector3 = w.hillside.spots[1]
+	await click(world_point(sp))
+	await wait(0.3)
+	check("clicking a ring on a walk chooses that spot", HillsidePanel.spot == 1)
+	var pennies := int(sim.town.t.pennies)
+	var speed := sim.stat("bud_speed")
+	var bench := orc.dressing_def("bench")
+	await press(find("%d Pennies" % int(bench.cost), hud.panel_body))
+	check("the Keeper's Bench is set down for its Pennies", orc.o.dressing.get("1", "") == "bench" and int(sim.town.t.pennies) == pennies - int(bench.cost))
+	check("the Bench quickens the Graft Bud", sim.stat("bud_speed") > speed)
+	await press(find("Pick it up", hud.panel_body))
+	check("picking it up gives every Penny back", orc.o.dressing.is_empty() and int(sim.town.t.pennies) == pennies)
+	orc.place(1, "bench")
+	await wait(0.4)
+	# A tree lantern and a glass tint.
+	var hang := find("Hang a lantern", hud.panel_body)
+	if hang:
+		# On a real screen the button can sit below the fold: scroll to it as a player would.
+		var sc: Node = hang.get_parent()
+		while sc and not sc is ScrollContainer:
+			sc = sc.get_parent()
+		if sc:
+			(sc as ScrollContainer).ensure_control_visible(hang)
+			await wait(0.2)
+		await press(hang)
+	check("a lantern hangs from the Brass Apple", orc.lamp_on("trunk") or not orc.o.tree_lamps.is_empty())
+	# The harvest clock: gather the windfall basket.
+	hud.toggle_panel("")
+	await finish_guiding()
+	orc.o.windfall_ready = true
+	await wait(1.2)
+	var gears := float(sim.s.res.gears) if sim.s.has("res") else 0.0
+	var clocks: Array = hud.harvest.get_children()
+	await click((clocks[0] as Control).get_global_rect().get_center())
+	await wait(0.2)
+	check("clicking the glowing harvest clock gathers the windfall", not orc.o.windfall_ready)
+	# Marrow strolls the walks: a hello grows Roots, once a stroll.
+	var wk: HillWalker = main.orchard_view.walker
+	if "marrow" in sim.s.lessons:
+		wk.start()
+		var roots := int(sim.s.roots.get("marrow", 0))
+		wk.greet()
+		wk.greet()
+		check("a hello to Marrow on the walk grows Roots, once a stroll", int(sim.s.roots.get("marrow", 0)) > roots and int(sim.s.roots.get("marrow", 0)) <= roots + 2)
+	# The Camera Obscura, from the Esc menu, and back again.
+	main._open_menu("pause")
+	await wait(0.2)
+	var cam_b := find("Camera Obscura", main.menu.root)
+	check("the Esc menu offers the Camera Obscura", cam_b != null)
+	if cam_b:
+		await press(cam_b)
+	await wait(0.3)
+	check("the Camera Obscura hides the HUD and frees the camera", main.photo != null and w.photo and not hud.root.visible)
+	if main.photo:
+		main.photo.close()
+	await wait(0.3)
+	check("closing it returns to the Esc menu", not w.photo and hud.root.visible and main.menu.page == "pause")
+	main._resume()
+	hud.toggle_panel("hillside")
+	await wait(0.2)
+
+
+## 0.0.1.08: the wind streak, branch winding, the valve, Music Box yields, Barrels,
+## curios, new items and the Sapling growing into a tree.
+func check_0108(sim: Sim, hud: Hud) -> void:
+	var hd := sim.hands
+	var easy := hd.easy()
+	sim.s.easy_hands = false
+	check("the first Clean Strike is 1.5x", is_equal_approx(hd.streak_mul(0), 1.5))
+	check("five in a row multiplies it by 1.05", is_equal_approx(hd.streak_mul(5), 1.5 * 1.05) and is_equal_approx(hd.streak_mul(9), 1.5 * 1.05))
+	check("the streak tops out at 3x", is_equal_approx(hd.streak_mul(500), 3.0))
+	var lvl := int(sim.s.level)
+	sim.s.level = 1
+	check("a wound branch gets 10% at Keeper Level 1", is_equal_approx(hd.wind_share(), 0.10))
+	sim.s.level = 30
+	check("and 25% at Keeper Level 30", is_equal_approx(hd.wind_share(), 0.25))
+	sim.s.level = lvl
+	# Winding a branch's own gear pays its own Yield.
+	hd.jam = 0.0
+	sim.s.rings.sap_tap = maxi(int(sim.s.rings.sap_tap), 5)
+	sim.s.frost.sap_tap = 0.0
+	var sap: float = sim.s["yield"].sap
+	var r := hd.strike_branch("sap_tap", 0.95, 0)
+	check("a Clean Strike on the Sap Tap's gear pays Sap", r.kind == "clean" and float(sim.s["yield"].sap) > sap)
+	# The valve: in the green holds 22 to 40 s; off it, 8 s; the green moves after.
+	sim.s.rings.refinery = maxi(int(sim.s.rings.refinery), 1)
+	for b: Dictionary in sim.s.boosts.duplicate():
+		if b.name == "Valve in the green":
+			sim.s.boosts.erase(b)
+	var at := hd.valve_at
+	hd.nudge_valve(at)
+	check("the valve nudged in the green holds 22 to 40 s", hd.valve_left() >= 19.0 and hd.valve_left() <= 44.0)
+	for b: Dictionary in sim.s.boosts.duplicate():
+		if b.name == "Valve in the green":
+			sim.s.boosts.erase(b)
+	var off := 0.0 if hd.valve_at > 0.5 else 1.0
+	hd.nudge_valve(off)
+	check("off the green it holds only a little", is_equal_approx(hd.valve_left(), 8.0))
+	# Fruit caught pays a real share.
+	check("a caught Fruit is worth 40 ticks of ripening", sim.fruit_worth() >= 1.0)
+	# Music Boxes hold every grown branch's Yield.
+	var y := sim.box_yields("tin")
+	check("a Tin Music Box holds Gears and the branches' Yields", y.has("gears") and y.has("sap"))
+	# Away time.
+	var hold := sim.hold_seconds()
+	sim.s.schematics.append("barrel_1")
+	sim.recalc()
+	check("a Mainspring Barrel adds 4 hours away", is_equal_approx(sim.hold_seconds() - hold, 4.0 * 3600.0 * sim.stat("hold")))
+	check("30 schematics in all", sim.bal.schematics.size() == 30)
+	# New items.
+	sim.s.frost.bloom = 0.8
+	sim.give_item("polishing_cloth")
+	check("a Polishing Cloth clears the worst frost", sim.use_item("polishing_cloth") and float(sim.s.frost.bloom) == 0.0)
+	var cut := sim.orchard.cuttings_total()
+	sim.give_item("seed_packet")
+	check("a Seed Packet gives a cutting", sim.use_item("seed_packet") and sim.orchard.cuttings_total() == cut + 1)
+	sim.give_item("pocket_lantern")
+	check("a Pocket Lantern brings the evening in", sim.use_item("pocket_lantern") and sim.evening())
+	# The curios.
+	var cu: Curios = main.curios
+	cu._state().erase("clock_t")
+	var gears: float = sim.s.total.gears
+	var got := cu.click("clock")
+	check("touching the tall clock gives a reward and a line", not got.is_empty() and cu.next_line("clock").size() > 0)
+	check("and then it rests a while", not cu.ready_at("clock"))
+	# The Sapling grows: 4 hybrids plant it out on the hillside.
+	var orc := sim.orchard
+	var keep: Array = orc.o.hybrids.duplicate()
+	while orc.o.hybrids.size() < 4:
+		for hy: Dictionary in orc.cfg.hybrids:
+			if not hy.id in orc.o.hybrids:
+				orc.o.hybrids.append(hy.id)
+				break
+	orc.tick(0.1)
+	await wait(0.3)
+	check("four hybrids plant the Sapling out as a Young Tree", orc.stage() == 1 and orc.planted_out() and main.orchard_view._hill_tree != null and main.orchard_view._hill_tree.visible)
+	orc.o.hybrids = keep
+	orc.o.stage_seen = 0
+	sim.s.schematics.erase("barrel_1")
+	sim.recalc()
+	sim.s.easy_hands = easy
+	await wait(0.2)
+
+
+func world_point(at: Vector3) -> Vector2:
+	return main.world.cam.unproject_position(at)
+
+
+func find_text(n: Node, t: String) -> bool:
+	if n is Label and (n as Label).text.contains(t):
+		return true
+	for c in n.get_children():
+		if find_text(c, t):
+			return true
+	return false
+
+
+## Finishes whatever Bink is guiding: a ring elsewhere holds the rest of the screen back.
+func finish_guiding() -> void:
+	var hud: Hud = main.hud
+	var g := 0
+	while hud.lesson.visible and not hud._step.is_empty() and g < 40:
+		print("      (guided: %s, %s)" % [hud._talk.id, hud._step.at])
+		g += 1
+		await do_step()
+	check("Bink's guided steps can all be done by clicking in the ring", g < 40)
+
+
+func talk(id: String) -> Dictionary:
+	for l: Dictionary in Game.text.lessons:
+		if l.id == id:
+			return l
+	return {}
+
+
+## Clicks on to the replies, then picks one.
+func reply_with(flag: String) -> void:
+	var hud: Hud = main.hud
+	for i in 20:
+		if hud.reply_box.visible:
+			break
+		await press(hud.lesson_more)
+	for i in hud._replies.size():
+		if hud._replies[i].flag == flag:
+			await press(hud.reply_box.get_child(i))
+			return
+
+
+## The Movement: each wheel dearer as it fills, the outer ring a little dearer,
+## wheels that open from others, every skill doing something real, and a tooltip that says so.
+func check_movement(sim: Sim, dial: MovementDial) -> void:
+	var paths := {}
+	for k: Dictionary in sim.bal.skills:
+		paths[k.branch] = int(paths.get(k.branch, 0)) + 1
+	check("40 skills, ten on each of four paths %s" % [paths], sim.bal.skills.size() == 40 and paths.values().all(func(n: int) -> bool: return n == 10))
+	var a := Sim.new(Game.balance)
+	a.s.jewels = 500
+	var paid: Array[int] = []
+	for id: String in ["torque", "torque", "torque", "torque", "torque", "escapement", "escapement", "escapement", "fusee", "fusee"]:
+		paid.append(a.skill_cost(id))
+		a.set_jewel(id)
+	check("a wheel costs 1, 1, 2, 3, 3 as it fills, and the outer ring 1 more %s" % [paid], paid == ([1, 1, 2, 3, 3, 1, 1, 2, 2, 2] as Array[int]))
+	check("every wheel sits on the dial", sim.bal.skills.all(func(k: Dictionary) -> bool: return dial.node_pos(k.id) != Vector2.ZERO))
+	var b := Sim.new(Game.balance)
+	b.s.jewels = 50
+	check("a branching wheel stays shut until its parent has 2 Jewels", not b.set_jewel("escapement") and b.set_jewel("torque") and b.set_jewel("torque") and b.set_jewel("escapement"))
+	var dead: Array[String] = []
+	for k: Dictionary in sim.bal.skills:
+		var c := Sim.new(Game.balance)
+		var before := c.stat(k.stat)
+		c.s.skills[k.id] = 1
+		c.recalc()
+		if is_equal_approx(c.stat(k.stat), before) or not str(k.say).contains("{p}"):
+			dead.append(k.id)
+	check("every skill changes the orchard %s" % [dead], dead.is_empty())
+	dial.hovered = "escapement"
+	var tip := "\n".join(dial.tip_lines("escapement"))
+	check("the tooltip shows now, next and the cost or what opens it: " + tip.replace("\n", " | "), tip.contains("Now:") and tip.contains("Next:") and (tip.contains("Costs") or tip.contains("Opens when")))
+	await shot("3-movement-tip")
+	dial.hovered = ""
+
+
+func check_data() -> void:
+	var missing: Array = []
+	var flags: Array = []
+	var wants: Array = []
+	for l: Dictionary in Game.text.lessons:
+		var lines: Array = l.lines + l.get("after", [])
+		for r: Dictionary in l.get("replies", []):
+			lines = lines + r.answer
+			flags.append(r.flag)
+			wants.append(r.get("if", ""))
+		for n: Dictionary in lines:
+			wants.append(n.get("if", ""))
+			if not ResourceLoader.exists("res://art/portraits/%s/%s.png" % [n.get("who", l.who), n.get("mood", "none")]):
+				missing.append(n.text)
+	for id: String in Game.text.pages:
+		if not ResourceLoader.exists("res://art/portraits/ottilie/%s.png" % Game.text.pages[id].get("mood", "none")):
+			missing.append(id)
+	check("every line and page has a mood that is drawn %s" % [missing], missing.is_empty())
+	var unique := {}
+	for f: String in flags:
+		unique[f] = 1
+	check("every reply has its own flag", unique.size() == flags.size())
+	check("every remembered answer exists", wants.all(func(w: String) -> bool: return w == "" or w in flags or (w.begins_with("page:") and Game.text.pages.has(w.trim_prefix("page:")))))
+
+
+## Moods, replies and Roots, each path on its own fresh Sim.
+func check_roots() -> void:
+	for pick: int in [0, 1, 2]:
+		var a := Sim.new(Game.balance)
+		a.s.thaw = 1
+		var favor: Dictionary = a.bal.favors[0]
+		check("Favor waits for Budding", not a.favor_open(favor))
+		a.answer("marrow", talk("marrow").replies[pick])
+		check("reply %d opens Budding and the Favor" % pick, a.roots_tier("marrow") == 1 and a.favor_open(favor))
+		var had: int = a.s.roots.marrow
+		a.answer("marrow", talk("marrow").replies[0])
+		a.grow_roots("marrow", -5)
+		check("an answer counts once and Roots never shrink", a.s.roots.marrow == had)
+		a.s.season_oil = 13000.0
+		a.tick(0.1)
+		check("the second Favor follows the first", a.favor_open(a.bal.favors[1]) and a.s.favors.size() == 1)
+		a.answer("marrow2", talk("marrow2").replies.filter(a.fits)[-1 if pick == 2 else 0])
+		a.s.season_blossoms = 20000.0
+		a.tick(0.1)
+		check("reply path %d reaches Rooted (%d)" % [pick, a.s.roots.marrow], a.roots_tier("marrow") == 2)
+		a.gain("blossoms", 5000.0)
+		check("Rooted shares Marrow's Schematic", a.draw_schematic("brass_bees"))
+		var b := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(a.s)))
+		check("Roots and answers survive a save", int(b.s.roots.marrow) == int(a.s.roots.marrow) and b.s.answers == a.s.answers and b.roots_tier("marrow") == 2 and b.fits({"if": talk("marrow").replies[pick].flag}))
+	var fresh := Sim.new(Game.balance)
+	fresh.gain("blossoms", 5000.0)
+	check("strangers don't get the Schematic", not fresh.draw_schematic("brass_bees"))
+	var old := fresh.fresh_state()
+	for k: String in ["roots", "answers", "read", "season_blossoms"]:
+		old.erase(k)
+	old.v = 1
+	old.thaw = 1
+	old.lessons = ["hello", "marrow"]
+	old.pages = ["note"]
+	var moved := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(old)))
+	check("an older orchard that met Marrow keeps his Favor", moved.favor_open(moved.bal.favors[0]) and moved.s.read.has("note"))
+
+
+func tempo_sim(id: String) -> Sim:
+	var a := Sim.new(Game.balance)
+	a.sign_ledger("Rowan", "Female", "they", id)
+	return a
+
+
+func check_names() -> void:
+	var bad: Array = []
+	for n: String in ["Rob", "Bo", "Mary-Jane", "O'Brien", "D\u2019Arcy", "Zo\u00eb", "\u0141ukasz 2", "Sixteen Letters!".left(15), "Hancock", "Cassandra", "Yoshito", "Nazir", "Titania", "Dick Grape"]:
+		if Ledger.problem(n) != "":
+			bad.append(n)
+	check("good names are welcome %s" % [bad], bad.is_empty())
+	bad = []
+	for n: String in ["", " ", "A", " A ", "Seventeen Letters", "Rob{name}", "Rob!", "<b>Rob</b>", "Ro\nb!", "--", "''"]:
+		if Ledger.problem(n) == "":
+			bad.append(n)
+	check("unfit names are turned away %s" % [bad], bad.is_empty())
+	bad = []
+	for n: String in ["shpx", "Fuvg", "o1gpu", "s h p x", "n55", "Ovt Gvgf"]:
+		var plain := ""
+		for i in n.length():
+			var c := n.unicode_at(i)
+			var base := 97 if c >= 97 and c <= 122 else (65 if c >= 65 and c <= 90 else 0)
+			plain += char((c - base + 13) % 26 + base) if base > 0 else n[i]
+		if not Ledger.problem(plain).begins_with("The ledger's ink"):
+			bad.append(n)
+	check("rude names get Bink's line %s" % [bad], bad.is_empty())
+	check("every suggested name is allowed", Game.balance.size() > 0 and Ledger._data().pick.all(func(n: String) -> bool: return Ledger.problem(n) == "" and Ledger.pick(n) != n))
+	var a := Sim.new(Game.balance)
+	check("the Ledger can't be signed badly", not a.sign_ledger("x", "Female") and not a.sign_ledger("Rowan", "") and not a.sign_ledger("Rowan", "Other", "it") and not a.s.ledger.signed)
+
+
+func check_words() -> void:
+	var line := "{They} {is|are} here. {Theyre} {name}, {title}. Ask {them}; it's {their} tree, {theirs}, {lad}, {young}. {They} did it {themself}. {Theyve} come."
+	var want := {
+		"Male": "He is here. He's Rowan, Mister Rowan. Ask him; it's his tree, his, lad, young man. He did it himself. He's come.",
+		"Female": "She is here. She's Rowan, Miss Rowan. Ask her; it's her tree, hers, lass, young woman. She did it herself. She's come.",
+		"Non-binary": "They are here. They're Rowan, Rowan. Ask them; it's their tree, theirs, friend, young one. They did it themself. They've come.",
+	}
+	for id: String in want:
+		check("words for %s" % id, Ledger.fill(line, {"name": "Rowan", "identity": id, "pronoun": "they"}) == want[id])
+	for p: Array in [["he", "Male"], ["she", "Female"], ["they", "Non-binary"], ["", "Non-binary"]]:
+		check("words for Other, %s" % p[0], Ledger.fill(line, {"name": "Rowan", "identity": "Other", "pronoun": p[0]}) == want[p[1]])
+	# Every line in the game, for every identity.
+	var lines: Array = []
+	var gather := func(v: Variant, me: Callable) -> void:
+		if v is Dictionary:
+			for k in v:
+				me.call(v[k], me)
+		elif v is Array:
+			for k in v:
+				me.call(k, me)
+		elif v is String:
+			lines.append(v)
+	# The branch card's number lines fill {n}, {ring} and {mul} themselves.
+	var words := Game.text.duplicate()
+	words.erase("ring_next")
+	words.erase("ring_bonus")
+	gather.call(words, gather)
+	var left: Array = []
+	for id: String in Ledger.IDENTITIES:
+		for s: String in lines:
+			var f := Ledger.fill(s, {"name": "Rowan", "identity": id, "pronoun": "she"})
+			if f.contains("{") or f.contains("}") or f.contains("|"):
+				left.append(s)
+	check("every token in the text is filled, for every identity %s" % [left], left.is_empty())
+	for id: String in Ledger.IDENTITIES:
+		print("      %s: %s" % [id, Ledger.fill(talk("marrow3").lines[2].text, {"name": "Rowan", "identity": id, "pronoun": "they"})])
+
+
+func check_tempos() -> void:
+	var base := tempo_sim("true_seasons")
+	var want := {"sunday_garden": [2.0, 0.6, 0.4, 1.0, 1.3, 2.0], "light_frost": [1.4, 0.8, 0.7, 0.9, 1.1, 1.5], "true_seasons": [1.0, 1.0, 1.0, 0.75, 1.0, 1.0], "hard_winter": [0.8, 1.25, 1.4, 0.6, 1.25, 1.0]}
+	for id: String in want:
+		var w: Array = want[id]
+		var a := tempo_sim(id)
+		var ok := is_equal_approx(a.potential("trunk"), base.potential("trunk") * w[0]) and is_equal_approx(a.tend_worth(), base.tend_worth() * w[0])
+		check("%s: Yield x%s" % [id, w[0]], ok)
+		ok = a.ring_cost("bloom").gears == ceilf(18000.0 * w[1]) and a.fitting_cost(a.bal.fittings[0]).gears == ceilf(400.0 * w[1]) and a.schematic_cost(a.bal.schematics[2]).blossoms == ceilf(140.0 * w[1])
+		check("%s: Rings, Fittings and Schematics cost x%s" % [id, w[1]], ok)
+		a.s.rings.sap_tap = 10
+		a.s.season = 3
+		a.s.season_t = float(a.bal.season_seconds) * 0.5
+		a._tick_frost(10.0)
+		ok = is_equal_approx(a.s.frost.sap_tap, 10.0 * w[2] / float(a.bal.frost.seconds_to_freeze))
+		for i in 60:
+			a._tick_frost(10.0)
+		check("%s: frost x%s%s" % [id, w[2], ", never a full freeze" if id == "sunday_garden" else ""], ok and a.frozen("sap_tap") == (id != "sunday_garden"))
+		var b := tempo_sim(id)
+		var full: float = tempo_sim(id).long_tick(3600.0).made.gears
+		var kept: float = b.long_tick(3600.0, float(b.tp.offline)).made.gears
+		check("%s: away keeps %d%% (%.2f)" % [id, w[3] * 100.0, kept / full], absf(kept / full - w[3]) < 0.01)
+		var c: float = b.s.craft
+		b.add_craft(10.0)
+		check("%s: Craft x%s" % [id, w[4]], is_equal_approx(b.s.craft - c, 10.0 * w[4]))
+		b.grow_roots("marrow", 4)
+		check("%s: Roots x%s" % [id, w[5]], int(b.s.roots.marrow) == int(4 * w[5]))
+	var lucky := tempo_sim("hard_winter")
+	for i in 400:
+		lucky.give_box("tin")
+	check("Hard Winter finds finer boxes (%d in 400)" % lucky.s.boxes.copper, int(lucky.s.boxes.copper) > 60 and int(lucky.s.boxes.copper) < 140)
+	var a := tempo_sim("light_frost")
+	check("Tempo can't be hastened", not a.can_set_tempo("hard_winter") and not a.set_tempo("true_seasons") and a.s.tempo == "light_frost")
+	check("signing again can't slip a raise in", a.sign_ledger("Rowan", "Male", "they", "hard_winter") and a.s.tempo == "light_frost")
+	check("Tempo can be lowered any time", a.set_tempo("sunday_garden") and a.tp.id == "sunday_garden")
+	a.begin_lessons("teach")
+	a.s.made.fruit = 5000.0
+	a.gain("gears", 1.0)
+	check("not even at a Prune", a.prune() and not a.set_tempo("hard_winter") and not a.can_set_tempo("light_frost"))
+
+
+## What the lessons leave behind, for comparing the two ways in.
+func gifts(a: Sim) -> Dictionary:
+	return {"learned": a.s.learned.size(), "ring": a.s.free_ring, "choice": a.s.extra_choice, "boxes": a.s.boxes, "brush": "frost_brush" in a.s.schematics, "star": a.s.trinkets, "torque": a.stat("torque")}
+
+
+func check_lessons() -> void:
+	var skip := Sim.new(Game.balance)
+	var taught := Sim.new(Game.balance)
+	var g0: float = skip.s.total.gears
+	skip.begin_lessons("skip")
+	check("skipping gives 50 Gears at once", skip.s.total.gears - g0 == 50.0)
+	taught.begin_lessons("teach")
+	taught._check_learned()
+	check("teaching gives nothing before it is earned", taught.s.learned.is_empty())
+	var steps := {"tends": 5, "seasons_seen": 4, "frost_max": 0.5, "prunes": 1}
+	for k: String in steps:
+		taught.s[k] = steps[k]
+	taught.s.rings.trunk = 2
+	taught.s.read.summer = 1
+	taught._check_learned()
+	taught._check_learned()
+	check("taught and skipped end with the same gifts %s" % [gifts(skip)], gifts(taught) == gifts(skip) and taught.s.total.gears == skip.s.total.gears)
+	check("Bink's Gold Star is +5% Torque", is_equal_approx(skip.stat("torque"), 1.05))
+	skip.begin_lessons("skip")
+	check("gifts come only once", skip.s.learned.size() == 6 and int(skip.s.free_ring) == 1 and skip.s.trinkets.size() == 1)
+	check("the gifted Schematic doesn't ring the Chime", skip.stat_of("schematics") == 0.0)
+	check("the Sap Tap's first Ring is free, once", skip.ring_cost("sap_tap").gears == 0.0 and skip.grow("sap_tap") and skip.ring_cost("sap_tap").gears > 300.0 and int(skip.s.free_ring) == 0)
+	skip.s.made.fruit = 5000.0
+	skip.prune()
+	check("the first Prune offers a fourth trait, then three", skip.s.offer.size() == 4 and skip._roll_offer(3 + int(skip.s.extra_choice)).size() == 3)
+	check("after skipping, only story lines play", skip.fits(talk("hatch")) and not skip.fits(talk("grow")) and talk("hello").lines.filter(skip.fits).size() == 1)
+
+
+func check_ledger_save() -> void:
+	var a := tempo_sim("hard_winter")
+	a.sign_ledger("Ash O'Dell", "Other", "she")
+	a.begin_lessons("skip")
+	var b := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(a.s)))
+	check("the Ledger survives a save", b.s.ledger == a.s.ledger and Ledger.fill("{them}", b.s.ledger) == "her" and b.s.tempo == "hard_winter" and b.tp.id == "hard_winter" and b.s.lessons_mode == "skip" and b.s.learned == a.s.learned and JSON.stringify(gifts(b)).replace(".0", "") == JSON.stringify(gifts(a)).replace(".0", ""))
+	for v: int in [1, 2]:
+		var old := Sim.new(Game.balance).fresh_state()
+		for k: String in ["ledger", "tempo", "fresh_cut", "lessons_mode", "learned", "trinkets", "gifted", "free_ring", "extra_choice"]:
+			old.erase(k)
+		old.v = v
+		old.pages = []
+		old.read = {}
+		old.rings.trunk = 12
+		old.tends = 40
+		old.prunes = 2
+		old.lessons = ["hello", "grow"]
+		old.schematics = ["frost_brush"]
+		var m := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(old)))
+		check("a version %d orchard asks for the Ledger, and keeps growing" % v, not m.s.ledger.signed and m.begun() and int(m.s.rings.trunk) == 12 and m.tp.id == "true_seasons" and "note" in m.s.pages and m.s.read.has("note"))
+		check("and may choose its Tempo once", m.sign_ledger("Rowan", "Male", "they", "hard_winter") and m.tp.id == "hard_winter")
+		m.s.seasons_seen = 4
+		m.s.frost_max = 0.5
+		m._check_learned()
+		check("with gifts for lessons already done", "tend" in m.s.learned and "prune" in m.s.learned and m.s.schematics.count("frost_brush") == 1 and m.s["yield"].blossoms == 313.0)
+
+
+## The shorter ways in: --skip for a keeper who knows the way, --oldhome=<folder> for
+## an orchard kept by an earlier version.
+func arrive_short(old: bool) -> void:
+	var sim: Sim = Game.sim
+	var hud: Hud = main.hud
+	var rings := int(sim.s.rings.trunk)
+	for i in 30:
+		if hud.modal.find_child("NameField", true, false) != null:
+			break
+		if hud.lesson.visible:
+			if old and hud._talk.id == "again":
+				old = false
+				check("Bink asks an old keeper to sign", true)
+			await press(hud.lesson_more)
+		elif hud.veil.visible:
+			await press(find("", hud.modal))
+		await wait(0.3)
+	await press(find("Pick one for me", hud.modal))
+	await press(find("Male", hud.modal))
+	await press(find("Turn the page", hud.modal))
+	await wait(0.2)
+	await press(find("Sign the Ledger", hud.modal))
+	await wait(0.4)
+	check("signed", sim.s.ledger.signed)
+	if Game.args.has("oldhome"):
+		check("an old keeper isn't asked about lessons", not old and not hud._arriving and not hud.reply_box.visible and sim.s.lessons_mode == "teach")
+		check("and the orchard is as it was", int(sim.s.rings.trunk) == rings and rings > 1)
+		return
+	for i in 10:
+		if not hud.reply_box.visible:
+			await press(hud.lesson_more)
+	await reply_with("lessons_skip")
+	for i in 6:
+		if hud.lesson.visible:
+			await press(hud.lesson_more)
+	check("Bink hands over every present", hud.veil.visible and sim.s.learned.size() == 6)
+	await wait(0.3)
+	await shot("0-presents")
+	await press(find("Thank you, Bink", hud.modal))
+	await wait(0.6)
+	check("the story still greets you by name", hud.lesson.visible and hud.lesson_text.text.begins_with("So, " + sim.s.ledger.name))
+	if hud._speaker == "bink":
+		hud.lesson_text.visible_ratio = 0.0
+		hud._type = 0.0
+		await wait(0.1)
+		check("Bink's mouth moves while she talks", main.world.bink.talking)
+		hud.lesson_text.visible_ratio = 1.0
+		await wait(0.1)
+		check("and stops when she has finished", not main.world.bink.talking)
+	else:
+		check("the first greeting is Bink's", false)
+	var said := 0
+	for i in 30:
+		if hud.lesson.visible:
+			said += 1
+			await press(hud.lesson_more)
+		await wait(0.1)
+	check("and the lessons stay quiet (%d clicks)" % said, said <= 2 and "grow" in sim.s.lessons)
+	await shot("0-skipped")
+
+
+## Signs the Ledger with real clicks and real typing.
+func arrive() -> void:
+	var sim: Sim = Game.sim
+	var hud: Hud = main.hud
+	check("the note comes first, and the tree waits", hud.veil.visible and not hud.lesson.visible and sim.s.time == 0.0 and not sim.begun())
+	check("the note doesn't know your name yet", hud.modal.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text.begins_with("Apprentice,")))
+	await press(find("Keep it", hud.modal))
+	check("Bink wakes and speaks", hud.lesson.visible and hud.lesson_text.text.contains("I'm Bink"))
+	for i in 12:
+		if hud.lesson.visible:
+			await press(hud.lesson_more)
+	await wait(1.8)
+	var field: LineEdit = hud.modal.find_child("NameField", true, false)
+	var turn := find("Turn the page", hud.modal)
+	check("the Ledger opens on a blank name", field != null and field.text == "" and turn.disabled)
+	await press(find("Pick one for me", hud.modal))
+	check("Bink picks a name (%s)" % field.text, Ledger.problem(field.text) == "")
+	check("a name alone isn't enough to turn the page", turn.disabled)
+	await press(find("Female", hud.modal))
+	check("now the page turns", not turn.disabled)
+	field.select_all()
+	await press(field)
+	field.select_all()
+	for c: String in "Tamsin":
+		for down: bool in [true, false]:
+			var e := InputEventKey.new()
+			e.keycode = OS.find_keycode_from_string(c.to_upper())
+			e.unicode = c.unicode_at(0)
+			e.pressed = down
+			Input.parse_input_event(e)
+		await get_tree().process_frame
+	check("typing a name works (%s)" % field.text, field.text == "Tamsin")
+	field.text = "Tam!"
+	field.text_changed.emit(field.text)
+	check("a bad name stops the page and says why", turn.disabled and hud.modal.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text.begins_with("Just letters")))
+	field.text = "Tamsin"
+	field.text_changed.emit(field.text)
+	await press(find("Other", hud.modal))
+	await wait(0.1)
+	check("Other asks which words to use", find("she / her", hud.modal) != null and hud._draft.pronoun == "they")
+	await press(find("Female", hud.modal))
+	await wait(0.1)
+	check("and puts them away again", find("she / her", hud.modal) == null)
+	await shot("0-name")
+	await press(turn)
+	await wait(0.2)
+	check("True Seasons is the default", hud._draft.tempo == "true_seasons")
+	await press(hud.modal.find_child("light_frost", true, false))
+	check("a Tempo can be picked", hud._draft.tempo == "light_frost")
+	await press(find("Turn back", hud.modal))
+	await wait(0.2)
+	check("turning back keeps the page", (hud.modal.find_child("NameField", true, false) as LineEdit).text == "Tamsin")
+	await press(find("Turn the page", hud.modal))
+	await wait(0.2)
+	await press(hud.modal.find_child("true_seasons", true, false))
+	await shot("0-tempo")
+	check("the tree still waits", sim.s.time == 0.0)
+	await press(find("Sign the Ledger", hud.modal))
+	await wait(0.3)
+	check("the Ledger is signed", sim.s.ledger == {"signed": true, "name": "Tamsin", "identity": "Female", "pronoun": "they"} and sim.s.tempo == "true_seasons")
+	for i in 10:
+		if not hud.reply_box.visible:
+			await press(hud.lesson_more)
+	check("Bink asks by name", hud.lesson_text.text.contains("Tamsin"))
+	await shot("0-ask")
+	await reply_with("lessons_teach")
+	check("Teach me begins the lessons", sim.s.lessons_mode == "teach" and sim.s.learned.is_empty())
+	for i in 4:
+		if hud._arriving:
+			await press(hud.lesson_more)
+	await wait(0.6)
+	check("Act I begins and the tree ticks", not hud._arriving and sim.s.time > 0.0 and hud.lesson.visible)
+
+
+func shot(n: String) -> void:
+	if shots == "":
+		return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [shots, n])
+
+
+
+## Holds the left button down for sec, then lets go.
+## Presses, and lets go once the winding dial has filled this far.
+func hold_to(at: Vector2, view: HandsView, sec: float) -> void:
+	var p := get_viewport().get_screen_transform() * at
+	for down: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = down
+		e.position = p
+		e.global_position = p
+		Input.parse_input_event(e)
+		await get_tree().process_frame
+		if down:
+			# The let-go lands a frame or two later, so leave room for slow frames.
+			var g := 0
+			var last := 0.0
+			var step := 0.0
+			while view.winding and view.wind_t + step * 1.5 < sec and g < 2000:
+				g += 1
+				await get_tree().process_frame
+				step = view.wind_t - last
+				last = view.wind_t
+	await get_tree().process_frame
+
+
+func hold(at: Vector2, sec: float) -> void:
+	var p := get_viewport().get_screen_transform() * at
+	for down: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = down
+		e.position = p
+		e.global_position = p
+		Input.parse_input_event(e)
+		await get_tree().process_frame
+		if down:
+			await wait(sec)
+	await get_tree().process_frame
+
+
+## Active play (docs/active-play.md), by mouse on the real scene.
+func check_hands(sim: Sim, world: World, view: HandsView) -> void:
+	var hd := sim.hands
+	await clear_popups()
+	# No apples on the way down past the gear: this is about winding. Autumn now lasts ten
+	# minutes, so step out of it or the tree keeps dropping them.
+	if sim.season() == "autumn":
+		sim.s.season = 0
+		sim.s.season_t = 5.0
+		sim.event.emit("season", {"season": sim.season()})
+		await wait(0.5)
+	for f: Dictionary in world.falling:
+		f.node.queue_free()
+	world.falling.clear()
+	var trunk := world.cam.unproject_position(world.tree.gear_pos("trunk"))
+	var strikes := int(hd.h.strikes)
+	var gears: float = sim.s.total.gears
+	# Held by the dial, not the clock: a slow frame must not carry it past the gold.
+	await hold_to(trunk, view, float(hd.cfg.wind_seconds) * 0.9)
+	print("      (let go at %.2f of %.2f s)" % [view.wind_t, float(hd.cfg.wind_seconds)])
+	check("holding the mainspring into the gold gives a Clean Strike", int(hd.h.strikes) == strikes + 1 and int(hd.h.run) >= 1 and sim.s.total.gears > gears)
+	await hold(trunk, 0.6)
+	check("letting go early is a plain tend and ends the run", int(hd.h.run) == 0 and hd.jam <= 0.0)
+	await hold(trunk, float(hd.cfg.wind_seconds) * 1.4)
+	check("winding too far jams the mainspring", hd.jam > 0.0)
+	var tends := int(sim.s.tends)
+	await click(trunk)
+	check("a jammed mainspring can't be tended", int(sim.s.tends) == tends)
+	hd.jam = 0.0
+	view.winding = false
+	hd.drop = 1.0
+	await get_tree().process_frame
+	var sap: float = sim.s.total.sap
+	await click(world.cam.unproject_position(view._drop.global_position))
+	check("tapping the full drop gives Sap", sim.s.total.sap > sap and hd.drop < 0.1)
+	hd.gilded = 4.0
+	await wait(0.3)
+	await click(world.cam.unproject_position(view._gilded.global_position))
+	check("a Gilded Gear can be caught", hd.gilded < 0.0 and int(hd.h.gilded) >= 1)
+	await shot("5-hands")
+	# The streak sits below the gear, clear of the Trunk's card, Bink and the bars.
+	hd.h.run = 12
+	if main.hud.selected != "trunk":
+		main.hud.select("trunk")
+	await wait(0.5)
+	var streak := view.streak_box()
+	var bink_at := world.cam.unproject_position(world.bink.global_position)
+	check("the wind streak is in plain view beside the Trunk's card", main.hud.card.visible and not streak.intersects(main.hud.card.get_global_rect()) and streak.position.x > bink_at.x and streak.end.y < main.hud.root.size.y - 60.0)
+	await shot("5-streak")
+	hd.h.run = 0
+	# Skies and Stalls (0.0.1.05).
+	var hud: Hud = main.hud
+	sim.s.thaw = maxi(int(sim.s.thaw), 1)
+	sim.skies.start_sky("wind", 900.0)
+	await wait(0.3)
+	var g := 0
+	while (hud.lesson.visible or hud.veil.visible or not hud._queue.is_empty()) and g < 200:
+		g += 1
+		await step()
+		await wait(0.1)
+	check("Bink's Skies lesson plays and gives a Rain-kissed Fruit (%d steps)" % g, "skies" in sim.s.lessons and not sim.town.t.fruit.is_empty())
+	sim.skies.petals.clear()
+	sim.skies.petals.append({"left": 3.0, "seed": 0.3})
+	await wait(0.2)
+	var bl: float = sim.s.total.blossoms
+	# Straight to the scene's own click, since a lesson box may sit over the petal's path.
+	main._click(world.cam.unproject_position(main.skies_view._petals[0].global_position))
+	check("a petal on the wind can be caught", sim.s.total.blossoms > bl and sim.skies.petals.size() <= 1 and not sim.skies.petals.any(func(p: Dictionary) -> bool: return float(p.seed) == 0.3))
+	sim.skies.start_sky("rain", 60.0)
+	await wait(0.2)
+	await shot("5-rain")
+	sim.catch_fruit(false)
+	check("Fruit caught in the rain is Rain-kissed", sim.town.t.fruit.size() >= 2 and "rain" in sim.town.t.fruit[-1].marks)
+	sim.gain("fruit", sim.town.crate() * 3.0)
+	hud.toggle_panel("town")
+	await wait(0.5)
+	var pen := int(sim.town.t.pennies)
+	await press(find("Sell a crate", hud.panel))
+	check("Hollowmere sells a crate of Fruit for Pennies", int(sim.town.t.pennies) > pen)
+	await shot("5-town")
+	hud.toggle_panel("")
+	sim.skies.start_sky("clear", 0.0)
+
+## Beta 0.0.1.12: Rob's playtest fixes.
+func check_0112(sim: Sim, world: World, hud: Hud) -> void:
+	var hd := sim.hands
+	# One window at a time on the right side bar.
+	hud.toggle_panel("board")
+	await wait(0.3)
+	hud.select("trunk")
+	await wait(0.3)
+	check("a branch card closes an open menu", hud.panel_open == "" and hud.card.visible)
+	check("the card docks in the right side bar", hud.card.get_global_rect().end.x > hud.root.size.x - 40.0 and hud.card.position.y >= hud.side_top() - 1.0)
+	hud.toggle_panel("board")
+	await wait(0.3)
+	check("a menu closes the branch card", hud.selected == "" and not hud.card.visible and hud.panel_open == "board")
+	var hints := 0
+	for n in hud.panel_body.find_children("*", "Label", true, false):
+		if (n as Label).text == "A hint":
+			hints += 1
+	check("the Board hints at the next three Hallmarks (%d)" % hints, hints == mini(3, hd.unfound().size()))
+	# The wheel over a menu leaves the camera alone.
+	await wait(0.4)
+	var zoom := world._zoom_goal
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_WHEEL_UP
+	e.pressed = true
+	e.position = hud.panel.get_global_rect().get_center()
+	main._unhandled_input(e)
+	check("scrolling over a menu doesn't zoom", is_equal_approx(world._zoom_goal, zoom) and hud.over_ui(e.position))
+	# The Movement fills the side and never scrolls.
+	hud.toggle_panel("movement")
+	await wait(0.8)
+	var sc := hud.panel_body.get_parent() as ScrollContainer
+	check("the Movement has no scroll bar", not sc.get_v_scroll_bar().visible and hud.panel.position.y < 40.0)
+	hud.toggle_panel("")
+	await wait(0.3)
+	# Fast taps on a branch's gear once its card is open.
+	hud.select("sap_tap")
+	await wait(0.2)
+	var taps := int(hd.h.get("branch_taps", 0))
+	var sap: float = sim.s.total.sap
+	main.hands_view.begin_wind("sap_tap")
+	main._release_wind()
+	check("a quick click on an open branch's gear is a fast tap", int(hd.h.get("branch_taps", 0)) == taps + 1 and sim.s.total.sap > sap and hud.selected == "sap_tap")
+	# A Strike Run of 50 on a branch's gear earns the Hallmark.
+	hd.h.run = 49
+	hd.jam = 0.0
+	hd.strike_branch("sap_tap", 1.0, 0)
+	check("Strike Runs on any gear count for Steady Wrist", "strike_50" in hd.h.hallmarks)
+	hd.h.run = 0
+	await finish_guiding()
+	# Open All.
+	sim.s.boxes["tin"] = int(sim.s.boxes.get("tin", 0)) + 5
+	hud.toggle_panel("satchel")
+	await wait(0.4)
+	await press(find("Open All  ·  %d Music Boxes" % int(sim.s.boxes.tin), hud.panel) if find("Open All  ·  %d Music Boxes" % int(sim.s.boxes.tin), hud.panel) else hud.targets.get("open_all"))
+	await wait(1.6)
+	check("Open All winds every Music Box", int(sim.s.boxes.get("tin", 0)) == 0 and "boxes_five" in hd.h.hallmarks and hud.veil.visible)
+	await shot("12-open-all")
+	await press(find("Lovely", hud.modal))
+	hud.toggle_panel("")
+	# Apples wiggle before they drop, and can be picked then.
+	world.drop_fruit(false)
+	await wait(0.2)
+	check("a ripe apple wiggles on the branch first", world.wiggling(world.falling.size() - 1))
+	var fruit: float = sim.s.total.fruit
+	# Straight to the scene's own click, where the apple is this frame: at the test machine's
+	# frame rate it has swung away by the time a mouse event lands.
+	print("      (the apple's spot picks '%s'; %d on the tree)" % [main._pick(world.cam.unproject_position(world.falling[-1].node.global_position)), world.falling.size()])
+	main._click(world.cam.unproject_position(world.falling[-1].node.global_position))
+	await get_tree().process_frame
+	check("a wiggling apple can be picked", sim.s.total.fruit > fruit)
+	# Bink goes out on an errand and is not there to click.
+	sim.town.t.errand = {"id": "market", "left": 600.0}
+	await wait(2.5)
+	check("Bink leaves on an errand, with her journey shown", not world.bink.is_home() and hud.journey.visible)
+	await shot("12-journey")
+	sim.town.t.errand = {}
+	world.bink.come_home_now()
+	await wait(0.3)
+	check("Bink is home again", world.bink.is_home() and world.bink.visible)
+	# Her idle life: she hops down to play, and a lesson brings her straight back.
+	var play := world.bink.play
+	var guard := 0
+	while (hud.lesson.visible or hud.veil.visible) and guard < 80:
+		guard += 1
+		await step()
+		await wait(0.1)
+	play.force("cog")
+	await wait(2.0)
+	check("Bink hops down to play with the cog", play.running == "cog" and play.on_ground)
+	await shot("12-bink-play")
+	play.recall()
+	guard = 0
+	while play.running != "" and guard < 60:
+		guard += 1
+		await wait(0.1)
+	check("called back, she hurries home to her planter", play.running == "" and not play.on_ground and world.bink.position.y > 1.0)
+	play.force("loaf")
+	await wait(1.0)
+	sim.town.t.errand = {"id": "market", "left": 600.0}
+	await wait(0.5)
+	check("sent on an errand mid-nap, she goes", not world.bink.is_home() and play.running == "")
+	sim.town.t.errand = {}
+	world.bink.come_home_now()
+	await wait(0.3)
+	play.quiet = true
+
+
+func _ready() -> void:
+	main = get_parent()
+	shots = Game.args.get("test", "1")
+	if shots == "1":
+		shots = ""
+	_run()
+
+
+# --- Menus, slots and settings --------------------------------------------------------
+
+func tap(k: Key) -> void:
+	for down: bool in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = k
+		e.physical_keycode = k
+		e.pressed = down
+		Input.parse_input_event(e)
+		await get_tree().process_frame
+		await get_tree().process_frame
+
+
+func in_menu(text: String, under := "") -> Button:
+	return find(text, main.menu.root.find_child(under, true, false) if under != "" else main.menu.root)
+
+
+func put(n: int, who: String, at: float) -> void:
+	Game.start({}, n)
+	Game.sim.sign_ledger(who, "Female")
+	Game.sim.begin_lessons("teach")
+	Game.save()
+	var s: Dictionary = Game.read_slot(n).state
+	s.saved_at = at
+	Game._write(Game.slot_path(n), s)
+
+
+func spoil(p: String) -> void:
+	var f := FileAccess.open(p, FileAccess.WRITE)
+	f.store_string("{\"v\": 3, \"rings\": {\"tru")
+	f.close()
+
+
+func check_main_menu() -> void:
+	var menu: Menu = main.menu
+	check("the game opens on the main menu, over a grown tree", menu.page == "main" and main.hud == null and not Game.playing and main.world.tree.size() > 0.6)
+	for s: String in ["New Game", "Continue", "Load Game", "Settings", "Quit"]:
+		check("button: " + s, in_menu(s) != null and in_menu(s).text == s)
+	check("Continue is greyed out with no saves", in_menu("Continue").disabled and Game.latest_slot() == 0)
+	check("the main menu plays Winding Up", Game.sfx.now_playing == "winding_up")
+	var ver := str(ProjectSettings.get_setting("application/config/version"))
+	var presets := ConfigFile.new()
+	presets.load("res://export_presets.cfg")
+	var win := ".".join(Array(ver.split(".")).map(func(p: String) -> String: return str(int(p))))
+	check("the build name comes from project.godot (%s), and Windows says the same" % ver, Game.BUILD == Game.CHANNEL + " " + ver and str(presets.get_value("preset.0.options", "application/file_version", "")) == win)
+	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.12" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
+	var bink: BinkBody = main.world.bink
+	check("music at 80 is as loud as 30 used to be, and silent at 0", is_equal_approx(Game.slider_gain("Music", 80), 0.30) and Game.slider_gain("Music", 0) == 0.0 and is_equal_approx(Game.slider_gain("Effects", 80), 0.8))
+	check("Bink is a whole cat: bones (%d), coat, two eyes and collar gears" % bink._bones.size(), bink._bones.size() >= 25 and bink._coat.get_shader_parameter("coat") != null and bink._lids.size() == 2 and bink._gears.size() == 3)
+	# Ten minutes of her day, run at once, with a word and a cheer now and then.
+	var other := BinkBody.new()
+	main.add_child(other)
+	var spots := {}
+	var sat := 0
+	var stood := 0
+	var strays := 0
+	var slid := 0.0     # turning or moving with her feet down
+	var jerk := {}      # the sharpest change of speed of each part, in radians a frame
+	var was := {}
+	var pace := {}
+	for i in 36000:
+		other._flick_wait = 5.0
+		if i % 900 == 0:
+			other.cheer()
+		if i % 1300 == 0:
+			other.say(2.5)
+		var yaw := other.rotation.y
+		var at := Vector2(other.position.x, other.position.z)
+		other.advance(1.0 / 60.0, Vector3(4, 4, 9))
+		var flat := Vector2(other.position.x, other.position.z)
+		if other._hop >= 1.0 or other._hop < 0.1:
+			spots[snappedf(other.angle, 0.01)] = true
+			sat += int(other._sit >= 1.0)
+			stood += int(other._sit <= 0.0)
+			if i > 0 and other._hop > 0.02 and other._hop < 1.0:
+				slid = maxf(slid, absf(angle_difference(yaw, other.rotation.y)) + flat.distance_to(at))
+		strays += int(flat.length() > 1.05)
+		for b: String in ["hips", "chest", "head", "jaw", "tail0", "tail2", "tail4", "front_l", "back_l"]:
+			var q: Vector3 = other._skel.get_bone_pose_rotation(other._bones[b]).get_euler()
+			if was.has(b):
+				var v: Vector3 = q - was[b]
+				if pace.has(b):
+					jerk[b] = maxf(jerk.get(b, 0.0), (v - pace[b]).length())
+				pace[b] = v
+			was[b] = q
+	var worst: String = jerk.keys().reduce(func(a: String, b: String) -> String: return a if jerk[a] > jerk[b] else b)
+	check("Bink moves smoothly (sharpest: %s, %.3f) and never slides or turns with her feet down (%.4f)" % [worst, jerk[worst], slid], jerk[worst] < 0.05 and slid < 0.001)
+	other.queue_free()
+	check("Bink moves about the planter bed: %d spots, sits and stands, never strays" % spots.size(), spots.size() == BinkBody.SPOTS.size() and sat > 300 and stood > 300 and strays == 0)
+	var from: Vector3 = main.world.cam.position
+	await wait(0.5)
+	check("the camera drifts", main.world.cam.position.distance_to(from) > 0.0005)
+	await tap(KEY_DOWN)
+	check("arrow keys skip what is greyed out", get_viewport().gui_get_focus_owner().text == "Load Game")
+	await tap(KEY_ENTER)
+	check("Enter opens Load Game", menu.page == "load" and in_menu("Load", "Slot1") == null)
+	await tap(KEY_ESCAPE)
+	check("Esc goes back", menu.page == "main")
+	var pad := InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_DPAD_DOWN
+	pad.pressed = true
+	Input.parse_input_event(pad)
+	await wait(0.1)
+	check("a gamepad moves the focus too", get_viewport().gui_get_focus_owner().text == "Load Game")
+
+
+## The developer menu: F1 three times, a code, and the story check in its own save.
+func check_dev() -> void:
+	var menu: Menu = main.menu
+	await tap(KEY_F1)
+	await tap(KEY_F1)
+	check("two presses of F1 do nothing", menu.dev_box == null)
+	await tap(KEY_F1)
+	check("the third opens the developer menu", menu.dev_box != null)
+	var line: LineEdit = menu.dev_box.find_children("*", "LineEdit", true, false)[0]
+	line.text = "nonsense"
+	line.text_submitted.emit(line.text)
+	check("an unknown code does nothing", Game.dev_codes.is_empty() and menu.dev_box != null)
+	line.text = "2026storyonly"
+	line.text_submitted.emit(line.text)
+	await wait(0.2)
+	check("2026storyonly turns on, and the menu offers the story check", "2026storyonly" in Game.dev_codes and in_menu("Story check (dev)") != null)
+	await press(in_menu("Story check (dev)"))
+	await wait(0.5)
+	check("the story check opens in its own save", Game.slot == Game.STORY_SLOT and Game.slot_path(Game.slot).ends_with("story-check.save") and main.hud != null)
+	var sc: StoryCheck = main.find_children("*", "StoryCheck", true, false)[0] if not main.find_children("*", "StoryCheck", true, false).is_empty() else null
+	check("with its beat bar", sc != null)
+	var sim: Sim = Game.sim
+	sim.sign_ledger("Tamsin", "Other", "they", "true_seasons")
+	var hud: Hud = main.hud
+	var played: Array = []
+	for i in sc.beats.size():
+		var g := 0
+		while (hud.lesson.visible or hud.veil.visible) and g < 60:
+			g += 1
+			await step()
+			await wait(0.05)
+		sc.next_beat()
+		played.append(hud._talk.get("id", "") if hud.lesson.visible else "")
+		await wait(0.2)
+	var all_played: bool = int(sim.s.story_beat) == sc.beats.size() and "marrow3" in played and "tp1" in played and int(sim.s.thaw) >= 2 and (not sim.hands.visitor.is_empty() or "frost_print" in sim.s.pages)
+	check("the last beat is the end-of-demo message, with this build's name", hud.veil.visible and find_text(hud.modal, "Congratulations!") and find_text(hud.modal, "You have reached the end of %s." % Game.BUILD.replace(" ", "\u00a0")) and find_text(hud.modal, "Thank you!"))
+	await wait(0.5)
+	await shot("0-demo-end")
+	# In a real orchard it comes by itself, once, after the bees, the Visitor and its page.
+	hud.close_modal()
+	for left: String in ["bees", "page", "visitor"]:
+		sim.s.demo_end = false
+		sim.hands.visitor = {}
+		sim.hands.h.visitor_done = left != "visitor"
+		sim.s.pages.erase("frost_print")
+		if left != "page":
+			sim.s.pages.append("frost_print")
+		sim.s.lessons.erase("marrow3")
+		if left != "bees":
+			sim.s.lessons.append("marrow3")
+		hud._check_lessons()
+		check("no end-of-demo message while the story still has the %s to come" % left, not hud.story_done() and not sim.s.demo_end)
+	sim.hands.h.visitor_done = true
+	sim.s.lessons.erase("tp1")
+	hud._seen["tp1"] = true
+	hud._check_lessons()
+	check("no end-of-demo message before the Turning Point talk after the Visitor", not hud.story_done() and not sim.s.demo_end)
+	sim.s.lessons.append("tp1")
+	# The arrival and its first lesson are still going here, so finish them.
+	hud._arriving = false
+	if hud.lesson.visible:
+		hud._end_talk()
+	var tries := 0
+	while not sim.s.demo_end and tries < 100:
+		tries += 1
+		await step()
+		await wait(0.05)
+	check("the end-of-demo message comes by itself", sim.s.demo_end and hud.veil.visible and find_text(hud.modal, "Congratulations!"))
+	await press(find("Keep playing", hud.modal))
+	await wait(0.6)
+	check("and only once, with the orchard still running", not hud.veil.visible and hud.story_done())
+	check("every story beat plays with no gameplay (%s)" % [played], all_played)
+	main._to_menu()
+	Game.dev_codes.clear()
+	Game.slot = 0
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Game.slot_path(Game.STORY_SLOT)))
+	await wait(0.3)
+	menu.show_main()
+	check("back on the main menu, with no story save in the real slots", menu.page == "main" and Game.latest_slot() == 0 and in_menu("Story check (dev)") == null)
+
+
+func check_slots() -> void:
+	var menu: Menu = main.menu
+	var now := Time.get_unix_time_from_system()
+	put(1, "Ada", now - 300.0)
+	put(2, "Bram", now - 30.0)
+	Game.start({}, 3)
+	check("nothing is saved before the Ledger is signed", not Game.save() and Game.look_at_slot(3).is_empty())
+	put(3, "Cleo", now - 900.0)
+	main._to_menu()
+	check("Continue picks the latest orchard", Game.latest_slot() == 2 and not in_menu("Continue").disabled)
+	await press(in_menu("Load Game"))
+	var words: Array = menu.root.find_child("Slot1", true, false).find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	check("a slot shows who, act, level, Tempo, time and date %s" % [words], "Ada" in words[0] and "Act I" in words[1] and "Keeper Level 1" in words[1] and "True Seasons" in words[1] and "Played" in words[2] and "Saved" in words[2])
+	await shot("m-load")
+	await press(in_menu("Load", "Slot1"))
+	check("Load opens that slot", Game.playing and Game.slot == 1 and Game.sim.s.ledger.name == "Ada" and main.hud != null and menu.page == "")
+	main._on_chosen("leave", 0)
+	await press(in_menu("New Game"))
+	check("with every slot full, New Game asks which to replace", menu.page == "new" and not Game.playing)
+	await press(in_menu("Replace", "Slot3"))
+	check("and asks again before replacing", menu.page == "confirm")
+	await press(in_menu("Keep it"))
+	check("Keep it changes nothing", menu.page == "new" and Game.read_slot(3).state.ledger.name == "Cleo")
+	await press(in_menu("Replace", "Slot3"))
+	await press(in_menu("Replace it"))
+	check("a new orchard waits for its Ledger before it replaces the old one", Game.slot == 3 and not Game.sim.s.ledger.signed and Game.read_slot(3).state.ledger.name == "Cleo")
+	main._on_chosen("leave", 0)
+	check("leaving early keeps the old orchard", Game.read_slot(3).state.ledger.name == "Cleo")
+	await press(in_menu("Load Game"))
+	await press(in_menu("Delete", "Slot3"))
+	check("Delete asks first", menu.page == "confirm" and not Game.look_at_slot(3).is_empty())
+	await press(in_menu("Delete it"))
+	check("then empties the slot, backup and all", Game.look_at_slot(3).is_empty() and not FileAccess.file_exists(Game.slot_path(3) + ".bak") and Game.read_slot(1).state.ledger.name == "Ada")
+	# The backup.
+	Game.open_slot(1)
+	Game.sim.s.grafts = 5
+	Game.save()
+	Game.sim.s.grafts = 6
+	Game.save()
+	Game.playing = false
+	check("each save keeps the one before it", int(Game._read_save(Game.slot_path(1)).grafts) == 6 and int(Game._read_save(Game.slot_path(1) + ".bak").grafts) == 5)
+	spoil(Game.slot_path(1))
+	await press(in_menu("Back"))
+	await press(in_menu("Load Game"))
+	await press(in_menu("Load", "Slot1"))
+	check("a damaged save opens from its backup", Game.slot == 1 and Game.rescued and int(Game.sim.s.grafts) == 5)
+	Game.save()
+	check("and the damaged file never becomes the backup", int(Game._read_save(Game.slot_path(1) + ".bak").grafts) == 5 and not Game.look_at_slot(1).rescued and FileAccess.file_exists(Game.slot_path(1) + ".broken"))
+	DirAccess.remove_absolute(Game.slot_path(1))
+	Game.opts.change("gameplay", "autosave", 30)
+	Game._save_t = 29.9
+	await wait(0.4)
+	check("autosave", FileAccess.file_exists(Game.slot_path(1)))
+	Game.opts.reset("gameplay")
+	main._on_chosen("leave", 0)
+	spoil(Game.slot_path(2))
+	spoil(Game.slot_path(2) + ".bak")
+	check("with both files damaged, the slot says so and isn't reused", Game.look_at_slot(2).has("broken") and Game.empty_slot() == 3 and Game.latest_slot() == 1)
+	await press(in_menu("Load Game"))
+	check("and can only be deleted", in_menu("Load", "Slot2") == null and in_menu("Delete", "Slot2") != null)
+	for n in range(1, 4):
+		Game.delete_slot(n)
+	main._to_menu()
+
+
+## Moves every setting off its default.
+func scramble() -> void:
+	var i := 0
+	for t: String in Settings.TABS:
+		for k: String in Settings.DEFAULTS[t]:
+			var id := t + "." + k
+			var v: Variant = Settings.DEFAULTS[t][k]
+			if id == "video.monitor":
+				continue
+			if Settings.CHOICES.has(id):
+				v = Settings.CHOICES[id].filter(func(o: Array) -> bool: return o[1] != v)[-1 if id == "graphics.preset" else 0][1]
+			elif Settings.RANGES.has(id):
+				v = Settings.RANGES[id][0] + 20
+			elif v is bool:
+				v = not v
+			else:
+				i += 1
+				v = KEY_F1 + i
+			Game.opts.change(t, k, v)
+
+
+func check_scrambled(when: String) -> void:
+	var o: Dictionary = Game.opts.all
+	var same: Array = []
+	for t: String in Settings.TABS:
+		for k: String in Settings.DEFAULTS[t]:
+			if o[t][k] == Settings.DEFAULTS[t][k] and k != "monitor":
+				same.append(t + "." + k)
+	check("%s: every setting keeps its change %s" % [when, same], same.is_empty())
+	var ok := true
+	for b: Array in [["Master", "master"], ["Music", "music"], ["Effects", "effects"], ["Ambience", "ambience"], ["Interface", "interface"]]:
+		ok = ok and is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(b[0]))), Game.slider_gain(b[0], o.audio[b[1]]))
+	check(when + ": volumes apply", ok)
+	var w: World = main.world
+	var vp := get_viewport()
+	check(when + ": graphics apply", not w.sun.shadow_enabled and vp.msaa_3d == Viewport.MSAA_DISABLED and vp.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED and not w.env.ssao_enabled and not w.env.glow_enabled and not w.env.volumetric_fog_enabled and is_equal_approx(w._motes.amount_ratio, 0.35) and is_equal_approx(vp.scaling_3d_scale, 0.7) and is_equal_approx(w.env.adjustment_brightness, 0.7))
+	check(when + ": camera options apply", is_equal_approx(w.turn_speed, 0.45) and w.invert)
+	check(when + ": UI scale, frame cap and numbers apply", is_equal_approx(get_window().content_scale_factor, 0.8) and Engine.max_fps == 30 and Sim.fmt(48200.0) == "48,200")
+	check(when + ": keys apply", InputMap.action_get_events("key_tend")[0].physical_keycode == o.controls.key_tend and o.controls.key_tend != KEY_SPACE)
+
+
+func check_settings() -> void:
+	var menu: Menu = main.menu
+	await press(in_menu("Settings"))
+	for t: String in Settings.TABS:
+		await press(menu.root.find_child("Tab_" + t, true, false))
+		await wait(0.15)
+		check("settings tab: " + t, menu.page == "settings" and menu.tab == t)
+		await shot("m-" + t)
+	await press(menu.root.find_child("Tab_audio", true, false))
+	await wait(0.1)
+	var s: HSlider = menu.root.find_child("music", true, false)
+	await click(s.get_global_rect().position + s.size * Vector2(0.25, 0.5))
+	check("a slider moves by mouse (%d)" % Game.opts.read("audio", "music"), absi(Game.opts.read("audio", "music") - 25) <= 5)
+	var tracks: Node = menu.root.find_child("music_track", true, false)
+	check("every track is listed, and open in the demo", tracks.get_child_count() == 7 and tracks.get_children().all(func(b: Button) -> bool: return not b.disabled))
+	await press(tracks.find_child("original", false, false))
+	await wait(1.0)
+	check("a chosen track plays at once", Game.opts.read("audio", "music_track") == "original" and Game.sfx.now_playing == "original")
+	await press(tracks.find_child("heartwood", false, false))
+	await wait(0.3)
+	check("and crossfades from the last", Game.sfx.now_playing == "heartwood" and Game.sfx._music[Game.sfx._side].playing and (Game.sfx._music[Game.sfx._side].stream as AudioStreamOggVorbis).loop and Game.sfx._orig < 1.0 and Game.sfx._orig > 0.0)
+	await press(tracks.find_child("story", false, false))
+	await wait(0.1)
+	check("Follow the story goes back to Winding Up", Game.sfx.now_playing == "winding_up")
+	await press(in_menu("Restore defaults"))
+	check("Restore defaults puts this tab back", Game.opts.read("audio", "music") == 80 and s.value == 80.0)
+	await press(menu.root.find_child("Tab_graphics", true, false))
+	await wait(0.1)
+	await press(in_menu("Low", "preset"))
+	check("a preset moves the rest", Game.opts.read("graphics", "shadows") == "low" and Game.opts.read("graphics", "render_scale") == 75)
+	await press(in_menu("Off", "glow"))
+	check("one change makes it Custom", Game.opts.read("graphics", "preset") == "custom")
+	await press(in_menu("On", "glow"))
+	check("and putting it back makes it Low again", Game.opts.read("graphics", "preset") == "low")
+	await press(menu.root.find_child("Tab_controls", true, false))
+	await wait(0.1)
+	await press(menu.root.find_child("key_tend", true, false))
+	await tap(KEY_F)
+	check("a key can be changed", Game.opts.read("controls", "key_tend") == KEY_F and menu.page == "settings")
+	Game.opts.rebind("key_left", KEY_F)
+	check("a key in use is swapped, never doubled", Game.opts.read("controls", "key_left") == KEY_F and Game.opts.read("controls", "key_tend") == KEY_A)
+	Game.opts.reset_keys()
+	check("Reset keys", Game.opts.read("controls", "key_tend") == KEY_SPACE and Game.opts.read("controls", "key_left") == KEY_A)
+	scramble()
+	check_scrambled("changed")
+	var again := Settings.new()
+	again.recall(Game.home + "settings.cfg")
+	check("settings.cfg holds every one of them", again.all == Game.opts.all)
+	var f := FileAccess.open(Game.home + "odd.cfg", FileAccess.WRITE)
+	f.store_string("[audio]\nmaster=900\nmusic=\"loud\"\neffects=15\n[video]\nmode=\"sideways\"\n")
+	f.close()
+	again.recall(Game.home + "odd.cfg")
+	check("nonsense in the file falls back to defaults", again.all.audio.master == 80 and again.all.audio.music == 80 and again.all.audio.effects == 15 and again.all.video.mode == "windowed")
+	for t: String in Settings.TABS:
+		Game.opts.reset(t)
+	check("defaults restore everything", Game.opts.all == Settings.DEFAULTS)
+	Game.sfx.note(0, 0.1)
+	Game._notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	var hushed := AudioServer.is_bus_mute(0)
+	Game.opts.change("audio", "mute_away", false)
+	check("muted in the background only if asked", hushed and not AudioServer.is_bus_mute(0))
+	Game._notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	Game.opts.reset("audio")
+	# The real window, then back to the size the checks use.
+	Game.hold_window = false
+	for m: Array in [["borderless", Window.MODE_FULLSCREEN], ["fullscreen", Window.MODE_EXCLUSIVE_FULLSCREEN], ["windowed", Window.MODE_MAXIMIZED]]:
+		Game.opts.change("video", "mode", m[0])
+		await wait(0.7)
+		check("display mode: " + m[0], get_window().mode == m[1])
+	Game.opts.change("video", "resolution", "1280x720")
+	await wait(0.7)
+	check("window size %s" % get_window().size, get_window().size == Vector2i(1280, 720))
+	Game.opts.change("video", "vsync", false)
+	check("VSync switches off", DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED)
+	Game.opts.change("video", "resolution", "1600x900")
+	await wait(0.5)
+	Game.opts.reset("gameplay")
+	Game.hold_window = true
+	Game.opts.reset("video")
+	for scale: int in [80, 150]:
+		Game.opts.change("video", "ui_scale", scale)
+		await wait(0.2)
+		for t: String in Settings.TABS:
+			menu.show_settings(t)
+			await wait(0.1)
+			check("%s fits at UI scale %d%%" % [t, scale], get_viewport().get_visible_rect().encloses(in_menu("Back").get_global_rect()) and get_viewport().get_visible_rect().encloses(menu.root.find_child("Tab_controls", true, false).get_global_rect()))
+	Game.opts.reset("video")
+	menu.show_main()
+
+
+## In a running orchard: Esc, Save, the Ledger rows, keys, leaving and coming back.
+func check_pause() -> void:
+	var menu: Menu = main.menu
+	main.hud.toggle_panel("")
+	main.hud.close_modal()
+	await tap(KEY_ESCAPE)
+	check("Esc opens the pause menu", menu.page == "pause" and Game.paused)
+	for s: String in ["Resume", "Settings", "Save", "Main Menu", "Quit"]:
+		check("pause button: " + s, in_menu(s) != null)
+	var ver: Label = menu.root.find_child("Version", true, false)
+	check("the pause menu shows the build name in its top-left corner", ver != null and ver.text == Game.BUILD and ver.get_global_rect().position.x < 40 and ver.get_global_rect().position.y < 40)
+	await shot("m-pause")
+	var t: float = Game.sim.s.time
+	var tends := int(Game.sim.s.tends)
+	await wait(0.4)
+	await click(main.world.cam.unproject_position(main.world.tree.gear_pos("trunk")) + Vector2(0, 4))
+	check("the tree rests while paused", Game.sim.s.time == t and int(Game.sim.s.tends) == tends)
+	DirAccess.remove_absolute(Game.slot_path(Game.slot))
+	await press(in_menu("Save"))
+	check("Save saves", FileAccess.file_exists(Game.slot_path(Game.slot)))
+	await press(in_menu("Settings"))
+	menu.show_settings("gameplay")
+	await wait(0.1)
+	check("the Ledger shows in Gameplay", menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.sim.s.ledger.name))
+	await shot("m-ledger")
+	await press(in_menu("Open"))
+	check("Bink's Lessons open from Settings", menu.page == "" and main.hud.panel_open == "satchel" and not Game.paused)
+	main.hud.toggle_panel("")
+	await tap(KEY_SPACE)
+	check("Space winds the mainspring", int(Game.sim.s.tends) == tends + 1)
+	var yaw: float = main.world.yaw
+	var e := InputEventKey.new()
+	e.physical_keycode = KEY_D
+	e.pressed = true
+	Input.parse_input_event(e)
+	await wait(0.4)
+	e = e.duplicate()
+	e.pressed = false
+	Input.parse_input_event(e)
+	check("the camera turns by key", absf(main.world.yaw - yaw) > 0.2)
+	await wait(0.5)
+	var who: String = Game.sim.s.ledger.name
+	var prunes := int(Game.sim.s.prunes)
+	await tap(KEY_ESCAPE)
+	await press(in_menu("Main Menu"))
+	await wait(0.2)
+	check("Main Menu leaves, and Continue is ready", menu.page == "main" and main.hud == null and not in_menu("Continue").disabled)
+	await press(in_menu("Continue"))
+	await wait(0.3)
+	check("Continue picks up where you left off", Game.playing and Game.sim.s.ledger.name == who and int(Game.sim.s.prunes) == prunes and main.hud.sim == Game.sim and main.sim == Game.sim)
+
+
+func done() -> void:
+	print("RESULT: ", "all good" if fails == 0 else "%d failed" % fails)
+	Game.tidy()
+	get_tree().quit(fails)
+
+
+func _run() -> void:
+	if Game.args.has("change"):
+		scramble()
+		done()
+		return
+	if Game.args.has("kept"):
+		await wait(1.0)
+		check_scrambled("after a restart")
+		check("after a restart: display mode", get_window().mode == Window.MODE_FULLSCREEN and DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED)
+		done()
+		return
+	check_data()
+	check_roots()
+	check_names()
+	check_words()
+	check_tempos()
+	check_lessons()
+	check_ledger_save()
+	await wait(1.5)
+	if Game.args.has("oldhome"):
+		check("the old orchard is in slot 1, and its first copy stays", not Game.read_slot(1).is_empty() and FileAccess.file_exists(Game.args.oldhome + "/orchard.json"))
+		await press(in_menu("Continue"))
+		await arrive_short(true)
+		Game.save()
+		Game._bring_old_save()
+		check("it is brought over only once", Game.read_slot(1).state.ledger.get("signed", false))
+		done()
+		return
+	if Game.args.has("skip"):
+		await press(in_menu("New Game"))
+		await arrive_short(false)
+		done()
+		return
+	if not Game.args.has("from_orchard"):
+		await check_main_menu()
+		await check_dev()
+		await check_slots()
+		await check_settings()
+	await press(in_menu("New Game"))
+	check("New Game takes the first empty slot", Game.slot == 1 and Game.playing)
+	await wait(0.5)
+	var sim: Sim = Game.sim
+	var hud: Hud = main.hud
+	var world: World = main.world
+	# Bink keeps to her planter while the other checks click about; check_0112 tries her play.
+	world.bink.play.quiet = true
+	await arrive()
+	# Skip ahead (Rob, 0.0.1.12): --only=<section> jumps a fresh orchard straight to one part
+	# of the run, with what that part needs set up, then stops. A minute instead of half an hour.
+	if Game.args.has("only"):
+		await skip_ahead(String(Game.args.only), sim, world, hud)
+		print("\n%d FAIL (only %s)" % [fails, Game.args.only])
+		get_tree().quit(mini(fails, 99))
+		return
+	check("Bink starts out worried", hud.lesson_pic.texture == hud.face("bink", "worried"))
+	await press(hud.lesson_more)
+	if hud.lesson_text.text.begins_with("So, Tamsin"):
+		await press(hud.lesson_more)
+	check("the mood changes with the line", hud.lesson_pic.texture == hud.face("bink", "neutral"))
+	check("the old mood is fading out", hud.lesson_old.texture == hud.face("bink", "worried"))
+	await wait(0.3)
+	check("the crossfade finishes", hud.lesson_old.modulate.a == 0.0 and hud.lesson_pic.modulate.a == 1.0)
+	# Bink's first lesson holds the player to the trunk's gear until it is wound.
+	await wait(0.2)
+	check("a gold ring circles the trunk's gear", hud.guide.visible and hud.guide.shape.has("c") and hud.guide.shape.c.distance_to(world.cam.unproject_position(world.tree.gear_pos("trunk"))) < 2.0)
+	check("and holds the player to it", hud.guide.lock and not hud.lesson_more.visible and hud.lesson_hint.visible)
+	var corner := Vector2(get_viewport().get_visible_rect().size.x - 60.0, 260.0)
+	check("a click away from the ring is held back", hud.guide._has_point(corner) and not hud.guide._has_point(hud.guide.shape.c))
+	await click(corner)
+	check("so nothing happens there", int(sim.s.tends) == 0 and not hud._step.is_empty())
+	await shot("1-guide-ring")
+	for i in 5:
+		await click(world.cam.unproject_position(world.tree.gear_pos("trunk")))
+	await wait(0.4)
+	check("five winds and the lesson goes on by itself (%d)" % sim.s.tends, int(sim.s.tends) == 5 and "hello" in sim.s.lessons)
+	check("the next lesson rings the Trunk's Grow button", hud._talk.get("id", "") == "grow" and hud.guide.lock and hud.card_w.has("grow") and hud.guide.shape.has("rect") and Rect2(hud.guide.shape.rect).grow(1.0).encloses(hud.card_w.grow.get_global_rect()))
+	check("the trunk can still be wound meanwhile", not hud.guide._has_point(world.cam.unproject_position(world.tree.gear_pos("trunk"))))
+	await shot("1-guide-grow")
+	for i in 7:
+		await click(world.cam.unproject_position(world.tree.gear_pos("trunk")))
+	check("clicking the mainspring tends (%d)" % sim.s.tends, int(sim.s.tends) == 12)
+	await wait(0.2)
+	check("the Chime Clock is drawn in 3D", hud.watch is ChimeClock and hud.watch.texture != null)
+	hud.watch.strike()
+	await wait(0.15)
+	check("and its hammer strikes the bell", hud.watch._ring > 0.5 and hud.watch._hammer.rotation.z > -0.345)
+	check("the first lesson pays its 50 Gears", "tend" in sim.s.learned and sim.s.total.gears > 60.0)
+	check("trunk card opens", hud.card.visible and hud.selected == "trunk")
+	await wait(0.4)
+	await shot("1-card")
+	sim.gain("gears", 500.0)
+	await wait(0.4)
+	await press(find("Grow", hud.card))
+	check("Grow button adds a Ring", int(sim.s.rings.trunk) == 2)
+	await wait(0.2)
+	check("growing it finishes Bink's step, and the watch is ringed next without a lock", hud._step.is_empty() and hud._look == "watch" and not hud.guide.lock and hud.lesson_more.visible)
+	while hud.lesson.visible and hud._step.is_empty():
+		await press(hud.lesson_more)
+	await press(find("x1", hud.card))
+	await press(find("Graft on 10", hud.card)) if find("Graft on 10", hud.card) else null
+	await click(world.cam.unproject_position(world.tree.gear_pos("sap_tap")))
+	check("bud opens the Sap Tap card", hud.selected == "sap_tap")
+	hud.amount = 1
+	sim.gain("gears", 2000.0)
+	await wait(0.4)
+	await press(find("Grow", hud.card))
+	check("Sap Tap grows from its bud", int(sim.s.rings.sap_tap) == 1)
+	await wait(1.5)
+	await shot("2-sapling")
+	# Jump ahead to a tree that is ready to prune.
+	for b: String in sim.bal.branch_order:
+		sim.s.rings[b] = {"trunk": 36, "sap_tap": 24, "refinery": 14, "bloom": 8}[b]
+	world.tree.set_rings(sim.s.rings)
+	for y: String in Sim.YIELDS:
+		sim.gain(y, 4000.0)
+	var guard := 0
+	while (hud.lesson.visible or hud.veil.visible or not hud._queue.is_empty()) and guard < 120:
+		guard += 1
+		if guard > 110:
+			print("      (stuck: %s, step %s, veil %s, more %s, panel %s)" % [hud._talk.get("id", ""), hud._step, hud.veil.visible, hud.lesson_more.visible, hud.panel_open])
+		await step()
+		await wait(0.1)
+	check("all waiting lessons and pages clear (%d steps)" % guard, guard < 120)
+	# Talk to Marrow with the mouse, from his first words to his Favor.
+	hud.toggle_panel("")
+	sim.s.answers.erase("marrow")
+	sim.s.answers.erase("marrow2")
+	sim.s.roots = {}
+	sim.s.favors = []
+	sim.s.season_oil = 0.0
+	sim.s.thaw = 1
+	hud.start_talk(talk("marrow"))
+	for i in 20:
+		if not hud.reply_box.visible:
+			await press(hud.lesson_more)
+	check("Marrow offers three replies", hud.reply_box.get_child_count() == 3 and not hud.lesson_more.visible)
+	check("replies fit on the screen", get_viewport().get_visible_rect().encloses(hud.lesson.get_global_rect()))
+	await wait(0.1)
+	check("the branch card keeps clear of the replies", not hud.card.visible or not hud.card.get_global_rect().intersects(hud.lesson.get_global_rect()))
+	await shot("3-replies")
+	await reply_with("marrow_joke")
+	check("the reply is remembered and grows Roots", sim.s.answers.marrow == "marrow_joke" and int(sim.s.roots.marrow) == 3)
+	check("Marrow answers in kind", hud.lesson_text.text == hud.tx(talk("marrow").replies[1].answer[0].text) and hud.lesson_pic.texture == hud.face("marrow", "happy"))
+	await wait(0.4)
+	await shot("3-roots")
+	guard = 0
+	while (hud.lesson.visible or hud.veil.visible) and guard < 20:
+		guard += 1
+		await step()
+	check("the talk ends and stays had", not hud.lesson.visible and "marrow" in sim.s.lessons)
+	hud.start_talk(talk("marrow2"))
+	var heard: Array = []
+	for i in 20:
+		if hud.reply_box.visible:
+			break
+		heard.append(hud.lesson_text.text)
+		await press(hud.lesson_more)
+	check("Marrow remembers the joke, and only that", hud.tx(talk("marrow2").lines[2].text) in heard and not hud.tx(talk("marrow2").lines[1].text) in heard)
+	guard = 0
+	while (hud.lesson.visible or hud.veil.visible or not hud._queue.is_empty()) and guard < 80:
+		guard += 1
+		await step()
+		await wait(0.1)
+	# The Graft Sapling takes root at the first Prune; plant it here so its medallion shows.
+	if not sim.orchard.planted():
+		sim.orchard.on_prune()
+	for id: String in hud.medals:
+		check("medallion shows: " + id, hud.medals[id].b.visible)
+		await finish_guiding()
+		await clear_popups()
+		# A guided step may have opened this panel already.
+		if hud.panel_open != id:
+			await press(hud.medals[id].b)
+		await wait(0.5)
+		# A page or a talk that turned up just then took the click: read it, then open the panel.
+		if hud.panel_open != id:
+			print("      (%s did not open: lesson %s '%s', veil %s, open '%s')" % [id, hud.lesson.visible, hud._talk.get("id", ""), hud.veil.visible, hud.panel_open])
+			await clear_popups()
+			if hud.panel_open != id:
+				await press(hud.medals[id].b)
+			await wait(0.5)
+		check("panel opens: " + id, hud.panel_open == id)
+		await shot("3-" + id)
+		if id == "workbench":
+			# Bink's Workbench lesson may already have had the first one drawn up.
+			if find("25 Blossoms", hud.panel):
+				await press(find("25 Blossoms", hud.panel))
+			check("Schematic drawn", "self_winder" in sim.s.schematics)
+		if id == "orchard":
+			await check_orchard(sim, hud)
+		if id == "hillside":
+			await check_hillside(sim, hud)
+			await check_0108(sim, hud)
+		if id == "movement":
+			var dial: MovementDial = hud.panel_body.find_child("Movement", true, false)
+			sim.s.jewels = maxi(int(sim.s.jewels), 3)
+			var before := int(sim.s.jewels)
+			var cost := sim.skill_cost("torque")
+			var had := int(sim.s.skills.get("torque", 0))
+			await click(dial.get_global_transform() * dial.node_pos("torque"))
+			check("Jewel set, %d for this rank" % cost, int(sim.s.jewels) == before - cost and int(sim.s.skills.torque) == had + 1)
+			await get_tree().process_frame
+			check("the panel shows the new rank at once", hud.panel_body.find_child("Movement", true, false) != null)
+			await check_movement(sim, hud.panel_body.find_child("Movement", true, false))
+		if id == "satchel":
+			var gold: int = sim.s.learned.size()
+			hud.hear_again(talk("grow"))
+			await wait(0.3)
+			check("an old lesson can be heard again", hud.lesson.visible)
+			for i in 6:
+				if hud.lesson.visible:
+					await press(hud.lesson_more)
+			check("with no second gift", sim.s.learned.size() == gold)
+			if find("Wind", hud.panel) == null:
+				sim.give_box("tin", false)
+				hud._fill_panel()
+				await wait(0.2)
+			# Let any talk that came up meanwhile (a new lesson) finish first.
+			var gl := 0
+			while hud.lesson.visible and gl < 40:
+				gl += 1
+				await step()
+			# A lesson that came up meanwhile (the Hillside) guides with a ring that holds the rest of the screen back.
+			if hud.guide.visible or (hud.lesson.visible and not hud._step.is_empty()):
+				await finish_guiding()
+			if hud.panel_open != "satchel":
+				hud.toggle_panel("satchel")
+				await wait(0.3)
+			if find("Wind", hud.panel) == null:
+				print("      (no box in the Satchel: boxes %s)" % str(sim.s.boxes))
+				sim.give_box("tin", false)
+				hud._fill_panel()
+				await wait(0.3)
+			await wait(0.3)
+			if hud.guide.visible or (hud.lesson.visible and not hud._step.is_empty()):
+				await finish_guiding()
+				if hud.panel_open != "satchel":
+					hud.toggle_panel("satchel")
+					await wait(0.3)
+			await clear_popups()
+			if hud.panel_open != "satchel":
+				hud.toggle_panel("satchel")
+				await wait(0.3)
+			var wb: Button = find("Wind", hud.panel)
+			await press(wb)
+			await wait(1.4)
+			await shot("4-box")
+			await press(find("Lovely", hud.modal))
+			check("Music Box closes", not hud.veil.visible)
+	hud.toggle_panel("")
+	sim.s.season_t = sim.season_len() - 0.2
+	await wait(0.6)
+	check("season turns and the world follows", sim.season() == "summer" and world.goal == World.LOOKS.summer)
+	sim.s.season = 1
+	sim.s.season_t = sim.season_len() - 0.1
+	await wait(4.0)
+	world.drop_fruit(true)
+	await wait(0.5)
+	var fruit: float = sim.s.total.fruit
+	await click(world.cam.unproject_position(world.falling[-1].node.global_position))
+	check("falling Fruit can be caught", sim.s.total.fruit > fruit)
+	await check_hands(sim, world, main.hands_view)
+	await check_0112(sim, world, hud)
+	await shot("5-autumn")
+	sim.s.season = 3
+	sim.s.season_t = 5.0
+	sim.s.frost.refinery = 1.0
+	sim.event.emit("season", {"season": "winter"})
+	await wait(1.0)
+	check("frozen branch makes nothing", sim.out_rate.refinery == 0.0)
+	await click(world.cam.unproject_position(world.tree.gear_pos("refinery")))
+	check("clicking brushes frost away", sim.s.frost.refinery < 0.1)
+	await wait(0.5)
+	while hud.lesson.visible or hud.veil.visible:
+		await step()
+		await wait(0.6)
+	await press(hud.medals.shears.b)
+	await wait(0.6)
+	await press(find("Prune the tree", hud.panel))
+	await wait(0.2)
+	await press(find("Prune the tree", hud.modal))
+	await wait(1.0)
+	check("Pruning resets Rings and gives Grafts", int(sim.s.prunes) == 1 and int(sim.s.rings.trunk) == 1 and int(sim.s.grafts) > 0)
+	check("a fourth Graft trait at the first Prune", sim.s.offer.size() == 4 and hud.panel_open == "shears")
+	await shot("6-traits")
+	var t := sim.trait_by(sim.s.offer[0])
+	sim.take_trait(t.id)
+	check("Graft trait taken", t.id in sim.s.traits)
+	# The Ledger, later: faster Tempos stay locked after a Prune, then change the name.
+	await finish_guiding()
+	guard = 0
+	while (hud.lesson.visible or hud.veil.visible) and guard < 40:
+		guard += 1
+		await step()
+		await wait(0.2)
+	await press(hud.medals.settings.b)
+	await wait(0.6)
+	await shot("6-ledger")
+	check("the Ledger keeps faster Tempos locked, even after a Prune", find("Locked", hud.panel) != null and find("Locked", hud.panel).disabled and find("Ease to this", hud.panel) != null)
+	await press(find("Ease to this", hud.panel))
+	await wait(0.2)
+	await press(find("Change it", hud.modal))
+	await wait(0.3)
+	check("the Ledger eases the Tempo", sim.s.tempo == "sunday_garden" and not sim.can_set_tempo("light_frost"))
+	await press(find("Change", hud.panel))
+	await wait(0.2)
+	await press(find("Non-binary", hud.modal))
+	await press(find("Keep it", hud.modal))
+	check("identity can change later", sim.s.ledger.identity == "Non-binary" and sim.s.ledger.name == "Tamsin" and not hud.veil.visible)
+	sim.s.tempo = "true_seasons"
+	sim.recalc()
+	await check_pause()
+	sim = Game.sim
+	hud = main.hud
+	# Save, load and the Long Tick, on a separate path in memory.
+	sim.s.saved_at = Time.get_unix_time_from_system() - 3600.0
+	var copy: Dictionary = JSON.parse_string(JSON.stringify(sim.s))
+	Game.start(copy)
+	check("loading keeps the orchard", int(Game.sim.s.prunes) == 1 and t.id in Game.sim.s.traits)
+	check("an hour away makes Gears", Game.report.made.gears > 1000.0)
+	hud.toggle_panel("")
+	hud.show_report(Game.report)
+	await wait(0.4)
+	await shot("7-report")
+	Game._notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check("full speed in the background too", Engine.max_fps == int(Game.opts.read("video", "fps")) and not OS.low_processor_usage_mode)
+	Game._notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	check("full speed in front", Engine.max_fps == int(Game.opts.read("video", "fps")))
+	# Frame rate, uncapped, with a talk on screen and the moods changing.
+	hud.close_modal()
+	hud.start_talk(talk("marrow"))
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	await wait(0.5)
+	var f0 := Engine.get_frames_drawn()
+	var t0 := Time.get_ticks_msec()
+	var worst := 0.0
+	var last := Time.get_ticks_usec()
+	while Time.get_ticks_msec() - t0 < 4000:
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		worst = maxf(worst, (now - last) / 1000.0)
+		last = now
+		if (Time.get_ticks_msec() - t0) % 400 < 12:
+			hud._set_face(hud.face("marrow", ["happy", "annoyed", "neutral"].pick_random()))
+	var fps := (Engine.get_frames_drawn() - f0) * 1000.0 / (Time.get_ticks_msec() - t0)
+	check("holds 60 frames per second (%.0f uncapped, slowest frame %.1f ms)" % [fps, worst], fps >= 60.0)
+	done()

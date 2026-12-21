@@ -1,6 +1,6 @@
 # Clockwork Orchard: glossary
 
-Version 0.1, December 2026. The game's own vocabulary. Clockwork Orchard is built on familiar idle-game foundations, but players should never see generic genre terms. Everything on screen uses the words below, and all design docs use them too.
+Version 0.2, December 2026 (adds the orchard and active-play terms). The game's own vocabulary. Clockwork Orchard is built on familiar idle-game foundations, but players should never see generic genre terms. Everything on screen uses the words below, and all design docs use them too.
 
 The grammar comes from three places: **clockmaking** (springs, jewels, movements, chimes), **gardening** (pruning, grafts, rings, yield) and **time** (ticks, dilations, borrowed hours).
 
@@ -17,6 +17,10 @@ The grammar comes from three places: **clockmaking** (springs, jewels, movements
 | Building or generator | **Branch** | |
 | Generator level | **Rings** | Like growth rings: "Sap Tap, Ring 12." |
 | Bulk buy (x10, max) | **Graft on 10 / Grow all** | |
+| Shop currency | **Pennies** | The town's copper coin. Earned by selling Fruit and from Commissions; kept through every reset. Never sold for money. |
+| Timed click bonus | **Clean Strike** | Releasing the wound mainspring in the gold zone. A streak is a **Strike Run**; winding too far **jams** it. |
+| Mini-action on a building | **Branch action** | "Pump the Sap Tap", "nudge the valve", "pick a Blossom". |
+| Building upgrade path | **Fork** | "Fork the Refinery into a Distillery." At Ring 25 and Ring 50. |
 
 ## Resets and permanent progress
 
@@ -25,10 +29,16 @@ The grammar comes from three places: **clockmaking** (springs, jewels, movements
 | Prestige (first layer) | **Pruning** | Cut the tree back for Grafts. |
 | Prestige currency | **Grafts** | Spent on traits. |
 | Prestige upgrades | **Graft traits** | Chosen from three at each Pruning. |
-| Second prestige layer | **Planting** | Plant a **Heartseed** to start a new species. |
+| Second prestige layer | **Maturing** | Let a fully grown tree go: it leaves its tending slot and gives Orchard Lore and a **Heartseed**. |
+| Adding a new species | **Planting** | Plant a Heartseed in a free tending slot. |
+| Active building slots | **Tending slots** | How many trees you tend at once: two in Act I, three from Act II. |
+| Experimental second tree | **The Graft Sapling** | Grown from the cutting Bink saves at the first Prune. Home of the **Grafting Bench**. |
+| Combined prestige upgrade | **Hybrid trait** | Found by joining two cuttings at the Grafting Bench. |
 | Top-level currency | **Orchard Lore** | |
-| Old trees after a reset | **Matured trees** | They stay in the orchard. |
-| Underground resource | **Rootflow** | Made by matured trees. |
+| Old trees after a reset | **Matured trees** | They stay on the hillside, with a daily harvest. |
+| Underground resource | **Rootflow** | Made by matured trees and the Iron Oak. |
+| Map of buildings | **The hillside** | Nine terraced plots below the glasshouse. |
+| Resource link between buildings | **Sap line** | A brass pipe between neighbouring trees. |
 | Unlock progress across the map | **The Thaw** | Spreads in **Rings** across the valley. |
 
 ## Player growth
@@ -43,6 +53,9 @@ The grammar comes from three places: **clockmaking** (springs, jewels, movements
 | Capstone skill | **Keystone** | |
 | Research tree | **The Workbench** | Ideas there are **Schematics**, paid for with Blossoms. |
 | Automation | **Contraptions** | "The Fruit Catcher contraption." |
+| Automation rules | **Punch cards** | "When frost touches a branch, brush it." |
+| Active skills | **Pocket Tools** | Tuning Fork, Bellows, Snips, Oil Can and more. Changing one costs a **swap token**. |
+| Combo window | **Golden Hour** | Three or more boosts overlapping. |
 
 ## Rewards and items
 
@@ -56,13 +69,32 @@ The grammar comes from three places: **clockmaking** (springs, jewels, movements
 | Instant time skip | **Borrowed Hours** | An hourglass you break. |
 | Resource boost | **Tonic** | |
 | Shield, protection | **Frost Ward** | |
-| Inventory | **Pim's Satchel** | |
-| Auto-use of items | **Pim's Routines** | |
+| Inventory | **Bink's Satchel** | |
+| Auto-use of items | **Bink's Routines** | |
 | Permanent relic | **Trinket** | |
-| Bad-luck protection | **Pim's Luck** | Behind the scenes only. |
+| Bad-luck protection | **Bink's Luck** | Behind the scenes only. |
 | Daily or login reward | **Valley Gift** | A welcome back, never a streak. |
 | Achievements | **Hallmarks** | Stamped like silver hallmarks. |
-| Cosmetics | **Finishes** | Glass colors, gear finishes, Pim outfits. |
+| Cosmetics | **Finishes** | Glass colors, gear finishes, Bink outfits. |
+| Mutation, rare variant | **Mark** | Rain-kissed, Frosted, Storm-charged, Moonlit, Gilded, Prismatic. |
+| Collection book | **The Fruit Almanac** | |
+| Shops | **The Honey Cart**, **the Tinker Stall**, **the Ferry trader** | Marrow's, the twins', and Hesk's ferry. Stock **restocks** each season. |
+| Trading post | **The market** | Hollowmere's square, where Fruit sells for Pennies. |
+| Quest board | **The Commission Board** | Three orders at a time. An order is a **Commission**. |
+| Timed expedition | **Bink's Errands** | |
+| Random clickable bonus | **Gilded Gear** | Falls down the trunk. |
+| Weather | **Skies** | A **sky spell** of rain, wind, storm, fog or aurora. |
+| Short challenge | **Seasonal Trial** | Bronze, Silver and Gold. |
+| Contest | **The Harvest Fair** | Each autumn; ribbons. |
+| Base-building decoration | **Hillside dressing** | Lanterns, windbreaks, Bee Boxes, chimes, benches. Set down on **spots** along the **walks**; **pick it up** for every Penny back. |
+| Timed collectible | **Harvest clocks** | Little brass clocks under the Pocket Watch: the **windfall** basket and the **Graft Bud**. |
+| Photo mode | **The Camera Obscura** | From the Esc menu. A picture is a **daguerreotype**, kept in the saves folder's Photos. |
+| Day/night | **Evenings** | Dusk draws in at the end of each season and the lanterns come up. |
+| Combo multiplier | **Wind streak** | Clean Strikes in a row: 1.5x, then x1.05 every 5, up to 3x. Shown beside the wind counter. |
+| Clickable world objects | **Curios** | The grandfather clock, sap barrels, bench vise and spyglass. They **glint** when ready and say something. |
+| Currency display | **The purse** | Pennies on the ribbon. |
+| Offline cap upgrade | **Mainspring Barrel** | A schematic: +4 hours the mainspring holds while you're away (4 h to 24 h). |
+| Expansion tree | **Young Tree, Fruiting Tree, Great Tree** | What the Graft Sapling grows into on the hillside, at 4, 8 and 12 hybrids. |
 
 ## Time and offline play
 
@@ -70,16 +102,19 @@ The grammar comes from three places: **clockmaking** (springs, jewels, movements
 |---|---|---|
 | Offline progress | **The Long Tick** | The tree keeps ticking while you're away. |
 | Offline time cap | **Mainspring hold** | "Your mainspring holds 8 hours." Raised by Lore and skills. |
-| "While you were away" screen | **Pim's Report** | |
-| Game cycle | **The Year** | Four seasons, about 12 minutes at first. |
+| "While you were away" screen | **Bink's Report** | |
+| Game cycle | **The Year** | Four seasons of about 10 minutes each, about 40 minutes at first. |
 
 ## Story and structure
 
 | Generic term | Clockwork Orchard term | Notes |
 |---|---|---|
-| Enemy or debuff | **The Stillness** | Frost on branches; **Still Pools** below. |
+| Enemy or debuff | **The Stillness** | Frost on branches; **Still Pools** below; **surges** once a winter. |
+| Small enemy | **Rust Mites** | Grey beetles on frosted branches. |
+| Antagonist | **The Warden** | Ottilie's brass heron. Called **the Night Visitor** until Act III. |
+| Opening scene | **The last night** | The prologue. |
 | Quests | **Favors** | Villagers ask favors. |
-| Tutorial | **Pim's Lessons** | Skippable; skipping still gives every lesson reward. Finishing all gives **Pim's Gold Star**. |
+| Tutorial | **Bink's Lessons** | Skippable; skipping still gives every lesson reward. Finishing all gives **Bink's Gold Star**. |
 | Player profile, settings, save slot | **The Apprentice's Ledger** | Holds your name, identity, Tempo and settings. |
 | Difficulty | **Tempo** | **Sunday Garden** (Casual), **Light Frost** (Easy), **True Seasons** (Normal), **Hard Winter** (Hard). |
 | Relationship level | **Roots** | Tiers: **Budding**, **Rooted**, **Entwined** (romance). **Rooted+** is the top tier for friends. |
@@ -93,6 +128,6 @@ The grammar comes from three places: **clockmaking** (springs, jewels, movements
 
 ## Writing rules
 
-- Use these terms everywhere players can see: menus, tooltips, Pim's lines, Pim's Report.
-- When a new term first appears in game, Pim explains it in one short line.
+- Use these terms everywhere players can see: menus, tooltips, Bink's lines, Bink's Report.
+- When a new term first appears in game, Bink explains it in one short line.
 - New features get a themed name from clockmaking, gardening or time before they get built.

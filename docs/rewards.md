@@ -1,12 +1,12 @@
 # Clockwork Orchard: rewards, Music Boxes and boosts
 
-Version 0.1, December 2026. Draft for Rob's edits.
+Version 0.2, December 2026. Adds the boxes, items and coins of active play (active-play.md).
 
 The theme: the Regulator stole the valley's time, and you are winning it back. Every reward is a piece of **reclaimed time**. This keeps rewards cozy (gifts, music boxes, tonics) while tying them to the story.
 
 ## The Pocket Watch (progress tracker)
 
-Instead of a plain "next unlock" bar, Pim gives you **Ottilie's Pocket Watch** in the first few minutes. It sits in the corner of the screen:
+Instead of a plain "next unlock" bar, Bink gives you **Ottilie's Pocket Watch** in the first few minutes. It sits in the corner of the screen:
 - The hand sweeps around the face toward your next **Chime** (milestone). Hovering shows what it is.
 - When the hand reaches twelve, the watch **chimes**, the lid springs open and you get the Chime's reward, usually a Music Box.
 - Small engraved marks around the rim show the next few Chimes after that, so there's always something visible ahead.
@@ -21,17 +21,17 @@ Rewards come in **wind-up music boxes**. You click to wind the key, the box play
 
 | Tier | Where they come from | Typical contents |
 |---|---|---|
-| Tin | Small villager Favors, autumn golden fruit, early Pocket Watch Chimes | Small Yield, a short Time Dilation |
-| Copper | Pruning, larger Favors, Thaw rings | Yield, Tonics, Frost Wards |
-| Brass | Planting a new species, Underworks machines, Bronze and Silver Trials | Bigger Dilations, Borrowed Hours, graft cuttings |
-| Gilded | Purifying Still Pools, act finales, Gold Trials | Rare boosts, Season Keys, Finishes |
+| Tin | Small villager Favors, autumn golden fruit, early Pocket Watch Chimes, Gilded Gears, visitors at the gate, easy Commissions | Small Yield, a short Time Dilation |
+| Copper | Pruning, larger Favors, Thaw rings, beating a Stillness surge, Bink's Luck on Gilded Gears, harder Commissions, Bronze and Silver Seasonal Trials | Yield, Tonics, Frost Wards, Wax Seals |
+| Brass | Planting a new species, Maturing a tree, Underworks machines, Bronze and Silver Blight Trials, the Night Visitor and the Long Night set pieces, the hardest Commissions | Bigger Dilations, Borrowed Hours, graft cuttings, swap tokens |
+| Gilded | Purifying Still Pools, act finales (the Thief Unmasked), Gold Trials, a Gold ribbon at the Harvest Fair | Rare boosts, Season Keys, Finishes |
 | Heartwood | Undoing a Regulator, Brass Heart Trials | The best items, permanent trinkets, unique Finishes |
 
 - **Harder content always drops higher tiers.** This is the core design rule in action: the bigger the challenge, the better the box.
 - **No duds.** Every box has at least one useful item.
 - **Fair luck.** A Gilded item is guaranteed if you haven't seen one in a while.
 - **Welcome-back gift:** returning after time away brings a small Tin box from the villagers. No streaks, nothing lost if you skip days.
-- Boxes are earned only. They are never sold.
+- Boxes are earned only. They are never sold, not even in the town's shops.
 
 ## What's inside
 
@@ -61,18 +61,27 @@ Wind the calendar: **hold** the current season longer, or **skip** to the next o
 Reroll the three trait choices you're offered at a prune, or try out a trait for one run before committing.
 
 ### Trinkets (permanent, rare)
-Small permanent bonuses that never reset, such as a Golden Mainspring (+5% Gears forever) or Aldous's Pocketknife (+1 trait choice at every prune). There are a limited number to collect, and each has a line of story.
+Small permanent bonuses that never reset, such as a Golden Mainspring (+5% Gears forever) or Aldous's Pocketknife, his grafting knife, hidden behind the workshop clock (+1 trait choice at every prune). There are a limited number to collect, and each has a line of story. Trinkets also come from finishing a row of the Fruit Almanac and, rarely, from the shops' featured item of the Year.
+
+### Marked Fruit
+Fruit with a Mark (Rain-kissed, Frosted, Storm-charged, Moonlit, Gilded, Prismatic) is kept in the Satchel as single items to sell, gift, enter at the Fair or keep for the Almanac (active-play.md).
+
+### Pennies
+The town's copper coin, from selling Fruit at the market and from Commissions. Spent only at the Honey Cart, the Tinker Stall and the Ferry trader. Kept through every reset.
+
+### Wax Seals and swap tokens
+A Wax Seal keeps a marked Fruit in the Satchel through a Prune. A swap token changes one Pocket Tool.
 
 ### Story fragments and Finishes
-Torn journal page fragments (collect three to form a full page), plus Finishes: glass colors, gear finishes and outfits for Pim.
+Torn journal page fragments (collect three to form a full page), plus Finishes: glass colors, gear finishes and outfits for Bink.
 
-## Pim's Satchel (inventory)
+## Bink's Satchel (inventory)
 
-Everything from music boxes goes into **Pim's Satchel**, so you can save boosts and use them when you choose, such as a Dilation for a big push before pruning. A Workbench Schematic can unlock **Pim's Routines**, which use boosts automatically at times you set.
+Everything from music boxes goes into **Bink's Satchel**, so you can save boosts and use them when you choose, such as a Dilation for a big push before pruning. A Workbench Schematic can unlock **Bink's Routines**, which use boosts automatically at times you set.
 
 ## Keeping it cozy and fair
 
 - Boosts always help but are never required. The game is balanced so you can finish without opening a single box.
 - Rewards grow with your progress, so a box opened at hour 100 feels as exciting as one at hour 1.
-- No timers on unopened boxes and no expiring items.
+- No timers on unopened boxes and no expiring items. Shop stock that rotates out always comes back.
 - The story links back: Still Pools in the Underworks release trapped time, and breaking one feels like pouring hours back into the world.

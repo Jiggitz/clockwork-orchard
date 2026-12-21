@@ -1,0 +1,1149 @@
+class_name Sim
+extends RefCounted
+## All rules so far (Act I), with no rendering. The game, the Long Tick and the pacing
+## test in tests/bot.gd all run through this one class.
+
+signal event(kind: String, data: Dictionary)
+
+const YIELDS: Array[String] = ["gears", "sap", "oil", "blossoms", "fruit"]
+const LIMBS: Array[String] = ["sap_tap", "refinery", "bloom"]
+
+var bal: Dictionary
+var s: Dictionary
+var fx: Dictionary = {}        ## stat -> multiplier, rebuilt by recalc()
+var net: Dictionary = {}       ## smoothed net change per tick, for the ribbon
+var out_rate: Dictionary = {}  ## branch -> what it really makes per tick
+var starved: Dictionary = {}   ## branch -> yield it is waiting for, or ""
+var away := false              ## true during the Long Tick
+var rng := RandomNumberGenerator.new()
+var tp: Dictionary = {}        ## the Tempo in use, refreshed by recalc()
+var hands: Hands               ## active play: Clean Strikes, branch actions, events
+var skies: Skies               ## the sky, Marks, Golden Hour, Pocket Tools
+var town: Town                 ## Pennies, market, Honey Cart, Errands, Trials, the Fair
+var orchard: Orchard           ## the Graft Sapling, the Grafting Bench, Branch Forks
+var _share := 1.0              ## how much of the tick rate holds while away
+
+var _drop_t := 0.0
+var _auto_t := 0.0
+
+
+func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
+	bal = balance
+	rng.randomize()
+	s = fresh_state()
+	if not saved.is_empty():
+		_merge(s, saved)
+		if not saved.has("played"):
+			s.played = s.time
+		_bring_up_to_date()
+		# Saves already past the first Night Visitor get Turning Point 1 (talk "tp1") on their
+		# next load, since its stat is already met (Rob).
+	hands = Hands.new(self)
+	skies = Skies.new(self)
+	town = Town.new(self)
+	orchard = Orchard.new(self)
+	for y in YIELDS:
+		net[y] = 0.0
+	for b: String in bal.branch_order:
+		out_rate[b] = 0.0
+		starved[b] = ""
+	recalc()
+
+
+func fresh_state() -> Dictionary:
+	var st := {
+		"v": 3, "time": 0.0, "played": 0.0, "act": 1, "build": "", "yield": {}, "made": {}, "total": {}, "rings": {},
+		"fittings": [], "schematics": [], "traits": [], "offer": [],
+		"grafts": 0, "prunes": 0, "season": 0, "season_t": 0.0, "seasons_seen": 0,
+		"frost": {}, "ward": 0, "boosts": [], "items": {}, "boxes": {"tin": 0, "copper": 0},
+		"craft": 0.0, "level": 1, "jewels": 0, "skills": {}, "chime": 0, "endless": 0,
+		"tends": 0, "oilings": 0, "boxes_got": 0, "boxes_wound": 0, "brushes": 0, "golden_miss": 0, "frost_max": 0.0,
+		"hatch_clicks": 0, "lessons": [], "pages": ["note"], "warmth": 0.0, "thaw": 0,
+		"season_oil": 0.0, "season_blossoms": 0.0, "favors": [], "saved_at": 0.0,
+		"roots": {}, "answers": {}, "read": {"note": 1},
+		"ledger": Ledger.blank(), "tempo": "true_seasons", "fresh_cut": false,
+		"lessons_mode": "", "learned": [], "trinkets": [], "gifted": [],
+		"free_ring": 0, "extra_choice": 0,
+		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "story_beat": 0, "demo_end": false,
+		# Hidden for now (Act I Turning Point 1, 0.0.1.12); the endings read them later.
+		"overwind": 0, "bink_trust": 0,
+	}
+	for y in YIELDS:
+		st["yield"][y] = 0.0
+		st.made[y] = 0.0
+		st.total[y] = 0.0
+	for b: String in bal.branch_order:
+		st.rings[b] = int(bal.branches[b].start)
+		st.frost[b] = 0.0
+	return st
+
+
+func _merge(into: Dictionary, from: Dictionary) -> void:
+	for k in from:
+		if into.has(k) and into[k] is Dictionary and from[k] is Dictionary:
+			for kk in from[k]:
+				into[k][kk] = from[k][kk]
+		elif into.has(k) and typeof(into[k]) == TYPE_INT:
+			into[k] = int(from[k])
+		elif into.has(k):
+			into[k] = from[k]
+
+
+## Orchards kept before replies existed have met people without answering them.
+func _bring_up_to_date() -> void:
+	if int(s.v) < 2:
+		for id: String in s.pages:
+			s.read[id] = 1
+		if "marrow" in s.lessons:
+			s.roots.marrow = int(bal.roots.tiers[0].at) + int(bal.roots.favor) * s.favors.size()
+	if int(s.v) < 3:
+		# Already growing: the Ledger still wants signing, but Bink needn't ask.
+		s.lessons_mode = "teach"
+		if not "note" in s.pages:
+			s.pages.push_front("note")
+	s.v = 3
+
+
+# --- Stats -----------------------------------------------------------------
+
+func recalc() -> void:
+	fx = {}
+	tp = bal.tempos[maxi(0, tempo_index(s.tempo))]
+	for f: Dictionary in bal.trinkets:
+		if f.id in s.trinkets:
+			_apply(f.fx)
+	for f: Dictionary in bal.fittings:
+		if f.id in s.fittings:
+			_apply(f.fx)
+	for f: Dictionary in bal.schematics:
+		if f.id in s.schematics:
+			_apply(f.fx)
+	for f: Dictionary in bal.traits:
+		if f.id in s.traits:
+			_apply(f.fx)
+	for k: Dictionary in bal.skills:
+		var r := int(s.skills.get(k.id, 0))
+		if r > 0:
+			_apply({k.stat: 1.0 + float(k.per) * r})
+	if s.get("town", {}).has("medals"):
+		_apply(s.town.medals)
+	if orchard:
+		_apply(orchard.fx())
+		_apply(orchard.fork_fx())
+
+
+func _apply(d: Dictionary) -> void:
+	for k in d:
+		fx[k] = float(fx.get(k, 1.0)) * float(d[k])
+
+
+func stat(k: String) -> float:
+	var v := float(fx.get(k, 1.0))
+	for b: Dictionary in s.boosts:
+		if b.stat == k:
+			v *= float(b.mul)
+	if skies:
+		v *= skies.mul(k)
+	return v
+
+
+func has_fx(k: String) -> bool:
+	return fx.has(k)
+
+
+func season() -> String:
+	return bal.seasons[int(s.season)]
+
+
+func season_len(name := "") -> float:
+	if name == "":
+		name = season()
+	return float(bal.season_seconds) * stat("len_" + name)
+
+
+func _season_fx(k: String) -> float:
+	return float(bal.season_effects[season()].get(k, 1.0))
+
+
+func frozen(b: String) -> bool:
+	return float(s.frost.get(b, 0.0)) >= 1.0
+
+
+## What a branch would make per tick if it never ran short.
+## The last part of every season, when the evening draws in (the Lantern Wick works then).
+func evening() -> bool:
+	return float(s.season_t) >= season_len() * 0.8 or float(s.get("lantern", 0.0)) > 0.0
+
+
+func potential(b: String) -> float:
+	var d: Dictionary = bal.branches[b]
+	var r := int(s.rings[b])
+	if r <= 0 or frozen(b):
+		return 0.0
+	var v := float(d.base) * r * pow(float(bal.ring_bonus_mul), r / int(bal.ring_bonus_every))
+	v *= stat(d.makes) * stat("torque") * stat("oiled")
+	if evening():
+		v *= stat("evening")
+	v *= _season_fx(d.makes)
+	if b != "trunk":
+		v *= _season_fx("branch_out")
+	if season() == "winter":
+		v *= minf(1.0, _season_fx("all_out") * stat("winter_out"))
+	v *= 1.0 - minf(0.9, float(s.frost[b]) * float(bal.frost.slow_at_full) * float(tp.frost))
+	if hands:
+		v *= hands.mite_mul(b)
+	return v * float(tp.out) * _share
+
+
+## How much more a branch would make per tick with one more Ring, as things stand.
+func ring_gain(b: String) -> float:
+	var r := int(s.rings[b])
+	if r <= 0:
+		return 0.0
+	var e := int(bal.ring_bonus_every)
+	var m := float(bal.ring_bonus_mul)
+	return potential(b) * ((r + 1) * pow(m, (r + 1) / e) / (r * pow(m, r / e)) - 1.0)
+
+
+func speed() -> float:
+	return minf(stat("speed"), float(bal.dilation_cap))
+
+
+func use_mul(b: String) -> float:
+	return stat("refinery_use") if b == "refinery" else 1.0
+
+
+# --- Ticking ---------------------------------------------------------------
+
+func tick(dt: float) -> void:
+	s.time += dt
+	if float(s.get("lantern", 0.0)) > 0.0:
+		s.lantern = maxf(0.0, float(s.lantern) - dt)
+	_tick_season(dt)
+	_tick_boosts(dt)
+	var before := {}
+	for y in YIELDS:
+		before[y] = s["yield"][y]
+	var pdt := dt * speed()
+	for b: String in bal.branch_order:
+		_produce(b, pdt)
+	if season() == "autumn":
+		_ripen(pdt)
+	var k := 1.0 - exp(-dt * 2.0)
+	for y in YIELDS:
+		net[y] = lerpf(net[y], (s["yield"][y] - before[y]) / maxf(dt, 0.0001), k)
+	_auto(dt)
+	skies.tick(dt)
+	town.tick(dt)
+	orchard.tick(dt)
+	if not away:
+		_tick_frost(dt)
+		_tick_drops(dt)
+		hands.tick(dt)
+	_check_progress()
+
+
+func _produce(b: String, dt: float) -> void:
+	var want := potential(b) * dt
+	starved[b] = ""
+	if want <= 0.0:
+		out_rate[b] = 0.0
+		return
+	var d: Dictionary = bal.branches[b]
+	# A branch never drains its feeder: part of the flow is always left to spend.
+	var share := 1.0
+	for u: String in d.uses:
+		var need := want * float(d.uses[u]) * use_mul(b)
+		var feed := _made_now(u) * dt * float(bal.feed_share[u])
+		if need > 0.0 and feed / need < share:
+			share = feed / need
+			starved[b] = u
+	for u: String in d.uses:
+		s["yield"][u] = maxf(0.0, s["yield"][u] - want * share * float(d.uses[u]) * use_mul(b))
+	gain(d.makes, want * share)
+	if b == "sap_tap" and orchard and orchard.wellspring() > 0.0:
+		gain("gears", want * share * orchard.wellspring())
+	out_rate[b] = want * share / dt
+
+
+func _made_now(y: String) -> float:
+	for b: String in bal.branch_order:
+		if bal.branches[b].makes == y:
+			return out_rate[b]
+	return 0.0
+
+
+func ripen_rate() -> float:
+	return float(s["yield"].blossoms) * float(bal.ripen_per_tick) * stat("fruit") if season() == "autumn" else 0.0
+
+
+func _ripen(dt: float) -> void:
+	var b: float = s["yield"].blossoms
+	var n := b * (1.0 - exp(-float(bal.ripen_per_tick) * dt))
+	s["yield"].blossoms = b - n
+	gain("fruit", n * stat("fruit"))
+
+
+func gain(y: String, n: float) -> void:
+	s["yield"][y] += n
+	s.made[y] += n
+	s.total[y] += n
+	if y == "oil":
+		s.season_oil += n
+	elif y == "blossoms":
+		s.season_blossoms += n
+	var w: Dictionary = bal.thaw.warmth_per
+	if w.has(y):
+		s.warmth += n * float(w[y]) * stat("warmth")
+
+
+func _tick_season(dt: float) -> void:
+	s.season_t += dt
+	if s.season_t >= season_len():
+		s.season_t -= season_len()
+		_next_season()
+
+
+func _next_season() -> void:
+	if season() == "winter" and int(s.ward) > 0:
+		s.ward = int(s.ward) - 1
+	s.season = (int(s.season) + 1) % 4
+	s.seasons_seen = int(s.seasons_seen) + 1
+	s.season_oil = 0.0
+	s.season_blossoms = 0.0
+	event.emit("season", {"season": season()})
+
+
+func _tick_boosts(dt: float) -> void:
+	for i in range(s.boosts.size() - 1, -1, -1):
+		s.boosts[i].left -= dt
+		if s.boosts[i].left <= 0.0:
+			s.boosts.remove_at(i)
+
+
+func _tick_frost(dt: float) -> void:
+	var w := season() == "winter"
+	for i in LIMBS.size():
+		var b := LIMBS[i]
+		if int(s.rings[b]) <= 0:
+			s.frost[b] = 0.0
+			continue
+		if w and int(s.ward) <= 0:
+			# Outer branches take turns: each starts a little later than the last.
+			if s.season_t > (8.0 + 14.0 * ((i + int(s.seasons_seen) / 4) % 3)) * float(bal.season_seconds) / 180.0:
+				var was := frozen(b)
+				s.frost[b] = minf(float(tp.frost_most), s.frost[b] + dt * stat("frost") * float(tp.frost) / float(bal.frost.seconds_to_freeze))
+				s.frost_max = maxf(s.frost_max, s.frost[b])
+				if frozen(b) and not was:
+					event.emit("frozen", {"branch": b})
+		elif not w:
+			s.frost[b] = maxf(0.0, s.frost[b] - dt / float(bal.frost.spring_melt_seconds))
+		if has_fx("auto_brush") and s.frost[b] > 0.6:
+			brush(b)
+
+
+## Whether the tree can grow Fruit: only once the Bloom has grown.
+func can_fruit() -> bool:
+	return int(s.rings.get("bloom", 0)) > 0
+
+
+func _tick_drops(dt: float) -> void:
+	if season() != "autumn" or ripen_rate() <= 0.05 or not can_fruit():
+		return
+	_drop_t += dt
+	if _drop_t < float(bal.falling_fruit.every):
+		return
+	_drop_t = rng.randf_range(-2.0, 2.0)
+	var golden := rng.randf() < float(bal.falling_fruit.golden_chance) or int(s.golden_miss) >= int(bal.falling_fruit.golden_guarantee)
+	s.golden_miss = 0 if golden else int(s.golden_miss) + 1
+	event.emit("drop", {"golden": golden})
+
+
+func _auto(dt: float) -> void:
+	if has_fx("auto_tend"):
+		gain("gears", tend_worth() * dt)
+
+
+# --- Player actions --------------------------------------------------------
+
+func tend_worth() -> float:
+	return (float(bal.tend.base) * float(tp.out) * _share + float(bal.tend.ticks_worth) * potential("trunk")) * stat("tend")
+
+
+func tend() -> float:
+	var n := tend_worth()
+	s.tends = int(s.tends) + 1
+	gain("gears", n)
+	return n
+
+
+func can_pay(cost: Dictionary) -> bool:
+	for y: String in cost:
+		if s["yield"][y] < float(cost[y]):
+			return false
+	return true
+
+
+func pay(cost: Dictionary) -> void:
+	for y: String in cost:
+		s["yield"][y] -= float(cost[y])
+
+
+func ring_cost(b: String, n := 1) -> Dictionary:
+	var d: Dictionary = bal.branches[b]
+	var g := float(d.growth)
+	var from := int(s.rings[b])
+	if ring_is_free(b):
+		from += 1
+		n -= 1
+	var sum := pow(g, from) * (pow(g, n) - 1.0) / (g - 1.0)
+	var c := {}
+	for y: String in d.cost:
+		c[y] = ceilf(float(d.cost[y]) * sum * stat("branch_cost") * float(tp.cost))
+	return c
+
+
+## Bink's lesson gift: the Sap Tap's first Ring costs nothing, once.
+func ring_is_free(b: String) -> bool:
+	return b == "sap_tap" and int(s.rings[b]) == 0 and int(s.free_ring) > 0
+
+
+## How many Rings "Grow all" would add right now.
+func max_rings(b: String) -> int:
+	var n := 0
+	while n < 100 and can_pay(ring_cost(b, n + 1)):
+		n += 1
+	return n
+
+
+## A bud shows once the branch before it has grown.
+func bud_open(b: String) -> bool:
+	var i: int = bal.branch_order.find(b)
+	return i <= 0 or int(s.rings[b]) > 0 or int(s.rings[bal.branch_order[i - 1]]) > 0
+
+
+func grow(b: String, n := 1) -> bool:
+	var c := ring_cost(b, n)
+	if n <= 0 or not bud_open(b) or not can_pay(c):
+		return false
+	pay(c)
+	if ring_is_free(b):
+		s.free_ring = int(s.free_ring) - 1
+	s.fresh_cut = false
+	var was := int(s.rings[b])
+	s.rings[b] = was + n
+	var e := int(bal.ring_bonus_every)
+	event.emit("grow", {"branch": b, "first": was == 0, "bonus": (was + n) / e > was / e})
+	return true
+
+
+func fitting_cost(f: Dictionary) -> Dictionary:
+	var c := {}
+	for y: String in f.cost:
+		c[y] = ceilf(float(f.cost[y]) * _season_fx("fitting_cost") * float(tp.cost))
+	return c
+
+
+func next_fitting(b: String) -> Dictionary:
+	for f: Dictionary in bal.fittings:
+		if f.branch == b and not f.id in s.fittings:
+			return f
+	return {}
+
+
+func add_fitting(b: String) -> bool:
+	var f := next_fitting(b)
+	if f.is_empty() or int(s.rings[b]) < int(f.ring) or not can_pay(fitting_cost(f)):
+		return false
+	pay(fitting_cost(f))
+	s.fittings.append(f.id)
+	recalc()
+	event.emit("fitting", {"branch": b, "name": f.name})
+	return true
+
+
+func schematic_cost(f: Dictionary) -> Dictionary:
+	var c := {}
+	for y: String in f.cost:
+		c[y] = ceilf(float(f.cost[y]) * float(tp.cost))
+	return c
+
+
+func draw_schematic(id: String) -> bool:
+	for f: Dictionary in bal.schematics:
+		if f.id == id and not id in s.schematics and schematic_known(f) and can_pay(schematic_cost(f)):
+			pay(schematic_cost(f))
+			s.schematics.append(id)
+			recalc()
+			event.emit("schematic", {"name": f.name})
+			return true
+	return false
+
+
+## Some Schematics are only shared by people who know you well.
+func schematic_known(f: Dictionary) -> bool:
+	if int(s.thaw) < int(f.get("need_thaw", 0)) or int(s.prunes) < int(f.get("need_prunes", 0)):
+		return false
+	if f.has("need_schematic") and not f.need_schematic in s.schematics:
+		return false
+	for b: String in f.get("need_ring", {}):
+		if int(s.rings.get(b, 0)) < int(f.need_ring[b]):
+			return false
+	for who: String in f.get("need_roots", {}):
+		if roots_tier(who) < int(f.need_roots[who]):
+			return false
+	return true
+
+
+func oiling_cost() -> float:
+	return ceilf(float(bal.oiling.cost_base) + float(bal.oiling.cost_ticks) * out_rate.refinery)
+
+
+func oiled_left() -> float:
+	for b: Dictionary in s.boosts:
+		if b.stat == "oiled":
+			return b.left
+	return 0.0
+
+
+func oil_gears() -> bool:
+	if oiled_left() > 0.0 or not can_pay({"oil": oiling_cost()}):
+		return false
+	pay({"oil": oiling_cost()})
+	s.oilings = int(s.oilings) + 1
+	s.boosts.append({"name": "Oiled gears", "stat": "oiled", "mul": float(bal.oiling.mul), "left": float(bal.oiling.seconds) * stat("oiling_len")})
+	event.emit("oiled", {})
+	return true
+
+
+func brush(b: String) -> bool:
+	if float(s.frost[b]) <= 0.02:
+		return false
+	s.frost[b] = 0.0
+	s.brushes = int(s.get("brushes", 0)) + 1
+	skies.note_brush()
+	event.emit("brushed", {"branch": b})
+	return true
+
+
+## A caught Fruit pays what autumn would ripen from your Blossoms, in every season.
+func fruit_worth() -> float:
+	var rate := float(s["yield"].blossoms) * float(bal.ripen_per_tick) * stat("fruit")
+	return maxf(1.0, rate * float(bal.falling_fruit.ticks_worth))
+
+
+func catch_fruit(golden: bool) -> float:
+	var n := fruit_worth()
+	gain("fruit", n)
+	if golden:
+		give_box("tin")
+	town.add_fruit(skies.marks_now())
+	return n
+
+
+func click_hatch() -> void:
+	s.hatch_clicks = int(s.hatch_clicks) + 1
+
+
+# --- Pruning ---------------------------------------------------------------
+
+func grafts_pending() -> int:
+	return int(floorf(pow(s.made.fruit / float(bal.graft.fruit_per_graft), float(bal.graft.power))))
+
+
+func fruit_for_grafts(n: int) -> float:
+	return float(bal.graft.fruit_per_graft) * pow(n, 1.0 / float(bal.graft.power))
+
+
+func prune_min() -> int:
+	return int(bal.graft.min_first) if int(s.prunes) == 0 else int(bal.graft.min_later) + int(s.prunes)
+
+
+func can_prune() -> bool:
+	return grafts_pending() >= prune_min()
+
+
+func prune() -> bool:
+	if not can_prune():
+		return false
+	var g := grafts_pending()
+	s.grafts = int(s.grafts) + g
+	s.prunes = int(s.prunes) + 1
+	for y in YIELDS:
+		s["yield"][y] = 0.0
+		s.made[y] = 0.0
+		net[y] = 0.0
+	for b: String in bal.branch_order:
+		s.rings[b] = int(bal.branches[b].start)
+		s.frost[b] = 0.0
+		out_rate[b] = 0.0
+	s.fittings = []
+	_apply_start_rings()
+	s.fresh_cut = true
+	_check_learned()
+	s.offer = _roll_offer(3 + int(s.extra_choice))
+	s.extra_choice = 0
+	skies.on_prune()
+	town.on_prune()
+	orchard.on_prune()
+	recalc()
+	add_craft(float(bal.keeper.prune_craft))
+	event.emit("pruned", {"grafts": g})
+	return true
+
+
+func _apply_start_rings() -> void:
+	if "banked_coals" in s.traits:
+		s.rings.trunk = maxi(int(s.rings.trunk), 6)
+
+
+func _roll_offer(n: int) -> Array:
+	var left: Array = []
+	for t: Dictionary in bal.traits:
+		if not t.id in s.traits:
+			left.append(t.id)
+	var pick: Array = []
+	while pick.size() < n and not left.is_empty():
+		pick.append(left.pop_at(rng.randi() % left.size()))
+	return pick
+
+
+func trait_by(id: String) -> Dictionary:
+	for t: Dictionary in bal.traits:
+		if t.id == id:
+			return t
+	return {}
+
+
+func take_trait(id: String) -> bool:
+	var t := trait_by(id)
+	if t.is_empty() or not id in s.offer or int(s.grafts) < int(t.cost):
+		return false
+	s.grafts = int(s.grafts) - int(t.cost)
+	s.traits.append(id)
+	s.offer.erase(id)
+	recalc()
+	_apply_start_rings()
+	event.emit("trait", {"name": t.name})
+	return true
+
+
+# --- Keeper Level, Music Boxes, Satchel -------------------------------------
+
+func craft_needed() -> float:
+	return floorf(float(bal.keeper.craft_base) * pow(float(bal.keeper.craft_growth), int(s.level) - 1))
+
+
+func rank() -> String:
+	return bal.ranks[mini(int(s.level) / 10, bal.ranks.size() - 1)]
+
+
+func add_craft(n: float) -> void:
+	s.craft += n * float(tp.craft)
+	while s.craft >= craft_needed():
+		s.craft -= craft_needed()
+		s.level = int(s.level) + 1
+		var got := jewels_for(int(s.level))
+		s.jewels = int(s.jewels) + got
+		event.emit("level", {"level": s.level, "jewels": got})
+		if int(s.level) % 5 == 0:
+			give_box("tin" if int(s.level) < 10 else "copper")
+
+
+## Jewels for reaching a Keeper Level. They rise with level (Rob, 2026-12-17):
+## 2 at level 2, climbing to 12 by level 29, and the end of the main story (level 30)
+## tops the total up to exactly 203, enough for all four paths. The climb carries on after.
+func jewels_for(level: int) -> int:
+	var k: Dictionary = bal.keeper
+	if level <= 1:
+		return 0
+	var story := int(k.jewels_story_level)
+	if level == story:
+		var before := 0
+		for l in range(2, story):
+			before += jewels_for(l)
+		return int(k.jewels_story_total) - before
+	return roundi(float(k.jewels_first) + float(k.jewels_step) * (level - 2))
+
+
+## The Movement. Every wheel gets dearer as it fills: the first two Jewels in a
+## wheel cost 1 each, the third 2, the fourth and fifth 3 (skill_rank_costs). The
+## outer ring of wheels costs 1 more per Jewel (skill_ring_extra), since they sit
+## furthest from the arbor. Spreading out stays cheap; going deep is a choice.
+func skill(id: String) -> Dictionary:
+	for k: Dictionary in bal.skills:
+		if k.id == id:
+			return k
+	return {}
+
+
+func path_ranks(path: String) -> int:
+	var n := 0
+	for k: Dictionary in bal.skills:
+		if k.branch == path:
+			n += int(s.skills.get(k.id, 0))
+	return n
+
+
+## 0 for the inner wheels, 1 for the wheels that fork from them, 2 for the outer ring.
+func skill_ring(id: String) -> int:
+	var k := skill(id)
+	var n := 0
+	while k.has("needs") and n < 8:
+		k = skill(k.needs)
+		n += 1
+	return n
+
+
+## What the next Jewel in this wheel costs.
+func skill_cost(id: String) -> int:
+	var k := skill(id)
+	if k.is_empty():
+		return 0
+	var table: Array = bal.skill_rank_costs
+	var extra: Array = bal.skill_ring_extra
+	var have := int(s.skills.get(id, 0))
+	var ring := skill_ring(id)
+	return int(table[mini(have, table.size() - 1)]) + int(extra[mini(ring, extra.size() - 1)])
+
+
+## A skill further out on a path opens once the skill it grows from has enough ranks.
+func skill_open(id: String) -> bool:
+	var k := skill(id)
+	return not k.is_empty() and (not k.has("needs") or int(s.skills.get(k.needs, 0)) >= int(k.get("at", 1)))
+
+
+func set_jewel(id: String) -> bool:
+	for k: Dictionary in bal.skills:
+		var cost := skill_cost(id)
+		if k.id == id and skill_open(id) and int(s.jewels) >= cost and int(s.skills.get(id, 0)) < int(k.ranks):
+			s.jewels = int(s.jewels) - cost
+			s.skills[id] = int(s.skills.get(id, 0)) + 1
+			recalc()
+			event.emit("jewel", {"name": k.name})
+			return true
+	return false
+
+
+func give_box(tier: String, lucky := true) -> void:
+	# A harder Tempo sometimes turns up a finer box.
+	if lucky and tier == "tin" and float(tp.box_luck) > 0.0 and rng.randf() < float(tp.box_luck):
+		tier = "copper"
+	s.boxes[tier] = int(s.boxes.get(tier, 0)) + 1
+	s.boxes_got = int(s.boxes_got) + 1
+	event.emit("box", {"tier": tier})
+
+
+func give_item(id: String) -> void:
+	s.items[id] = int(s.items.get(id, 0)) + 1
+
+
+## What a Music Box holds: minutes of every grown branch's income, more at higher Keeper Levels.
+func box_yields(tier: String) -> Dictionary:
+	var d: Dictionary = bal.boxes[tier]
+	var k := float(d.gear_ticks) * (1.0 + float(bal.box_level_bonus) * (int(s.level) - 1)) * stat("box_more")
+	var out := {"gears": ceilf(maxf(50.0, potential("trunk") * k))}
+	for b: String in LIMBS:
+		var n := potential(b) * k * float(bal.get("box_other_share", 1.0))
+		if n > 0.0:
+			var y: String = bal.branches[b].makes
+			out[y] = ceilf(float(out.get(y, 0.0)) + n)
+	return out
+
+
+func wind_box(tier: String) -> Array:
+	if int(s.boxes.get(tier, 0)) <= 0:
+		return []
+	s.boxes[tier] = int(s.boxes[tier]) - 1
+	s.boxes_wound = int(s.get("boxes_wound", 0)) + 1
+	var d: Dictionary = bal.boxes[tier]
+	var found: Array = []
+	for y: String in box_yields(tier).keys():
+		var n: float = box_yields(tier)[y]
+		gain(y, n)
+		found.append({y: n} if y != "gears" else {"gears": n})
+	var pool: Array = d.pool.duplicate()
+	for i in int(d.picks):
+		var id: String = pool.pop_at(rng.randi() % pool.size())
+		give_item(id)
+		found.append({"item": id})
+	return found
+
+
+func use_item(id: String) -> bool:
+	if int(s.items.get(id, 0)) <= 0:
+		return false
+	var d: Dictionary = bal.items[id]
+	if id in ["wax_seal", "graft_cutting"]:
+		return false   # used from the Satchel's Fruit, and at the Grafting Bench
+	if d.has("boost"):
+		var left := float(d.boost.seconds) * stat("boost_len")
+		var merged := false
+		for b: Dictionary in s.boosts:
+			if b.name == d.name:
+				b.left += left
+				merged = true
+		if not merged:
+			s.boosts.append({"name": d.name, "stat": d.boost.stat, "mul": float(d.boost.mul), "left": left})
+	elif id == "frost_ward":
+		if int(s.ward) > 0:
+			return false
+		s.ward = 1
+		for b in LIMBS:
+			s.frost[b] = 0.0
+	elif id == "season_key":
+		s.season_t = 0.0
+		_next_season()
+	elif d.has("hours"):
+		long_tick(float(d.hours) * 3600.0)
+	elif id == "polishing_cloth":
+		var worst := ""
+		for b in LIMBS:
+			if float(s.frost[b]) > 0.02 and (worst == "" or float(s.frost[b]) > float(s.frost[worst])):
+				worst = b
+		if worst == "":
+			return false
+		s.frost[worst] = 0.0
+	elif id == "honey_jar":
+		gain("blossoms", maxf(25.0, potential("bloom") * 900.0))
+	elif id == "spare_spring":
+		var mul := hands.next_mul()
+		var n := tend_worth() * mul * 20.0
+		gain("gears", n)
+		for b in LIMBS:
+			var extra := potential(b) * float(bal.hands.share_ticks) * (mul - 1.0) * hands.wind_share() * 20.0
+			if extra > 0.0:
+				gain(bal.branches[b].makes, extra)
+	elif id == "pocket_lantern":
+		s.lantern = maxf(float(s.get("lantern", 0.0)), 0.0) + 180.0
+	elif id == "seed_packet":
+		orchard.add_cutting(orchard._random_kind())
+	elif id == "oil_flask":
+		if oiled_left() > 0.0:
+			return false
+		s.boosts.append({"name": "Oiled gears", "stat": "oiled", "mul": float(bal.oiling.mul), "left": float(bal.oiling.seconds) * stat("oiling_len")})
+		event.emit("oiled", {})
+	s.items[id] = int(s.items[id]) - 1
+	event.emit("used", {"name": d.name})
+	return true
+
+
+func barrels() -> int:
+	var n := 0
+	for f: Dictionary in bal.schematics:
+		if f.id in s.schematics and f.fx.has("hold_add"):
+			n += 1
+	return n
+
+
+## How long the tree keeps ticking while you're away: 4 hours, 4 more for each Mainspring
+## Barrel, and longer still with the Longer Spring skill.
+func hold_seconds() -> float:
+	return (float(bal.mainspring_hold_hours) + float(bal.barrel_hours) * barrels()) * 3600.0 * stat("hold")
+
+
+## Runs the tree without its keeper. Returns what it made.
+func long_tick(seconds: float, share := 1.0) -> Dictionary:
+	_share = share
+	seconds = minf(seconds, hold_seconds())
+	var before: Dictionary = s.total.duplicate()
+	var seasons := int(s.seasons_seen)
+	away = true
+	var left := seconds
+	var step := clampf(seconds / 4000.0, 0.5, 8.0)
+	while left > 0.0:
+		tick(minf(step, left))
+		left -= step
+	away = false
+	_share = 1.0
+	if season() == "winter" and int(s.ward) <= 0 and seconds > 60.0:
+		for b in LIMBS:
+			if int(s.rings[b]) > 0:
+				s.frost[b] = maxf(s.frost[b], 0.4 * float(tp.frost))
+	var made := {}
+	for y in YIELDS:
+		made[y] = s.total[y] - before[y]
+		net[y] = 0.0
+	return {"seconds": seconds, "made": made, "seasons": int(s.seasons_seen) - seasons, "frost": LIMBS.any(func(b: String) -> bool: return float(s.frost[b]) > 0.1)}
+
+
+# --- Chimes, the Thaw, Favors, pages ----------------------------------------
+
+func stat_of(k: String) -> float:
+	# "Can it be paid for now?" checks, so Bink only asks for what the player can do.
+	if k.begins_with("afford:"):
+		var b := k.trim_prefix("afford:")
+		return 1.0 if bud_open(b) and can_pay(ring_cost(b)) else 0.0
+	if k.begins_with("afford_fit:"):
+		var f := next_fitting(k.trim_prefix("afford_fit:"))
+		return 1.0 if not f.is_empty() and int(s.rings[f.branch]) >= int(f.ring) and can_pay(fitting_cost(f)) else 0.0
+	match k:
+		"afford_oil": return 1.0 if oiled_left() <= 0.0 and can_pay({"oil": oiling_cost()}) else 0.0
+		"afford_schematic":
+			for f: Dictionary in bal.schematics:
+				if not f.id in s.schematics and schematic_known(f) and can_pay(schematic_cost(f)):
+					return 1.0
+			return 0.0
+		"sapling": return 1.0 if orchard.planted() else 0.0
+		"fair_open": return 1.0 if town.fair_open() else 0.0
+		"forks_ready": return orchard.forks_waiting()
+		"hillside_ready": return 1.0 if orchard.hillside_open() and int(town.t.pennies) >= 20 else 0.0
+		"dressed": return s.orchard.dressing.size()
+		"forks": return s.orchard.forks.size()
+		"jewels_set":
+			var n := 0
+			for id: String in s.skills:
+				n += int(s.skills[id])
+			return n
+	if k.contains(":"):
+		var p := k.split(":")
+		return float(s[p[0]].get(p[1], 0.0))
+	match k:
+		"always": return 1.0
+		"fittings": return s.fittings.size()
+		"schematics": return s.schematics.size() - s.gifted.size()
+		"pages_new": return s.read.size() - (1 if s.read.has("note") else 0)
+		"first_frost": return 1.0 if int(s.seasons_seen) >= 4 and float(s.frost_max) >= 0.25 else 0.0
+		"gold_star": return 1.0 if "gold_star" in s.trinkets else 0.0
+		"favors": return s.favors.size()
+		"prune_ready": return 1.0 if can_prune() else 0.0
+		"fruit_lesson": return 1.0 if can_fruit() and float(s.total.fruit) >= 1.0 else 0.0
+		"skies_seen": return s.skies.seen.size() if s.has("skies") else 0.0
+	return float(s.get(k, 0.0))
+
+
+func chime() -> Dictionary:
+	if int(s.chime) < bal.chimes.size():
+		return bal.chimes[int(s.chime)]
+	var e: Dictionary = bal.endless_chime
+	var t := float(e.start) * pow(float(e.mul), int(s.endless))
+	return {"text": e.text % fmt(t), "stat": e.stat, "target": t, "craft": e.craft, "box": e.box}
+
+
+func chime_progress() -> float:
+	var c := chime()
+	return clampf(stat_of(c.stat) / maxf(float(c.target), 0.0001), 0.0, 1.0)
+
+
+func thaw_radius() -> float:
+	var t: Dictionary = bal.thaw
+	var lo_w := 0.0
+	var lo_r := float(t.start_radius)
+	for i in t.rings.size():
+		if s.warmth < float(t.rings[i]):
+			return lerpf(lo_r, float(t.ring_radius[i]), clampf((s.warmth - lo_w) / (float(t.rings[i]) - lo_w), 0.0, 1.0))
+		lo_w = float(t.rings[i])
+		lo_r = float(t.ring_radius[i])
+	return lo_r
+
+
+func _check_progress() -> void:
+	while int(s.thaw) < bal.thaw.rings.size() and s.warmth >= float(bal.thaw.rings[int(s.thaw)]):
+		s.thaw = int(s.thaw) + 1
+		event.emit("thaw", {"ring": s.thaw})
+	for f: Dictionary in bal.favors:
+		if not f.id in s.favors and favor_open(f) and stat_of(f.stat) >= float(f.target):
+			s.favors.append(f.id)
+			add_craft(float(bal.keeper.favor_craft))
+			give_box(f.box)
+			grow_roots(f.who, int(bal.roots.favor))
+			event.emit("favor", {"name": f.name})
+	_check_learned()
+	var guard := 0
+	while chime_progress() >= 1.0 and guard < 4:
+		guard += 1
+		var c := chime()
+		if int(s.chime) < bal.chimes.size():
+			s.chime = int(s.chime) + 1
+		else:
+			s.endless = int(s.endless) + 1
+		event.emit("chime", {"text": c.text})
+		add_craft(float(c.craft))
+		if c.has("box"):
+			give_box(c.box)
+		if c.has("item"):
+			give_item(c.item)
+		if c.has("page"):
+			find_page(c.page)
+
+
+func favor_open(f: Dictionary) -> bool:
+	return int(s.thaw) >= int(f.need_thaw) and roots_tier(f.who) >= int(f.get("need_tier", 0)) and (not f.has("need_favor") or f.need_favor in s.favors)
+
+
+# --- The Ledger and its Tempo ------------------------------------------------
+
+## False until a new keeper has signed and told Bink what they know.
+func begun() -> bool:
+	return s.lessons_mode != ""
+
+
+func tempo_index(id: String) -> int:
+	for i in bal.tempos.size():
+		if bal.tempos[i].id == id:
+			return i
+	return -1
+
+
+## Signs or changes the Ledger. The Tempo is free to choose only the first time.
+func sign_ledger(who: String, identity: String, pro := "they", tempo_id := "") -> bool:
+	who = Ledger.tidy(who)
+	if Ledger.problem(who) != "" or not identity in Ledger.IDENTITIES or not Ledger.WORDS.has(pro):
+		return false
+	if not s.ledger.signed and tempo_index(tempo_id) >= 0:
+		s.tempo = tempo_id
+	s.ledger = {"signed": true, "name": who, "identity": identity, "pronoun": pro}
+	recalc()
+	event.emit("ledger", {})
+	return true
+
+
+## Once chosen, a Tempo can be eased (lowered), never hastened (raised).
+func can_set_tempo(id: String) -> bool:
+	var to := tempo_index(id)
+	return to >= 0 and to < tempo_index(s.tempo)
+
+
+func set_tempo(id: String) -> bool:
+	if not can_set_tempo(id):
+		return false
+	s.tempo = id
+	recalc()
+	event.emit("tempo", {"name": tp.name})
+	return true
+
+
+# --- Bink's Lessons -----------------------------------------------------------
+
+## "teach" earns each reward by doing it. "skip" gives every one of them now.
+func begin_lessons(mode: String) -> void:
+	if begun():
+		return
+	s.lessons_mode = mode
+	if mode == "skip":
+		away = true  # one summary instead of a flurry of notices
+		for l: Dictionary in bal.lesson_rewards:
+			_learn(l)
+		away = false
+
+
+func _check_learned() -> void:
+	if not begun() or s.learned.size() >= bal.lesson_rewards.size():
+		return
+	for l: Dictionary in bal.lesson_rewards:
+		if not l.id in s.learned and stat_of(l.stat) >= float(l.target):
+			_learn(l)
+
+
+func _learn(l: Dictionary) -> void:
+	if l.id in s.learned:
+		return
+	s.learned.append(l.id)
+	event.emit("learned", {"name": l.name, "text": l.text})
+	match l.give:
+		"gears": gain("gears", float(l.amount))
+		"free_ring": s.free_ring = int(s.free_ring) + 1
+		"box": give_box("tin", false)
+		"extra_choice": s.extra_choice = int(s.extra_choice) + 1
+		"frost_brush":
+			if "frost_brush" in s.schematics:
+				# Already drawn up, so give back what it costs.
+				for f: Dictionary in bal.schematics:
+					if f.id == "frost_brush":
+						gain("blossoms", schematic_cost(f).blossoms)
+			else:
+				s.schematics.append("frost_brush")
+				s.gifted.append("frost_brush")
+	if s.learned.size() == bal.lesson_rewards.size():
+		s.trinkets.append("gold_star")
+		event.emit("trinket", {"name": bal.trinkets[0].name, "text": "+5% Torque for good"})
+	recalc()
+
+
+# --- Replies and Roots -------------------------------------------------------
+
+## Remembers a reply for good. Each conversation is answered once.
+func answer(talk: String, reply: Dictionary) -> void:
+	if s.answers.has(talk):
+		return
+	s.answers[talk] = reply.flag
+	# Hidden tallies a reply can nudge: "add": {"bink_trust": 1}.
+	for k: String in reply.get("add", {}):
+		s[k] = int(s.get(k, 0)) + int(reply.add[k])
+	for who: String in reply.get("roots", {}):
+		grow_roots(who, int(reply.roots[who]))
+
+
+## Roots only ever grow.
+func grow_roots(who: String, n: int) -> void:
+	if n <= 0:
+		return
+	var was := roots_tier(who)
+	s.roots[who] = int(s.roots.get(who, 0)) + roundi(n * float(tp.roots))
+	event.emit("roots", {"who": who, "tier": roots_tier(who), "new_tier": roots_tier(who) > was})
+
+
+## 0 before Budding, then 1 for Budding, 2 for Rooted.
+func roots_tier(who: String) -> int:
+	var n := 0
+	for t: Dictionary in bal.roots.tiers:
+		if int(s.roots.get(who, 0)) >= int(t.at):
+			n += 1
+	return n
+
+
+## A line or reply may ask for an earlier answer ("if": flag) or a page ("if": "page:id").
+func fits(d: Dictionary) -> bool:
+	if d.get("teach", false) and s.lessons_mode == "skip":
+		return false
+	if not d.has("if"):
+		return true
+	var want: String = d["if"]
+	if want.begins_with("page:"):
+		return want.trim_prefix("page:") in s.pages
+	return want in s.answers.values()
+
+
+func find_page(id: String) -> void:
+	if id in s.pages:
+		return
+	s.pages.append(id)
+	add_craft(float(bal.keeper.page_craft))
+	event.emit("page", {"id": id})
+
+
+static var number_style := "short"   ## "short", "full" or "scientific", from the settings
+
+
+static func fmt(n: float) -> String:
+	if n < 10.0 and n != floorf(n):
+		return "%.1f" % n
+	if n < 1000.0:
+		return str(int(n))
+	if number_style == "scientific":
+		var p := floori(log(n) / log(10.0) + 0.0000001)
+		return "%.2fe%d" % [n / pow(10.0, p), p]
+	if number_style == "full":
+		var digits := "%.0f" % floorf(n)
+		for i in range(digits.length() - 3, 0, -3):
+			digits = digits.insert(i, ",")
+		return digits
+	var units := ["K", "M", "B", "T", "Qa", "Qi"]
+	var i := -1
+	while n >= 1000.0 and i < units.size() - 1:
+		n /= 1000.0
+		i += 1
+	return ("%.2f" if n < 10.0 else "%.1f" if n < 100.0 else "%.0f") % n + units[i]
+
+
+func act() -> int:
+	return clampi(int(s.get("act", 1)), 1, 5)
+
+
+static func roman(n: int) -> String:
+	return ["I", "II", "III", "IV", "V"][clampi(n, 1, 5) - 1]
+
+
+static func clock(sec: float) -> String:
+	var t := int(ceilf(sec))
+	return "%d:%02d" % [t / 60, t % 60] if t < 3600 else "%dh %02dm" % [t / 3600, (t / 60) % 60]

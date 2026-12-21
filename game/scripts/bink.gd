@@ -1,0 +1,707 @@
+class_name BinkBody
+extends Node3D
+## Bink's 3D body: a small charcoal Chartreux cat in brass harness, matched to the
+## portraits. The coat, harness and skeleton come from art/models/bink.glb (made by
+## docs/concept/characters/ai/bink_model.py). Built here: the copper-orange glass eyes,
+## the wind-up key, the collar window with its turning gears, and the whiskers.
+## The planter bed at the foot of the tree is hers: she stands, leaps from one spot to
+## another, sits down for a while and gets up again. She looks about, blinks, flicks her ears and tail, fluffs up
+## now and then, and talks.
+
+const MODEL := preload("res://art/models/bink.glb")
+const COAT := preload("res://art/models/bink_color.png")
+const SHINE := preload("res://art/models/bink_orm.png")
+const FURRY := preload("res://shaders/coat.gdshader")
+const SPOT_R := 1.00          ## how far from the trunk she sits, inside the brass rim
+const SPOT_Y := 0.968         ## the planter bed there
+const SPOTS := [2.35, 1.95, 2.85]   ## in plain view, left of the big gear
+const SIZE := 1.2
+const FEET := -0.376          ## the soles, in the model's own space
+const STAND := -0.46          ## the ground, below this node
+const TURN := -0.5            ## she stands three-quarter on, and turns her head to you
+
+## Colours taken from the portraits.
+const GOLD := Color(0.95, 0.66, 0.27)
+const COPPER := Color(0.78, 0.38, 0.18)
+const FUR := Color(0.075, 0.09, 0.125)
+
+## How far each bone turns when she sits, and how far her hips drop.
+const SITTING := {
+	"hips": Vector3(-0.95, 0, 0),
+	"chest": Vector3(0.40, 0, 0),
+	"head": Vector3(0.50, 0, 0),
+	"front_l": Vector3(0.55, 0, 0),
+	"front_r": Vector3(0.55, 0, 0),
+	"back_l": Vector3(-1.50, 0.22, 0),
+	"back_r": Vector3(-1.50, -0.22, 0),
+	"back_low_l": Vector3(2.40, 0, 0),
+	"back_low_r": Vector3(2.40, 0, 0),
+	"tail0": Vector3(0.95, 0, -1.45),
+}
+const SIT_DROP := -0.253
+const SIT_BACK := 0.0
+
+## How each mood sits: ears turned out, ears laid back, head down, tail lift, eyes shut a
+## little, brows slanted (frowning is up, pleading is down), and how far her smile curls.
+const MOODS := {
+	"neutral": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0],
+	"happy": [-0.05, 0.0, -0.10, 0.15, 0.0, -0.1, 1.9],
+	"worried": [0.75, 0.45, 0.02, -0.25, 0.1, -0.45, -0.5],
+	"determined": [0.0, -0.12, -0.04, 0.2, 0.30, 0.42, 0.5],
+	"sad": [0.95, 0.15, 0.32, -0.45, 0.32, -0.5, -1.3],
+}
+
+var angle := 2.35            ## which way from the trunk Bink is
+var talking := false         ## set by the HUD while her words are being typed out
+var _from := 2.35
+var _to := 2.35
+var _hop := 1.0
+var _wait := 8.0
+var _seated := false         ## whether she means to sit
+var _sit := 0.0              ## 1 sitting, 0 on all fours
+var _t := 0.0
+var _cheer := 0.0
+var _say := 0.0              ## seconds left of a short remark
+var _ruffle := 0.0           ## counts down through one fluffing-up
+var _ruffle_wait := 8.0
+var _blink := 0.0
+var _blink_wait := 2.0
+var _flick := 0.0            ## an ear flick, and which ear
+var _flick_wait := 3.0
+var _flick_side := 0
+var _open := 0.0             ## how far her mouth is open
+var _look := 0.0             ## which way her head is turned
+var _aim := 0.0              ## where it is turning to; following twice keeps it soft
+var _tilt := 0.0
+var _tilt_aim := 0.0
+var _glance := 0.0           ## a look to one side, and a tilt of the head, now and then
+var _glance_tilt := 0.0
+var _glance_wait := 2.0
+var _chat := 0.0             ## how much she is talking, eased
+var _swing := 0.0            ## where her tail is in its sway
+var _placed := false
+var _yaw_from := 0.0         ## her heading only changes in mid-air, so her feet never slide
+var _yaw_to := 0.0
+var _off := 0.0              ## how long she has been facing well away from you
+var _mood: Array = MOODS.neutral.duplicate()
+var _want: Array = MOODS.neutral
+var _body: Node3D
+var _skel: Skeleton3D
+var _bones := {}
+var _key: Node3D
+var _window: Node3D
+var _hips := Vector3.ZERO
+var _mouth: Node3D
+var _smile: Node3D
+var _lids: Array[Node3D] = []
+var _gears: Array[Node3D] = []
+var _coat: ShaderMaterial
+
+## Errands: she hops down off the planter, trots out across the floor and out of sight,
+## and comes back the same way when the errand is done.
+var play: BinkPlay           ## her idle life (scripts/bink_play.gd)
+var _trip_down := Vector3.ZERO
+var away := false            ## set each frame from the errand: whether she should be out
+var _trip := ""              ## "", "out", "gone" or "back"
+var _trip_t := 0.0
+var _trip_dir := Vector3.FORWARD
+var _trip_spot := 2.35
+var _walk := 0.0             ## how much of the walking gait is in her legs
+var _stride := 0.0
+const DOWN_AT := 2.35        ## where she lands on the floor, from the trunk
+const GONE_AT := 15.0        ## far side of the glasshouse, out of view
+const TROT := 1.6            ## metres a second
+const LEAP := 0.85           ## seconds for the leap off the planter or back on
+
+
+func _ready() -> void:
+	var plain := _brass(0.0)
+	_body = Node3D.new()
+	_body.position = Vector3(0, STAND, 0)
+	add_child(_body)
+	var model: Node3D = MODEL.instantiate()
+	model.scale = Vector3.ONE * SIZE
+	model.position = Vector3(0, -FEET * SIZE, -0.05 * SIZE)
+	_body.add_child(model)
+	_skel = model.find_children("*", "Skeleton3D", true, false)[0]
+	for i in _skel.get_bone_count():
+		_bones[String(_skel.get_bone_name(i))] = i
+	_hips = _skel.get_bone_rest(_bones.hips).origin
+	_coat = ShaderMaterial.new()
+	_coat.shader = FURRY
+	_coat.set_shader_parameter("coat", COAT)
+	_coat.set_shader_parameter("shine", SHINE)
+	for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		m.material_override = _coat
+		# Bones move the mesh past its resting box.
+		m.extra_cull_margin = 0.5
+	_build_eyes()
+	_build_mouth()
+	_build_whiskers()
+	_build_key(plain)
+	_build_window(plain)
+	_place(angle, 0.0)
+
+
+# --- Parts --------------------------------------------------------------------------------
+
+func _brass(engraved: float) -> ShaderMaterial:
+	var m := ClockTree.metal(GOLD, 0.2, 0.22, 5.0)
+	m.set_shader_parameter("engrave", engraved)
+	m.set_shader_parameter("engrave_scale", 14.0)
+	return m
+
+
+func _part(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3) -> MeshInstance3D:
+	var n := MeshInstance3D.new()
+	n.mesh = mesh
+	n.material_override = mat
+	n.position = pos
+	parent.add_child(n)
+	return n
+
+
+func _ball(r: float) -> SphereMesh:
+	var s := SphereMesh.new()
+	s.radius = r
+	s.height = r * 2.0
+	s.radial_segments = 32
+	s.rings = 16
+	return s
+
+
+func _flat(c: Color, rough := 0.6) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = rough
+	return m
+
+
+## Something that rides on a bone.
+func _on(bone: String) -> Node3D:
+	var a := BoneAttachment3D.new()
+	a.bone_name = bone
+	_skel.add_child(a)
+	return a
+
+
+func _build_eyes() -> void:
+	for s: float in [1.0, -1.0]:
+		var socket := Node3D.new()
+		socket.position = Vector3(0, 0, -0.004)
+		socket.rotation = Vector3(-0.06, 0.26 * s, 0)
+		_on("eye_l" if s > 0.0 else "eye_r").add_child(socket)
+		# A dark rim, then copper-orange glass with a round pupil and a bright catch-light.
+		_part(socket, _ball(0.0515), _flat(Color(0.012, 0.01, 0.012), 0.4), Vector3(0, 0, -0.005)).scale = Vector3(1.0, 0.98, 0.85)
+		var glass := StandardMaterial3D.new()
+		glass.albedo_color = Color(0.80, 0.40, 0.03)
+		glass.emission_enabled = true
+		glass.emission = Color(1.0, 0.52, 0.04)
+		glass.emission_energy_multiplier = 0.24
+		glass.metallic_specular = 0.3
+		glass.roughness = 0.12
+		_part(socket, _ball(0.047), glass, Vector3.ZERO).scale = Vector3(1.0, 1.0, 0.92)
+		var pupil := _part(socket, _ball(0.025), _flat(Color(0.008, 0.005, 0.004), 0.15), Vector3(-0.004 * s, 0, 0.0255))
+		pupil.scale = Vector3(0.92, 1.06, 0.85)
+		var shine := StandardMaterial3D.new()
+		shine.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		shine.albedo_color = Color(0.95, 0.95, 0.92)
+		_part(socket, _ball(0.0075), shine, Vector3(-0.012, 0.016, 0.0395))
+		_part(socket, _ball(0.0035), shine, Vector3(0.013, -0.014, 0.041))
+		# The eyelid: half a shell of fur that rolls down over the eye.
+		var lid := Node3D.new()
+		socket.add_child(lid)
+		var half := SphereMesh.new()
+		half.radius = 0.0525
+		half.height = 0.0525
+		half.is_hemisphere = true
+		half.radial_segments = 28
+		half.rings = 10
+		var fur := _flat(FUR, 0.9)
+		fur.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_part(lid, half, fur, Vector3.ZERO)
+		_lids.append(lid)
+
+
+func _build_mouth() -> void:
+	var at := _on("mouth")
+	# The little smile under her nose.
+	var dark := _flat(Color(0.02, 0.016, 0.02), 0.7)
+	dark.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_smile = Node3D.new()
+	_smile.position = Vector3(0, -0.002, 0.006)
+	at.add_child(_smile)
+	_part(at, Meshes.tube([Vector3(0, 0.026, 0.020), Vector3(0, 0.014, 0.0185), Vector3(0, 0.003, 0.0135)], 0.0016, 6), dark, Vector3.ZERO)
+	for s: float in [-1.0, 1.0]:
+		_part(_smile, Meshes.tube(_curve([Vector3(0, 0.005, 0.0075), Vector3(0.012 * s, -0.002, 0.007), Vector3(0.026 * s, -0.002, 0.003), Vector3(0.042 * s, 0.009, -0.003)]), 0.0019, 6), dark, Vector3.ZERO)
+	_mouth = Node3D.new()
+	_mouth.position = Vector3(0, -0.013, -0.003)
+	_mouth.rotation.x = 0.3
+	at.add_child(_mouth)
+	_part(_mouth, _ball(0.024), _flat(Color(0.10, 0.02, 0.02), 0.5), Vector3.ZERO).scale = Vector3(1.0, 0.85, 0.6)
+	_part(_mouth, _ball(0.015), _flat(Color(0.72, 0.27, 0.25), 0.4), Vector3(0, -0.008, 0.006)).scale = Vector3(1.0, 0.6, 0.75)
+	for s: float in [-1.0, 1.0]:
+		var fang := CylinderMesh.new()
+		fang.top_radius = 0.0032
+		fang.bottom_radius = 0.0
+		fang.height = 0.011
+		_part(_mouth, fang, _flat(Color(0.95, 0.92, 0.85), 0.3), Vector3(0.012 * s, 0.011, 0.012))
+
+
+## A smooth line through a few points.
+func _curve(points: Array) -> Array:
+	var out := []
+	for i in points.size() - 1:
+		var a: Vector3 = points[maxi(i - 1, 0)]
+		var b: Vector3 = points[i]
+		var c: Vector3 = points[i + 1]
+		var d: Vector3 = points[mini(i + 2, points.size() - 1)]
+		for k in 5:
+			out.append(b.cubic_interpolate(c, a, d, k / 5.0))
+	out.append(points[-1])
+	return out
+
+
+func _build_whiskers() -> void:
+	var white := _flat(Color(0.86, 0.86, 0.88), 0.5)
+	var at := _on("mouth")
+	for s: float in [-1.0, 1.0]:
+		for k in 4:
+			var root := Vector3((0.036 + 0.004 * (k % 2)) * s, 0.026 - 0.007 * k, 0.004)
+			var up := 0.055 - 0.034 * k
+			_fade_far(_part(at, Meshes.tube(_curve([root, root + Vector3(0.05 * s, up * 0.45, 0.016), root + Vector3(0.11 * s, up * 0.8, 0.008), root + Vector3(0.175 * s, up * 0.85 - 0.014, -0.028)]), 0.0009, 4), white, Vector3.ZERO))
+		for k in 2:
+			# and two over each eye
+			_fade_far(_part(at, Meshes.tube(_curve([Vector3((0.085 + 0.015 * k) * s, 0.124, -0.056), Vector3((0.095 + 0.03 * k) * s, 0.160, -0.035), Vector3((0.125 + 0.045 * k) * s, 0.190 - 0.015 * k, -0.04)]), 0.0007, 4), white, Vector3.ZERO))
+
+
+## From across the room whiskers are thinner than a pixel and only sparkle, so they fade out.
+func _fade_far(whisker: MeshInstance3D) -> void:
+	whisker.visibility_range_end = 6.5
+	whisker.visibility_range_end_margin = 1.5
+	whisker.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	whisker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _build_key(plain: Material) -> void:
+	var seat := _on("key")
+	_key = Node3D.new()
+	_key.rotation.x = -0.35
+	seat.add_child(_key)
+	# The shaft stands up out of the brass case on her back; the bow is the portrait's two loops.
+	_part(_key, Meshes.lathe([Vector2(0.034, -0.02), Vector2(0.034, 0.045), Vector2(0.026, 0.055), Vector2(0.014, 0.06), Vector2(0.014, 0.14), Vector2(0.0, 0.14)], 20), plain, Vector3.ZERO)
+	var bow := TorusMesh.new()
+	bow.inner_radius = 0.024
+	bow.outer_radius = 0.052
+	bow.rings = 28
+	for s: float in [-1.0, 1.0]:
+		_part(_key, bow, plain, Vector3(0.044 * s, 0.172, 0)).rotation.x = PI / 2
+	var hub := _part(_key, _ball(0.022), plain, Vector3(0, 0.15, 0))
+	hub.scale = Vector3(1.0, 1.0, 0.9)
+
+
+## The collar's little window: a brass bezel, gears turning inside it, and glass.
+func _build_window(plain: Material) -> void:
+	var at := Node3D.new()
+	at.position = Vector3(0, 0, 0.017)
+	_on("window").add_child(at)
+	_window = at
+	var bezel := _part(at, Meshes.lathe([Vector2(0.036, 0.004), Vector2(0.047, 0.006), Vector2(0.051, 0.0), Vector2(0.051, -0.03), Vector2(0.036, -0.03)], 32, false), plain, Vector3.ZERO)
+	bezel.rotation.x = PI / 2
+	var back := CylinderMesh.new()
+	back.top_radius = 0.037
+	back.bottom_radius = 0.037
+	back.height = 0.003
+	_part(at, back, _flat(Color(0.10, 0.06, 0.03)), Vector3(0, 0, -0.008)).rotation.x = PI / 2
+	var copper := ClockTree.metal(COPPER, 0.3, 0.3, 5.0)
+	for g: Array in [[Vector3(-0.011, 0.009, -0.004), 0.021, 11, plain], [Vector3(0.015, -0.011, -0.002), 0.016, 9, copper], [Vector3(0.011, 0.019, 0.0), 0.011, 7, plain]]:
+		_gears.append(_part(at, Meshes.gear(g[1], g[2], 0.003), g[3], g[0]))
+	_gears[0].name = "CollarGear"
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color = Color(0.9, 0.95, 0.95, 0.1)
+	glass.roughness = 0.05
+	var pane := CylinderMesh.new()
+	pane.top_radius = 0.037
+	pane.bottom_radius = 0.037
+	pane.height = 0.001
+	_part(at, pane, glass, Vector3(0, 0, 0.004)).rotation.x = PI / 2
+	for k in 8:
+		var a := TAU * k / 8.0
+		_part(at, _ball(0.006), plain, Vector3(cos(a) * 0.053, sin(a) * 0.053, -0.006))
+
+
+# --- Moving -------------------------------------------------------------------------------
+
+## A glad little hop, if she is up; sitting, she only perks up.
+func cheer() -> void:
+	_cheer = 1.2
+	if _sit <= 0.0 and _hop >= 1.0 and _to == angle:
+		_start_hop(angle)
+
+
+## A short remark, for lines that aren't typed out.
+func say(seconds: float) -> void:
+	_say = seconds
+
+
+func feel(mood: String) -> void:
+	_want = MOODS.get(mood, MOODS.neutral)
+
+
+## Every so often she leaps to another spot, sits down, or gets up.
+func _wander(dt: float, you: float) -> void:
+	if _hop < 1.0:
+		_hop = minf(1.0, _hop + dt * (1.9 if _to == _from else 1.45))
+		angle = lerpf(_from, _to, smoothstep(0.14, 0.86, _hop)) if _hop < 1.0 else _to
+		return
+	# The view has moved round to her side: one small hop to face it again.
+	_off = _off + dt if absf(angle_difference(rotation.y, you + TURN)) > 0.7 else 0.0
+	_wait -= dt
+	if _off > 1.5:
+		if _sit > 0.0:
+			_seated = false
+		else:
+			_yaw_to = you + TURN
+			_start_hop(angle)
+		return
+	if _wait > 0.0:
+		return
+	if _seated:
+		_seated = false
+		_wait = randf_range(4.0, 8.0)
+	elif randf() < 0.55:
+		_seated = true
+		_wait = randf_range(12.0, 22.0)
+	elif _sit <= 0.0:
+		_yaw_to = you + TURN
+		_start_hop(SPOTS.filter(func(p: float) -> bool: return not is_equal_approx(p, angle)).pick_random())
+		_wait = randf_range(7.0, 13.0)
+
+
+func _start_hop(to: float) -> void:
+	_yaw_from = rotation.y
+	_from = angle
+	_to = to
+	_hop = 0.0
+	_off = 0.0
+
+
+## Screenshots: stays put in one spot, sitting or standing.
+func hold(sitting: bool, spot: int) -> void:
+	_seated = sitting
+	_sit = float(sitting)
+	angle = SPOTS[spot]
+	_from = angle
+	_to = angle
+	_wait = 1.0e9
+
+
+func _spot(a: float) -> Vector3:
+	return Vector3(cos(a) * SPOT_R, 0, sin(a) * SPOT_R)
+
+
+func _place(a: float, lift: float) -> void:
+	position = Vector3(cos(a) * SPOT_R, SPOT_Y - STAND + lift, sin(a) * SPOT_R)
+
+
+## Turns a bone. SITTING adds its own turn on top as she sits down.
+func _pose(bone: String, x: float, y := 0.0, z := 0.0) -> void:
+	var q := Quaternion.from_euler(Vector3(x, y, z))
+	if SITTING.has(bone):
+		q = Quaternion.IDENTITY.slerp(Quaternion.from_euler(SITTING[bone]), smoothstep(0.0, 1.0, _sit)) * q
+	if play and play.extra.has(bone):
+		q = q * Quaternion.from_euler(play.extra[bone])
+	_skel.set_bone_pose_rotation(_bones[bone], q)
+
+
+func advance(dt: float, look_at_pos: Vector3) -> void:
+	_t += dt
+	_cheer = maxf(0.0, _cheer - dt)
+	_say = maxf(0.0, _say - dt)
+	var to := look_at_pos - global_position
+	var you := atan2(to.x, to.z)
+	if not _placed:
+		_placed = true
+		_yaw_from = you + TURN
+		_yaw_to = _yaw_from
+	if play:
+		play.tick(dt, you)
+	if away and play and play.running != "":
+		# Sent off in the middle of playing: she sets out from wherever she is.
+		var from_floor := play.on_ground
+		var at := position + Vector3(0, STAND, 0)
+		play.stop()
+		play.on_ground = false
+		if from_floor:
+			_trip_down = Vector3(at.x, 0, at.z)
+			_trip = "floor"
+	if _trip != "" or away:
+		_advance_trip(dt, you)
+		return
+	var air := 0.0
+	if play and play.running != "":
+		air = play.drive(dt, you)
+		_mood_and_parts(dt, you, air)
+		return
+	if play:
+		play.think(dt)
+	_wander(dt, you)
+	var flight := clampf((_hop - 0.14) / 0.72, 0.0, 1.0)
+	air = sin(flight * PI) if _hop < 1.0 else 0.0
+	_place(angle, air * (0.13 if _to == _from else 0.30))
+	_sit = move_toward(_sit, 1.0 if _seated else 0.0, dt * 1.3)
+	# She stands three-quarter on to you and stays put. In a leap she leans into it.
+	var lean := 0.0
+	if _to != _from:
+		var way := _spot(_to) - _spot(_from)
+		lean = clampf(angle_difference(_yaw_to, atan2(way.x, way.z)), -0.45, 0.45)
+	rotation.y = lerp_angle(_yaw_from, _yaw_to, smoothstep(0.0, 1.0, flight)) + lean * air * air
+	if _hop >= 1.0:
+		rotation.y = _yaw_to
+		_yaw_from = _yaw_to
+	_mood_and_parts(dt, you, air)
+
+
+func _mood_and_parts(dt: float, you: float, air: float) -> void:
+	for i in _mood.size():
+		_mood[i] = lerpf(_mood[i], _want[i], 1.0 - exp(-dt * 6.0))
+	_advance_body(air)
+	_advance_head(dt, you)
+	_advance_tail(dt, air)
+	_key.rotate_object_local(Vector3.UP, dt * (0.9 + smoothstep(0.0, 1.2, _cheer) * 3.0 + (play.key_spin if play else 0.0)))
+	for i in _gears.size():
+		_gears[i].rotation.z += dt * [1.5, -2.0, 2.8][i]
+	_advance_ruffle(dt)
+
+
+## Whether she is at home on the planter, where she can be clicked and can talk.
+func is_home() -> bool:
+	return _trip == "" and not away
+
+
+## The middle of her body, for clicks.
+func hit_center() -> Vector3:
+	return global_position + Vector3(0, -0.12, 0)
+
+
+## A new orchard: she is home, on her spot, whatever she was doing.
+func come_home_now() -> void:
+	if play:
+		play.stop()
+		play.on_ground = false
+		play.extra.clear()
+	away = false
+	_trip = ""
+	_walk = 0.0
+	visible = true
+	_hop = 1.0
+	_body.position.y = STAND
+
+
+## Out when the game opens with an errand under way: she is simply not there.
+func leave_now() -> void:
+	_trip_down = _trip_dir * DOWN_AT
+	away = true
+	_trip = "gone"
+	visible = false
+
+
+## The errand walk: a leap down, a trot out of sight; then back the same way.
+func _advance_trip(dt: float, you: float) -> void:
+	if _trip == "floor":
+		# Leaving from the floor, mid-game: straight into the walk out.
+		_trip = "out"
+		_trip_t = LEAP
+		_trip_spot = angle
+		_seated = false
+		var side := you + PI * 0.5
+		_trip_dir = (Vector3(sin(side), 0, cos(side)) + Vector3(_trip_down.x, 0, _trip_down.z).normalized() * 0.8).normalized()
+	elif _trip == "" and away:
+		# Pick the way out: off to the side of the view, so she leaves the picture soon.
+		_trip = "out"
+		_trip_t = 0.0
+		_trip_spot = angle
+		_seated = false
+		_sit = 0.0
+		var side := you + PI * 0.5
+		_trip_dir = Vector3(sin(side), 0, cos(side))
+		var out := Vector3(cos(angle), 0, sin(angle))
+		_trip_dir = (_trip_dir + out * 0.8).normalized()
+		_trip_down = _trip_dir * DOWN_AT
+	elif _trip == "gone" and not away:
+		_trip = "back"
+		_trip_t = 0.0
+		visible = true
+	_trip_t += dt
+	var bed := Vector3(cos(_trip_spot) * SPOT_R, SPOT_Y, sin(_trip_spot) * SPOT_R)
+	var down := _trip_down
+	var gone := _trip_dir * GONE_AT
+	var walk_s := down.distance_to(gone) / TROT
+	var at := Vector3.ZERO
+	var head := 0.0
+	var air := 0.0
+	var walking := false
+	var t := _trip_t
+	match _trip:
+		"out":
+			if t < LEAP:
+				var k := smoothstep(0.0, 1.0, t / LEAP)
+				air = sin(k * PI)
+				at = bed.lerp(down, k) + Vector3(0, air * 0.55, 0)
+				head = atan2(down.x - bed.x, down.z - bed.z)
+				_hop = 0.14 + 0.72 * k
+			else:
+				_hop = 1.0
+				var k := clampf((t - LEAP) / walk_s, 0.0, 1.0)
+				at = down.lerp(gone, k)
+				head = atan2(_trip_dir.x, _trip_dir.z)
+				walking = true
+				# Gone once she is out of the picture, or at the far glass.
+				var cam := get_viewport().get_camera_3d()
+				var seen := cam != null and cam.is_position_in_frustum(global_position)
+				if k >= 1.0 or (k > 0.15 and not seen):
+					_trip = "gone"
+					visible = false
+					_trip_t = 0.0
+		"back":
+			if t < walk_s:
+				var k := clampf(t / walk_s, 0.0, 1.0)
+				at = gone.lerp(down, k)
+				head = atan2(-_trip_dir.x, -_trip_dir.z)
+				walking = true
+			else:
+				var k := smoothstep(0.0, 1.0, clampf((t - walk_s) / LEAP, 0.0, 1.0))
+				air = sin(k * PI)
+				at = down.lerp(bed, k) + Vector3(0, air * 0.55, 0)
+				head = atan2(bed.x - down.x, bed.z - down.z)
+				_hop = 0.14 + 0.72 * k
+				if k >= 1.0:
+					_trip = ""
+					_hop = 1.0
+					angle = _trip_spot
+					_from = angle
+					_to = angle
+					_yaw_from = you + TURN
+					_yaw_to = _yaw_from
+					_wait = randf_range(3.0, 6.0)
+		"gone":
+			return
+	position = at - Vector3(0, STAND, 0)
+	rotation.y = lerp_angle(rotation.y, head, 1.0 - exp(-dt * 10.0))
+	_walk = move_toward(_walk, 1.0 if walking else 0.0, dt * 4.0)
+	_stride += dt * TROT * 5.2
+	for i in _mood.size():
+		_mood[i] = lerpf(_mood[i], _want[i], 1.0 - exp(-dt * 6.0))
+	_advance_body(air)
+	_advance_head(dt, you)
+	_advance_tail(dt, air)
+	_key.rotate_object_local(Vector3.UP, dt * 1.6)
+	for i in _gears.size():
+		_gears[i].rotation.z += dt * [1.5, -2.0, 2.8][i]
+
+
+## Breathing, and the hop: crouch, spring with legs stretched, land soft.
+func _advance_body(air: float) -> void:
+	var crouch := 0.0
+	if _hop < 1.0:
+		# Squared, so it starts and ends gently.
+		crouch = pow(sin(clampf(_hop / 0.26, 0.0, 1.0) * PI), 2.0) + pow(sin(clampf((_hop - 0.74) / 0.26, 0.0, 1.0) * PI), 2.0)
+		crouch *= 0.6 if _to == _from else 1.0
+	var pitch := 0.0
+	if _hop < 1.0:
+		pitch = cos(clampf((_hop - 0.14) / 0.72, 0.0, 1.0) * PI) * air * air * (0.15 if _to == _from else 0.40)
+		air *= air * (0.35 if _to == _from else 0.85)  # legs and spine ease into it
+	var breath := sin(_t * 2.2)
+	_body.scale = Vector3(1.0 + crouch * 0.05, 1.0 - crouch * 0.13 + breath * 0.006, 1.0 + crouch * 0.05)
+	_pose("hips", -pitch)
+	_skel.set_bone_pose_position(_bones.hips, _hips + Vector3(0, SIT_DROP, SIT_BACK) * smoothstep(0.0, 1.0, _sit))
+	_window.rotation.x = -(float(SITTING.hips.x) + float(SITTING.chest.x)) * 0.85 * _sit
+	_pose("chest", breath * 0.012 - air * 0.06)
+	for s: String in ["l", "r"]:
+		var off := 0.08 if s == "l" else -0.08
+		# The trot: opposite corners swing together, lower legs fold as each paw lifts.
+		var ph := _stride + (0.0 if s == "l" else PI)
+		var swing := sin(ph) * 0.55 * _walk
+		var lift := maxf(0.0, cos(ph)) * 0.6 * _walk
+		var lift_b := maxf(0.0, -cos(ph)) * 0.6 * _walk
+		_pose("front_" + s, -air * (0.75 + off) - crouch * 0.10 + swing)
+		_pose("front_low_" + s, air * 0.35 + crouch * 0.12 - lift)
+		_pose("back_" + s, air * (0.70 - off) - crouch * 0.10 - swing)
+		_pose("back_low_" + s, air * 0.25 + crouch * 0.12 + lift_b)
+	_body.position.y = STAND - (play.drop if play else 0.0) + absf(sin(_stride)) * 0.025 * _walk
+
+
+func _advance_head(dt: float, you: float) -> void:
+	var speaking := talking or _say > 0.0
+	_chat = move_toward(_chat, float(speaking), dt * 5.0)
+	_open = lerpf(_open, _chat * (0.5 - 0.32 * cos(_t * 13.0) + 0.18 * sin(_t * 5.3)), 1.0 - exp(-dt * 18.0))
+	_jaw(_open)
+	_glance_wait -= dt
+	if _glance_wait <= 0.0:
+		_glance_wait = randf_range(3.0, 7.0)
+		_glance = [0.0, 0.0, -0.35, 0.35].pick_random() if not speaking else 0.0
+		_glance_tilt = [0.0, 0.0, -0.12, 0.12].pick_random()
+	var ease_in := 1.0 - exp(-dt * 5.0)
+	var aim := clampf(angle_difference(rotation.y, you) * 0.8 + _glance, -1.0, 1.0)
+	var up := 0.0
+	if play and play.gaze_w > 0.01:
+		# Watching something: the cog, a moth, the gear you're winding, Marrow.
+		var g := play.gaze - (global_position + Vector3(0, 0.1, 0))
+		var g_aim := clampf(angle_difference(rotation.y, atan2(g.x, g.z)), -1.2, 1.2)
+		aim = lerpf(aim, g_aim, play.gaze_w)
+		up = clampf(-atan2(g.y, Vector2(g.x, g.z).length()) * 0.75, -0.85, 0.5) * play.gaze_w
+	_aim = lerpf(_aim, aim, ease_in)
+	_look = lerpf(_look, _aim, ease_in)
+	_tilt_aim = lerpf(_tilt_aim, _glance_tilt, ease_in)
+	_tilt = lerpf(_tilt, _tilt_aim, ease_in)
+	var nod := sin(_t * 4.0) * 0.03 * _chat
+	_pose("head", sin(_t * 0.9) * 0.03 + float(_mood[2]) + nod - 0.06 + up, _look, _tilt)
+	# Ears: the mood, and a quick flick now and then.
+	_flick_wait -= dt
+	if _flick_wait <= 0.0:
+		_flick_wait = randf_range(2.0, 6.0)
+		_flick = 1.0
+		_flick_side = randi() % 2
+	_flick = maxf(0.0, _flick - dt * 3.0)
+	var f := pow(sin(_flick * PI), 2.0) * 0.3
+	_pose("ear_l", -float(_mood[1]), 0.0, -float(_mood[0]) + (f if _flick_side == 0 else 0.0))
+	_pose("ear_r", -float(_mood[1]), 0.0, float(_mood[0]) - (f if _flick_side == 1 else 0.0))
+	# Eyelids rest back inside her brow and roll down to blink.
+	_blink_wait -= dt
+	if _blink_wait <= 0.0:
+		_blink_wait = randf_range(2.2, 6.0)
+		_blink = 1.0
+	_blink = maxf(0.0, _blink - dt * 5.5)
+	var shut := clampf(maxf(maxf(sin(_blink * PI), float(_mood[4])), play.doze if play else 0.0), 0.0, 1.0)
+	for i in 2:
+		_lids[i].rotation = Vector3(lerpf(-0.75, 1.35, shut), 0, float(_mood[5]) * (1.0 if i == 0 else -1.0))
+
+
+func _jaw(open: float) -> void:
+	var wide := play.yawn if play else 0.0
+	_pose("jaw", open * 0.16 + wide * 0.42)
+	open = maxf(open, wide)
+	_mouth.visible = open > 0.06
+	var curl := float(_mood[6])
+	_smile.scale.y = curl if absf(curl) > 0.1 else 0.1
+	_smile.visible = not _mouth.visible
+	_mouth.scale = Vector3(0.75 + open * 0.25 + wide * 0.5, maxf(0.08, open) + wide * 1.1, 1.0 + wide * 0.4)
+
+
+func _advance_tail(dt: float, air: float) -> void:
+	_swing += dt * (1.3 + smoothstep(0.0, 1.2, _cheer) * 1.2)
+	for i in 5:
+		var late := _swing - i * 0.65
+		_pose("tail%d" % i, float(_mood[3]) * 0.3 + (play.tail_up * 0.22 if play else 0.0) - air * 0.12 + sin(late * 0.8) * 0.03, sin(late) * 0.09 * (1.0 + i * 0.25), 0.0)
+
+
+## Every so often Bink fluffs up: her coat swells, then settles.
+func _advance_ruffle(dt: float) -> void:
+	_ruffle_wait -= dt
+	if _ruffle_wait <= 0.0 and _hop >= 1.0:
+		_ruffle_wait = randf_range(7.0, 15.0)
+		_ruffle = 1.6
+	_ruffle = maxf(0.0, _ruffle - dt)
+	var k := pow(sin(_ruffle / 1.6 * PI), 2.0)
+	_coat.set_shader_parameter("fluff", k * 0.006)

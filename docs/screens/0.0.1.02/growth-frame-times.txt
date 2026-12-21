@@ -1,0 +1,78 @@
+Tree growth frame times, Pre Release Beta 0.0.1.01 (before) and 0.0.1.02 (after)
+Run: godot --path game -- --perf=<report> --rings=0,0,0,0 (tests/perf.gd). The tree is grown about four times a second for 24 s; the test fails if any frame takes over 20 ms.
+
+== Uncapped frame rate, before ==
+Tree growth frame times (Pre Release Beta 0.0.1.01)
+97 growth steps over 24 s, 3916 frames
+average 6.13 ms, 99th percentile 9.99 ms, worst 15.06 ms, frames over 20 ms: 0
+
+Slowest frames:
+  frame   848   15.06 ms  
+  frame  1397   14.55 ms  grew trunk x2 (0.3 ms in the event)
+  frame  1904   12.27 ms  
+  frame  1205   11.68 ms  
+  frame  2902   11.62 ms  
+  frame  3229   11.12 ms  
+  frame  1460   11.07 ms  
+  frame  2527   10.76 ms  
+  frame  3150   10.72 ms  
+  frame  3358   10.71 ms  
+  frame  1652   10.64 ms  
+  frame  3015   10.62 ms  
+
+== Uncapped frame rate, after ==
+Tree growth frame times (Pre Release Beta 0.0.1.02)
+97 growth steps over 24 s, 3538 frames
+average 6.79 ms, 99th percentile 9.45 ms, worst 12.65 ms, frames over 20 ms: 0
+
+Slowest frames:
+  frame  2213   12.65 ms  
+  frame  2214   11.41 ms  
+  frame  3363   10.91 ms  
+  frame   242   10.89 ms  
+  frame   232   10.55 ms  grew refinery x1 (0.3 ms in the event)
+  frame   261   10.48 ms  (frame after) grew bloom x1 (0.4 ms in the event)
+  frame  1817   10.47 ms  
+  frame   146   10.45 ms  
+  frame  2212   10.16 ms  
+  frame   824   10.10 ms  
+  frame   235   10.01 ms  
+  frame   198    9.94 ms  
+
+== 60 fps cap (vsync), before ==
+Tree growth frame times (Pre Release Beta 0.0.1.01)
+97 growth steps over 24 s, 1440 frames
+average 16.67 ms, 99th percentile 17.46 ms, worst 18.37 ms, frames over 20 ms: 0
+
+Slowest frames:
+  frame   913   18.37 ms  
+  frame  1111   18.10 ms  (frame after) grew refinery x1 (0.4 ms in the event)
+  frame  1364   18.09 ms  
+  frame   109   17.82 ms  
+  frame  1025   17.73 ms  
+  frame  1251   17.70 ms  
+  frame   119   17.70 ms  
+  frame  1313   17.67 ms  
+  frame   775   17.64 ms  
+  frame   107   17.61 ms  
+  frame  1362   17.55 ms  
+  frame   127   17.54 ms  
+
+== 60 fps cap (vsync), after ==
+Tree growth frame times (Pre Release Beta 0.0.1.02)
+97 growth steps over 24 s, 1441 frames
+average 16.67 ms, 99th percentile 17.03 ms, worst 17.37 ms, frames over 20 ms: 0
+
+Slowest frames:
+  frame   113   17.37 ms  
+  frame   486   17.30 ms  
+  frame    84   17.30 ms  
+  frame  1195   17.20 ms  
+  frame   234   17.16 ms  
+  frame     2   17.15 ms  (frame after) grew trunk x1 (2.3 ms in the event)
+  frame  1017   17.13 ms  
+  frame    65   17.09 ms  
+  frame   105   17.07 ms  
+  frame  1157   17.06 ms  
+  frame  1241   17.06 ms  
+  frame  1101   17.05 ms  

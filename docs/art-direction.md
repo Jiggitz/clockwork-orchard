@@ -12,7 +12,7 @@ A real-time 3D brass and glass tree in a glasshouse on a hill, lit like golden h
 
 1. **The tree is the hero.** It sits in the middle of a 3D glasshouse, and the camera slowly orbits it. Players can drag to look around and scroll to zoom in on branches.
 2. **Physically based materials.** Metals that really reflect (polished brass, aged bronze, copper), glass leaves that catch the light and glow, warm wood floors.
-3. **Always in motion, never busy.** Every gear turns at its own speed, and meshing gears turn against each other. Leaves sway, fruit falls and bounces, dust motes drift in the light, and Pim fidgets and hops.
+3. **Always in motion, never busy.** Every gear turns at its own speed, and meshing gears turn against each other. Leaves sway, fruit falls and bounces, dust motes drift in the light, and Bink fidgets and hops.
 4. **Seasons transform the whole scene.** Sky, sunlight, fog, leaf colors and particles all change. In winter the Stillness literally **freezes motion**: outer gears stop turning, leaves stop swaying, and frost motes hang in the air.
 5. **Warm against cold.** Warm brass light (life) against blue-grey frost (the Stillness), so the story shows in the lighting.
 6. **The valley outside is part of the scene.** Through the glass you see the valley in 3D; the Thaw visibly spreads across it.
@@ -23,26 +23,26 @@ The old full-height side panel is gone. The screen is the 3D world, with a light
 - **Top left:** Ottilie's Pocket Watch with the next Chime and Keeper Level.
 - **Top right:** season controls (the concept uses them as a preview switch).
 - **Bottom center:** the Yield ribbon, live counters for each resource.
-- **Bottom right:** brass medallions for the Workbench, the Movement, Pim's Satchel and Wren's Archive. Each opens a panel that slides over the scene and closes again.
-- **In the world:** click a branch's gear and a small card appears beside it, pinned in 3D, with its Ring, rate and Grow button. Pim's speech bubble floats above Pim. Information sits where it belongs instead of in a list.
+- **Bottom right:** brass medallions for the Workbench, the Movement, Bink's Satchel and Wren's Archive. Each opens a panel that slides over the scene and closes again.
+- **In the world:** click a branch's gear and a small card appears beside it, pinned in 3D, with its Ring, rate and Grow button. Bink's speech bubble floats above Bink. Information sits where it belongs instead of in a list.
 
 ## Characters: 2D over the 3D world, with no artist
 
-Decided by Rob: the world is 3D, characters are 2D over it, and **no artist is hired**. Characters (Ottilie, the villagers, Aldous, and Pim's dialogue portrait) appear in a frame at the edge of the screen when they speak. Pim also keeps a small code-made 3D body in the world.
+Decided by Rob: the world is 3D, characters are 2D over it, and **no artist is hired**. Characters (Ottilie, the villagers, Aldous, and Bink's dialogue portrait) appear in a frame at the edge of the screen when they speak. Bink also keeps a small code-made 3D body in the world.
 
 Without an artist there are three honest options for the 2D characters:
 
 | Option | How it looks | Trade-offs |
 |---|---|---|
-| **A. Brass cameo silhouettes (recommended)** | Victorian-style silhouette portraits in oval brass frames, like cameo brooches or cut-paper shadow portraits. Made in code as vector art, with glowing eyes or details for Pim. Expressions come from pose, props and a colored glow. | Fits the clockwork theme perfectly, fully consistent across the cast, no disclosure, and we own it outright. Not detailed painted faces; the charm comes from style, not detail. |
+| **A. Brass cameo silhouettes (recommended)** | Victorian-style silhouette portraits in oval brass frames, like cameo brooches or cut-paper shadow portraits. Made in code as vector art, with glowing eyes or details for Bink. Expressions come from pose, props and a colored glow. | Fits the clockwork theme perfectly, fully consistent across the cast, no disclosure, and we own it outright. Not detailed painted faces; the charm comes from style, not detail. |
 | **B. AI-generated portraits** | Detailed painted portraits, the most "high quality" look without an artist. | Steam requires an AI disclosure that is shown on the store page for any player-facing AI art, and some players avoid those games. Keeping one character consistent across expressions takes careful work. Ownership of purely AI-made images is uncertain in some countries. |
 | **C. Licensed portrait packs** | Painted fantasy or steampunk portraits bought from marketplaces. | Real art at low cost, but a pack won't match our exact characters or style, other games may use the same faces, and extra expressions usually don't exist. |
 
 We can also mix them, for example cameos for the main cast with a licensed pack for minor villagers.
 
-**Chosen approach (Rob, December 2026): Claude draws the characters, and Rob directs the revisions.** Claude can't paint raster images, so characters are made as **layered, stylized vector illustrations** built in code: shapes, gradients and soft shading, framed as brass cameo portraits. Each character is a set of parts (face, hair, eyes, brows, mouth, clothing, props), so new expressions are cheap: swap the brows, eyes and mouth. First pass: Ottilie (determined, warm) and Pim (cheerful, worried) in `docs/concept/characters/`, generated by `chars.py` there.
+**Chosen approach (Rob, December 2026): Claude draws the characters, and Rob directs the revisions.** Claude can't paint raster images, so characters are made as **layered, stylized vector illustrations** built in code: shapes, gradients and soft shading, framed as brass cameo portraits. Each character is a set of parts (face, hair, eyes, brows, mouth, clothing, props), so new expressions are cheap: swap the brows, eyes and mouth. First pass: Ottilie (determined, warm) and the first companion, a sparrow called Pim (cheerful, worried), in `docs/concept/characters/`, generated by `chars.py` there.
 
-## What gets made, and where it comes from## What gets made, and where it comes from
+## What gets made, and where it comes from
 
 Being honest about the work: 3D is much more art and animation than 2D, so we mix four sources, choosing the cheapest one that still looks great for each piece.
 
@@ -59,6 +59,18 @@ Being honest about the work: 3D is much more art and animation than 2D, so we mi
 - **Procedural animation** for most motion: gear rotation, swaying, falling fruit, growth, frost spreading, the camera. This is how the concept animates, and it costs no animator time.
 - **Keyframed animation** for set pieces (the hatch opening, a Music Box lid, the Regulator winding down). Made by us, in code or simple Blender animations.
 - No 3D character animation is needed at all, since characters are 2D portraits. Portraits get light motion (sliding in, a gentle breathing sway, expression swaps).
+
+### New pieces for active play and the orchard (December 2026)
+
+Almost all of it is procedural, following the table above. Each piece lands in the beta that needs it (active-play.md, section 12).
+
+| Beta | Piece | Source |
+|---|---|---|
+| 0.0.1.04 | Mainspring winding dial with a gold zone, jam steam, branch-action props (tap lever and swelling drop, pressure gauge and valve, opening Blossoms), squeaking joints, Gilded Gears, Rust Mites, the surge wave, gear-train puzzle, the cork Commission Board, the Night Visitor's silhouette and frost-prints | Procedural, code-made 2D for the dial and board |
+| 0.0.1.05 | Rain on the glass and in the valley, wind-blown petals, Mark materials on Fruit (wet sheen, frost rime, gold leaf), the town market stall, Marrow's Honey Cart, Pocket Tool icons, Golden Hour light, Fair ribbons | Procedural; stall and cart from simple shapes or an asset pack |
+| 0.0.1.06 | The hillside's nine terraced plots, the Graft Sapling, brass sap-line pipes, lanterns, windbreaks, Bee Boxes, chimes and benches, the Orchard view camera, photo mode | Procedural; benches and boxes from packs |
+| Later acts | Copper Willow and its pond and koi, Glass Cherry (with cracks and Prismatic fruit), Iron Oak, storm lightning and the copper rod, fog, aurora, the Tinker Stall, Hesk's ferry boat | Procedural trees; ferry and stall from packs or Blender |
+| Portraits | **The Warden** (a tall brass heron automaton): silhouette, stilled, freed. Prompts go in docs/concept/characters/ai/prompts.md for Rob to generate in the approved style | AI, cut out with the existing pipeline |
 
 ## What this changes for the engine and scope
 
@@ -82,12 +94,12 @@ Music box and soft strings that change with the seasons, layered ticking that gr
 
 - Concept: the live 3D scene (done, for review).
 - Prototype: Act I in Godot with procedural art, real lighting, seasons and the new layout.
-- Vertical slice: one tree and the glasshouse at final quality, with Pim's and Ottilie's portraits in the chosen character style, for screenshots and the store page.
+- Vertical slice: one tree and the glasshouse at final quality, with Bink's and Ottilie's portraits in the chosen character style, for screenshots and the store page.
 - Full game: each species and the Underworks in 3D.
 
 ## Character art: final pipeline (decided 2026-12-16)
 
 - Character portraits are **AI-generated** (FLUX.1 Krea on Hugging Face) from written prompts, then cut out to transparent PNGs. Prompts: `docs/concept/characters/ai/prompts.md`. Final files: `docs/concept/characters/ai/*-transparent.png`.
 - Style: hand-painted visual-novel illustration, ink linework, soft cel shading, painterly brushwork. Every prompt ends with the same style words so the cast matches.
-- Canon cast art: Ottilie (v2), Pim, Marrow, Bell, Bram, Hesk, Wren, Aldous.
+- Canon cast art: Ottilie (v2), Bink, Marrow, Bell, Bram, Hesk, Wren, Aldous.
 - **Steam disclosure required:** the store page's AI content survey must state that character portraits were generated with AI tools and edited by the team. No live AI generation happens in the game.
