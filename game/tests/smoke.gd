@@ -83,6 +83,14 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			await wait(0.5)
 			await check_orchard(sim, hud)
 		"hands":
+			# As the full run reaches it: grown, and in autumn with apples dropping.
+			for b: String in ["trunk", "sap_tap", "refinery", "bloom"]:
+				sim.s.rings[b] = maxi(int(sim.s.rings[b]), 12)
+			world.tree.set_rings(sim.s.rings, true)
+			sim.s.season = 2
+			sim.s.season_t = 5.0
+			sim.event.emit("season", {"season": sim.season()})
+			await wait(8.0)
 			await check_hands(sim, world, main.hands_view)
 		"0112":
 			await check_0112(sim, world, hud)
@@ -121,7 +129,7 @@ func do_step() -> void:
 		at = dial.get_global_transform() * dial.node_pos(pick)
 	if str(hud._step.get("stat", "")) == "hands:strikes":
 		# A Clean Strike is a hold, let go in the gold.
-		await hold(at, float(main.sim.hands.cfg.wind_seconds) * 0.9)
+		await hold_to(at, main.hands_view, float(main.sim.hands.cfg.wind_seconds) * 0.9)
 	else:
 		await click(at)
 	await wait(0.05)
@@ -568,9 +576,9 @@ func check_tempos() -> void:
 		check("%s: Rings, Fittings and Schematics cost x%s" % [id, w[1]], ok)
 		a.s.rings.sap_tap = 10
 		a.s.season = 3
-		a.s.season_t = 60.0
+		a.s.season_t = float(a.bal.season_seconds) * 0.5
 		a._tick_frost(10.0)
-		ok = is_equal_approx(a.s.frost.sap_tap, 10.0 * w[2] / 75.0)
+		ok = is_equal_approx(a.s.frost.sap_tap, 10.0 * w[2] / float(a.bal.frost.seconds_to_freeze))
 		for i in 60:
 			a._tick_frost(10.0)
 		check("%s: frost x%s%s" % [id, w[2], ", never a full freeze" if id == "sunday_garden" else ""], ok and a.frozen("sap_tap") == (id != "sunday_garden"))
@@ -801,6 +809,30 @@ func shot(n: String) -> void:
 
 
 ## Holds the left button down for sec, then lets go.
+## Presses, and lets go once the winding dial has filled this far.
+func hold_to(at: Vector2, view: HandsView, sec: float) -> void:
+	var p := get_viewport().get_screen_transform() * at
+	for down: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = down
+		e.position = p
+		e.global_position = p
+		Input.parse_input_event(e)
+		await get_tree().process_frame
+		if down:
+			# The let-go lands a frame or two later, so leave room for slow frames.
+			var g := 0
+			var last := 0.0
+			var step := 0.0
+			while view.winding and view.wind_t + step * 1.5 < sec and g < 2000:
+				g += 1
+				await get_tree().process_frame
+				step = view.wind_t - last
+				last = view.wind_t
+	await get_tree().process_frame
+
+
 func hold(at: Vector2, sec: float) -> void:
 	var p := get_viewport().get_screen_transform() * at
 	for down: bool in [true, false]:
@@ -820,14 +852,22 @@ func hold(at: Vector2, sec: float) -> void:
 func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	var hd := sim.hands
 	await clear_popups()
-	# No apples on the way down past the gear: this is about winding.
+	# No apples on the way down past the gear: this is about winding. Autumn now lasts ten
+	# minutes, so step out of it or the tree keeps dropping them.
+	if sim.season() == "autumn":
+		sim.s.season = 0
+		sim.s.season_t = 5.0
+		sim.event.emit("season", {"season": sim.season()})
+		await wait(0.5)
 	for f: Dictionary in world.falling:
 		f.node.queue_free()
 	world.falling.clear()
 	var trunk := world.cam.unproject_position(world.tree.gear_pos("trunk"))
 	var strikes := int(hd.h.strikes)
 	var gears: float = sim.s.total.gears
-	await hold(trunk, float(hd.cfg.wind_seconds) * 0.9)
+	# Held by the dial, not the clock: a slow frame must not carry it past the gold.
+	await hold_to(trunk, view, float(hd.cfg.wind_seconds) * 0.9)
+	print("      (let go at %.2f of %.2f s)" % [view.wind_t, float(hd.cfg.wind_seconds)])
 	check("holding the mainspring into the gold gives a Clean Strike", int(hd.h.strikes) == strikes + 1 and int(hd.h.run) >= 1 and sim.s.total.gears > gears)
 	await hold(trunk, 0.6)
 	check("letting go early is a plain tend and ends the run", int(hd.h.run) == 0 and hd.jam <= 0.0)
@@ -1617,6 +1657,13 @@ func _run() -> void:
 		if hud.panel_open != id:
 			await press(hud.medals[id].b)
 		await wait(0.5)
+		# A page or a talk that turned up just then took the click: read it, then open the panel.
+		if hud.panel_open != id:
+			print("      (%s did not open: lesson %s '%s', veil %s, open '%s')" % [id, hud.lesson.visible, hud._talk.get("id", ""), hud.veil.visible, hud.panel_open])
+			await clear_popups()
+			if hud.panel_open != id:
+				await press(hud.medals[id].b)
+			await wait(0.5)
 		check("panel opens: " + id, hud.panel_open == id)
 		await shot("3-" + id)
 		if id == "workbench":
