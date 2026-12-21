@@ -18,7 +18,7 @@ BINK (worried): ...So how does it get all the way to our roof?
 > A. "Something carries it across."
 > BINK (worried): Something. Or someone. I don't like either word.
 >
-> B. "Maybe the frost reaches further at night."
+> B. "Maybe the frost reaches farther at night."
 > BINK (neutral): Maybe. But there's no frost on the path in the morning. Only on the glass.
 >
 > C. "It doesn't matter how. We keep the trees loud."
@@ -50,7 +50,7 @@ BINK (worried): Regulator. That's the R on the drawing. Governor assembly, for t
 BINK (sad): She took the plate off. You only take the plate off a thing when you don't want your name on it anymore.
 
 > A. "Or when you can't bear to look at it." [warm +1]
-> BINK (sad): Yes. She turned the mirror round too, that last winter.
+> BINK (sad): Yes. She turned the mirror around too, that last winter.
 >
 > B. "What does a Regulator regulate?"
 > BINK (worried): I think we already know. I think we've been standing in the answer since the day you came.
@@ -96,13 +96,13 @@ BRAM (sad): It's June.
 
 **When:** Hesk at Rooted, or about hour 22, whichever comes first.
 
-HESK (serious): You asked me once to take you past the bend. Get in. I'll not offer twice.
+HESK (serious): You asked me once to take you past the bend. Get in. I won't offer twice.
 
 *The ferry rounds the bend. On the far bank, in the gray, stand the black bare rows of an old orchard. Hesk ships his oars and lets the boat drift.*
 
 HESK (sad): That's Aldous's orchard. His father's before him. Every apple in this valley came out of that ground first.
 HESK (sad): Twelve winters back, a frost split the graft on their wedding tree. He came down to my landing at dusk and said, Hesk, I need wood from the old rows, tonight, or she'll lose it.
-HESK (serious): It was a clear evening. I want you to know that. Not a cloud. I've read this river fifty years and I'd have sworn to a dry crossing.
+HESK (serious): It was a clear evening. I want you to know that. There wasn't a cloud. I've read this river fifty years and I'd have sworn to a dry crossing.
 HESK (sad): Halfway over, it came. Out of a clear sky. Snow like a wall falling on you. I've never seen weather turn like it, before or since.
 HESK (sad): I got him across. I got him back. He was two hours in an open boat in that, with the cuttings inside his shirt to keep them from the cold. He grafted the tree that same night with hands he couldn't feel.
 HESK (sad): He was dead inside the week. The tree lived.
@@ -120,7 +120,7 @@ HESK (sad): If I'd rowed harder. If I'd turned back at the first flake. If I'd s
 > HESK (serious): What she started. And what was that, exactly? You tell me what she started.
 > HESK (neutral): No. Never mind. Mind the gunwale, we're turning.
 
-*On the way back, lightly, not looking round:*
+*On the way back, lightly, not looking around:*
 
 HESK (neutral): You'd tell me, wouldn't you? If you ever meant to go down under that hill.
 
@@ -142,15 +142,15 @@ BINK (determined): It's pushing back because we're pushing it. Don't you see? We
 
 **When:** Marrow's next visit to the glasshouse after the first double surge.
 
-MARROW (neutral): I've been turning something over. Might be nothing.
+MARROW (neutral): I've been turning something over. It might be nothing.
 MARROW (neutral): The autumn before Aldous died, my bees never clustered. They ball up when the first cold comes, to keep the queen warm. It's how you know winter's on its way.
-MARROW (annoyed): That year, nothing. Flying in October like it was June. No cold came to warn them. And then all of it came in a night, and I lost four hives before morning.
+MARROW (annoyed): That year, nothing. They were flying in October like it was June. No cold came to warn them. And then all of it came in a night, and I lost four hives before morning.
 MARROW (sad): I always put it down to a freak year. But I've kept bees forty years, {lad}. The cold doesn't forget to come. Something has to hold it.
 
 > A. "Hold it? Hold the cold?"
 > MARROW (neutral): I said it might be nothing.
 >
-> B. "Six weeks without a frost."
+> B. "It was six weeks without a frost, wasn't it?"
 > MARROW (annoyed): Who told you six weeks? ...Aye. It was six weeks. Near enough to the day.
 > *Only if the player has read "Luck".*
 >
@@ -177,7 +177,7 @@ BELL (eager): With a key in its chest! That's a Warden pattern, that is, I've se
 MARROW (sad): ...
 MARROW (sad): Bink. Come here, little one.
 BINK (worried): Are you going to take my key out?
-MARROW (sad): I'm going to say I'm sorry. I've not had much practice. I was wrong about you, and I said it in front of people, so I'll say this in front of them too.
+MARROW (sad): I'm going to say I'm sorry. I haven't had much practice. I was wrong about you, and I said it in front of people, so I'll say this in front of them too.
 BINK (happy): Oh. That's all right. You can wind me, if you like. Just the once.
 
 *Marrow greets Bink on his walks again from here on.*
@@ -207,7 +207,7 @@ WREN (tearful): I was going to burn it. I, who keep things. Because she taught m
 > WREN (worried): Yes. I should. It's the only rule I have, and I broke it for her.
 >
 > C. "You stamped it. Some part of you wanted to be caught."
-> WREN (tearful): Habit. Twelve years without an archive and I still stamp things. ...Maybe. Yes. Maybe.
+> WREN (tearful): It's habit. Twelve years without an archive and I still stamp things. ...Maybe. Yes. Maybe.
 
 ## 3.7 Bink remembers
 

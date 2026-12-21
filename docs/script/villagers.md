@@ -31,7 +31,7 @@ MARROW (sad): Look at her. Look at the gold on her. I'd forgotten they were warm
 > MARROW (annoyed): I know what I'm allowed. ...I didn't, though. Thank you.
 >
 > B. "Brass doesn't die. I understand why you built them."
-> MARROW (sad): Brass doesn't die. It doesn't know you, either. I'd not noticed I minded.
+> MARROW (sad): Brass doesn't die. It doesn't know you, either. I hadn't noticed I minded.
 >
 > C. "She's furious. She takes after you."
 > MARROW (happy): Ha! She does. I'll call her after my mother.
@@ -40,20 +40,20 @@ MARROW (sad): Look at her. Look at the gold on her. I'd forgotten they were warm
 
 **Opens:** Act III, after the Thief Unmasked. **Task:** place two Bee Boxes on the hillside and ripen a season of Gilded Fruit.
 
-MARROW (neutral): I've a notion. The brass hive and the living one, on the same stand. The brass ones work in the frost. The live ones know things brass never will. Let them teach each other.
+MARROW (neutral): I have a notion. The brass hive and the living one, on the same stand. The brass ones work in the frost. The live ones know things brass never will. Let them teach each other.
 MARROW (annoyed): It's a daft notion. Help me with it.
 
 **Done:**
 
 MARROW (happy): Come and listen. Put your ear here. No, here.
 MARROW (happy): Hear that? Two notes. The brass hums high and the live ones hum low, and where they meet it's a chord.
-MARROW (sad): I've been owing somebody an apology all year and I couldn't think who. It's the bees. The first ones. I gave up on them. I shut the lids and walked away, and I've been building brass ever since so I'd not have to open a lid again.
+MARROW (sad): I've been owing somebody an apology all year and I couldn't think who. It's the bees. The first ones. I gave up on them. I shut the lids and walked away, and I've been building brass ever since so I wouldn't have to open a lid again.
 
 > A. "You opened one today."
-> MARROW (happy): I did. Hands shaking like a boy's.
+> MARROW (happy): I did. My hands were shaking like a boy's.
 >
 > B. "They'd forgive you. Bees don't keep accounts."
-> MARROW (sad): No. That's a people trick. Wish we'd never learned it.
+> MARROW (sad): No. That's a people trick. I wish we'd never learned it.
 
 ## Rooted+: "The first comb"
 
@@ -62,7 +62,7 @@ MARROW (sad): I've been owing somebody an apology all year and I couldn't think 
 *Marrow is at the glasshouse door at dawn with something wrapped in a cloth.*
 
 MARROW (neutral): I don't make speeches. You'll have noticed.
-MARROW (happy): First comb off the living hive. I cut it this morning. Nobody's had honey out of this valley in twelve years, and I wanted it to be you.
+MARROW (happy): It's the first comb off the living hive. I cut it this morning. Nobody's had honey out of this valley in twelve years, and I wanted it to be you.
 *The player tastes it.*
 MARROW (happy): Well?
 
@@ -72,7 +72,7 @@ MARROW (happy): Well?
 > B. "It's better than the brass honey. Don't tell the brass bees."
 > MARROW (happy): They know. They've been sulking since Tuesday.
 
-MARROW (sad): When I walked up this hill I'd nothing but a seized smoker and a bad temper. You asked if you could help my bees. Nobody'd asked me a kind question in a decade.
+MARROW (sad): When I walked up this hill I had nothing but a seized smoker and a bad temper. You asked if you could help my bees. Nobody had asked me a kind question in a decade.
 MARROW (neutral): That's the speech. Don't make me do another.
 
 *Reward: Marrow's Queen, a Trinket. Living bees gather fallen Fruit even in winter.*
@@ -108,8 +108,8 @@ HESK (warm): There used to be a lamp lit on this hill every night. You could ste
 
 **Done:**
 
-HESK (sad): There it is. Same place. Aldous hung the first one. He said a ferryman ought to be able to see where he's wanted.
-HESK (warm): I row at night a fair bit. Old habit. It'll be a comfort.
+HESK (sad): There it is, in the same place. Aldous hung the first one. He said a ferryman ought to be able to see where he's wanted.
+HESK (warm): I row at night a fair bit. It's an old habit. It'll be a comfort.
 BINK (neutral): Why do you row at night?
 HESK (neutral): Fish bite better. Ask your cat fewer questions, {lad}, she's sharper than she looks.
 
@@ -123,7 +123,7 @@ HESK (sad): Something went over the side, that night. Aldous's pruning knife, ou
 
 **Done:**
 
-BINK (happy): Found it! It was in the reeds, right at the bend. It's still sharp!
+BINK (happy): I found it! It was in the reeds, right at the bend. It's still sharp!
 HESK (sad): That's it. That's the one. Bone handle. A. V. cut in it with its own point.
 HESK (sad): I thought if I found it I'd feel I'd brought something of him back over. It's only a knife.
 
@@ -139,7 +139,7 @@ HESK (sad): I thought if I found it I'd feel I'd brought something of him back o
 
 **Opens:** only after the main ending, and only if Hesk is in the valley (forgiven or passed; or brought home in Second Spring). **Task:** ripen Rain-kissed Fruit for a season.
 
-HESK (warm): I want to take a basket over. To the old rows. I've not set foot on that bank since the night. I'd as soon not go alone.
+HESK (warm): I want to take a basket over. To the old rows. I haven't set foot on that bank since the night. I'd as soon not go alone.
 
 ## Rooted+: "Slowly"
 
@@ -148,16 +148,16 @@ HESK (warm): I want to take a basket over. To the old rows. I've not set foot on
 *The ferry, mid-river, on a bright cold morning. Hesk rows with long easy strokes. The far bank's black trees are in leaf.*
 
 *If ledger_hesk = 1:*
-HESK (warm): Out of a clear sky. I say it different now. Used to be an excuse. Now it's only what happened.
-HESK (sad): I was angry with her a good while. I'd earned it and I spent it. Then one morning I'd none left, and there she was on the landing with two cups of tea, not saying anything. We've got good at that.
+HESK (warm): Out of a clear sky. I say it different now. It used to be an excuse. Now it's only what happened.
+HESK (sad): I was angry with her a good while. I'd earned it and I spent it. Then one morning I had none left, and there she was on the landing with two cups of tea, not saying anything. We've got good at that.
 
 *If ledger_hesk = 0:*
 HESK (sad): I still row it every night in my head. Fewer nights, though. I'll take fewer.
-HESK (neutral): She looks at me sometimes like she's something to say. I've not asked. I think I'm afraid she'll say it.
+HESK (neutral): She looks at me sometimes like she's something to say. I haven't asked. I think I'm afraid she'll say it.
 
 *They land. Hesk sets the basket under the oldest tree and stands with his cap off.*
 
-HESK (warm): I brought the {young} who finished it, Aldous. Thought you'd want to see.
+HESK (warm): I brought the {young} who finished it, Aldous. I thought you'd want to see.
 
 > A. *Stand with him.*
 > HESK (warm): That'll do. That'll do very well.
@@ -182,7 +182,7 @@ WREN (teasing): I'll make you a bargain. You find them, I'll file them, and neit
 **Done:**
 
 WREN (laughing): Five! In order! You have no idea how rare a person you are.
-WREN (tender): I had the whole archive in my head, you know, while it was under the frost. I used to walk the shelves in the dark and say the titles so I'd not lose any. I lost some. I don't know which, and that's the worst of it.
+WREN (tender): I had the whole archive in my head, you know, while it was under the frost. I used to walk the shelves in the dark and say the titles so I wouldn't lose any. I lost some. I don't know which, and that's the worst of it.
 
 > A. "Then we'll find out which, together."
 > WREN (flustered): Together. Yes. That's — yes. Good.
@@ -232,7 +232,7 @@ WREN (tearful): The other half is that if she could be that wrong, she who taugh
 
 **Opens:** Act IV. **Task:** none. She asks the player to come up to the Crown of the Great Tree at dusk.
 
-WREN (flustered): It isn't a task. I've nothing for you to fetch. I only thought, there's an aurora most nights now, and I've been writing descriptions of it for a month, and it occurred to me I've not once just looked.
+WREN (flustered): It isn't a task. I have nothing for you to fetch. I only thought, there's an aurora most nights now, and I've been writing descriptions of it for a month, and it occurred to me I haven't once just looked.
 
 *The Crown, at night. The aurora over a half-thawed valley. Wren has a notebook on her knee, shut.*
 
@@ -257,7 +257,7 @@ WREN (worried): I've had this open for three nights. I know what I want the firs
 WREN (tender): It's about two people. I'm one. I was rather hoping you'd be the other.
 
 > A. "Give me the pen." [Entwined with Wren]
-> WREN (tearful): Oh. Oh, good. I'd a whole second speech in case you needed persuading and it was much worse.
+> WREN (tearful): Oh. Oh, good. I had a whole second speech in case you needed persuading and it was much worse.
 > *They write the first line together. The player never sees what it says.*
 > WREN (tender): No. Nobody reads that one. That one we just live.
 > *Keepsake: Wren's Ribbon, a page-marker tied in the Great Tree's branches.*
@@ -277,7 +277,7 @@ Her story: she wants to build something entirely her own and not be "one of the 
 
 **Opens:** Act II, when the twins arrive. **Task:** catch Storm-charged Fruit.
 
-BELL (eager): Storm-charged! I need one! Possibly six! I've a theory about what's inside and Bram says it's 'not a theory, it's a wish'.
+BELL (eager): Storm-charged! I need one! Possibly six! I have a theory about what's inside and Bram says it's 'not a theory, it's a wish'.
 
 **Done:**
 
@@ -287,7 +287,7 @@ BELL (annoyed): Bram's already drawing a safe way to hold it. I had the idea and
 > A. "You had the idea. That's the hard part."
 > BELL (happy): It IS the hard part! Thank you! Say it louder, he's just there.
 >
-> B. "Sounds like you need each other."
+> B. "It sounds like you need each other."
 > BELL (annoyed): Everyone says that. Nobody says it like it's a compliment to me.
 
 ## Favor 2: "Not the twins' stall"
@@ -350,7 +350,7 @@ BELL (smitten): You've got rain in your hair. Sorry. That's not a note. I'm not 
 
 *Behind the stall, after dark. Bell, for once, completely still, with something small in both hands.*
 
-BELL (sad): It isn't finished. I never show things that aren't finished. Bram's not seen it. Nobody has.
+BELL (sad): It isn't finished. I never show things that aren't finished. Bram hasn't seen it. Nobody has.
 BELL (tender): It's a music box. I didn't copy it from anything. There's no drawing. It came out of my own head, start to end.
 *She turns the key. It does not play a tune. It plays rain on glass: hundreds of small notes, none on the beat.*
 BELL (tender): I built it for the valley. That's what I told myself. So there'd be rain to listen to when there wasn't any.
@@ -382,7 +382,7 @@ His story: he has always cleaned up after Bell's genius, and learns that his ste
 
 **Opens:** Act II, when the twins arrive. **Task:** sell plain Brass Apples at the market.
 
-BRAM (happy): Everyone wants the fancy Fruit. Gilded, Moonlit, struck by lightning. I like a plain one. Does its job. Doesn't explode.
+BRAM (happy): Everyone wants the fancy Fruit. Gilded, Moonlit, struck by lightning. I like a plain one. It does its job. It doesn't explode.
 
 **Done:**
 
@@ -418,8 +418,8 @@ BRAM (sad): Bell makes things nobody's seen before. I make things you've seen a 
 
 **Opens:** Act III, after scene 3.3. **Task:** oil squeaky joints.
 
-BRAM (sad): I went behind her back to you. About the engine. First time in my life I've not just quietly fixed it after.
-BRAM (desperate): She's not said a word about it. That's worse than shouting. Bell not talking is like a kettle not boiling. Something's wrong with the stove.
+BRAM (sad): I went behind her back to you. About the engine. It's the first time in my life I haven't just quietly fixed it afterward.
+BRAM (desperate): She hasn't said a word about it. That's worse than shouting. Bell not talking is like a kettle not boiling. Something's wrong with the stove.
 
 **Done:**
 
@@ -430,7 +430,7 @@ BRAM (cute): Then she asked me to check a drawing. Not fix. Check. She's never a
 > BRAM (sad): Is that what that was? It felt like being sick.
 >
 > B. "What would you make, Bram? If nothing needed fixing?"
-> BRAM (exhausted): Nobody's asked me that. I don't know. Isn't that a thing? Half my life with a spanner and I don't know.
+> BRAM (exhausted): Nobody's asked me that. I don't know. Isn't that a thing? Half my life with a wrench and I don't know.
 
 ## Favor 4: "From nothing"
 
@@ -466,6 +466,6 @@ BRAM (smitten): I couldn't find anything of yours that was broken. So I had to m
 
 **Bell, afterwards, if the player is Entwined with Bram:**
 
-BELL (eager): HA! I KNEW it! He's been polishing the same hinge for a fortnight and sighing!
+BELL (eager): HA! I KNEW it! He's been polishing the same hinge for two weeks and sighing!
 BELL (happy): He made that lantern five times. I counted the brass. He thinks I didn't notice.
 BELL (tender): He's the best of us, you know. I'm the clever one. He's the good one. Be careful with him. He won't tell you when something hurts. He'll just go and fix a chair.
