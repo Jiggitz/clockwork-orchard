@@ -93,6 +93,12 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			await wait(8.0)
 			await check_hands(sim, world, main.hands_view)
 		"0112":
+			for b: String in ["trunk", "sap_tap", "refinery", "bloom"]:
+				sim.s.rings[b] = maxi(int(sim.s.rings[b]), 12)
+			world.tree.set_rings(sim.s.rings, true)
+			for y: String in ["gears", "sap", "oil", "blossoms"]:
+				sim.gain(y, 4000.0)
+			await wait(2.0)
 			await check_0112(sim, world, hud)
 		_:
 			check("--only knows the part '%s' (orchard, hands, 0112)" % part, false)
@@ -995,7 +1001,11 @@ func check_0112(sim: Sim, world: World, hud: Hud) -> void:
 	await wait(0.2)
 	check("a ripe apple wiggles on the branch first", world.wiggling(world.falling.size() - 1))
 	var fruit: float = sim.s.total.fruit
-	await click(world.cam.unproject_position(world.falling[-1].node.global_position))
+	# Straight to the scene's own click, where the apple is this frame: at the test machine's
+	# frame rate it has swung away by the time a mouse event lands.
+	print("      (the apple's spot picks '%s'; %d on the tree)" % [main._pick(world.cam.unproject_position(world.falling[-1].node.global_position)), world.falling.size()])
+	main._click(world.cam.unproject_position(world.falling[-1].node.global_position))
+	await get_tree().process_frame
 	check("a wiggling apple can be picked", sim.s.total.fruit > fruit)
 	# Bink goes out on an errand and is not there to click.
 	sim.town.t.errand = {"id": "market", "left": 600.0}

@@ -21,6 +21,8 @@ func _ready() -> void:
 	sim = Game.sim
 	world = World.new()
 	add_child(world)
+	# A caught apple pays its Fruit (and a golden one its Music Box).
+	world.fruit_caught.connect(_on_caught)
 	world.apply_options(Game.opts)
 	Game.opts.changed.connect(func(_tab: String) -> void:
 		world.apply_options(Game.opts)
