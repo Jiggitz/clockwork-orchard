@@ -841,7 +841,7 @@ func _confirm_prune() -> void:
 func _panel_settings() -> void:
 	panel_title.text = "The Apprentice's Ledger"
 	var led: Dictionary = sim.s.ledger
-	_row(Ledger.called(led), "I identify as: %s%s" % [led.identity, ", " + led.pronoun if led.identity == "Other" else ""], button("Change", func() -> void: _ledger_name()))
+	_row(Ledger.called(led), "I identify as: %s%s" % [Ledger.shown(led.identity), ", " + led.pronoun if led.identity == "Other" else ""], button("Change", func() -> void: _ledger_name()))
 	panel_body.add_child(label("Tempo", 18, TEAL, true))
 	for d: Dictionary in sim.bal.tempos:
 		var id: String = d.id
@@ -982,7 +982,7 @@ func _ledger_name() -> void:
 		trouble.text = wrong if Ledger.tidy(field.text).length() >= Ledger.SHORTEST else ""
 		other.visible = _draft.identity == "Other"
 		go.disabled = wrong != "" or _draft.identity == ""
-	page.add_child(_choices(Ledger.IDENTITIES.map(func(i: String) -> Array: return [i, i]), "identity", look))
+	page.add_child(_choices(Ledger.IDENTITIES.map(func(i: String) -> Array: return [Ledger.shown(i), i]), "identity", look))
 	other.add_child(para("When people talk about you, they should say", 540, 17, dark))
 	other.add_child(_choices([["he / him", "he"], ["she / her", "she"], ["they / them", "they"]], "pronoun", look))
 	page.add_child(other)

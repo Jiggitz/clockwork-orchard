@@ -543,6 +543,7 @@ func check_words() -> void:
 		check("words for %s" % id, Ledger.fill(line, {"name": "Rowan", "identity": id, "pronoun": "they"}) == want[id])
 	for p: Array in [["he", "Male"], ["she", "Female"], ["they", "Non-binary"], ["", "Non-binary"]]:
 		check("words for Other, %s" % p[0], Ledger.fill(line, {"name": "Rowan", "identity": "Other", "pronoun": p[0]}) == want[p[1]])
+	check("Non-Binary is written with capitals, and saves keep their word", Ledger.IDENTITIES.map(Ledger.shown) == ["Male", "Female", "Non-Binary", "Other"] and "Non-binary" in Ledger.IDENTITIES)
 	# Every line in the game, for every identity.
 	var lines: Array = []
 	var gather := func(v: Variant, me: Callable) -> void:
@@ -1097,7 +1098,7 @@ func check_main_menu() -> void:
 	presets.load("res://export_presets.cfg")
 	var win := ".".join(Array(ver.split(".")).map(func(p: String) -> String: return str(int(p))))
 	check("the build name comes from project.godot (%s), and Windows says the same" % ver, Game.BUILD == Game.CHANNEL + " " + ver and str(presets.get_value("preset.0.options", "application/file_version", "")) == win)
-	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.12" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
+	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.13" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
 	var bink: BinkBody = main.world.bink
 	check("music at 80 is as loud as 30 used to be, and silent at 0", is_equal_approx(Game.slider_gain("Music", 80), 0.30) and Game.slider_gain("Music", 0) == 0.0 and is_equal_approx(Game.slider_gain("Effects", 80), 0.8))
 	check("Bink is a whole cat: bones (%d), coat, two eyes and collar gears" % bink._bones.size(), bink._bones.size() >= 25 and bink._coat.get_shader_parameter("coat") != null and bink._lids.size() == 2 and bink._gears.size() == 3)
@@ -1799,7 +1800,7 @@ func _run() -> void:
 	check("the Ledger eases the Tempo", sim.s.tempo == "sunday_garden" and not sim.can_set_tempo("light_frost"))
 	await press(find("Change", hud.panel))
 	await wait(0.2)
-	await press(find("Non-binary", hud.modal))
+	await press(find("Non-Binary", hud.modal))
 	await press(find("Keep it", hud.modal))
 	check("identity can change later", sim.s.ledger.identity == "Non-binary" and sim.s.ledger.name == "Tamsin" and not hud.veil.visible)
 	sim.s.tempo = "true_seasons"

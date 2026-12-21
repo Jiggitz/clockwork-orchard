@@ -22,6 +22,11 @@ static func blank() -> Dictionary:
 	return {"signed": false, "name": "", "identity": "", "pronoun": "they"}
 
 
+## An identity as the player reads it. The saved word stays "Non-binary", so older saves still match.
+static func shown(identity: String) -> String:
+	return "Non-Binary" if identity == "Non-binary" else identity
+
+
 static func pronoun(led: Dictionary) -> String:
 	match str(led.get("identity", "")):
 		"Male": return "he"

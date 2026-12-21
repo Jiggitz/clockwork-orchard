@@ -524,7 +524,7 @@ func _tab_gameplay(b: VBoxContainer) -> void:
 	if in_orchard and Game.sim.s.ledger.signed and Game.sim.begun():
 		var led: Dictionary = Game.sim.s.ledger
 		_line(b, "Name", _pair(Ledger.called(led), "ledger_name"))
-		_line(b, "I identify as", _pair(led.identity, "ledger_name"))
+		_line(b, "I identify as", _pair(Ledger.shown(led.identity), "ledger_name"))
 		_line(b, "Tempo", _pair("%s (%s)" % [Game.sim.tp.name, Game.sim.tp.plain], "ledger_tempo"), "A Tempo can only be eased, never hastened.")
 		_line(b, "Bink's Lessons", _pair("Hear any lesson again", "lessons", "Open"))
 	else:
