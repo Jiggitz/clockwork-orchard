@@ -524,7 +524,7 @@ func check_names() -> void:
 			var c := n.unicode_at(i)
 			var base := 97 if c >= 97 and c <= 122 else (65 if c >= 65 and c <= 90 else 0)
 			plain += char((c - base + 13) % 26 + base) if base > 0 else n[i]
-		if not Ledger.problem(plain).begins_with("The ledger's ink"):
+		if not Ledger.problem(plain).begins_with("The Ledger's ink"):
 			bad.append(n)
 	check("rude names get Bink's line %s" % [bad], bad.is_empty())
 	check("every suggested name is allowed", Game.balance.size() > 0 and Ledger._data().pick.all(func(n: String) -> bool: return Ledger.problem(n) == "" and Ledger.pick(n) != n))
@@ -1592,8 +1592,8 @@ func _run() -> void:
 	check("growing it finishes Bink's step, and the watch is ringed next without a lock", hud._step.is_empty() and hud._look == "watch" and not hud.guide.lock and hud.lesson_more.visible)
 	while hud.lesson.visible and hud._step.is_empty():
 		await press(hud.lesson_more)
-	await press(find("x1", hud.card))
-	await press(find("Graft on 10", hud.card)) if find("Graft on 10", hud.card) else null
+	await press(find("×1", hud.card))
+	await press(find("Grow 10 Rings", hud.card)) if find("Grow 10 Rings", hud.card) else null
 	await click(world.cam.unproject_position(world.tree.gear_pos("sap_tap")))
 	check("bud opens the Sap Tap card", hud.selected == "sap_tap")
 	hud.amount = 1

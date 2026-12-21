@@ -30,7 +30,7 @@ static func fill(hud: Hud) -> void:
 			b.disabled = p < 1.0)
 	var found: Array = hd.h.hallmarks
 	hud.panel_body.add_child(hud.label("Hallmarks  %d of %d" % [found.size(), hd.cfg.hallmarks.size()], 19, Hud.TEAL, true))
-	hud.panel_body.add_child(hud.para("Little secrets of the tree, stamped in brass when you find one. The next three to find are hinted at here. Bink has hunches about the rest.", 420, 15))
+	hud.panel_body.add_child(hud.para("Little secrets of the tree. Each one is stamped in brass when you find it. The next three to find are hinted at here. Bink has hunches about the rest.", 420, 15))
 	var hints := hd.hinted()
 	var hidden := 0
 	for m: Dictionary in hd.cfg.hallmarks:

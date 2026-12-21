@@ -91,7 +91,7 @@ static func problem(raw: String) -> String:
 	if RegEx.create_from_string("[\\p{L}\\p{N}]").search(s) == null:
 		return "A name needs a letter or two."
 	if _rude(s):
-		return "The ledger's ink won't take that one."
+		return "The Ledger's ink won't take that one."
 	return ""
 
 

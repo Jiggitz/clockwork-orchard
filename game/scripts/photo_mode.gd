@@ -60,7 +60,7 @@ func _build_bar() -> void:
 	head.add_theme_constant_override("separation", 14)
 	v.add_child(head)
 	head.add_child(title("Camera Obscura", 22))
-	var hint := para("Drag to turn. Right-drag to slide. Wheel to come closer.", 420, 14, SOFT)
+	var hint := para("Drag to turn. Right-drag to slide. Use the wheel to come closer.", 420, 14, SOFT)
 	head.add_child(hint)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
