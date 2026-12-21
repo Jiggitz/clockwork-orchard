@@ -302,6 +302,7 @@ func _build_card() -> void:
 	root.add_child(card)
 
 
+var card_scroll: ScrollContainer
 const CARD_W := 500.0          ## the right side bar, shared by the branch cards and the menus
 
 
@@ -329,7 +330,11 @@ func _rebuild_card() -> void:
 	var d: Dictionary = sim.bal.branches[id]
 	var v := VBoxContainer.new()
 	v.custom_minimum_size.x = CARD_W - 40.0
-	card.add_child(v)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card_scroll = ScrollContainer.new()
+	card_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	card_scroll.add_child(v)
+	card.add_child(card_scroll)
 	var top := HBoxContainer.new()
 	v.add_child(top)
 	var name_l := title(d.name, 24)
@@ -482,6 +487,17 @@ func _grow(id: String) -> void:
 func _refresh_card() -> void:
 	for f in _live_card:
 		f.call()
+	_fit_card()
+
+
+## A card is as tall as what it holds. Where a small window or a large UI scale leaves too
+## little room above the medallions, it scrolls instead of running off the screen.
+func _fit_card() -> void:
+	if card_scroll == null or not card.visible:
+		return
+	var raised := medal_strip != null and medal_strip.offset_bottom < -30.0
+	var room := root.size.y - side_top() - (112.0 if raised else 42.0) - 50.0 - 40.0
+	card_scroll.custom_minimum_size.y = maxf(120.0, minf(card_scroll.get_child(0).get_combined_minimum_size().y, room))
 	card.reset_size()
 
 
@@ -699,7 +715,7 @@ func _panel_satchel() -> void:
 		if n > 0:
 			any = true
 			var wb := button("Wind", func() -> void: open_box(tier))
-			_row("%s x%d" % [sim.bal.boxes[tier].name, n], "Wind the key, hear its tune and see what's inside.", wb)
+			_row("%s ×%d" % [sim.bal.boxes[tier].name, n], "Wind the key, hear its tune and see what's inside.", wb)
 			if not targets.has("wind"):
 				targets["wind"] = wb
 	for id: String in sim.bal.items:
@@ -707,7 +723,7 @@ func _panel_satchel() -> void:
 		if n > 0:
 			any = true
 			var d: Dictionary = sim.bal.items[id]
-			_row("%s x%d" % [d.name, n], d.text, null if id in ["wax_seal", "graft_cutting"] else button("Use", func() -> void: sim.use_item(id)))
+			_row("%s ×%d" % [d.name, n], d.text, null if id in ["wax_seal", "graft_cutting"] else button("Use", func() -> void: sim.use_item(id)))
 	any = any or not sim.town.t.fruit.is_empty() or sim.skies.tools_open()
 	TownPanel.fruit_section(self)
 	TownPanel.tools_section(self)
@@ -1477,6 +1493,8 @@ func _build_modal() -> void:
 	root.add_child(veil)
 	modal_mid = CenterContainer.new()
 	modal_mid.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# A page taller than the window spills evenly, so shrinking it (advance) keeps it centered.
+	modal_mid.grow_vertical = Control.GROW_DIRECTION_BOTH
 	veil.add_child(modal_mid)
 	modal = PanelContainer.new()
 	modal.add_theme_stylebox_override("panel", plate(28, 18))
@@ -1573,7 +1591,7 @@ func open_all_boxes() -> void:
 		v.add_child(label("%s %s" % [Sim.fmt(yields[y]), txt.yield.get(y, y.capitalize())], 20, Color(1.0, 0.86, 0.5), true))
 	for id: String in items:
 		var d: Dictionary = sim.bal.items[id]
-		v.add_child(label("%s%s" % [d.name, "" if int(items[id]) == 1 else " x%d" % int(items[id])], 18, TEAL, true))
+		v.add_child(label("%s%s" % [d.name, "" if int(items[id]) == 1 else " ×%d" % int(items[id])], 18, TEAL, true))
 	if not items.is_empty():
 		v.add_child(para("The trinkets are in the Satchel.", 460, 15))
 	v.add_child(button("Lovely", close_modal))

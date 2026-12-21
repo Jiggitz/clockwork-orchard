@@ -75,6 +75,8 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		hud._end_talk()
 	sim.s.lessons_mode = "skip"
 	match part:
+		"fit":
+			await check_fit(sim, world, hud)
 		"orchard":
 			if not sim.orchard.planted():
 				sim.orchard.on_prune()
@@ -101,7 +103,7 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			await wait(2.0)
 			await check_0112(sim, world, hud)
 		_:
-			check("--only knows the part '%s' (orchard, hands, 0112)" % part, false)
+			check("--only knows the part '%s' (orchard, hands, 0112, fit)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -1842,3 +1844,160 @@ func _run() -> void:
 	var fps := (Engine.get_frames_drawn() - f0) * 1000.0 / (Time.get_ticks_msec() - t0)
 	check("holds 60 frames per second (%.0f uncapped, slowest frame %.1f ms)" % [fps, worst], fps >= 60.0)
 	done()
+
+
+# --- Cut-off text (--only=fit) ---------------------------------------------------------------
+# Opens every menu, card, page and talk at three UI scales and looks for text that runs off the
+# screen, out of its panel, or is squeezed smaller than it needs.
+
+var _cut := {}
+
+
+func _scan(where: String, n: Node, clip: Rect2) -> void:
+	for c in n.get_children(true):
+		if c is CanvasItem and not c.visible:
+			continue
+		var inside := clip
+		if c is Control:
+			var r: Rect2 = c.get_global_rect()
+			var text: String = c.text if c is Label or c is Button else ""
+			if text != "" or c is PanelContainer:
+				var need: Vector2 = c.get_combined_minimum_size() * c.get_global_transform().get_scale()
+				var why := ""
+				if r.position.x < inside.position.x - 1.5 or r.end.x > inside.end.x + 1.5:
+					why += " too wide"
+				if r.position.y < inside.position.y - 1.5 or r.end.y > inside.end.y + 1.5:
+					why += " too tall"
+				if need.x > r.size.x + 1.5 or need.y > r.size.y + 1.5:
+					why += " squeezed"
+				if c is Label and c.get_visible_line_count() < c.get_line_count():
+					why += " lines missing"
+				if why != "":
+					_cut["%s:%s \"%s\" %s" % [where, why, text.left(60), r]] = true
+			if c is ScrollContainer:
+				# It scrolls up and down, so only the width can cut anything off in there.
+				inside = Rect2(r.position.x, -1e6, r.size.x, 2e6)
+		_scan(where, c, inside)
+
+
+func _look_over(where: String, n: Node, sec := 0.2) -> void:
+	await wait(sec)
+	_scan(where, n, get_viewport().get_visible_rect())
+
+
+func _fit_result(what: String) -> void:
+	for k: String in _cut:
+		print("      cut off: ", k)
+	check("no text is cut off: " + what, _cut.is_empty())
+	_cut.clear()
+
+
+func check_fit(sim: Sim, world: World, hud: Hud) -> void:
+	# A late, crowded orchard, so every panel is as full as it gets.
+	if DisplayServer.get_name() == "headless":
+		get_window().size = Vector2i(1600, 900)
+	for y: String in Sim.YIELDS:
+		sim.s["yield"][y] = 48200.0
+		sim.s.total[y] = 9.9e9
+	for b: String in ["trunk", "sap_tap", "refinery", "bloom"]:
+		sim.s.rings[b] = 60
+	world.tree.set_rings(sim.s.rings, true)
+	sim.s.level = 25
+	sim.s.jewels = 40
+	sim.s.prunes = 3
+	sim.s.thaw = 2
+	sim.s.roots = {"marrow": 12}
+	sim.s.pages = Game.text.pages.keys()
+	for p: String in sim.s.pages:
+		sim.s.read[p] = 1
+	for i: String in sim.bal.items:
+		sim.s.items[i] = 12
+	if not sim.orchard.planted():
+		sim.orchard.on_prune()
+	for l: Dictionary in Game.text.lessons:
+		if not l.id in sim.s.lessons:
+			sim.s.lessons.append(l.id)
+	sim.recalc()
+	var was: float = get_window().content_scale_factor
+	for ui: int in [100, 125, 150]:
+		get_window().content_scale_factor = ui / 100.0
+		await _look_over("screen", hud.root, 0.5)
+		for p: String in ["workbench", "board", "town", "orchard", "hillside", "movement", "satchel", "archive", "shears", "settings"]:
+			for t: String in sim.bal.boxes:
+				sim.s.boxes[t] = 12
+			hud.close_modal()
+			hud.toggle_panel(p)
+			await _look_over("menu " + p, hud.root, 0.7)
+			hud.toggle_panel("")
+		for b: String in ["trunk", "sap_tap", "refinery", "bloom"]:
+			hud.select(b)
+			await _look_over("card " + b, hud.root, 0.3)
+		hud.select("")
+		_fit_result("menus and cards at %d%%" % ui)
+		for pg: String in Game.text.pages:
+			hud.show_page(pg)
+			await _look_over("page " + pg, hud.root)
+		hud.show_demo_end()
+		await _look_over("end of the demo", hud.root)
+		for t: String in sim.bal.boxes:
+			hud.open_box(t)
+			await _look_over("box " + t, hud.root, 1.2)
+		hud.open_all_boxes()
+		await _look_over("every box", hud.root, 1.4)
+		hud._draft = {"name": "Wwwwwwwwwwwwwwww", "identity": "Other", "pronoun": "they", "tempo": "true_seasons"}
+		hud._ledger_name()
+		await _look_over("Ledger", hud.root)
+		hud._draft.tempo = "true_seasons"
+		hud._ledger_tempo()
+		await _look_over("Tempo", hud.root)
+		hud._confirm_prune()
+		await _look_over("Prune", hud.root)
+		hud.show_report({"gone": 90000.0, "frost": true, "seasons": 4, "made": {"gears": 1e6, "sap": 1e6, "oil": 1e6, "blossoms": 1e6, "fruit": 1e6}})
+		await _look_over("Report", hud.root)
+		hud.close_modal()
+		_fit_result("pages and pop-ups at %d%%" % ui)
+		var talks: Array = Game.text.lessons + Game.text.arrival.values()
+		for l: Dictionary in talks:
+			if not l.has("lines"):
+				continue
+			var said: Array = l.lines + l.get("after", [])
+			for r: Dictionary in l.get("replies", []):
+				said = said + r.get("answer", [])
+			hud.lesson.visible = true
+			hud.reply_box.visible = false
+			hud.lesson_more.visible = true
+			for line: Dictionary in said:
+				hud.lesson_text.text = hud.tx(line.text)
+				hud.lesson_text.visible_ratio = 1.0
+				await get_tree().process_frame
+				await get_tree().process_frame
+				_scan("talk " + l.id, hud.lesson, get_viewport().get_visible_rect())
+			if l.has("replies"):
+				hud._talk = l
+				hud._lines = []
+				hud._step = {}
+				hud._replies = l.replies.duplicate()
+				hud._offer_replies()
+				await _look_over("replies " + l.id, hud.lesson)
+				hud._replies = []
+			hud.lesson.visible = false
+		_fit_result("talks and replies at %d%%" % ui)
+	for ui: int in [100, 125, 150]:
+		get_window().content_scale_factor = ui / 100.0
+		main.menu.show_pause()
+		await _look_over("pause menu", main.menu.root)
+		for t: String in Settings.TABS:
+			main.menu.show_settings(t)
+			await _look_over("settings " + t, main.menu.root)
+		_fit_result("pause menu and settings at %d%%" % ui)
+	main.menu.shut()
+	get_window().content_scale_factor = was
+	# Text drawn by hand on the dials, which cuts itself off at a set width.
+	var long: Array[String] = []
+	for k: Dictionary in sim.bal.skills:
+		if hud.title_font.get_string_size(k.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x > 280.0 or hud.bold_font.get_string_size(k.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x > 280.0:
+			long.append(k.name)
+	for e: Dictionary in sim.bal.town.errands:
+		if hud.bold_font.get_string_size(e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > hud.journey.W - 100.0:
+			long.append(e.name)
+	check("wheel and errand names fit their plates %s" % [long], long.is_empty())

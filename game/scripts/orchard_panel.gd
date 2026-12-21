@@ -43,7 +43,7 @@ static func fill(hud: Hud) -> void:
 				continue
 			var id: String = d.id
 			var picked := chosen.count(id)
-			var b := hud.button("%s x%d%s" % [d.name, n, "  ✓" if picked == 1 else ("  ✓✓" if picked == 2 else "")], func() -> void:
+			var b := hud.button("%s ×%d%s" % [d.name, n, "  ✓" if picked == 1 else ("  ✓✓" if picked == 2 else "")], func() -> void:
 				if chosen.count(id) > 0 and (chosen.size() >= 2 or chosen.count(id) >= n):
 					chosen.erase(id)
 				elif chosen.size() < 2:
