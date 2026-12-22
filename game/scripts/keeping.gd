@@ -43,6 +43,12 @@ func _on_event(kind: String, d: Dictionary) -> void:
 	match kind:
 		"frozen":
 			k.winter_clean = false
+		"grafted":
+			# A hybrid found after the binding was kept takes a free place, never a full one.
+			if binding() and d.get("kind", "") == "hybrid" and not d.id in k.bound and k.bound.size() < bind_slots():
+				k.bound.append(d.id)
+				sim.recalc()
+				sim.event.emit("bound", {})
 		"marked":
 			if seed_part_open("pip") and d.get("marks", []).size() >= int(part("pip").marks):
 				_finish_part("pip")

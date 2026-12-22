@@ -62,6 +62,7 @@ var _toast_wait: Array = []      ## toasts waiting for room: [text, colour]
 var watch_panel: PanelContainer
 var year_panel: PanelContainer
 var year_pick: Button            ## opens the three Years on offer, in winter
+var years_open := false          ## the Year Ahead's cards are the page that is open
 var veil: ColorRect
 var modal: PanelContainer
 var modal_mid: CenterContainer
@@ -1551,6 +1552,7 @@ func _open_modal(head: String, w: float) -> VBoxContainer:
 	for c in modal.get_children():
 		modal.remove_child(c)
 		c.queue_free()
+	years_open = false
 	var v := VBoxContainer.new()
 	v.custom_minimum_size.x = w
 	v.add_theme_constant_override("separation", 14)
@@ -1565,6 +1567,7 @@ func _open_modal(head: String, w: float) -> VBoxContainer:
 
 func close_modal() -> void:
 	veil.visible = false
+	years_open = false
 
 
 func open_box(tier: String) -> void:
@@ -2028,6 +2031,8 @@ func refresh() -> void:
 		season_note.text += "\n" + KeepingPanel.year_note(self)
 	season_key.visible = int(sim.s.items.get("season_key", 0)) > 0
 	year_pick.visible = not sim.keeping.k.year_offer.is_empty()
+	if years_open and veil.visible and sim.keeping.k.year_offer.is_empty():
+		close_modal()   # spring has come: the cards can no longer be chosen
 	year_pick.text = "The Year Ahead" if sim.keeping.year_choice_waits() else "Year chosen  ✓"
 	for y: String in res:
 		res[y].cell.visible = y == "gears" or sim.s.total[y] > 0.0

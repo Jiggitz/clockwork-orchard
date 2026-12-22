@@ -55,6 +55,7 @@ static func open_years(hud: Hud) -> void:
 	if kp.k.year_offer.is_empty():
 		return
 	var v := hud._open_modal("The Year Ahead", 760)
+	hud.years_open = true
 	v.add_child(hud.para("Winter is the time to read Aldous's pages. Choose the Year that follows this winter. A harder Year pays a better Music Box when it has run its course. Choose nothing, and the Year comes plain.", 760, 16))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 14)
