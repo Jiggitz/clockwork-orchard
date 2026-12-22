@@ -195,7 +195,8 @@
     { "id": "smoker", "name": "Marrow's Smoker", "fx": {}, "text": "Rust Mites leave twice as fast. Marrow swears by it." },
     {"id": "sedge_whistle", "name": "The Sedge Whistle", "fx": {"sap": 1.03}, "text": "+3% Sap, for good. Cut from the first green reed at the Sedge Pond."},
     {"id": "hazel_catkin", "name": "The Hazel Catkin", "fx": {"tend": 1.03}, "text": "Winding pays 3% more, for good. It was still wet with rain when Bink picked it."},
-    {"id": "dove_band", "name": "The Dove's Band", "fx": {"frost": 0.95}, "text": "Frost creeps 5% more slowly, for good. A brass leg band from the Old Dovecote."}
+    {"id": "dove_band", "name": "The Dove's Band", "fx": {"frost": 0.95}, "text": "Frost creeps 5% more slowly, for good. A brass leg band from the Old Dovecote."},
+    {"id": "aldous_knife", "name": "Aldous's Pocketknife", "fx": {}, "text": "One more Graft trait to choose from at every Prune, for good. A grafting knife with a walnut handle, hidden behind the workshop clock."}
   ],
   "roots": { "favor": 3, "tiers": [ { "name": "Budding", "at": 2 }, { "name": "Rooted", "at": 10 } ] },
   "favors": [
@@ -544,6 +545,42 @@
       "summer": {"id": "lantern", "name": "Lantern Night", "from": 0.72, "to": 1.0, "acts": 5, "cost": {"kind": "yield", "yield": "oil", "ticks": 45, "least": 150}, "craft": 12, "box": "copper", "roots": "marrow"},
       "autumn": {"id": "fair", "name": "Harvest Fair", "from": 0.0, "to": 1.0, "acts": 0},
       "winter": {"id": "vigil", "name": "Frost Vigil", "from": 0.12, "to": 0.6, "acts": 6, "every": 8, "frost_back": 0.12, "craft": 12, "box": "copper", "roots": "marrow"}
+    },
+    "pinboard": {
+      "_note": "Ottilie's Pinboard, Night Sightings and the workshop's secrets. A clue pins itself when 'when' comes true. 'night_chance' is the chance an evening shows a sighting after the first.",
+      "thread_craft": 15,
+      "thread_box": "copper",
+      "last_box": "brass",
+      "sighting_craft": 10,
+      "secret_craft": 10,
+      "night_chance": 0.7,
+      "drawer_pages": ["summer", "bark", "hatch"],
+      "drawer_box": "brass",
+      "clues": [
+        {"id": "clock", "name": "The Stopped Clock", "when": "curio:clock"},
+        {"id": "tower", "name": "The Tower's Hands", "when": "view"},
+        {"id": "prints", "name": "Three-Toed Prints", "when": "moment:prints"},
+        {"id": "roof", "name": "The Shape on the Ridge", "when": "sighting:roof"},
+        {"id": "visitor", "name": "The Night Visitor", "when": "visitor"},
+        {"id": "floorboard", "name": "The Loose Floorboard", "when": "secret:floorboard"},
+        {"id": "ferry", "name": "The Ferry Lantern", "when": "sighting:ferry"},
+        {"id": "drawer", "name": "The Oil Receipts", "when": "secret:drawer"},
+        {"id": "farbank", "name": "The Far-Bank Lantern", "when": "sighting:farbank"},
+        {"id": "window", "name": "The Lit Window", "when": "sighting:window"}
+      ],
+      "threads": [
+        {"id": "tick", "name": "The Same Tick", "pair": ["clock", "tower"]},
+        {"id": "walker", "name": "What Walks in the Gray", "pair": ["prints", "roof"]},
+        {"id": "listener", "name": "What It Listens For", "pair": ["visitor", "floorboard"]},
+        {"id": "oil", "name": "The Oil at the Landing", "pair": ["ferry", "drawer"]},
+        {"id": "awake", "name": "Somebody Is Awake", "pair": ["farbank", "window"]}
+      ],
+      "sightings": [
+        {"id": "farbank", "name": "A lantern on the far bank"},
+        {"id": "roof", "name": "A shape on the far ridge"},
+        {"id": "window", "name": "A lit window on the far bank"},
+        {"id": "ferry", "name": "The ferry's lantern"}
+      ]
     }
   },
   "endless_chime": { "text": "Ripen %s Fruit in all", "stat": "total:fruit", "start": 25000000, "mul": 2.5, "craft": 160, "box": "copper" }

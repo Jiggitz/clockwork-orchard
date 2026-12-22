@@ -455,13 +455,23 @@ func _way(dir: String, sim: Sim, hud: Hud) -> void:
 		await get_tree().create_timer(0.5).timeout
 		wy.day_state().n = int(wy.day_def().acts)
 		wy.kindle()
+	if Game.args.has("pin"):
+		var pin := sim.valley.pin
+		for cl: Dictionary in pin.cfg.clues:
+			if cl.id != "window":
+				pin.v.clues.append(cl.id)
+		pin.v.threads = ["tick", "walker", "listener"]
+		pin.v.secrets = ["drawer"]
+		sim.s.hatch_clicks = 1
+		pin.v.tonight = String(Game.args.get("sight", ""))
+		pin._was_evening = true
 	w.set_thaw(sim.thaw_radius(), true)
 	main.valley_view.sync(true)
 	await get_tree().create_timer(1.5).timeout
 	if hud.lesson.visible:
 		hud._end_talk()
 	if Game.args.get("cut", "") == "panel":
-		for t: String in ["road", "hollows", "returning", "days"]:
+		for t: String in (["pinboard", "sightings"] if Game.args.has("pin") else ["road", "hollows", "returning", "days"]):
 			ValleyPanel.tab = t
 			if hud.panel_open != "town":
 				hud.toggle_panel("town")
@@ -482,13 +492,18 @@ func _way(dir: String, sim: Sim, hud: Hud) -> void:
 		["cote", Vector3(-19.5, -5.8, -20.5), 11.0, 3.4, 0.45], ["top", Vector3(-12.5, -3.2, -17), 8.5, 3.5, 0.5],
 		["bees", Vector3(3.5, -8.0, -47.5), 4.5, 2.6, 0.3], ["square", c + Vector3(0, -6.5, 0), 21.0, 0.3, 0.5],
 		["tower", c + Vector3(0, 1.5, -9), 17.0, 0.2, 0.1], ["race", c + Vector3(-20, -8.3, 4.6), 15.0, 0.3, 0.85], ["green", c + Vector3(12.6, -7.8, 5.2), 11.0, 0.3, 0.8]]
+	var pv: PinboardView = main.valley_view.pins
+	var sp: Dictionary = w.town.spots
+	cuts.append_array([["p_board", pv.spots.pin.at, 3.6, 1.376, 0.12], ["p_cab", pv.spots["sec:drawer"].at, 5.0, -0.95, 0.25], ["p_floor", pv.spots["sec:floorboard"].at, 3.2, 0.8, 0.6],
+		["p_ferry", sp["s:ferry"].at, 11.0, 0.9, 0.45], ["p_farbank", sp["s:farbank"].at, 18.0, PI / 2, 0.25], ["p_window", sp["s:window"].at, 14.0, PI / 2, 0.35], ["p_roof", sp["s:roof"].at, 45.0, PI / 2, 0.12]])
 	var want: String = Game.args.get("cut", "")
 	var first := true
 	for cut: Array in cuts:
 		if want != "" and not cut[0] in want.split(","):
 			continue
 		var t: Vector3 = cut[1]
-		t.y = w.height(t.x, t.z) + (1.0 if cut[0] != "tower" else 10.0)
+		if not String(cut[0]).begins_with("p_"):
+			t.y = w.height(t.x, t.z) + (1.0 if cut[0] != "tower" else 10.0)
 		w.photo_target = t
 		w.photo_dist = cut[2]
 		w.photo_yaw = cut[3]

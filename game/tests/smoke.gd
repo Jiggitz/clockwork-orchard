@@ -108,10 +108,12 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			await check_valley(sim, world, hud)
 		"wayside":
 			check_wayside_rules()
+		"pinboard":
+			check_pinboard_rules()
 		"pacing":
 			await check_pacing(sim, world, hud)
 		_:
-			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping, valley, wayside, pacing)" % part, false)
+			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, pacing)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -1040,7 +1042,17 @@ func hold(at: Vector2, sec: float) -> void:
 ## Active play (docs/active-play.md), by mouse on the real scene.
 func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	var hd := sim.hands
+	# One of Bink's Lessons can come due at any moment, and its ring holds the clicks below back.
+	await finish_guiding()
 	await clear_popups()
+	if main.hud.lesson.visible:
+		print("      (ending the talk '%s' so the hands can be checked)" % String(main.hud._talk.get("id", "?")))
+		main.hud._end_talk()
+		await wait(0.5)
+	# The Pinboard's two Lessons stay quiet while the hands are checked.
+	for id: String in ["pinboard", "sightings"]:
+		main.hud._seen[id] = true
+	main.hud._queue = main.hud._queue.filter(func(l: Dictionary) -> bool: return not String(l.get("id", "")) in ["pinboard", "sightings"])
 	# No apples on the way down past the gear: this is about winding. Autumn now lasts ten
 	# minutes, so step out of it or the tree keeps dropping them.
 	if sim.season() == "autumn":
@@ -2216,7 +2228,15 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 			way.home_state(h.id).made = true
 			way.home_state(h.id).greets = 2
 			way.home_state(h.id).here = 600.0
-		for t: String in ["mending", "moments", "shelf", "road", "hollows", "returning", "days"]:
+		# The Pinboard with every clue up, some tied and one chosen, and a sighting out.
+		for cl: Dictionary in sim.valley.pin.cfg.clues:
+			if not cl.id in sim.valley.pin.v.clues:
+				sim.valley.pin.v.clues.append(cl.id)
+		sim.valley.pin.v.threads = ["tick", "walker"]
+		sim.valley.pin.v.sightings = ["roof", "ferry"]
+		sim.valley.pin.v.tonight = "window"
+		PinboardPanel.picked = "drawer"
+		for t: String in ["mending", "moments", "shelf", "road", "hollows", "returning", "days", "pinboard", "sightings"]:
 			ValleyPanel.tab = t
 			hud.toggle_panel("town")
 			await _look_over("menu Hollowmere " + t, hud.root, 0.7)
@@ -2519,6 +2539,71 @@ func check_wayside_rules() -> void:
 	var old := Sim.new(Game.balance, {"valley": {"lists": {}, "given": {}, "mended": [], "moments": [], "keeps": [], "keeps_seen": [], "visits": 0, "sweeps": 0}, "time": 50.0})
 	old.tick(0.1)
 	check("an older save loads", old.valley.way.lamps() == 0)
+
+
+# --- Ottilie's Pinboard, Night Sightings, the workshop's secrets (--only=pinboard) -------------
+
+func check_pinboard_rules() -> void:
+	var sim := Sim.new(Game.balance)
+	var p := sim.valley.pin
+	sim.tick(0.1)
+	check("board empty at the start", not p.open() and p.tonight() == "")
+	sim.hands.note_curio("clock", 99)
+	sim.s.warmth = 1300.0
+	sim.tick(0.1)
+	check("clock and tower pin themselves", p.has_clue("clock") and p.has_clue("tower") and p.pairs_waiting() == 1)
+	check("case shut before its thread", not p.secret_open("case") and p.try_secret("case") == "")
+	var tries := int(p.v.pin_tries)
+	check("a clue can't be tied to itself", p.join("clock", "clock").is_empty() and int(p.v.pin_tries) == tries)
+	var boxes := int(sim.s.boxes.get("copper", 0))
+	check("the right pair ties", not p.join("tower", "clock").is_empty() and p.joined("tick") and int(sim.s.boxes.get("copper", 0)) == boxes + 1)
+	check("tied once only", p.join("clock", "tower").is_empty() and p.v.threads.size() == 1)
+	check("the case opens and gives the knife", p.secret_open("case") and p.try_secret("case") == "found" and "aldous_knife" in sim.s.trinkets and p.try_secret("case") == "")
+	# the drawer
+	check("drawer wants three pages", p.secret_open("drawer") and p.try_secret("drawer") == "locked" and not p.found("drawer"))
+	for pg: String in p.cfg.drawer_pages:
+		if not pg in sim.s.pages:
+			sim.s.pages.append(pg)
+	var brass := int(sim.s.boxes.get("brass", 0))
+	check("drawer opens with them", p.try_secret("drawer") == "found" and int(sim.s.boxes.get("brass", 0)) == brass + 1)
+	sim.s.hatch_clicks = 1
+	check("floorboard found", p.try_secret("floorboard") == "found")
+	sim.tick(0.1)
+	check("secrets become clues", p.has_clue("drawer") and p.has_clue("floorboard"))
+	check("a wrong pair costs nothing but a try", p.join("drawer", "floorboard").is_empty() and int(p.v.pin_tries) == tries + 2)
+	# sightings: one each evening until all four are marked
+	var seen := 0
+	for night in 12:
+		sim.s.season_t = sim.season_len() * 0.5
+		sim.tick(0.1)
+		if night == 0:
+			check("nothing by day", p.tonight() == "")
+		sim.s.season_t = sim.season_len() * 0.9
+		sim.tick(0.1)
+		var id := p.tonight()
+		if night == 0:
+			check("the first evening shows a sighting", id != "")
+			sim.s.season_t = 1.0
+			sim.tick(0.1)
+			check("unmarked, it is gone at dawn and not lost", p.tonight() == "" and p.v.sightings.is_empty())
+			continue
+		if id != "":
+			check("mark %s" % id, p.mark(id) and not p.mark(id))
+			seen += 1
+	check("all four sightings marked", p.v.sightings.size() == 4 and seen == 4)
+	sim.tick(0.1)
+	check("oil thread ties", not p.join("ferry", "drawer").is_empty())
+	check("awake thread ties", not p.join("window", "farbank").is_empty())
+	sim.hands.h.visitors = 1
+	if not "prints" in p.v.moments:
+		p.v.moments.append("prints")
+	sim.tick(0.1)
+	check("walker and listener tie, last pays brass", not p.join("prints", "roof").is_empty() and not p.join("visitor", "floorboard").is_empty() and p.v.threads.size() == 5)
+	var again := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(sim.s)))
+	check("save keeps the board", again.valley.pin.v.threads.size() == 5 and again.valley.pin.found("case") and again.valley.pin.v.sightings.size() == 4)
+	var old := Sim.new(Game.balance, {"valley": {"lists": {}, "given": {}, "mended": [], "moments": [], "keeps": [], "keeps_seen": [], "visits": 0, "sweeps": 0}, "time": 50.0})
+	old.tick(0.1)
+	check("an older save loads", not old.valley.pin.open())
 
 
 # --- Pacing (--only=pacing): the Workbench, healing Prunes, refits, Favors, seasons -----------

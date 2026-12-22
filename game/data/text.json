@@ -303,7 +303,9 @@
     {"id": "road", "title": "The Lamplit Road", "who": "bink", "teach": true, "stat": "road_ready", "target": 1, "lines": [{"mood": "neutral", "text": "Do you see the lamp posts along the lane, {name}? That's the Lamplit Road. It runs from our gate all the way down to the square, and every lamp on it has gone dark.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "happy", "text": "Open the Road page. Fill a lamp with Oil and it burns for good, and the Thaw gathers around it ahead of the Thaw Rings. That can set a Stilled Moment free early."}, {"mood": "neutral", "text": "Every lamp costs more than the last, and every third one opens something. In the evening you can light the whole road by hand, and the tree makes a little more until dawn."}]},
     {"id": "hollows", "title": "Still Hollows", "who": "bink", "teach": true, "stat": "hollows_open", "target": 1, "lines": [{"mood": "worried", "text": "Some places didn't wake when the Thaw came through. Look at the Hazel Dell, the Sedge Pond and the Old Dovecote: they're still gray, with green all around them.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "Those are Still Hollows. Each one sets a challenge in three tiers, and you'll find them on the Hollows page. There's no time limit, and you can try as often as you like."}, {"mood": "happy", "text": "The first tier melts the Hollow for good. The harder tiers pay the best rewards in the valley, because they're the hardest things in it."}]},
     {"id": "returning", "title": "The Returning", "who": "bink", "teach": true, "stat": "homes_ready", "target": 1, "lines": [{"mood": "happy", "text": "I heard a bird, {name}! Only one, and it was a long way off. Most of the animals fled when time stopped, but I think they'd come back if they had somewhere to go.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "Open the Returning page. Make a home for an animal and it will come visiting. When it does, find it through the spyglass and click it for a small gift."}, {"mood": "happy", "text": "Greet an animal three times and it stays for good, and each one helps the orchard in its own way. Setting out food brings the next visit sooner. I'll only watch them. Mostly."}]},
-    {"id": "days", "title": "Valley Days", "who": "bink", "teach": true, "stat": "day_open", "target": 1, "lines": [{"mood": "happy", "text": "There are people in the square, {name}, and they're putting things up! It's a Valley Day. One comes around every season, so you can never miss one for good.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "Open the Days page to join in. Spring has Blossom Day, summer has Lantern Night, autumn has the Harvest Fair and winter has the Frost Vigil."}, {"mood": "happy", "text": "Do everything a Day asks and the valley thanks you with a Music Box. Go on, they're waiting for us!"}]}
+    {"id": "days", "title": "Valley Days", "who": "bink", "teach": true, "stat": "day_open", "target": 1, "lines": [{"mood": "happy", "text": "There are people in the square, {name}, and they're putting things up! It's a Valley Day. One comes around every season, so you can never miss one for good.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "Open the Days page to join in. Spring has Blossom Day, summer has Lantern Night, autumn has the Harvest Fair and winter has the Frost Vigil."}, {"mood": "happy", "text": "Do everything a Day asks and the valley thanks you with a Music Box. Go on, they're waiting for us!"}]},
+    {"id": "pinboard", "title": "Ottilie's Pinboard", "who": "bink", "teach": true, "stat": "clues", "target": 2, "lines": [{"mood": "happy", "text": "I've been pinning things to Ottilie's old corkboard by the shelf, {name}. Everything odd we come across goes up there.", "look": "pinboard"}, {"mood": "neutral", "text": "Click the board to see the clues. Click one clue and then another to join them with red thread. If they belong together, I'll work out what they mean."}, {"mood": "happy", "text": "A wrong pair costs nothing, so guess all you like. I'm very good at this. I've solved almost one mystery already."}]},
+    {"id": "sightings", "title": "Night Sightings", "who": "bink", "teach": true, "stat": "sighting_out", "target": 1, "lines": [{"mood": "worried", "text": "On some evenings the spyglass shows something it shouldn't, {name}. When I tell you something is out there, open Hollowmere and look for it before dawn.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "Click what you find to mark it, and it goes on the Pinboard as a clue. If dawn comes first, don't worry. It will be back on another evening."}]}
   ],
   "arrival": {
     "greet": { "id": "greet", "who": "bink", "lines": [
@@ -673,6 +675,195 @@
           "They hang upside down and they still look comfortable. I tried it. I don't want to talk about it.",
           "They come out exactly when the lamps do. Somebody up there can still tell the time."
         ]
+      }
+    },
+    "pinboard": {
+      "note": "Every loose clue is pinned here by itself. Click one clue and then another to join them with red thread. If they belong together, Bink works something out. A wrong pair costs nothing.",
+      "empty": "Nothing is pinned here yet.",
+      "pick": "Now click the clue that belongs with it.",
+      "count": "%d of %d threads tied",
+      "loose": "Loose clues",
+      "tied": "Threads tied",
+      "all": "Every thread on the board is tied. Whatever is still missing isn't on the board yet.",
+      "wrong": [
+        "Hmm. I don't think those two know each other, {name}.",
+        "I tied them together and nothing happened in my head. Try another pair.",
+        "That's a lot of thread for two things that don't match.",
+        "Maybe? No. I'm fairly sure that's a no."
+      ],
+      "clues": {
+        "clock": "The tall clock in the glasshouse stopped the night Ottilie left and has not moved since.",
+        "tower": "Seen through the spyglass, the hands of Hollowmere's clock tower stopped on the same minute as the clock in the glasshouse.",
+        "prints": "There are three-toed prints on the footbridge, a long stride apart, pressed into the frost after it fell.",
+        "roof": "Something tall stood on the ridge across the river at dusk, with a long neck. It did not move while you watched.",
+        "visitor": "Something walked across the glasshouse roof in the night and stood there for a long time.",
+        "floorboard": "There is a loose floorboard beside the hatch. The ticking under the floor is loudest there.",
+        "ferry": "The lantern on the ferry was lit at the landing one evening, though the river is frozen and the ferry has not sailed since the Stillness came.",
+        "drawer": "A book of receipts from Ottilie's locked drawer lists one flask of lamp oil every week, each marked \"left at the landing.\" The receipts run for years.",
+        "farbank": "A lantern moved along the far bank at dusk, where nobody lives now.",
+        "window": "One window was lit in the house on the far bank, which the Thaw has not reached."
+      },
+      "threads": {
+        "tick": {
+          "lines": [
+            {
+              "who": "bink",
+              "mood": "worried",
+              "text": "Frost creeps, {name}. You've watched it. It takes all night to cross one pane of glass."
+            },
+            {
+              "who": "bink",
+              "mood": "neutral",
+              "text": "But these two clocks are half a valley apart, and they stopped on the same tick. Frost can't do that. Something stopped the time first, everywhere at once, and the cold came in afterward."
+            },
+            {
+              "who": "bink",
+              "mood": "happy",
+              "text": "Tap the back of the clock case when you have a moment. I've always thought it sounded hollow, and now I want to know everything about that clock."
+            }
+          ]
+        },
+        "walker": {
+          "lines": [
+            {
+              "who": "bink",
+              "mood": "worried",
+              "text": "There are three toes on the bridge, a long stride apart, and something tall on the ridge with a neck like a question mark."
+            },
+            {
+              "who": "bink",
+              "mood": "neutral",
+              "text": "It's a bird, {name}. A very big one. And look where it goes: the bridge, the ridge, the far side of town. All of it is gray. It keeps to the gray like a cat keeps to a wall."
+            },
+            {
+              "who": "bink",
+              "mood": "happy",
+              "text": "Except for one night, when it came all the way up to our roof. I don't know how, and I don't like not knowing."
+            }
+          ]
+        },
+        "listener": {
+          "lines": [
+            {
+              "who": "bink",
+              "mood": "worried",
+              "text": "It stood on our roof for a long time, and I thought it was looking at us. But the floor ticks loudest by the hatch, and the hatch is right under where it stood."
+            },
+            {
+              "who": "bink",
+              "mood": "neutral",
+              "text": "It wasn't looking at us at all. It was listening to whatever is under the floor."
+            },
+            {
+              "who": "bink",
+              "mood": "worried",
+              "text": "I'd like to know what it heard. No. I wouldn't. Yes, I would."
+            }
+          ]
+        },
+        "oil": {
+          "lines": [
+            {
+              "who": "bink",
+              "mood": "neutral",
+              "text": "Ottilie bought a flask of lamp oil every single week and had it left at the landing. She never brought it up here. I would have smelled it."
+            },
+            {
+              "who": "bink",
+              "mood": "worried",
+              "text": "So who was it for? The ferry's lantern is lit again, and the river is frozen solid."
+            },
+            {
+              "who": "bink",
+              "mood": "worried",
+              "text": "Lamps don't light themselves, {name}. Somebody still comes for the oil."
+            }
+          ]
+        },
+        "awake": {
+          "lines": [
+            {
+              "who": "bink",
+              "mood": "worried",
+              "text": "There is a lantern walking on the far bank, and a lit window in a house that's frozen solid."
+            },
+            {
+              "who": "bink",
+              "mood": "neutral",
+              "text": "Lanterns need carrying and lamps need lighting. So somebody is living out there in the deep gray, where nobody should be able to."
+            },
+            {
+              "who": "bink",
+              "mood": "worried",
+              "text": "And in all this time they haven't come up the hill to say hello. I keep thinking about that part."
+            }
+          ]
+        }
+      }
+    },
+    "sightings": {
+      "note": "On some evenings the spyglass shows something it should not. Find it before dawn and click it to mark it. A sighting you miss comes back on a later evening.",
+      "count": "%d of %d sightings marked",
+      "out": "Something is out there tonight. Look for it through the spyglass before dawn.",
+      "none": "Nothing is out of place tonight.",
+      "where": {"farbank": "Look along the far bank of the river.", "roof": "Look past the river, up on the far ridge.", "window": "Look across the river, upstream of the town.", "ferry": "Look down at the landing, where the ferry is frozen in."},
+      "unknown": "Not seen yet",
+      "tonight": {
+        "who": "bink",
+        "mood": "worried",
+        "text": "{name}, there's a light down there that shouldn't be. Look through the spyglass before dawn, would you? I'm staying right here."
+      },
+      "gone": "Dawn came, and whatever was out there is gone. It will be back.",
+      "marked": "Marked: %s. It is pinned to the board.",
+      "lines": {
+        "farbank": {
+          "who": "bink",
+          "mood": "worried",
+          "text": "Nobody lives over there now, {name}. There's only the old orchard and one empty house. So who is carrying that lantern?"
+        },
+        "roof": {
+          "who": "bink",
+          "mood": "worried",
+          "text": "That isn't a tree. Trees don't have knees. Come away from the spyglass before it looks back."
+        },
+        "window": {
+          "who": "bink",
+          "mood": "worried",
+          "text": "That house on the far bank is frozen to the chimney. I can see the frost on the door from here. And somebody has lit a lamp inside it."
+        },
+        "ferry": {
+          "who": "bink",
+          "mood": "worried",
+          "text": "The ferry hasn't moved since the Stillness came. It's frozen into the river. So why is its lantern lit?"
+        }
+      }
+    },
+    "secrets": {
+      "floorboard": {
+        "hint": "A loose floorboard",
+        "found": {
+          "who": "bink",
+          "mood": "worried",
+          "text": "That board is loose! And listen. Tick, tick, tick. It's louder here than anywhere else in the glasshouse. Whatever is under the hatch, it's still running."
+        }
+      },
+      "case": {
+        "hint": "The back of the clock case",
+        "found": {
+          "who": "bink",
+          "mood": "happy",
+          "text": "It IS hollow! There's a false back, and behind it... a grafting knife, with a walnut handle. Look at the handle: \"For O., from A.\" Aldous made this for her. She hid it where she couldn't see it."
+        },
+        "trinket": "A new Trinket: Aldous's Pocketknife. You get one more Graft trait to choose from at every Prune."
+      },
+      "drawer": {
+        "hint": "A locked drawer",
+        "locked": "The drawer has a lock with three wheels. Ottilie underlined one number on each of three journal pages, and you have found %d of them.",
+        "found": {
+          "who": "bink",
+          "mood": "happy",
+          "text": "Summer, bark, hatch. Seven, one, four. It's open! There's a Music Box in here, and a little book of receipts. Lamp oil, every week, for years. I'm pinning this to the board."
+        }
       }
     },
     "days": {

@@ -22,6 +22,11 @@ static func head(hud: Hud) -> bool:
 			rows[1].append([t[0], t[1] + WaysidePanel.badge(hud, t[0])])
 	elif tab in ["road", "hollows", "returning", "days"]:
 		tab = "market"
+	# The third row: Ottilie's Pinboard and the Night Sightings.
+	if vl.pin.open() or vl.pin.tonight() != "":
+		rows.append([["pinboard", "Pinboard" + PinboardPanel.badge(hud, "pinboard")], ["sightings", "Sightings" + PinboardPanel.badge(hud, "sightings")]])
+	elif tab in ["pinboard", "sightings"]:
+		tab = "market"
 	for line: Array in rows:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
@@ -39,6 +44,7 @@ static func head(hud: Hud) -> bool:
 		"moments": _moments(hud)
 		"shelf": _shelf(hud)
 		"road", "hollows", "returning", "days": WaysidePanel.page(hud, tab)
+		"pinboard", "sightings": PinboardPanel.page(hud, tab)
 		_: return true
 	return false
 
