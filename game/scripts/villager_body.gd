@@ -18,6 +18,14 @@ var bees: Array[Node3D] = []
 var _wings: Array[MeshInstance3D] = []
 var _t := 0.0
 
+const MARROW := preload("res://art/models/marrow.glb")
+const HEIGHT := 2.1       ## the model is 1 unit tall
+const ARMS_DOWN := 0.55   ## the model's arms stand out from its sides
+const BONES := ["hips", "chest", "head", "arm_l", "arm_r", "fore_l", "fore_r", "leg_l", "leg_r", "shin_l", "shin_r"]
+var _sk: Skeleton3D
+var _bone := {}
+var _hips_at := Vector3.ZERO
+
 
 func mat(c: Color, rough := 0.85, metal := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -216,7 +224,11 @@ func build_marrow() -> void:
 	vl.cap_bottom = false
 	part(hat_at, vl, veil, Vector3(0, -0.18, 0))
 
-	# Two brass bees, wings a blur, glowing a little.
+	_add_bees()
+
+
+## Two brass bees, wings a blur, glowing a little.
+func _add_bees() -> void:
 	var bee_body := mat(Color(0.95, 0.72, 0.28), 0.3, 0.8)
 	bee_body.emission_enabled = true
 	bee_body.emission = Color(1.0, 0.7, 0.2)
@@ -239,28 +251,81 @@ func build_marrow() -> void:
 		bees.append(b)
 
 
+## Marrow as the full 3D model (0.0.1.13): art/models/marrow.glb is a game-weight copy of
+## the sculpted figure with a skeleton of eleven bones (hips, chest, head, and an upper and
+## lower bone for each arm and leg). The model stands 1 unit tall with its arms out a
+## little, so it is scaled to the old figure's height and the arms are brought down in pose().
+func build_marrow_model() -> void:
+	var scene: Node3D = MARROW.instantiate()
+	scene.scale = Vector3.ONE * HEIGHT
+	add_child(scene)
+	_sk = scene.find_children("*", "Skeleton3D", true, false)[0]
+	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var m: StandardMaterial3D = mi.mesh.surface_get_material(i).duplicate()
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+			# The sculpt's metal map marks cloth and skin as part metal, which goes dark outdoors.
+			m.metallic = 0.0
+			mi.set_surface_override_material(i, m)
+			mats.append(m)
+	for n: String in BONES:
+		_bone[n] = _sk.find_bone(n)
+	_hips_at = _sk.get_bone_rest(_bone["hips"]).origin
+	_add_bees()
+	for b in bees:
+		b.scale = Vector3.ONE * 0.6   # in keeping with the bee sculpted on his shoulder
+
+
+func _turn(bone: String, x: float, y := 0.0, z := 0.0) -> void:
+	_sk.set_bone_pose_rotation(_bone[bone], Quaternion.from_euler(Vector3(x, y, z)))
+
+
+func _pose_model(step: float, moving: float, talking: float) -> void:
+	var sw := sin(step) * 0.42 * moving
+	var names := ["_l", "_r"]
+	for i in 2:
+		var s := 1.0 if i == 0 else -1.0
+		var ph := step + (0.0 if i == 0 else PI)
+		var arm_x := sin(ph) * 0.38 * moving
+		var fore_x := -0.25 - maxf(0.0, sin(ph)) * 0.35 * moving
+		if i == 0:
+			# A hand raised to talk.
+			arm_x = lerpf(arm_x, -0.55, talking)
+			fore_x = lerpf(fore_x, -1.35 + sin(_t * 3.0) * 0.15, talking)
+		_turn("leg" + names[i], -sin(ph) * 0.42 * moving)
+		_turn("shin" + names[i], maxf(0.0, cos(ph)) * 0.75 * moving + 0.05)
+		_turn("arm" + names[i], arm_x, 0.0, -s * ARMS_DOWN)
+		_turn("fore" + names[i], fore_x)
+	_turn("chest", 0.04 * moving, sw * 0.25)
+	_turn("head", sin(_t * 0.7) * 0.03, -sw * 0.2 + sin(_t * 0.5) * 0.12 * (1.0 - moving))
+	_sk.set_bone_pose_position(_bone["hips"], _hips_at + Vector3(0, sin(_t * 1.8) * 0.002, 0))
+
+
 ## The walk (or standing still): legs swing from the hip with the knee folding as the foot
 ## comes through, arms swing opposite with a bent elbow, the hips bob and the shoulders
 ## counter-turn. While talking, the right hand comes up.
 func pose(dt: float, step: float, moving: float, talking: float) -> void:
 	_t += dt
-	var sw := sin(step) * 0.42 * moving
-	for i in 2:
-		var s := 1.0 if i == 0 else -1.0
-		var ph := step + (0.0 if i == 0 else PI)
-		legs[i].rotation.x = -sin(ph) * 0.42 * moving
-		shins[i].rotation.x = maxf(0.0, cos(ph)) * 0.75 * moving + 0.05
-		arms[i].rotation.x = sin(ph) * 0.38 * moving
-		arms[i].rotation.z = s * 0.07
-		forearms[i].rotation.x = -0.25 - maxf(0.0, sin(ph)) * 0.35 * moving
-	# A hand raised to talk.
-	arms[0].rotation.x = lerpf(arms[0].rotation.x, -0.55, talking)
-	forearms[0].rotation.x = lerpf(forearms[0].rotation.x, -1.35 + sin(_t * 3.0) * 0.15, talking)
-	torso.rotation.y = sw * 0.25
-	torso.rotation.x = 0.04 * moving
-	torso.position.y = 0.06 + sin(_t * 1.8) * 0.004
-	head.rotation.y = -sw * 0.2 + sin(_t * 0.5) * 0.12 * (1.0 - moving)
-	head.rotation.x = sin(_t * 0.7) * 0.03
+	if _sk != null:
+		_pose_model(step, moving, talking)
+	else:
+		var sw := sin(step) * 0.42 * moving
+		for i in 2:
+			var s := 1.0 if i == 0 else -1.0
+			var ph := step + (0.0 if i == 0 else PI)
+			legs[i].rotation.x = -sin(ph) * 0.42 * moving
+			shins[i].rotation.x = maxf(0.0, cos(ph)) * 0.75 * moving + 0.05
+			arms[i].rotation.x = sin(ph) * 0.38 * moving
+			arms[i].rotation.z = s * 0.07
+			forearms[i].rotation.x = -0.25 - maxf(0.0, sin(ph)) * 0.35 * moving
+		# A hand raised to talk.
+		arms[0].rotation.x = lerpf(arms[0].rotation.x, -0.55, talking)
+		forearms[0].rotation.x = lerpf(forearms[0].rotation.x, -1.35 + sin(_t * 3.0) * 0.15, talking)
+		torso.rotation.y = sw * 0.25
+		torso.rotation.x = 0.04 * moving
+		torso.position.y = 0.06 + sin(_t * 1.8) * 0.004
+		head.rotation.y = -sw * 0.2 + sin(_t * 0.5) * 0.12 * (1.0 - moving)
+		head.rotation.x = sin(_t * 0.7) * 0.03
 	position.y = absf(cos(step)) * 0.03 * moving
 	for k in bees.size():
 		var t := _t * (2.2 + k * 0.7) + k * 2.0
