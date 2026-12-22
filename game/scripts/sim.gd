@@ -752,7 +752,7 @@ func prune() -> bool:
 	_refit()
 	s.fresh_cut = true
 	_check_learned()
-	s.offer = _roll_offer(3 + int(s.extra_choice))
+	s.offer = _roll_offer(3 + int(s.extra_choice) + (1 if "aldous_knife" in s.trinkets else 0))
 	s.extra_choice = 0
 	skies.on_prune()
 	town.on_prune()
@@ -1084,6 +1084,7 @@ func stat_of(k: String) -> float:
 		"mending_ready": return s.valley.lists.size()
 		"moments_returned": return s.valley.moments.size()
 		"keepsakes": return s.valley.keeps.size()
+		"clues", "threads", "sightings", "sighting_out", "secrets": return valley.pin.stat(k)
 		"road_ready", "lamps", "hollows_open", "hollows_melted", "homes_ready", "homes_made", "creatures", "day_open", "days_kept": return valley.way.stat(k)
 		"fair_open": return 1.0 if town.fair_open() else 0.0
 		"forks_ready": return orchard.forks_waiting()

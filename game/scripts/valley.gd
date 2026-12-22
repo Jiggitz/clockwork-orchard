@@ -8,6 +8,7 @@ class_name Valley
 var sim: Sim
 var cfg: Dictionary
 var v: Dictionary            ## saved state, sim.s.valley
+var pin: Pinboard            ## Ottilie's Pinboard, Night Sightings, the workshop's secrets
 var way: Wayside             ## the Lamplit Road, Still Hollows, The Returning, Valley Days
 
 
@@ -19,10 +20,12 @@ func _init(owner: Sim) -> void:
 	v = sim.s.valley
 	var all := fresh()
 	all.merge(Wayside.fresh())
+	all.merge(Pinboard.fresh())
 	for key: String in all:
 		if not v.has(key):
 			v[key] = all[key]
 	way = Wayside.new(self)
+	pin = Pinboard.new(self)
 
 
 static func fresh() -> Dictionary:
@@ -41,6 +44,7 @@ func tick(_dt: float) -> void:
 			sim.event.emit("mending_open", {"id": b.id, "name": b.name})
 	_tick_keeps()
 	way.tick(_dt)
+	pin.tick(_dt)
 
 
 # --- Mending Hollowmere --------------------------------------------------------------

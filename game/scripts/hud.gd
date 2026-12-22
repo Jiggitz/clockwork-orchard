@@ -2320,6 +2320,14 @@ func _resolve(at: String) -> Dictionary:
 				if get_viewport().get_visible_rect().grow(-40.0).has_point(c) and c.x < panel.position.x - 30.0:
 					return {"shape": {"c": c, "r": maxf(30.0, _pixel_radius(m_at, float(world.town.spots[id].r)) + 8.0)}}
 			return {}
+		"pinboard":
+			var vv: ValleyView = get_tree().get_first_node_in_group("valley_view")
+			if vv == null or world.town_view or world.hill_view:
+				return {}
+			var p_at: Vector3 = vv.pins.spots.pin.at
+			if world.cam.is_position_behind(p_at):
+				return {}
+			return {"shape": {"c": world.cam.unproject_position(p_at), "r": maxf(40.0, _pixel_radius(p_at, 0.9))}}
 		"shelf":
 			var s_at := ValleyView.SHELF_AT + Vector3(0, 1.4, 0)
 			if world.town_view or world.hill_view or world.cam.is_position_behind(s_at):

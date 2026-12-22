@@ -16,6 +16,7 @@ var _rings: Node3D               ## the slice of trunk at the shelf's foot: a ri
 var _ring_n := -1
 var _new: MeshInstance3D         ## a glint over the shelf while a keepsake hasn't been looked at
 var _was_view := false
+var pins: PinboardView
 var _t := 0.0
 
 
@@ -23,7 +24,11 @@ func setup(s: Sim, w: World, h: Hud) -> void:
 	sim = s
 	world = w
 	hud = h
+	add_to_group("valley_view")
 	_build_shelf()
+	pins = PinboardView.new()
+	world.add_child(pins)
+	pins.setup(sim, world)
 	sync(true)
 	sim.event.connect(_on_event)
 
@@ -31,6 +36,8 @@ func setup(s: Sim, w: World, h: Hud) -> void:
 func _exit_tree() -> void:
 	if _shelf:
 		_shelf.queue_free()
+	if pins:
+		pins.queue_free()
 
 
 ## Brings the town and the shelf to what the save says. `at_once` skips the animations.
@@ -61,6 +68,7 @@ func sync(at_once := false) -> void:
 func advance(dt: float) -> void:
 	_t += dt
 	sync()
+	pins.advance(dt)
 	if world.town_view and not _was_view:
 		sim.valley.v.visits = int(sim.valley.v.visits) + 1
 	_was_view = world.town_view
@@ -101,6 +109,13 @@ func pick(mouse: Vector2) -> String:
 			return "k:" + id
 	if _near(SHELF_AT + Vector3(0, 1.3, 0), 0.95, mouse, 0.0) < INF:
 		return "shelf"
+	for key: String in pins.spots:
+		if key == "pin" and not sim.valley.pin.open():
+			continue
+		if key.begins_with("sec:") and (not sim.valley.pin.secret_open(key.trim_prefix("sec:")) or sim.valley.pin.found(key.trim_prefix("sec:"))):
+			continue
+		if _near(pins.spots[key].at, pins.spots[key].r, mouse, 0.0) < INF:
+			return key
 	return ""
 
 
@@ -109,6 +124,8 @@ func _pickable(id: String) -> bool:
 	var w := sim.valley.way
 	if id.begins_with("m:"):
 		return sim.valley.moment_ready(id.trim_prefix("m:"))
+	if id.begins_with("s:"):
+		return sim.valley.pin.tonight() == id.trim_prefix("s:")
 	if id.begins_with("c:"):
 		return w.here(id.trim_prefix("c:"))
 	if id.begins_with("lamp:"):
@@ -232,16 +249,43 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			hud.toast("You kept %s. The valley thanks you with a %s." % [("the " if d.day in ["fair", "vigil"] else "") + str(d.name), sim.bal.boxes[d.box].name], Hud.TEAL)
 		"vigil_surge":
 			hud.toast(String(tv.days.surge), Hud.TEAL)
+		"clue":
+			hud.toast("A new clue is pinned to the board: %s." % d.name, Hud.SOFT)
+			refill = false
+		"thread":
+			hud.toast("A thread is tied: %s. You get a %s." % [d.name, sim.bal.boxes[d.box].name], Hud.TEAL)
+			Game.sfx.tune([0, 3, 7, 10, 12], 0.12, 0.4)
+			_scene(tv.pinboard.threads[d.id].lines)
+		"thread_again":
+			_scene(tv.pinboard.threads[d.id].lines)
+			refill = false
+		"thread_wrong":
+			var wrong: Array = tv.pinboard.wrong
+			speak({"who": "bink", "text": wrong[int(d.n) % wrong.size()]})
+			Game.sfx.note(5, 0.1)
+		"sighting_out":
+			speak(tv.sightings.tonight)
+		"sighting_gone":
+			hud.toast(String(tv.sightings.gone), Hud.SOFT)
+		"sighting":
+			hud.toast(String(tv.sightings.marked) % d.name, Hud.TEAL)
+			speak(tv.sightings.lines[d.id])
+			Game.sfx.tune([12, 11, 7, 4], 0.14, 0.35)
+		"secret":
+			speak(tv.secrets[d.id].found)
+			if d.id == "case":
+				hud.toast(String(tv.secrets.case.trinket), Hud.TEAL)
+			Game.sfx.tune([0, 7, 12, 16], 0.1, 0.35)
 		_:
 			return
-	if refill and hud.panel_open == "town" and ValleyPanel.tab in ["road", "hollows", "returning", "days"]:
+	if refill and hud.panel_open == "town" and ValleyPanel.tab in ["road", "hollows", "returning", "days", "pinboard", "sightings"]:
 		hud._fill_panel.call_deferred()
 
 
 func click(id: String) -> void:
 	var vl := sim.valley
 	var tv: Dictionary = hud.txt.valley
-	if _click_wayside(id):
+	if _click_wayside(id) or _click_pins(id):
 		return
 	if id.begins_with("m:"):
 		var mid := id.trim_prefix("m:")
@@ -293,6 +337,39 @@ func click(id: String) -> void:
 		else:
 			hud.toggle_panel("town")
 			world.town_view = false
+
+
+## Clicks on the Pinboard, the workshop's secrets and tonight's sighting.
+func _click_pins(id: String) -> bool:
+	var pin := sim.valley.pin
+	if id == "pin":
+		_open_tab("pinboard")
+		return true
+	if id.begins_with("s:"):
+		var sid := id.trim_prefix("s:")
+		var at: Vector3 = world.town.spots[id].at
+		if pin.mark(sid):
+			world.sparks(at, GLINT)
+		return true
+	if id.begins_with("sec:"):
+		var sec := id.trim_prefix("sec:")
+		var at: Vector3 = pins.spots[id].at
+		match pin.try_secret(sec):
+			"found":
+				world.sparks(at, GLINT)
+			"locked":
+				hud.toast(String(hud.txt.valley.secrets.drawer.locked) % pin.drawer_pages(), Hud.SOFT)
+				Game.sfx.note(3, 0.12)
+		return true
+	return false
+
+
+## Several lines one after another, with time to read each.
+func _scene(lines: Array) -> void:
+	for i in lines.size():
+		if i > 0:
+			await get_tree().create_timer(7.5).timeout
+		speak(lines[i])
 
 
 ## A line from Bink or a villager. Out in the Spyglass View Bink is too far to see, so
