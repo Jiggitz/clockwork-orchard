@@ -358,6 +358,11 @@ func _town(dir: String, sim: Sim, hud: Hud) -> void:
 	sim.town.add_pennies(500)
 	for k in 3:
 		sim.town.t.fruit.append({"marks": ["frost", "gold"], "sealed": false})
+	# Pictures of the town skip the Bell Meetings unless a cut asks for one.
+	vl.v.meets = {"1": "old", "2": "old"}
+	for mid: String in ["meeting1", "meeting2", "kitchen"]:
+		if not mid in sim.s.lessons:
+			sim.s.lessons.append(mid)
 	sim.s.thaw = {"frost": 0, "ring1": 1}.get(stage, 2)
 	sim.s.warmth = 0.0 if stage == "frost" else float(rings[int(sim.s.thaw) - 1]) + 1.0
 	await get_tree().create_timer(1.5).timeout
@@ -470,8 +475,33 @@ func _way(dir: String, sim: Sim, hud: Hud) -> void:
 	await get_tree().create_timer(1.5).timeout
 	if hud.lesson.visible:
 		hud._end_talk()
+	# The valley answering back: look=Industry|Seasons|Warmth, goods=1, meet=1.
+	if Game.args.has("look") or Game.args.has("goods") or Game.args.has("meet"):
+		var h := sim.valley.hearth
+		var want_look := String(Game.args.get("look", ""))
+		for t: Dictionary in sim.bal.traits:
+			if String(t.style) == want_look and not t.id in sim.s.traits:
+				sim.s.traits.append(t.id)
+		sim.town.t.ribbons = ["Gold", "Silver", "Bronze", "Gold"]
+		if want_look != "":
+			sim.keeping.k.leaning = want_look
+		if Game.args.has("goods"):
+			h.v.recipes = ["apple_butter", "frosted_preserves", "rain_cider", "ice_cider"]
+			h.v.goods = {"jam": 1, "apple_butter": 2, "frosted_preserves": 2, "rain_cider": 2, "ice_cider": 1, "juice": 1}
+			h.v.favs = ["marrow"]
+			HearthPanel.chosen = "apple_butter"
+			HearthPanel.picks = {"kitchen": "fruit"}
+		if Game.args.has("meet"):
+			h.v.meets = {"1": "old"}
+			sim.valley.v.lists.erase("mill")
+			sim.valley.v.lists.erase("bakehouse")
+			sim.valley.v.mended.erase("mill")
+			sim.valley.v.mended.erase("bakehouse")
+			sim.valley.v.mended.erase("tower")
+			sim.valley.v.lists.erase("tower")
+		await get_tree().create_timer(1.0).timeout
 	if Game.args.get("cut", "") == "panel":
-		for t: String in (["pinboard", "sightings"] if Game.args.has("pin") else ["road", "hollows", "returning", "days"]):
+		for t: String in (["kitchen", "mending"] if Game.args.has("goods") or Game.args.has("meet") or Game.args.has("look") else (["pinboard", "sightings"] if Game.args.has("pin") else ["road", "hollows", "returning", "days"])):
 			ValleyPanel.tab = t
 			if hud.panel_open != "town":
 				hud.toggle_panel("town")
@@ -492,6 +522,10 @@ func _way(dir: String, sim: Sim, hud: Hud) -> void:
 		["cote", Vector3(-19.5, -5.8, -20.5), 11.0, 3.4, 0.45], ["top", Vector3(-12.5, -3.2, -17), 8.5, 3.5, 0.5],
 		["bees", Vector3(3.5, -8.0, -47.5), 4.5, 2.6, 0.3], ["square", c + Vector3(0, -6.5, 0), 21.0, 0.3, 0.5],
 		["tower", c + Vector3(0, 1.5, -9), 17.0, 0.2, 0.1], ["race", c + Vector3(-20, -8.3, 4.6), 15.0, 0.3, 0.85], ["green", c + Vector3(12.6, -7.8, 5.2), 11.0, 0.3, 0.8]]
+	var hv: HearthView = main.valley_view.hearth
+	cuts.append_array([["h_bell", hv.spots.bell.at, 7.0, 0.5, 0.25], ["h_jars", hv.spots["larder:kitchen"].at, 5.0, 0.2, 0.3], ["h_casks", hv.spots["larder:press"].at, 5.5, 0.9, 0.3],
+		["h_sq", c + Vector3(0, 0, 0), 15.0, 0.25, 0.45], ["h_sq2", c + Vector3(0, 0, 0), 14.0, 2.6, 0.4], ["h_lane", c + Vector3(4.0, 0, 11.0), 9.0, 0.5, 0.25], ["h_home", c + Vector3(10.2, 0, 9.6), 8.5, 0.9, 0.35], ["h_frontA", c + Vector3(5.0, 1.2, -7.6), 7.0, -0.55, 0.2], ["h_frontB", c + Vector3(5.0, 1.2, -7.6), 7.0, 0.55, 0.2], ["h_vane", hv._looks.Industry[0][0].at, 4.0, -0.5, 0.15], ["h_orrery", c + Vector3(-3.4, 0.5, -3.8), 5.0, 0.3, 0.25],
+		["h_home2", c + Vector3(-9.0, 0, 11.5), 9.0, 2.4, 0.3], ["h_fav", hv._fav_at, 4.5, 0.9, 0.3], ["h_top", c + Vector3(-3, 0, 0), 30.0, 0.0, 1.45], ["h_roofs", c + Vector3(2, 4, 0), 24.0, 0.6, 0.6]])
 	var pv: PinboardView = main.valley_view.pins
 	var sp: Dictionary = w.town.spots
 	cuts.append_array([["p_board", pv.spots.pin.at, 3.6, 1.376, 0.12], ["p_cab", pv.spots["sec:drawer"].at, 5.0, -0.95, 0.25], ["p_floor", pv.spots["sec:floorboard"].at, 3.2, 0.8, 0.6],
@@ -502,7 +536,7 @@ func _way(dir: String, sim: Sim, hud: Hud) -> void:
 		if want != "" and not cut[0] in want.split(","):
 			continue
 		var t: Vector3 = cut[1]
-		if not String(cut[0]).begins_with("p_"):
+		if not String(cut[0]).begins_with("p_") and not String(cut[0]) in ["h_bell", "h_jars", "h_casks", "h_fav", "h_vane"]:
 			t.y = w.height(t.x, t.z) + (1.0 if cut[0] != "tower" else 10.0)
 		w.photo_target = t
 		w.photo_dist = cut[2]

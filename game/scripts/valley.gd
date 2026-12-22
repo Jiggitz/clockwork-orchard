@@ -9,6 +9,7 @@ var sim: Sim
 var cfg: Dictionary
 var v: Dictionary            ## saved state, sim.s.valley
 var pin: Pinboard            ## Ottilie's Pinboard, Night Sightings, the workshop's secrets
+var hearth: Hearth          ## the Bell Meeting, the Preserving Kitchen and Cider Press, the valley's look
 var way: Wayside             ## the Lamplit Road, Still Hollows, The Returning, Valley Days
 
 
@@ -21,11 +22,13 @@ func _init(owner: Sim) -> void:
 	var all := fresh()
 	all.merge(Wayside.fresh())
 	all.merge(Pinboard.fresh())
+	all.merge(Hearth.fresh())
 	for key: String in all:
 		if not v.has(key):
 			v[key] = all[key]
 	way = Wayside.new(self)
 	pin = Pinboard.new(self)
+	hearth = Hearth.new(self)
 
 
 static func fresh() -> Dictionary:
@@ -36,9 +39,11 @@ func tick(_dt: float) -> void:
 	if not v.get("told", false) and view_open():
 		v["told"] = true
 		sim.event.emit("spyglass", {})
-	# A building's Mending List is written the day the Thaw reaches it, and never changes.
+	hearth.tick(_dt)
+	# A building's Mending List is written the day the Thaw reaches it, or the day its
+	# turn comes after a Bell Meeting, and never changes.
 	for b: Dictionary in cfg.buildings:
-		if building_open(b.id) and not v.lists.has(b.id):
+		if building_open(b.id) and not v.lists.has(b.id) and hearth.may_open(b.id):
 			v.lists[b.id] = _write_list(b)
 			v.given[b.id] = []
 			sim.event.emit("mending_open", {"id": b.id, "name": b.name})

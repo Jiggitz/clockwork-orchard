@@ -23,10 +23,18 @@ static func head(hud: Hud) -> bool:
 	elif tab in ["road", "hollows", "returning", "days"]:
 		tab = "market"
 	# The third row: Ottilie's Pinboard and the Night Sightings.
+	var third: Array = []
 	if vl.pin.open() or vl.pin.tonight() != "":
-		rows.append([["pinboard", "Pinboard" + PinboardPanel.badge(hud, "pinboard")], ["sightings", "Sightings" + PinboardPanel.badge(hud, "sightings")]])
+		third = [["pinboard", "Pinboard" + PinboardPanel.badge(hud, "pinboard")], ["sightings", "Sightings" + PinboardPanel.badge(hud, "sightings")]]
 	elif tab in ["pinboard", "sightings"]:
 		tab = "market"
+	# The Preserving Kitchen and the Cider Press share that row.
+	if vl.hearth.open():
+		third.append(["kitchen", "Kitchen" + HearthPanel.badge(hud)])
+	elif tab == "kitchen":
+		tab = "market"
+	if not third.is_empty():
+		rows.append(third)
 	for line: Array in rows:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
@@ -45,6 +53,7 @@ static func head(hud: Hud) -> bool:
 		"shelf": _shelf(hud)
 		"road", "hollows", "returning", "days": WaysidePanel.page(hud, tab)
 		"pinboard", "sightings": PinboardPanel.page(hud, tab)
+		"kitchen": HearthPanel.page(hud)
 		_: return true
 	return false
 
@@ -83,7 +92,8 @@ static func _mending(hud: Hud) -> void:
 		var st := vl.stage(id)
 		hud.panel_body.add_child(hud.label(String(b.name), 19, Hud.TEAL if st > 0 else Hud.SOFT, true))
 		if st == 0:
-			hud.panel_body.add_child(hud.para(String(tv.buildings[id].frost) + " The Thaw has not reached it yet.", 420, 15))
+			if not HearthPanel.meeting(hud, id):
+				hud.panel_body.add_child(hud.para(String(tv.buildings[id].frost) + " The Thaw has not reached it yet.", 420, 15))
 			continue
 		if st == 3:
 			hud.panel_body.add_child(hud.para("Mended. " + String(b.perk), 420, 15, Hud.CREAM))
@@ -105,6 +115,7 @@ static func _mending(hud: Hud) -> void:
 				give.disabled = not vl.can_give(id, i)
 				text.text = _have(hud, line))
 		hud.panel_body.add_child(hud.para("When it is mended: " + String(b.perk), 420, 15, Hud.CREAM))
+	HearthPanel.look(hud)
 
 
 static func _moments(hud: Hud) -> void:
