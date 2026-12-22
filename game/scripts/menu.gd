@@ -136,7 +136,7 @@ func show_main() -> void:
 	if "2026storyonly" in Game.dev_codes:
 		var sc := _big("Story check (dev)", func() -> void: chosen.emit("story", Game.STORY_SLOT))
 		sc.add_theme_color_override("font_color", Color(1.0, 0.6, 0.5))
-		sc.tooltip_text = "The story beat by beat, in its own save. Off again when the game closes."
+		sc.tooltip_text = "The story beat by beat, in its own save. It turns off again when the game closes."
 		list.append(sc)
 	if "2026cast" in Game.dev_codes:
 		var cv := _big("Cast viewer (dev)", show_cast)

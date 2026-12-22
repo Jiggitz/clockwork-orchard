@@ -357,7 +357,7 @@ It is slow on purpose. She has to choose it with her eyes open, and say so.
 
 **"Not instead of him"**
 
-*The Crown of the Great Tree, the first frost of the second autumn.*
+*The Crown of the Brass Apple, the first frost of the second autumn.*
 
 OTTILIE (worried): I am going to say something badly. Let me get to the end before you answer.
 OTTILIE (sad): I loved him. I will always have loved him. That is not a thing I am over, and I would not want to be.

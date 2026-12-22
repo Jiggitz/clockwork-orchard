@@ -88,7 +88,7 @@ Each visit gives a little Roots and a Tin Music Box, whichever reply is chosen.
 - BRAM: Two surges at once isn't fair. Break {...} of them anyway.
 - OTTILIE'S NOTES: A tree that is never pruned is only a slow way of falling over. Prune {...} times.
 - HESK: Something for the far bank. {...} Rain-kissed Fruit, and no questions.
-- BINK: I'd like to see the aurora from the Crown. Grow the Great Tree to Ring {...}.
+- BINK: I'd like to see the aurora from the Crown. Grow the Brass Apple to Ring {...}.
 
 ## Act IV
 
@@ -102,5 +102,5 @@ Each visit gives a little Roots and a Tin Music Box, whichever reply is chosen.
 
 ## Act V
 
-- BINK: All four on one tick. Hold a Wind Streak of {...} on every tree.
+- BINK: All five on one tick. Hold a Wind Streak of {...} on every tree.
 - OTTILIE'S NOTES: (The last card on the board, in older ink.) When it is time, let it run down.

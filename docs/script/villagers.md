@@ -14,12 +14,14 @@ How Roots scenes unlock:
 
 His story: he lost every living hive to the Stillness and builds brass bees because he cannot bear to lose living ones again. Favors 1 and 2 and the brass bees scene are in the game (act-1.md).
 
-## Favor 3: "A queen from over the river"
+## Favor 3: "A queen from the Woven Hives"
 
-**Opens:** Act II, once the ferry runs. **Task:** send Bink on the old orchard errand three times.
+**Opens:** Act II, once the ferry runs and the wild swarm has settled at the Woven Hives. **Task:** set out sugar water at the Woven Hives three times.
 
-MARROW (neutral): Hesk says there's a wild swarm in Aldous's old rows. Living bees. They sat out the gray in a hollow trunk, the stubborn little madams.
-MARROW (annoyed): I don't want them. I'm only saying they're there. If the cat happened to be passing with a box.
+*In Act I the bees that come back are wild ones. Marrow's own hives are brass, and he will not go near the Woven Hives.*
+
+MARROW (neutral): That wild swarm of yours, by my Apiary. Hesk says they sat out the gray in a hollow trunk in Aldous's old rows, the stubborn little madams. They came over the river when they smelled your Blossoms.
+MARROW (annoyed): I don't want them. I've said so. I'm only saying that a swarm in straw won't last a real winter, and there's an empty box on my stand. If the cat happened to be passing with a queen...
 
 **Done:**
 
@@ -62,7 +64,7 @@ MARROW (sad): I've been owing somebody an apology all year and I couldn't think 
 *Marrow is at the glasshouse door at dawn with something wrapped in a cloth.*
 
 MARROW (neutral): I don't make speeches. You'll have noticed.
-MARROW (happy): It's the first comb off the living hive. I cut it this morning. Nobody's had honey out of this valley since the gray came, and I wanted it to be you.
+MARROW (happy): It's the first comb off the living hive. I cut it this morning. Nobody's had living honey out of this valley since the gray came, and I wanted it to be you.
 *The player tastes it.*
 MARROW (happy): Well?
 
@@ -230,7 +232,7 @@ WREN (tearful): The other half is that if she could be that wrong, she who taugh
 
 ## Favor 4: "An evening off"
 
-**Opens:** Act IV. **Task:** none. She asks the player to come up to the Crown of the Great Tree at dusk.
+**Opens:** Act IV. **Task:** none. She asks the player to come up to the Crown of the Brass Apple at dusk.
 
 WREN (flustered): It isn't a task. I have nothing for you to fetch. I only thought, there's an aurora most nights now, and I've been writing descriptions of it for a month, and it occurred to me I haven't once just looked.
 
@@ -260,7 +262,7 @@ WREN (tender): It's about two people. I'm one. I was rather hoping you'd be the 
 > WREN (tearful): Oh. Oh, good. I had a whole second speech in case you needed persuading and it was much worse.
 > *They write the first line together. The player never sees what it says.*
 > WREN (tender): No. Nobody reads that one. That one we just live.
-> *Keepsake: Wren's Ribbon, a page-marker tied in the Great Tree's branches.*
+> *Keepsake: Wren's Ribbon, a page-marker tied in the Brass Apple's branches.*
 >
 > B. "I can't be that, Wren. But I'd like to be in the book."
 > WREN (tender): Then you shall be. Chapter one, 'A friend arrives.' It's a better opening anyway. Less soppy.
@@ -359,7 +361,7 @@ BELL (smitten): That's a lie. I built it for you. I've been building it for you 
 > A. "It's the best thing you've ever made. And yes, Bell." [Entwined with Bell]
 > BELL (smitten): Yes? Yes what? I didn't ask a — oh. OH.
 > BELL (happy): I'm going to finish it now. I know how it ends. It ends with it stopping, and somebody winding it again.
-> *Keepsake: the Rain Box. On the Great Tree it plays softly whenever it rains.*
+> *Keepsake: the Rain Box. On the Brass Apple it plays softly whenever it rains.*
 >
 > B. "It's the best thing you've ever made, Bell. I can't be what you're asking. I'm honored you showed me first."
 > BELL (sad): First. You were first. That still counts.
@@ -457,7 +459,7 @@ BRAM (smitten): I couldn't find anything of yours that was broken. So I had to m
 > A. "It's wanted, Bram. All of it. Crooked glass included." [Entwined with Bram]
 > BRAM (happy): Right. Good. I'm going to sit down on the step for a minute, if that's all right. My knees have gone.
 > BRAM (smitten): Light it. Go on. I want to see it lit with you holding it.
-> *Keepsake: Bram's Lantern. It hangs in the Great Tree and never goes out in winter.*
+> *Keepsake: Bram's Lantern. It hangs in the Brass Apple and never goes out in winter.*
 >
 > B. "It's the kindest thing anyone's made me. I can't take the rest, Bram. I'd be proud to keep the lantern."
 > BRAM (sad): That's fair. That's a fair answer, kindly put.

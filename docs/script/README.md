@@ -18,6 +18,28 @@ The full story script for the main game, Acts I to V and every ending. Approved 
 
 Not in these files yet: everyday lines for the three Second Spring valleys (their villagers' Favors, fairs and chatter).
 
+## World rules (approved by Rob on 22 December 2026)
+
+These close the holes found between the script and the game as built. Every scene keeps to them.
+
+- **When she left.** The Stillness came about two years ago, when the Regulator jammed. Ottilie built the tree afterward, and she went down the hatch the night before the apprentice arrived (the prologue in act-1.md). The clocks stopped the night the gray came, not the night she left.
+- **The Stillness and people.** It stops a thing at once, but it takes a person slowly, a step at a time. The townsfolk felt it in their feet and walked out over the hills, and they come back as the Thaw spreads. A warm lamp holds it off. That is how Hesk has lived in the gray, in his house on the far bank, on the flask of lamp oil Ottilie paid for every week.
+- **Hesk and the river.** While the river is frozen he walks the ice with a lantern. He rows only where the river has thawed. In scene 2.6 he explains the lantern and the oil with a half-truth, and scene 3.7 turns it against him.
+- **How the Warden reaches the roof.** It never crosses the green. A shaft runs from the Cellars up to a grating in the bank behind the glasshouse (scene 4.3a).
+- **The trees.** The Brass Apple in the glasshouse is the first tree. The Graft Sapling, grown and planted on the hillside, is the second. The Copper Willow is the third, the Glass Cherry the fourth and the Iron Oak the fifth. The Heartwood door has five leaves. In the game "Great Tree" is the name of the grafted tree's last stage, so the script never uses it for the Brass Apple.
+- **The Strays.** Four of the twelve wheels in the Gear Halls have cracked pawls. Their winters leaked up the roots and became the four Knots (scene 4.6).
+- **The drawer.** It opens in Act I with seven, four, one, and holds a Music Box and the oil receipts. The Regulator's plate is under its false bottom (scene 3.2).
+- **Marrow's bees.** His own hives are brass. The bees that return in Act I are a wild swarm that he will not hive until his third Favor.
+- **A Year** is four seasons of about ten minutes each.
+
+## Places to add to Hollowmere when Act II is built
+
+- **The Archive:** across the footbridge, on the far side of town, reached by the third Thaw Ring (Wren, scene 2.7).
+- **The landing:** the ferry, frozen in until the river thaws to the first bend, and Hesk's house on the far bank, upstream of the town.
+- **The Tinker Stall:** at the foot of the path, under Marrow's lime tree.
+- **The shed by the mill,** where the twins found the crate.
+- **Aldous's old orchard:** on the far bank, past the bend.
+
 ## How to read a scene
 
 - **When** says what triggers the scene. Hours are for the True Seasons Tempo.

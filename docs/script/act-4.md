@@ -71,6 +71,22 @@ BINK (worried): Did you see its key? Turning sweet as anything. That's a fresh w
 > C. "Then we clear the pool again. As many times as it takes."
 > BINK (determined): As many times as it takes. That's the most Ottilie thing you've ever said. I mean it nicely.
 
+## 4.3a The way up
+
+**When:** the next Cellars tile after 4.3 is cleared.
+
+*A brick shaft goes straight up into the dark, with iron rungs set in one wall. Every rung is white with frost, and every third rung carries a print with three toes. Far above there is a small square of light.*
+
+BINK (worried): Look up. Do you see that square of light? It's a grating. I know that grating. It's in the bank behind the glasshouse, under the rain barrel.
+BINK (sad): So that's how. It never crossed the green at all. The gray rises up this shaft like a draft up a chimney, and the heron climbs inside it. On a winter dusk there is enough frost on the glass for it to stand on, and from the top rung it is one step onto our roof.
+BINK (determined): I asked how it got to our roof. I asked twice. Now I know, and I like it even less.
+
+> A. "That's why the floor ticks loudest by the hatch."
+> BINK (neutral): Everything under this hill leads back to that hatch. Including us.
+>
+> B. "It can't use it now. The trees tick too loudly."
+> BINK (happy): They do. Every tree on the hill. Let it try to stand on that.
+
 ## 4.4 The Voice (Turning Point 9)
 
 **When:** the player reaches the Cellars' speaking-tube junction (about hour 32). A brass horn on the wall crackles.
@@ -143,6 +159,12 @@ BINK (determined): I'll decide when I see her. I want to do it to her face.
 
 BINK (happy): There they are. That's where she put them. Twelve winters. One to a wheel.
 BINK (worried): Free a wheel and its winter goes home. All of it. I hope the valley's ready for weather.
+
+*Four of the twelve pawls are cracked. Behind those four glass faces no snow is falling. There is only a bare, wet wheel.*
+
+BINK (worried): Four of them are empty. Their winters have already gone, {name}. They leaked out through the cracks.
+BINK (happy): And I know where they went! They went up the roots and into the Trunk. There are four empty wheels down here, and four Knots up there that Ottilie never drew.
+BINK (neutral): The Strays are winters. They couldn't come as snow, so they came as wood.
 
 *Freeing the first wheel. Above, in the valley, a short flurry of real snow falls on a summer afternoon.*
 
@@ -343,7 +365,8 @@ HESK (sad): I said I'd tell it at the bottom. This is the bottom.
 HESK (sad): Twelve years back, the week we buried Aldous, she came down to the landing with that key. She said, Hesk, I've built a thing that will see nobody ever dies of a winter again. It wants winding. I can't always get to it. Will you?
 HESK (sad): And I'd just rowed her husband to his death. What do you think I said?
 HESK (serious): 'Keep it wound, Hesk. Whatever happens. Whatever happens to me.' Her words.
-HESK (sad): When the gray came, I thought: it's the bird that's holding the worst of it back. If I stop, it all goes. So I rowed out in the frost every week and wound it, and marked the lid of her barrel so I wouldn't lose count, and told nobody.
+HESK (sad): When the gray came, I thought: it's the bird that's holding the worst of it back. If I stop, it all goes. So I walked out over the ice every week with her lamp and wound it, and marked the lid of her barrel so I wouldn't lose count, and told nobody.
+HESK (sad): The gray never took me. I kept her lamp lit and sat close to it, the way she told me to. I thought that was her looking after me.
 HESK (sad): And then she spoke to me. Out of a drain by the landing, the autumn you came. Her own voice. 'Keep it wound. Keep it secret.' She was alive, and she was telling me I'd done right.
 
 BINK (sad): Hesk. It isn't her.
