@@ -82,6 +82,15 @@ func _overlaps(n: String) -> void:
 			m = b.get_global_rect() if m.size.x == 0.0 else m.merge(b.get_global_rect())
 	if m.size.x > 0.0:
 		rects["medallions"] = m
+	# The Night Visitor's ticking meter is drawn, not a part: its bar and the words over it.
+	var hv: HandsView = main.hands_view
+	if hv != null and hv.night != null and hv.night.is_visible_in_tree():
+		var bar := hv.night_meter_rect()
+		rects["Night Visitor meter"] = hv.night.get_global_transform() * Rect2(bar.position - Vector2(0, 26), bar.size + Vector2(0, 29))
+		var words_w: float = hud.bold_font.get_string_size(HandsView.NIGHT_WORDS, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		if words_w > bar.size.x:
+			fails += 1
+			print("LOOK-FAIL %s: the Night Visitor meter's words are cut off (%d wide in %d)" % [n, int(words_w), int(bar.size.x)])
 	var names: Array = rects.keys()
 	for i in names.size():
 		for j in range(i + 1, names.size()):
