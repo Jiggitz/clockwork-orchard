@@ -25,6 +25,7 @@ var _near: ShaderMaterial       ## the near side, seen from outside
 var _spin: Array = []           ## the crown's gears: [node, its resting basis, turns a second]
 var _turned := 0.0
 var _vane: Node3D
+var _shaft_node: Node3D
 var _shaft: ShaderMaterial      ## the shafts of sunlight that fall through the sunward windows
 var _shaft_power := 0.0
 var shafts := true              ## off below the High setting
@@ -343,6 +344,7 @@ func set_look(l: Dictionary, sky_sun: Vector3) -> void:
 	var mid: Color = l.mid
 	glass("backlight", mid.get_luminance() * 0.9 + 0.06)
 	_shaft_power = clampf(float(l.sun_e) / 1.9, 0.0, 1.2) if shafts else 0.0
+	_shaft_node.visible = _shaft_power > 0.01     # nothing is drawn when the shafts are off, or after dark
 	_shaft.set_shader_parameter("sun_col", l.sun)
 	_shaft.set_shader_parameter("power", _shaft_power * (1.0 - 0.7 * _wet))
 
@@ -394,6 +396,7 @@ func _build_shafts() -> void:
 	_shaft.shader = preload("res://shaders/shaft.gdshader")
 	_shaft.render_priority = -1
 	_add(st.commit(), _shaft, false)
+	_shaft_node = get_child(get_child_count() - 1)
 
 
 # --- The crown -------------------------------------------------------------------------

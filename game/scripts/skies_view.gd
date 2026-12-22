@@ -158,6 +158,7 @@ func advance(dt: float) -> void:
 	var sk := sim.skies
 	var sky: String = sk.k.sky
 	_rain.emitting = sky in ["rain", "storm"]
+	_rain.amount_ratio = world.particle_share
 	world.glasshouse.raining = _rain.emitting
 	# The sky darkens a little under rain and storm, and Golden Hour warms it.
 	_wet = move_toward(_wet, 1.0 if sky in ["rain", "storm", "fog"] else 0.0, dt * 0.4)

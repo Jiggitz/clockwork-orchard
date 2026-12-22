@@ -1991,7 +1991,7 @@ func scramble() -> void:
 		for k: String in Settings.DEFAULTS[t]:
 			var id := t + "." + k
 			var v: Variant = Settings.DEFAULTS[t][k]
-			if id == "video.monitor":
+			if id == "video.monitor" or id == "graphics.custom":
 				continue
 			if Settings.CHOICES.has(id):
 				v = Settings.CHOICES[id].filter(func(o: Array) -> bool: return o[1] != v)[-1 if id == "graphics.preset" else 0][1]
@@ -2019,7 +2019,7 @@ func check_scrambled(when: String) -> void:
 	check(when + ": volumes apply", ok)
 	var w: World = main.world
 	var vp := get_viewport()
-	check(when + ": graphics apply", not w.sun.shadow_enabled and vp.msaa_3d == Viewport.MSAA_DISABLED and vp.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED and not w.env.ssao_enabled and not w.env.glow_enabled and not w.env.volumetric_fog_enabled and is_equal_approx(w._motes.amount_ratio, 0.35) and is_equal_approx(vp.scaling_3d_scale, 0.7) and is_equal_approx(w.env.adjustment_brightness, 0.7))
+	check(when + ": graphics apply", not w.sun.shadow_enabled and vp.msaa_3d == Viewport.MSAA_DISABLED and vp.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED and not w.env.ssao_enabled and not w.env.glow_enabled and not w.env.volumetric_fog_enabled and not w.env.ssr_enabled and not w.glasshouse.shafts and w._glass_light == 0.0 and w.glasshouse._far.get_shader_parameter("fine") == 0 and is_equal_approx(w._motes.amount_ratio, 0.35) and is_equal_approx(w.particle_share, 0.35) and is_equal_approx(vp.scaling_3d_scale, 0.7) and is_equal_approx(w.env.adjustment_brightness, 0.7))
 	check(when + ": camera options apply", is_equal_approx(w.turn_speed, 0.45) and w.invert)
 	check(when + ": UI scale, frame cap and numbers apply", is_equal_approx(get_window().content_scale_factor, 0.8) and Engine.max_fps == 30 and Sim.fmt(48200.0) == "48,200")
 	check(when + ": keys apply", InputMap.action_get_events("key_tend")[0].physical_keycode == o.controls.key_tend and o.controls.key_tend != KEY_SPACE)
@@ -2080,6 +2080,39 @@ func check_settings() -> void:
 	check("one change makes it Custom", Game.opts.read("graphics", "preset") == "custom")
 	await press(in_menu("On", "glow"))
 	check("and putting it back makes it Low again", Game.opts.read("graphics", "preset") == "low")
+	await press(in_menu("On", "shafts"))
+	await press(in_menu("High", "glass"))
+	check("the new effects have switches of their own", main.world.glasshouse.shafts and main.world.glasshouse._far.get_shader_parameter("fine") == 2 and Game.opts.read("graphics", "preset") == "custom" and Game.opts.read("graphics", "shadows") == "low")
+	await press(in_menu("Ultra", "preset"))
+	check("another Quality can be tried", not main.world.glasshouse.shafts or Game.opts.read("graphics", "shadows") == "ultra")
+	await press(in_menu("Custom", "preset"))
+	check("and Custom brings the player's mix back", Game.opts.read("graphics", "shafts") and Game.opts.read("graphics", "glass") == "high" and Game.opts.read("graphics", "shadows") == "low" and Game.opts.read("graphics", "render_scale") == 75)
+	# The benchmark, from its button: it can be cancelled, and it changes nothing until it ends.
+	var before: Dictionary = Game.opts.all.graphics.duplicate(true)
+	await press(in_menu("Benchmark and Auto Set"))
+	await wait(0.6)
+	var bv: BenchmarkView = main.benchmark
+	check("Benchmark and Auto Set starts the benchmark", bv != null and not menu.root.visible and Game.benchmarking)
+	var head: Label = bv.find_child("Heading", true, false)
+	var bar: ProgressBar = bv.find_child("Progress", true, false)
+	var foot: Control = bv.find_child("Foot", true, false)
+	var view := get_viewport().get_visible_rect()
+	check("with Benchmarking Graphics in large letters at the top", head.text == "Benchmarking Graphics" and head.get_theme_font_size("font_size") >= 48 and head.get_global_rect().position.y < view.size.y * 0.15 and view.encloses(head.get_global_rect()))
+	check("a progress bar at the bottom", bar.is_visible_in_tree() and foot.get_global_rect().position.y > view.size.y * 0.7 and view.encloses(foot.get_global_rect()))
+	check("the camera goes round the scenes", main.world.photo)
+	await press(bv.find_child("Cancel", true, false))
+	await wait(1.2)
+	check("Cancel ends it and the settings are as they were", main.benchmark == null and not Game.benchmarking and not main.world.photo and Game.opts.all.graphics == before and menu.root.visible and menu.page == "settings" and menu.tab == "graphics")
+	check("and the Graphics tab says so", menu.root.find_child("benchmark_said", true, false) != null)
+	check("the glass is back as it was set", main.world.glasshouse._far.get_shader_parameter("fine") == 2 and main.world.glasshouse.shafts)
+	await press(in_menu("Benchmark and Auto Set"))
+	for i in 80:
+		await wait(0.5)
+		if main.benchmark == null:
+			break
+	# Nothing is drawn in a headless run, so every mix holds and Ultra wins.
+	check("left alone it ends, keeps its choice and comes back to the Graphics tab (%s)" % Game.opts.read("graphics", "preset"), main.benchmark == null and Game.opts.read("graphics", "tuned") and not Game.opts.read("graphics", "custom").is_empty() and menu.page == "settings" and menu.tab == "graphics" and (DisplayServer.get_name() != "headless" or Game.opts.read("graphics", "preset") == "ultra"))
+	check("and the frame cap is back", Engine.max_fps == int(Game.opts.read("video", "fps")) or Game.hold_window)
 	await press(menu.root.find_child("Tab_controls", true, false))
 	await wait(0.1)
 	await press(menu.root.find_child("key_tend", true, false))
@@ -2101,7 +2134,9 @@ func check_settings() -> void:
 	check("nonsense in the file falls back to defaults", again.all.audio.master == 80 and again.all.audio.music == 80 and again.all.audio.effects == 15 and again.all.video.mode == "windowed")
 	for t: String in Settings.TABS:
 		Game.opts.reset(t)
-	check("defaults restore everything", Game.opts.all == Settings.DEFAULTS)
+	var fresh: Dictionary = Settings.DEFAULTS.duplicate(true)
+	fresh.graphics.tuned = true      # the benchmark has run, and Restore defaults does not ask for it again
+	check("defaults restore everything", Game.opts.all == fresh)
 	Game.sfx.note(0, 0.1)
 	Game._notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
 	var hushed := AudioServer.is_bus_mute(0)

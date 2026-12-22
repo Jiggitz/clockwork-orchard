@@ -33,6 +33,7 @@ var slot := 0                   ## 1 to 3 while an orchard is open
 var playing := false
 var dev_codes: Array[String] = []   ## on until the game closes, never saved
 var paused := false
+var benchmarking := false     ## the benchmark runs with no frame cap; nothing puts one back meanwhile
 var rescued := false            ## the last load came from a backup, since the save was damaged
 var _new := false               ## this playthrough has not been saved yet: its first save takes the slot over
 
@@ -485,7 +486,7 @@ func _apply(tab: String) -> void:
 
 func _cap() -> void:
 	AudioServer.set_bus_mute(0, opts.read("audio", "master") <= 0 or (not focused and opts.read("audio", "mute_away")))
-	if args.has("shot"):
+	if args.has("shot") or benchmarking:
 		return
 	# The same cap in front and behind: the game never slows down in the background.
 	Engine.max_fps = Windowsill.FPS if sill else int(opts.read("video", "fps"))
