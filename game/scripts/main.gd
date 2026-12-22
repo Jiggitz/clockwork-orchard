@@ -34,7 +34,7 @@ func _ready() -> void:
 	menu = Menu.new()
 	add_child(menu)
 	menu.chosen.connect(_on_chosen)
-	for k: String in ["perf", "loudness", "screens"]:
+	for k: String in ["perf", "loudness", "screens", "look"]:
 		if Game.args.has(k) and ResourceLoader.exists("res://tests/%s.gd" % k):
 			Game.start({})
 			_stage()

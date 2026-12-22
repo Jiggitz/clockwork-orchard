@@ -205,6 +205,12 @@ func _advance_bar() -> void:
 		var b: Button = _tool_b[id]
 		b.disabled = left > 0.0
 		b.text = sk.tool(id).name + ("  " + Sim.clock(left) if left > 0.0 else "")
+	# In a narrow window the tools would cover the Yield ribbon, so they sit above it.
+	var rib := hud.ribbon
+	var tight := rib != null and _bar.offset_left + _bar.size.x + 12.0 > rib.get_global_rect().position.x
+	hud.tools_lift = (rib.size.y + 14.0) if tight else 0.0
+	_bar.offset_top = -78.0 - hud.tools_lift
+	_bar.offset_bottom = -24.0 - hud.tools_lift
 
 
 func _near(at: Vector3, mouse: Vector2, px: float) -> bool:
