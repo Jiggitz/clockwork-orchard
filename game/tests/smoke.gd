@@ -614,10 +614,10 @@ func check_keeping(sim: Sim, hud: Hud) -> void:
 	check("then lets it open", int(garden.s.thaw) == 1)
 	# Calmer Graft payouts.
 	var fruit0 := float(sim.s.made.fruit)
-	sim.s.made.fruit = sim.fruit_for_grafts(50)
-	check("the first fifty Grafts come as before", sim.grafts_pending() == 50)
-	sim.s.made.fruit = sim.fruit_for_grafts(60)
-	check("past fifty they come as the square root of the rest", sim.grafts_pending() == 60 and is_equal_approx(sim.fruit_for_grafts(60), 70.0 * pow(150.0, 2.0)))
+	sim.s.made.fruit = 70.0 * pow(80.0, 2.0)
+	check("the first eighty Grafts come as before", sim.grafts_pending() == 80)
+	sim.s.made.fruit = 70.0 * pow(180.0, 2.0)
+	check("past eighty they come as the square root of the rest", sim.grafts_pending() == 90 and is_equal_approx(sim.fruit_for_grafts(90), 70.0 * pow(180.0, 2.0)))
 	sim.s.made.fruit = fruit0
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(sim.s))
 	var again := Sim.new(Game.balance, saved)

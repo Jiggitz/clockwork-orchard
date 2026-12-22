@@ -24,7 +24,7 @@ and Act II begins where the Heartseed lesson ends.
 - **Leaning ranks.** Grafts deepen the Leaning in hand: ranks 2 to 5 cost 30, 100, 300 and 1,000 Grafts
   (`keeping.lean_rank_costs`). Every rank adds the Leaning's `fx` bonus again, and each Leaning keeps
   its own rank (`k.lean_ranks`).
-- **Calmer Grafts.** Past 50 Grafts a Prune pays the square root of the rest (`graft.soft_from`).
+- **Calmer Grafts.** Past 80 Grafts a Prune pays the square root of the rest (`graft.soft_from`, 80).
 - **The Cradle** takes at most a quarter of each ask in a season (`season_share`, `k.seed_pour`).
 - **The Seed-Spring** is wound by a Wind Streak of 30, or 300 Clean Strikes, or 3,000 winds of any
   kind, counted from when the part opens (`k.spring_cleans`, `k.spring_winds`).

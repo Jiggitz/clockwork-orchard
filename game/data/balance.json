@@ -16,7 +16,7 @@
   "oiling": { "mul": 2.0, "seconds": 60, "cost_base": 15, "cost_ticks": 25 },
   "frost": { "seconds_to_freeze": 250, "slow_at_full": 0.5, "spring_melt_seconds": 400 },
   "falling_fruit": { "every": 7, "ticks_worth": 40, "golden_chance": 0.08, "golden_guarantee": 12 },
-  "graft": { "fruit_per_graft": 70, "power": 0.5, "soft_from": 50, "min_first": 3, "min_later": 2, "healed_mul": 1.5 },
+  "graft": { "fruit_per_graft": 70, "power": 0.5, "soft_from": 80, "min_first": 3, "min_later": 2, "healed_mul": 1.5 },
   "keeper": { "jewels_first": 2, "jewels_step": 0.357, "jewels_story_level": 30, "jewels_story_total": 203, "craft_base": 240, "craft_growth": 1.22, "prune_craft": 120, "favor_craft": 90, "page_craft": 25, "hand_craft": { "strike": 0.4, "drop": 0.2, "pick": 0.2, "job": 6 } },
   "ranks": ["Apprentice", "Journeyman", "Artisan", "Tinkerer", "Clockwright", "Master Clockmaker", "Horologist", "Keeper of Hours", "Grand Horologist", "Heartwood Keeper"],
   "mainspring_hold_hours": 4, "barrel_hours": 4,
@@ -40,7 +40,7 @@
     { "id": "fine_mesh",    "branch": "refinery", "ring": 5,  "name": "Fine Mesh Strainer",  "cost": { "gears": 35000, "sap": 1500 },  "fx": { "refinery_use": 0.7 }, "text": "The Refinery needs 30% less Sap." },
     { "id": "double_still", "branch": "refinery", "ring": 12, "name": "Double Still",        "cost": { "gears": 140000, "sap": 6000 }, "fx": { "oil": 2 },         "text": "The Refinery makes twice the Oil." },
     { "id": "amber_coil",   "branch": "refinery", "ring": 20, "name": "Amber Coil",          "cost": { "gears": 600000, "fruit": 100 }, "fx": { "oil": 2 },        "text": "The Refinery makes twice the Oil." },
-    { "id": "sap_sluice",   "branch": "refinery", "ring": 26, "name": "Sap Sluice",          "cost": { "gears": 2500000, "sap": 2000000 }, "fx": { "refinery_use": 3, "oil": 1.6 }, "text": "The Refinery burns three times the Sap and makes 1.6× the Oil. Fit it when Sap is piling up." },
+    { "id": "sap_sluice",   "branch": "refinery", "ring": 26, "name": "Sap Sluice",          "cost": { "gears": 2500000, "sap": 2000000 }, "fx": { "refinery_use": 3, "oil": 1.6 }, "text": "The Refinery drinks 3× the Sap and makes 1.6× the Oil. Fit it when Sap is piling up." },
     { "id": "enamel",       "branch": "bloom",    "ring": 5,  "name": "Enameled Petals",    "cost": { "gears": 160000, "oil": 1500 }, "fx": { "blossoms": 2 },     "text": "The Bloom opens twice the Blossoms." },
     { "id": "prism_buds",   "branch": "bloom",    "ring": 12, "name": "Prismatic Buds",      "cost": { "gears": 700000, "fruit": 120 }, "fx": { "blossoms": 2 },   "text": "The Bloom opens twice the Blossoms." },
     { "id": "ripening_lamp","branch": "bloom",    "ring": 16, "name": "Ripening Lamp",       "cost": { "gears": 1500000, "fruit": 250 }, "fx": { "fruit": 1.5 },   "text": "The Bloom's Blossoms ripen into 50% more Fruit." }
@@ -408,7 +408,7 @@
     ],
     "seed_parts": [
       { "id": "cradle", "stage": 0, "name": "The Cradle",     "season_share": 0.25, "ask": { "gears": 1500, "oil": 600 }, "least": { "gears": 20000, "oil": 3000 }, "box": "copper", "craft": 60,
-        "goal": "Recast the cracked Cradle. It wants Gears and Oil, and it can take only a quarter of each in a season.",
+        "goal": "Recast the cracked Cradle. It wants Gears and Oil, and it can take only a quarter of each in any one season.",
         "done": "The Cradle is whole again, and warm to the touch." },
       { "id": "spring", "stage": 0, "name": "The Seed-Spring", "run": 30, "cleans": 300, "winds": 3000, "fx": { "tend": 1.15 }, "box": "copper", "craft": 60,
         "goal": "Wind the Seed-Spring tight. A Wind Streak of 30 does it at once. So do 300 Clean Strikes, or 3,000 winds of any kind.",
