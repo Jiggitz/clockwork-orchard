@@ -53,7 +53,7 @@ func run(w: World, cancellable: bool) -> String:
 	w.glasshouse.glass("wet", was.wet)
 	if mix.is_empty():
 		w.apply_options(Game.opts)
-		return "The benchmark was canceled, and your settings are as they were."
+		return "The benchmark was canceled. Your settings have not changed."
 	Game.opts.set_mix(mix)
 	if bench.held:
 		return "The benchmark chose these settings. The heaviest scene ran at %d frames a second." % int(bench.fps)

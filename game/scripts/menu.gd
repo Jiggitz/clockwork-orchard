@@ -556,7 +556,7 @@ func _tab_graphics(b: VBoxContainer) -> void:
 		var said := para(benchmark_said, 820, 15, TEAL)
 		said.name = "benchmark_said"
 		b.add_child(said)
-	_pick(b, Settings.NAMES.preset, "graphics", "preset", [], "Change anything below and it is kept as Custom")
+	_pick(b, Settings.NAMES.preset, "graphics", "preset", [], "Changing anything below turns this to Custom")
 	b.add_child(label("Light", 19, TEAL, true))
 	_pick(b, Settings.NAMES.shadows, "graphics", "shadows")
 	_switch(b, Settings.NAMES.ssao, "graphics", "ssao", "Soft shading in corners")
