@@ -144,7 +144,7 @@ BINK (determined): I know what the bottom row's for. I've known since the roost.
 
 *Bink walks out across the floor, alone, toward a machine forty times her size. She draws the strip from her collar.*
 
-BINK (worried): Hello. I'm Bink. She made me after you. I think that makes you my brother.
+BINK (worried): Hello. I'm Bink. She raised me after she built you. I think that makes you my brother.
 BINK (determined): I've got a message for you. It's from her. It's newer than yours.
 
 **If bink_trust is 1 or less:**
