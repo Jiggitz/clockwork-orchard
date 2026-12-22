@@ -148,7 +148,7 @@ Added to her Act I chatter. Each shows only once its condition is met.
 
 - *(Glass Cherry planted)* The cherry rings when the wind goes through it. I sat under it all night. I don't sleep, so it's allowed.
 - *(heron seen by daylight)* I watched it for an hour. It walks eleven steps, turns, walks eleven back. It's been told to. I know what that's like.
-- *(drawer opened)* 'That the valley may never want.' She meant it kindly. I think that's the frightening part.
+- *(plate found)* 'That the valley may never want.' She meant it kindly. I think that's the frightening part.
 - *(after the river bend)* Hesk's boat was out again last night. No lamp on it. Why would you row without a lamp?
 - *(after Thief Unmasked)* Marrow winds me on Thursdays now. He's terrible at it. He counts out loud. I wouldn't change it.
 - *(after Bink remembers)* I've got twelve years of things I didn't know I knew. They keep arriving. This morning it was the smell of her tea.
@@ -168,7 +168,7 @@ Added to her Act I chatter. Each shows only once its condition is met.
 **Act V**
 
 - *(after Bink is rescued)* He kept saying sorry to my collar the whole way down. I think it was easier than saying it to my face.
-- *(before the Last Winding)* All four trees on one tick. I can feel it in my key. I don't think I've ever been wound this tight, and I don't mind.
+- *(before the Last Winding)* All five trees on one tick. I can feel it in my key. I don't think I've ever been wound this tight, and I don't mind.
 
 ---
 
@@ -193,9 +193,8 @@ New lines for the four objects in the workshop, plus the hatch. Each shows after
 ## The clock
 
 - *(Act II)* BINK: It's started ticking. Only at night. Only backwards.
-- *(drawer opened)* BINK: The false back's loose. Aldous built it. There's something behind it, wrapped in oilcloth.
-- *(false back opened)* BINK: His grafting knife. Her name's on the handle. He made it for her. She hid it where she couldn't see it.
-- *(after the ending)* OTTILIE: It was keeping his time. I stopped it the night he died, and I never let anyone wind it. Wind it, would you? I'd like to hear it go forward.
+- *(The false back and Aldous's Pocketknife are in the game since Act I, through the Pinboard, so they have no lines here.)*
+- *(after the ending)* OTTILIE: It was keeping his time. It stopped the night the gray came, and I was glad of it. I never had to hear it go on without him. Wind it, would you? I'd like to hear it go forward.
 
 ## The spyglass
 

@@ -390,7 +390,7 @@
   } },
   "curios": {
     "clock": [
-      {"who": "bink", "text": "It stopped the night she left. Same minute as the clock tower. I checked."},
+      {"who": "bink", "text": "It stopped the night the gray came. Same minute as the clock tower. I checked."},
       {"who": "bink", "text": "Ottilie never let me wind this one. She said it was keeping someone else's time."},
       {"who": "bink", "text": "There's a draft coming out of the case. Clocks don't have drafts, do they?"},
       {"who": "bink", "text": "Put your ear to it. No ticking. But something behind it is breathing out cold.", "if": "thaw>=1"},
@@ -656,17 +656,17 @@
         ]
       },
       "bees": {
-        "gone": "The hillside used to hum all summer. The bees need somewhere of their own beside the Apiary.",
-        "made": "The Woven Hives are out beside the Apiary. Listen for the swarm.",
-        "need": "The swarm won't come until Marrow's Apiary is mended.",
+        "gone": "Wild bees used to hum on the hillside all summer. They need somewhere of their own beside the Apiary.",
+        "made": "The Woven Hives are out beside the Apiary. Listen for the wild swarm.",
+        "need": "The wild swarm won't come until Marrow's Apiary is mended.",
         "make": "Set out two Woven Hives",
         "feed": "Set out sugar water",
-        "here": "The swarm is at the Woven Hives.",
-        "away": "The swarm has found the Woven Hives. It will be back.",
-        "settled": "The swarm has come home for good.",
+        "here": "The wild swarm is at the Woven Hives.",
+        "away": "The wild swarm has found the Woven Hives. It will be back.",
+        "settled": "The wild swarm has come home for good.",
         "bink": [
           "They sound like the Trunk when it's happy. I'm not going to touch one. I learned that already.",
-          "Marrow says they can tell who you are by your smell. I hope I smell like a friend."
+          "Marrow won't go near the Woven Hives. He says wild bees are no business of his. Then he asks me how they are getting on."
         ]
       },
       "frogs": {
@@ -725,7 +725,7 @@
         "Maybe? No. I'm fairly sure that's a no."
       ],
       "clues": {
-        "clock": "The tall clock in the glasshouse stopped the night Ottilie left and has not moved since.",
+        "clock": "The tall clock in the glasshouse stopped the night the gray came and has not moved since.",
         "tower": "Seen through the spyglass, the hands of Hollowmere's clock tower stopped on the same minute as the clock in the glasshouse.",
         "prints": "There are three-toed prints on the footbridge, a long stride apart, pressed into the frost after it fell.",
         "roof": "Something tall stood on the ridge across the river at dusk, with a long neck. It did not move while you watched.",
@@ -895,7 +895,7 @@
         "found": {
           "who": "bink",
           "mood": "happy",
-          "text": "Summer, bark, hatch. Seven, one, four. It's open! There's a Music Box in here, and a little book of receipts. Lamp oil, every week, for years. I'm pinning this to the board."
+          "text": "Summer, bark, hatch. Seven, four, one. It's open! There's a Music Box in here, and a little book of receipts. Lamp oil, every week, for years. I'm pinning this to the board."
         }
       }
     },

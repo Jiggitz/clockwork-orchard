@@ -18,6 +18,10 @@ The full script is in `docs/script/` (Acts I to V and every ending). Where this 
 - **Second Spring.** Each new valley has a Winder: Jory Pell in Saltmarsh, the whole town in Emberfell, and Corin Ashby, Ottilie's first apprentice, in the Glass Peaks (`docs/script/second-spring.md`).
 - **Versions.** Building Act II ends the demo beta phase. The demo is finalized and the game moves to 0.1.2.01.
 
+## Version 0.9: holes closed on December 22, 2026
+
+Rob approved twelve fixes for holes between this story and the game as built. The rules are listed in `docs/script/README.md` under "World rules", and they win over anything older in this note. In short: the Stillness came about two years ago and Ottilie went down the night before the apprentice arrived; the Stillness stops things at once but takes people slowly, and a warm lamp holds it off; Hesk walks the ice and lives on the far bank; the Warden reaches the roof by a shaft from the Cellars; the grafted tree is the hill's second tree and the Heartwood door has five leaves; the Strays are four leaked winters; the drawer opens in Act I and the Regulator's plate is under its false bottom; Marrow's own bees are brass and the returning swarm is wild. The prologue below is written in `docs/script/act-1.md` and is planned for a later beta.
+
 ## Premise
 
 The valley of Hollowmere used to be the greenest place in the world. Then came **the Stillness**: a grey frost that does not melt. Anything it touches stops: leaves don't fall, water doesn't run, seeds never sprout. It isn't really cold. It is time that has stopped.

@@ -6,6 +6,20 @@ Lines added to the game in Beta 0.0.1.12 after that export (extra lesson lines o
 
 ```text
 ======================================================================
+PROLOGUE: THE LAST NIGHT
+======================================================================
+(Not in the game yet. Approved on 22 December 2026 as a short opening for a later beta. It plays before the note on the bench, as six still pictures with one caption each, and it can be skipped. It is the night before the apprentice arrives.)
+
+(picture 1) A lamp burns on a workbench. A woman in a man's heavy coat is writing a note, and a small clockwork cat watches her from the bench.
+(picture 2) Frost climbs the workshop window. It stops in the shape of a long print with three toes.
+(picture 3) Something tall crosses the glass. The woman does not look up. The cat does.
+(picture 4) She tears the bottom from the note. It is a strip of card, punched with two rows of holes.
+(picture 5) She feeds the strip into the lock on the hatch, and the hatch clanks open. She draws the strip out again and folds it behind the gears in the cat's collar.
+(picture 5, spoken) OTTILIE: If anything asks you for this, you don't have it.
+(picture 6) She climbs down. The hatch locks above her.
+(last caption) The next morning, you arrive.
+
+======================================================================
 PART 1: ARRIVING AT THE ORCHARD
 ======================================================================
 
@@ -116,7 +130,7 @@ PART 2: THE FIRST LESSONS
 [L0056] (on-screen hint) Open the Workbench and draw up a Schematic
 
 --- The Year ---
-[L0057] BINK (happy): The Year turned! That's four seasons in about twelve minutes, all told. Each one changes what's worth doing.
+[L0057] BINK (happy): The Year turned! That's four seasons, about ten minutes each, so forty minutes all told. Each one changes what's worth doing.
 
 ======================================================================
 PART 3: THE FIRST YEAR
@@ -365,7 +379,7 @@ ANY TIME: CURIOS YOU CAN CLICK IN THE WORKSHOP
 ======================================================================
 
 --- The clock ---
-[L0193] BINK: It stopped the night she left. Same minute as the clock tower. I checked.
+[L0193] BINK: It stopped the night the gray came. Same minute as the clock tower. I checked.
 [L0194] BINK: Ottilie never let me wind this one. She said it was keeping someone else's time.
 [L0195] BINK: There's a draft coming out of the case. Clocks don't have drafts, do they?
 [L0196] (after the first Thaw ring) BINK: Put your ear to it. No ticking. But something behind it is breathing out cold.

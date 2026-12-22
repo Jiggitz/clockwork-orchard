@@ -109,7 +109,7 @@ OTTILIE (determined): Go up. All of you. I'll follow. I want to walk the stairs 
 
 *The player climbs with Bink.* [HESK] [WARDEN]
 
-*Later. The orchard at dusk under snow. A single figure in a man's coat comes out of the glasshouse and stands by the Great Tree, alone, looking up, for a long time. The player watches from the hillside.*
+*Later. The orchard at dusk under snow. A single figure in a man's coat comes out of the glasshouse and stands by the Brass Apple, alone, looking up, for a long time. The player watches from the hillside.*
 
 BINK (neutral): Should we go to her?
 
@@ -203,7 +203,7 @@ BELL (smitten): I finished it. The rain box. I thought, in case there wasn't any
 
 BRAM (smitten): I brought your lantern. The crooked one. I've held it at this hatch for nine hours, so I can tell you for certain it works.
 
-*Their keepsake blooms on the Great Tree.*
+*Their keepsake blooms on the Brass Apple.*
 
 **The Valley Gathers** (not Entwined; Rooted with two or more). *Everyone the player is Rooted with is at the hatch. Marrow has brought a table. Bram has brought the wrong chairs.*
 

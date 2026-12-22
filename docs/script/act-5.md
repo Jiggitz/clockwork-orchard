@@ -2,29 +2,29 @@
 
 The act's question: can we get Bink back? This act opens no new mystery until its final line. Everything here is an answer.
 
-## 5.1 Four trees in step
+## 5.1 Five trees in step
 
 **When:** the start of the act. The player is alone at the Heartwood door. For the first time since the first minute of the game, there is no Bink on screen.
 
-*The door has no handle and no lock. Set into it are four small brass leaves: apple, willow, cherry, oak. Each one trembles at a different speed.*
+*The door has no handle and no lock. Set into it are five small brass leaves: apple, willow, cherry, oak, and one that is two leaf shapes joined down the middle, for the grafted tree. Each one trembles at a different speed.*
 
 *The player's own thought, shown as a journal note in the player's hand:*
 
 **PAGE: "At the door"**
 
-> Four leaves, four trees. Each one shaking to its own tree's tick.
+> Five leaves, five trees. Each one shaking to its own tree's tick.
 >
 > It is not locked. It is waiting for them to agree.
 
 *The set piece: the player goes back up and tunes each tree to one shared beat with Clean Strikes, tree by tree. As each tree joins, its leaf on the door goes still.*
 
-*Up above, as the fourth tree joins, every villager stops what they are doing.*
+*Up above, as the fifth tree joins, every villager stops what they are doing.*
 
-MARROW (neutral): Hear that? That's all four. That's one tick.
+MARROW (neutral): Hear that? That's all five. That's one tick.
 WREN (amazed): It sounds like a heart.
 BELL (eager): It sounds like a REALLY big clock. Bram. Bram! Get the lantern, we're going up to the hatch.
 
-*Below, the four leaves are still. The door opens inward without a sound.*
+*Below, the five leaves are still. The door opens inward without a sound.*
 
 ## 5.2 The last tube
 
@@ -111,23 +111,24 @@ BINK (happy): I'm all right. I'm all right! He kept my collar done up the whole 
 
 **When:** the player approaches the mainspring. The act's set piece and the hardest challenge in the story. It cannot be failed for good.
 
-*The Regulator wakes. Frost races along every root. Above, all four trees are struck by surges at once. Below, the Warden strides the hall re-freezing each gain.*
+*The Regulator wakes. Frost races along every root. Above, all five trees are struck by surges at once. Below, the Warden strides the hall re-freezing each gain.*
 
 BINK (determined): This is it! It's fighting for every tooth! Don't stop, {name}, whatever it does, don't stop!
 
-*Four rounds. In each the player holds one tree's Wind Streak while the others are attacked, then switches. Villagers at the hatch help by name.*
+*Five rounds. In each the player holds one tree's Wind Streak while the others are attacked, then switches. Villagers at the hatch help by name.*
 
 MARROW (annoyed): I've got the willow! Bees on the frost, girls, go on!
 BELL (eager): Cherry's holding! Bram, more oil! MORE oil!
 BRAM (annoyed): I am pouring as fast as oil pours, Bell!
+BRAM (desperate): The graft is frosting at the join! I've got it. I've got it!
 WREN (worried): Oak's slipping! Somebody help me with the oak!
 
 *If hesk_fate is forgiven or passed, and he is able:*
 HESK (serious): Give me that pinch bar. I know this spring. I've listened to it for twelve years.
 
-*Round four ends when the four trees and the player's winding all land on one beat. The great spring shudders. The frost on it cracks from top to bottom.*
+*Round five ends when the five trees and the player's winding all land on one beat. The great spring shudders. The frost on it cracks from top to bottom.*
 
-*How well the player did sets the reward only: a Gilded Music Box for four clean rounds, Brass for fewer.*
+*How well the player did sets the reward only: a Gilded Music Box for five clean rounds, Brass for fewer.*
 
 ## 5.5 The Warden lets go
 
@@ -189,7 +190,7 @@ BINK (sad): I'm sorry. We could have let you do that standing up.
 
 **When:** straight after.
 
-*The player takes the wedding seed from the heart of the Great Tree's last Heartseed and sets it in the socket at the center of the mainspring, where the arbor should be.*
+*The player takes the wedding seed from the heart of the Brass Apple's last Heartseed and sets it in the socket at the center of the mainspring, where the arbor should be.*
 
 BINK (neutral): That's their tree. The last thing in this valley that grew at its own speed.
 BINK (determined): Go on. Plant it in the clock.
