@@ -301,10 +301,16 @@ func check_keeping(sim: Sim, hud: Hud) -> void:
 	check("a Year can be chosen, and changed before spring", kp.pick_year("wet") and kp.pick_year("frost") and not kp.pick_year("windy"))
 	var boxes0 := int(sim.s.boxes.get("brass", 0))
 	var w0 := sim.stat("len_winter")
+	KeepingPanel.open_years(hud)
+	await wait(0.3)
+	check("the Year cards are open in winter", hud.veil.visible)
 	sim.s.seasons_seen = 12
 	sim.s.season = 0
 	kp.on_season()
 	check("the chosen Year begins in spring", kp.k.year == "frost" and sim.stat("len_winter") > w0 and kp.k.year_offer.is_empty())
+	await wait(0.3)
+	check("and Aldous's pages close when the snow melts, so no card is left that cannot be chosen", not hud.veil.visible)
+	hud.close_modal()
 
 	# The seed-works.
 	check("the seed-works stays hidden until the Night Visitor has been and gone", not kp.k.seed_found and kp.card_slots() == 0)
@@ -359,6 +365,20 @@ func check_keeping(sim: Sim, hud: Hud) -> void:
 	kp.on_prune()
 	check("and may be changed after it", kp.toggle_bound("cold_iron"))
 	check("the Sapling still grows with every hybrid found", orc.o.hybrids.size() == 4)
+	# A hybrid found after the binding was kept takes a free place, and never a full one.
+	check("a place can be left free", kp.k.bound.size() == 2 and not "cold_iron" in kp.k.bound)
+	kp.keep_binding()
+	orc.o.hybrids.append("pitch_pine")
+	sim.event.emit("grafted", {"kind": "hybrid", "id": "pitch_pine", "name": orc.hybrid("pitch_pine").name, "text": orc.hybrid("pitch_pine").text})
+	check("a new hybrid takes the free place at once", "pitch_pine" in kp.k.bound and is_equal_approx(kp.hybrid_share("pitch_pine"), 1.5) and not kp.can_rebind())
+	var extra: String = orc.cfg.hybrids.filter(func(h: Dictionary) -> bool: return not h.id in orc.o.hybrids)[0].id
+	orc.o.hybrids.append(extra)
+	sim.event.emit("grafted", {"kind": "hybrid", "id": extra, "name": orc.hybrid(extra).name, "text": orc.hybrid(extra).text})
+	check("with all three places full, the next one waits on the Sapling", not extra in kp.k.bound and kp.k.bound.size() == 3)
+	orc.o.hybrids = ["brass_sap", "forge_heart", "gilt_petal", "cold_iron"]
+	kp.k.bound = ["forge_heart", "gilt_petal"]
+	kp.on_prune()
+	sim.recalc()
 	hud.toggle_panel("orchard")
 	await wait(0.5)
 	check("the Graft Sapling panel shows the seed-works and Binding", find_text(hud.panel_body, "The Seed-Works") and find_text(hud.panel_body, "Binding"))
