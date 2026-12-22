@@ -33,6 +33,7 @@ void vertex() {
 		// Corn stands taller and closer than meadow grass.
 		VERTEX.y *= mix(1.0, 1.35, crop);
 		size *= 1.0 - 0.45 * snow;
+		size *= step(pick, 1.0 - 0.8 * snow);     // under snow only the odd tuft still shows
 	}
 	VERTEX *= size;
 	float gust = sin(TIME * 1.3 + origin.x * 0.35 + origin.z * 0.22) * 0.6 + sin(TIME * 2.9 + origin.x * 1.1) * 0.25;
@@ -49,7 +50,7 @@ void fragment() {
 		vec3 petal = hue < 0.35 ? vec3(0.98, 0.96, 0.90) : (hue < 0.6 ? vec3(1.0, 0.80, 0.22) : (hue < 0.8 ? vec3(0.95, 0.52, 0.68) : vec3(0.60, 0.50, 0.95)));
 		c = (COLOR.r > 0.75 ? petal : vec3(0.95, 0.70, 0.15)) * 0.72;
 	}
-	c = mix(c, vec3(0.84, 0.89, 0.96), snow * smoothstep(0.3, 1.0, h) * 0.8);
+	c = mix(c, vec3(0.84, 0.89, 0.96), snow * (0.45 + 0.5 * smoothstep(0.3, 1.0, h)));
 	ALBEDO = mix(c, stilled(c, pick), asleep);
 	NORMAL = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;   // lit like the ground, whichever way a blade faces
 	ROUGHNESS = 0.85;
