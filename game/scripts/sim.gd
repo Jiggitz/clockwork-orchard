@@ -23,6 +23,7 @@ var town: Town                 ## Pennies, market, Honey Cart, Errands, Trials, 
 var orchard: Orchard           ## the Graft Sapling, the Grafting Bench, Branch Forks
 var keeping: Keeping           ## the Leaning, the Year Ahead, punch cards, Binding, the seed-works
 var valley: Valley             ## Mending Hollowmere, Stilled Moments, the Keepsake Shelf
+var strays: Strays             ## limbs that sprout by themselves from Knots in the Trunk
 var _share := 1.0              ## how much of the tick rate holds while away
 
 var bench_job := ""            ## the small job waiting on the Workbench now, or ""
@@ -50,6 +51,7 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 	orchard = Orchard.new(self)
 	keeping = Keeping.new(self)
 	valley = Valley.new(self)
+	strays = Strays.new(self)
 	for y in YIELDS:
 		net[y] = 0.0
 	for b: String in bal.branch_order:
@@ -72,7 +74,7 @@ func fresh_state() -> Dictionary:
 		"ledger": Ledger.blank(), "tempo": "true_seasons", "fresh_cut": false,
 		"lessons_mode": "", "learned": [], "trinkets": [], "gifted": [],
 		"free_ring": 0, "extra_choice": 0,
-		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "story_beat": 0, "demo_end": false,
+		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story_beat": 0, "demo_end": false,
 		# Hidden for now (Act I Turning Point 1, 0.0.1.12); the endings read them later.
 		"overwind": 0, "bink_trust": 0,
 		# Pacing (0.0.1.13): the Workbench builds one Schematic at a time, a Prune needs a
@@ -153,6 +155,8 @@ func recalc() -> void:
 		_apply(keeping.fx())
 	if valley:
 		_apply(valley.fx())
+	if strays:
+		_apply(strays.fx())
 
 
 func _apply(d: Dictionary) -> void:
@@ -269,6 +273,7 @@ func tick(dt: float) -> void:
 	orchard.tick(dt)
 	keeping.tick(dt)
 	valley.tick(dt)
+	strays.tick(dt)
 	if not away:
 		_tick_frost(dt)
 		_tick_drops(dt)
@@ -368,7 +373,7 @@ func _tick_frost(dt: float) -> void:
 		if int(s.rings[b]) <= 0:
 			s.frost[b] = 0.0
 			continue
-		if w and int(s.ward) <= 0:
+		if w and int(s.ward) <= 0 and not strays.holds_frost():
 			# Outer branches take turns: each starts a little later than the last.
 			if s.season_t > (8.0 + 14.0 * ((i + int(s.seasons_seen) / 4) % 3)) * float(bal.season_seconds) / 180.0:
 				var was := frozen(b)
@@ -758,6 +763,7 @@ func prune() -> bool:
 	town.on_prune()
 	orchard.on_prune()
 	keeping.on_prune()
+	strays.on_prune()
 	recalc()
 	add_craft(float(bal.keeper.prune_craft))
 	event.emit("pruned", {"grafts": g})

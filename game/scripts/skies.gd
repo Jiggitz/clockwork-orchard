@@ -92,7 +92,7 @@ func start_sky(id: String, seconds: float) -> void:
 	if first:
 		k.seen.append(id)
 	k.sky = id
-	k.sky_left = seconds
+	k.sky_left = seconds * (sim.strays.rain_mul() if id == "rain" and sim.strays else 1.0)
 	sim.event.emit("sky", {"sky": id, "first": first})
 
 

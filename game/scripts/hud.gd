@@ -270,6 +270,10 @@ func _build_ribbon() -> void:
 	_dock(p, BoxContainer.ALIGNMENT_CENTER)
 
 
+const STRAY := Color(0.93, 0.62, 1.0)
+var strays_view: StraysView   ## set by main: where the Knots are, for Bink's guiding ring
+
+
 func _build_medals() -> void:
 	var h := HBoxContainer.new()
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -795,6 +799,7 @@ func _panel_satchel() -> void:
 			_row("%s ×%d" % [d.name, n], d.text, null if id in ["wax_seal", "graft_cutting"] else button("Use", func() -> void: sim.use_item(id)))
 	any = any or not sim.town.t.fruit.is_empty() or sim.skies.tools_open()
 	TownPanel.fruit_section(self)
+	any = StraysPanel.fruit_section(self) or any
 	TownPanel.tools_section(self)
 	if not any:
 		panel_body.add_child(para("Empty for now. Chimes, Favors and golden Fruit bring Music Boxes.", 420))
@@ -1814,6 +1819,32 @@ func _on_event(kind: String, d: Dictionary) -> void:
 				toast("Set down on the hillside: " + d.name, TEAL)
 		"windfall":
 			toast("A windfall basket waits under the Brass Apple", SOFT)
+		"knot":
+			toast("A Knot has opened in the Trunk. Choose a Stray for it in the Almanac, under Strays." if d.ask else "A Knot has opened in the Trunk.", STRAY)
+		"stray":
+			toast("A Stray has sprouted from the Trunk: the %s" % d.name if d.new else "The %s sprouts from its Knot again" % d.name, STRAY)
+		"stray_grown":
+			toast("The %s is fully grown." % d.name, STRAY)
+		"stray_fruit":
+			toast("The Strays have borne fruit. It is in Bink's Satchel.", STRAY)
+			if panel_open == "satchel":
+				_fill_panel.call_deferred()
+		"stray_cut":
+			if d.has("gears"):
+				toast("The Magpie Thorn gives up its hoard: %s Gears" % sim.fmt(d.gears), STRAY)
+			if d.first:
+				say("Look at the cut, %s. There's a growth ring in it, but no dark line for the winter. It grew a whole Year with no winter in it." % Ledger.called(sim.s.ledger), 9.0)
+		"stray_gear":
+			toast("The Pinwheel Lime throws a Gilded Gear!", STRAY)
+		"stray_cracked":
+			toast("You crack open the %s." % d.name, STRAY)
+		"stray_sold":
+			toast("Bink sells it for %s Gears." % sim.fmt(d.gears), SOFT)
+		"stray_rung":
+			if d.tune:
+				toast("The Chime Fig has rung in the evening of all four seasons. A Copper Music Box drops out of its leaves.", STRAY)
+			elif int(d.note) > 0:
+				toast("The Chime Fig rings. %d of 4 seasons have heard it this Year." % int(d.note), STRAY)
 		"forked":
 			toast("The %s forks: the %s" % [sim.bal.branches[d.branch].name, d.name], TEAL)
 			_rebuild_card()
@@ -2023,7 +2054,7 @@ func refresh() -> void:
 	for t: String in sim.s.boxes:
 		boxes += int(sim.s.boxes[t])
 	_medal("satchel", int(sim.s.boxes_got) > 0 or not sim.s.items.is_empty() or sim.begun(), boxes)
-	_medal("almanac", sim.begun(), sim.valley.keeps_unseen())
+	_medal("almanac", sim.begun(), sim.valley.keeps_unseen() + sim.strays.ready_count())
 	_medal("settings", not _arriving, 0)
 	if card.visible:
 		_refresh_card()
@@ -2110,6 +2141,8 @@ func _step_done(st: Dictionary, base: float) -> bool:
 			return selected == u.trim_prefix("selected:")
 		if u.begins_with("panel:"):
 			return panel_open == u.trim_prefix("panel:")
+		if u.begins_with("tab:"):
+			return panel_open == "almanac" and AlmanacPanel.tab == u.trim_prefix("tab:")
 	if st.has("reach"):
 		return sim.stat_of(st.stat) >= float(st.reach)
 	if st.has("more"):
@@ -2220,6 +2253,17 @@ func _resolve(at: String) -> Dictionary:
 			if selected != b or not card_w.has(p[0]):
 				return _resolve("limb:" + b)
 			return _ctl(card_w[p[0]])
+		"stray":
+			# A Knot or the Stray in it, out on the Trunk.
+			if strays_view == null or int(p[1]) >= sim.strays.st.knots.size():
+				return {"gone": true}
+			if world.town_view or world.hill_view:
+				toggle_panel("")
+				return {}
+			var sp: Vector3 = strays_view.spot(int(p[1]))
+			if world.cam.is_position_behind(sp):
+				return {}
+			return {"shape": {"c": world.cam.unproject_position(sp), "r": maxf(30.0, _pixel_radius(sp, 0.5) + 8.0)}}
 		"medal":
 			return _ctl(medals[p[1]].b) if medals[p[1]].b.visible else {"gone": true}
 		"year_pick":
@@ -2261,6 +2305,11 @@ func _resolve(at: String) -> Dictionary:
 			return _ctl(c)
 		"watch":
 			return _ctl(watch_panel)
+		"stray_book":
+			# The Stray Book: the Almanac's button first, then its Strays tab.
+			if panel_open != "almanac":
+				return _resolve("medal:almanac")
+			return _ctl(targets["tab_strays"]) if targets.has("tab_strays") and is_instance_valid(targets["tab_strays"]) else {"gone": true}
 		"almanac_tabs":
 			return _ctl(panel_tabs) if panel_open == "almanac" else _resolve("medal:almanac")
 		"year":
