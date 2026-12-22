@@ -181,7 +181,7 @@ func _enter() -> void:
 		hud.tree_exiting.connect(sc.queue_free)
 	sim.event.connect(_on_event)
 	if Game.rescued:
-		hud.toast("The last save was damaged, so this is its newest backup", UiKit.WARN)
+		hud.toast("The last save was damaged. This is its newest backup.", UiKit.WARN)
 
 
 ## Easy hands and the beat are game settings, read by the orchard's rules.

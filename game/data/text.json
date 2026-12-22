@@ -395,7 +395,7 @@
       {"who": "bink", "text": "There's a draft coming out of the case. Clocks don't have drafts, do they?"},
       {"who": "bink", "text": "Put your ear to it. No ticking. But something behind it is breathing out cold.", "if": "thaw>=1"},
       {"who": "marrow", "text": "Aldous built that case. He always built a hiding place into things. Habit.", "if": "marrow"},
-      {"who": "bink", "text": "Its hands moved last night. Only a little. Backwards.", "if": "hands:visitors>=1"},
+      {"who": "bink", "text": "Its hands moved last night. Only a little. Backward.", "if": "hands:visitors>=1"},
       {"who": "bink", "text": "I dreamed the pendulum was swinging under the floor instead. Silly. I don't dream.", "if": "thaw>=2"}
     ],
     "barrels": [
