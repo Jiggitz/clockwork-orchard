@@ -30,9 +30,9 @@ static func fill(hud: Hud) -> void:
 	chart.draw.connect(func() -> void: _draw_prices(chart, tw.t.prices))
 	hud.panel_body.add_child(chart)
 	var price_text := func() -> String:
-		var s := "Brass Apples sell at %.2fx this season." % float(tw.t.price)
+		var s := "Brass Apples sell at %.2f× this season." % float(tw.t.price)
 		if float(tw.t.demand) > 1.0:
-			s += " Marrow is baking: %.1fx more until the season turns." % float(tw.t.demand)
+			s += " Marrow is baking: %.1f× more until the season turns." % float(tw.t.demand)
 		return s + " A crate is %s Fruit and fetches %s." % [Sim.fmt(tw.crate()), pennies(tw.crate_pay())]
 	var info := hud.para(price_text.call(), 420, 15)
 	hud.panel_body.add_child(info)
@@ -106,13 +106,13 @@ static func fill(hud: Hud) -> void:
 	if "marrow" in sim.s.lessons:
 		hud.panel_body.add_child(hud.label("The Harvest Fair", 19, Hud.TEAL, true))
 		var r := tw.rivals()
-		var fair := "Every autumn. Enter one marked Fruit from Bink's Satchel; the judges score its Marks. This Year's best villager entries score %s, %s and %s." % [Sim.fmt(r[0]), Sim.fmt(r[1]), Sim.fmt(r[2])]
+		var fair := "Every autumn. Enter one Marked Fruit from Bink's Satchel; the judges score its Marks. This Year's best villager entries score %s, %s and %s." % [Sim.fmt(r[0]), Sim.fmt(r[1]), Sim.fmt(r[2])]
 		if not tw.t.fair_entry.is_empty():
 			fair += "\nYour entry: %s, scoring %s." % [sim.skies.marks_name(tw.t.fair_entry.marks), Sim.fmt(tw.fair_score(tw.t.fair_entry))]
 		if not tw.t.ribbons.is_empty():
 			fair += "\nRibbons: " + ", ".join(tw.t.ribbons)
 		hud.panel_body.add_child(hud.para(fair, 420, 15))
-	hud.panel_body.add_child(hud.para("Fruit Almanac: %d of %d kinds of marked Fruit found." % [tw.t.almanac.size(), tw.almanac_size()], 420, 14))
+	hud.panel_body.add_child(hud.para("Fruit Almanac: %d of %d kinds of Marked Fruit found." % [tw.t.almanac.size(), tw.almanac_size()], 420, 14))
 
 
 static func _draw_prices(c: Control, prices: Array) -> void:
@@ -144,7 +144,7 @@ static func fruit_section(hud: Hud) -> void:
 		var f: Dictionary = tw.t.fruit[i]
 		var box := HFlowContainer.new()
 		if tw.market_open():
-			box.add_child(hud.ghost(hud.button("Sell, " + pennies(tw.fruit_pay(i)), func() -> void:
+			box.add_child(hud.ghost(hud.button("Sell for " + pennies(tw.fruit_pay(i)), func() -> void:
 				tw.sell_fruit(i)
 				hud._fill_panel())))
 		if not f.sealed and int(sim.s.items.get("wax_seal", 0)) > 0:
@@ -160,7 +160,7 @@ static func fruit_section(hud: Hud) -> void:
 			box.add_child(hud.ghost(hud.button("Enter at the Fair", func() -> void:
 				tw.enter_fair(i)
 				hud._fill_panel())))
-		var p := hud._row("Brass Apple: " + sim.skies.marks_name(f.marks), "Worth x%s%s" % [Sim.fmt(sim.skies.value(f.marks)), ", sealed" if f.sealed else ""])
+		var p := hud._row("Brass Apple: " + sim.skies.marks_name(f.marks), "Worth ×%s%s" % [Sim.fmt(sim.skies.value(f.marks)), ", sealed" if f.sealed else ""])
 		(p.get_child(0).get_child(0) as VBoxContainer).add_child(box)
 
 
@@ -180,8 +180,8 @@ static func tools_section(hud: Hud) -> void:
 			continue
 		var flow := HFlowContainer.new()
 		for slot in sk.slot_count():
-			var on: String = sk.tool(sk.k.slots[slot]).name if slot < sk.k.slots.size() else "an empty slot"
-			var b := hud.ghost(hud.button("Swap for " + on, func() -> void:
+			var on: String = "Swap with the " + String(sk.tool(sk.k.slots[slot]).name) if slot < sk.k.slots.size() else "Put in the empty slot"
+			var b := hud.ghost(hud.button(on, func() -> void:
 				if sk.swap(slot, id):
 					hud._fill_panel()))
 			b.disabled = slot < sk.k.slots.size() and int(sk.k.swaps) <= 0

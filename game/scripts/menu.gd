@@ -463,7 +463,7 @@ func _tab_audio(b: VBoxContainer) -> void:
 	_slider(b, "Interface", "audio", "interface", "", "Button clicks")
 	_switch(b, "Mute in the background", "audio", "mute_away")
 	b.add_child(label("Music track", 19, TEAL, true))
-	b.add_child(para("Follow the story plays the theme of the act you're in, and Winding Up on the main menu. Each track opens when its act is reached. In this demo, all of them are open.", 820, 15))
+	b.add_child(para("\"Follow the story\" plays the theme of the act you're in, and \"Winding Up\" on the main menu. Each track opens when its act is reached. In this demo, all of them are open.", 820, 15))
 	var list := VBoxContainer.new()
 	list.name = "music_track"
 	list.add_theme_constant_override("separation", 6)
@@ -534,7 +534,7 @@ func _tab_gameplay(b: VBoxContainer) -> void:
 	_pick(b, "Autosave every", "gameplay", "autosave")
 	_switch(b, "Report after time away", "gameplay", "report", "What the tree made while the game was closed")
 	_pick(b, "Number format", "gameplay", "numbers")
-	_switch(b, "Easy hands", "gameplay", "easy_hands", "Any hold is a Clean Strike and never jams; drops and blossoms gather themselves")
+	_switch(b, "Easy hands", "gameplay", "easy_hands", "Any hold is a Clean Strike and never jams; drops and Blossoms gather themselves")
 	_switch(b, "Wind to the music", "gameplay", "beat", "Clean Strikes on the beat earn a little more")
 	_switch(b, "Evenings", "gameplay", "evenings", "Dusk draws in at the end of each season and the lanterns come up")
 	_line(b, "Saves", ghost(_b("Open save folder", Game.open_save_folder)))

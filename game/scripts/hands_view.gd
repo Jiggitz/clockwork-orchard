@@ -278,7 +278,7 @@ func end_wind() -> Dictionary:
 	var at := world.tree.gear_pos("trunk")
 	match r.kind:
 		"clean":
-			hud.float_text(at, "+%s  Clean Strike  %.2fx" % [Sim.fmt(r.n), float(r.mul)], GOLD)
+			hud.float_text(at, "+%s  Clean Strike  %.2f×" % [Sim.fmt(r.n), float(r.mul)], GOLD)
 			world.tree.pulse("trunk")
 			world.sparks(at, GOLD)
 			Game.sfx.note(mini(12 + 2 * int(r.get("run", 0)), 26), 0.35)
@@ -314,7 +314,7 @@ func _end_branch_wind(frac: float, beat: int, quick: bool) -> Dictionary:
 	var yn: String = hud.txt.yield[r.get("yield", "gears")] if r.has("yield") else ""
 	match r.kind:
 		"clean":
-			hud.float_text(at, "+%s %s  Clean Strike  %.2fx" % [Sim.fmt(r.n), yn, float(r.mul)], GOLD)
+			hud.float_text(at, "+%s %s  Clean Strike  %.2f×" % [Sim.fmt(r.n), yn, float(r.mul)], GOLD)
 			world.tree.pulse(b)
 			world.sparks(at, GOLD)
 			Game.sfx.note(mini(14 + 2 * int(r.get("run", 0)), 27), 0.35)
@@ -379,7 +379,7 @@ func _draw_streak(c: Control) -> void:
 	var m := hd.next_mul()
 	var capped := m >= float(hd.cfg.streak_cap) - 0.001
 	c.draw_string(hud.bold_font, b.position + Vector2(0, 18), "Wind Streak %d" % run, HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 14, UiKit.CREAM)
-	c.draw_string(hud.bold_font, b.position + Vector2(0, 40), "%.2fx" % m, HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 21, Color(1.0, 0.95, 0.6) if capped else GOLD)
+	c.draw_string(hud.bold_font, b.position + Vector2(0, 40), "%.2f×" % m, HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 21, Color(1.0, 0.95, 0.6) if capped else GOLD)
 	if not capped:
 		var every := int(hd.cfg.streak_every) - (1 if sim.has_fx("streak_fast") else 0)
 		for k in every:
@@ -637,7 +637,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			if i < _mite_off.size():
 				_mite_off[i] = Vector3(randf_range(-0.15, 0.15), randf_range(0.05, 0.15), randf_range(-0.15, 0.15))
 		"surge":
-			hud.say("The frost is gathering on the %s! Click it to drive it back." % sim.bal.branches[d.branch].name.to_lower(), 5.0)
+			hud.say("The cold is gathering on the %s! Click it to drive it back." % sim.bal.branches[d.branch].name, 5.0)
 			Game.sfx.play("thud", 0.5, 0.5)
 		"surge_hit":
 			hud.toast("The Stillness surged into the %s" % sim.bal.branches[d.branch].name, UiKit.WARN)

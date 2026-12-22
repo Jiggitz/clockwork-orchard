@@ -207,7 +207,7 @@ func marks_name(marks: Array) -> String:
 func golden_parts() -> Array:
 	var p: Array = []
 	if sim.season() == "autumn":
-		p.append("Autumn")
+		p.append("autumn")
 	for b: Dictionary in sim.s.boosts:
 		if b.stat == "speed" and not "Time Dilation" in p:
 			p.append("Time Dilation")
@@ -218,7 +218,7 @@ func golden_parts() -> Array:
 		elif b.name == "Gilded boon" and not "a Gilded boon" in p:
 			p.append("a Gilded boon")
 	if k.sky == "storm":
-		p.append("a Storm")
+		p.append("a storm")
 	return p
 
 

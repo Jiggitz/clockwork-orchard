@@ -73,7 +73,7 @@ class _Clock:
 			else:
 				var n := orc.pick_bud()
 				if n > 0:
-					hud.toast("+%d Graft from the Graft Bud" % n, OrchardView.BUD)
+					hud.toast("+%d Graft%s from the Graft Bud" % [n, "" if n == 1 else "s"], OrchardView.BUD)
 					Game.sfx.tune([0, 7, 12], 0.06, 0.35)
 
 	func _draw() -> void:

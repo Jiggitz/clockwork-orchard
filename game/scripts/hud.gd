@@ -183,7 +183,7 @@ func _build_watch() -> void:
 	v.add_child(chime_l)
 	level_l = label("", 16, CREAM, true)
 	v.add_child(level_l)
-	p.tooltip_text = "The Chime Clock. Its blue hand sweeps toward your next Chime, and the bell rings when you reach it.\nThe teal arc round the rim is Craft toward your next Keeper Level."
+	p.tooltip_text = "The Chime Clock. Its blue hand sweeps toward your next Chime, and the bell rings when you reach it.\nThe teal arc around the rim is Craft toward your next Keeper Level."
 	_pin(p, Control.PRESET_TOP_LEFT, Vector2(20, 18))
 	watch_panel = p
 	harvest = HarvestClocks.new()
@@ -269,7 +269,7 @@ func _build_ribbon() -> void:
 func _build_medals() -> void:
 	var h := HBoxContainer.new()
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for m: Array in [["shears", "Prune the tree"], ["hillside", "The Orchard view"], ["orchard", "The Graft Sapling"], ["workbench", "The Workbench"], ["board", "The Commission Board"], ["town", "Hollowmere"], ["movement", "The Movement"], ["satchel", "Bink's Satchel"], ["archive", "Wren's Archive"], ["settings", "The Apprentice's Ledger"]]:
+	for m: Array in [["shears", "Prune the tree"], ["hillside", "The Hillside"], ["orchard", "The Graft Sapling"], ["workbench", "The Workbench"], ["board", "The Commission Board"], ["town", "Hollowmere"], ["movement", "The Movement"], ["satchel", "Bink's Satchel"], ["archive", "Wren's Archive"], ["settings", "The Apprentice's Ledger"]]:
 		var id: String = m[0]
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
@@ -406,7 +406,7 @@ func _rebuild_card() -> void:
 		elif f != "":
 			var info := orc.fork_info(id, f)
 			fork_name.text = "Fork: the " + String(info.name)
-			fork_text.text = String(info.text) + " Until the next Prune."
+			fork_text.text = String(info.text) + " It lasts until the next Prune."
 		elif r >= orc.fork_ring():
 			fork_name.text = "Ring %d: the branch can fork" % orc.fork_ring()
 			fork_text.text = "%s\n%s\nA Prune clears the fork, so you can try the other side next time." % [orc.fork_info(id, "a").text, orc.fork_info(id, "b").text])
@@ -437,11 +437,11 @@ func _rebuild_card() -> void:
 			note.text = branch_note(id)
 		brush.visible = float(sim.s.frost[id]) > 0.1
 		var n := _want(id)
-		grow.text = "Grow" if r == 0 else ("Grow" if n == 1 else "Graft on %d" % n)
+		grow.text = "Grow" if r == 0 else ("Grow" if n == 1 else "Grow %d Rings" % n)
 		var c := sim.ring_cost(id, n)
 		grow.disabled = not sim.can_pay(c)
 		cost.text = "The first Ring is a gift from Bink" if sim.ring_is_free(id) and n == 1 else cost_text(c)
-		amt.text = {1: "x1", 10: "x10", -1: "All"}[amount]
+		amt.text = {1: "×1", 10: "×10", -1: "All"}[amount]
 		var f := sim.next_fitting(id)
 		fit.visible = not f.is_empty()
 		if f.is_empty():
@@ -596,7 +596,7 @@ func _row(heading: String, text: String, b: Button = null) -> PanelContainer:
 
 func _panel_workbench() -> void:
 	panel_title.text = "The Workbench"
-	panel_body.add_child(para("Schematics for contraptions and comforts, paid for with what the tree makes. They stay when you prune.", 420))
+	panel_body.add_child(para("Schematics for contraptions and comforts, paid for with what the tree makes. They stay when you Prune.", 420))
 	var drawn: Array = []
 	var later: Array = []
 	for f: Dictionary in sim.bal.schematics:
@@ -699,7 +699,7 @@ func _panel_satchel() -> void:
 		if n > 0:
 			any = true
 			var wb := button("Wind", func() -> void: open_box(tier))
-			_row("%s x%d" % [sim.bal.boxes[tier].name, n], "Wind the key, hear its tune, see what's inside.", wb)
+			_row("%s x%d" % [sim.bal.boxes[tier].name, n], "Wind the key, hear its tune and see what's inside.", wb)
 			if not targets.has("wind"):
 				targets["wind"] = wb
 	for id: String in sim.bal.items:
@@ -802,7 +802,7 @@ func _page(id: String, w: float) -> PanelContainer:
 func _panel_prune() -> void:
 	panel_title.text = "Pruning"
 	if not sim.s.offer.is_empty():
-		panel_body.add_child(para("Choose Graft traits for this tree. They last through every Pruning. Grafts you don't spend are kept.", 420))
+		panel_body.add_child(para("Choose Graft traits for this tree. They last through every Prune. Grafts you don't spend are kept.", 420))
 		var g := label("", 18, TEAL, true)
 		panel_body.add_child(g)
 		_live.append(func() -> void: g.text = "%d Graft%s to spend" % [sim.s.grafts, "" if sim.s.grafts == 1 else "s"])
@@ -1053,7 +1053,7 @@ func _ledger_tempo() -> void:
 
 
 func tempo_levers(d: Dictionary) -> String:
-	return "Yield x%s · Costs x%s · Frost x%s · Craft x%s · Roots x%s · Keeps %d%% of the tick rate while you're away" % [d.out, d.cost, d.frost, d.craft, d.roots, roundi(float(d.offline) * 100.0)]
+	return "Yield ×%s · Costs ×%s · Frost ×%s · Craft ×%s · Roots ×%s · Keeps %d%% of the tick rate while you're away" % [d.out, d.cost, d.frost, d.craft, d.roots, roundi(float(d.offline) * 100.0)]
 
 
 func _ledger_sign() -> void:

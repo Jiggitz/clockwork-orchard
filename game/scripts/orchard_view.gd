@@ -364,7 +364,7 @@ func click(id: String) -> void:
 		var g := sim.orchard.pick_bud()
 		if g > 0:
 			world.sparks(at, BUD)
-			hud.float_text(at, "+%d Graft" % g, BUD)
+			hud.float_text(at, "+%d Graft%s" % [g, "" if g == 1 else "s"], BUD)
 			Game.sfx.tune([0, 7, 12], 0.06, 0.35)
 		if hud.panel_open == "orchard":
 			hud._fill_panel()

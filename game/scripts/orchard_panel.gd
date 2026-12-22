@@ -18,13 +18,13 @@ static func fill(hud: Hud) -> void:
 	var pick := hud.button("Pick", func() -> void:
 		var g := orc.pick_bud()
 		if g > 0:
-			hud.toast("+%d Graft from the Graft Bud" % g, OrchardView.BUD)
+			hud.toast("+%d Graft%s from the Graft Bud" % [g, "" if g == 1 else "s"], OrchardView.BUD)
 		hud._fill_panel())
 	var bud_row := hud._row("Graft Bud", "", pick)
 	var bud_l: Label = (bud_row.get_child(0).get_child(0) as VBoxContainer).get_child(1)
 	hud._live.append(func() -> void:
 		pick.disabled = not orc.o.bud_ready
-		bud_l.text = "Ready: pick it for %d Graft. Every third bud brings a cutting too." % int(orc.cfg.bud_grafts) if orc.o.bud_ready else "Swelling. Ready in %s." % Sim.clock(orc.bud_left()))
+		bud_l.text = "Ready: pick it for %d Graft%s. Every third bud brings a cutting too." % [int(orc.cfg.bud_grafts), "" if int(orc.cfg.bud_grafts) == 1 else "s"] if orc.o.bud_ready else "Swelling. Ready in %s." % Sim.clock(orc.bud_left()))
 
 	# The Grafting Bench.
 	hud.panel_body.add_child(hud.label("The Grafting Bench", 19, Hud.TEAL, true))

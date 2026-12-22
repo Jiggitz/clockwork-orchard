@@ -40,7 +40,7 @@
     { "id": "fine_mesh",    "branch": "refinery", "ring": 5,  "name": "Fine Mesh Strainer",  "cost": { "gears": 35000, "sap": 1500 },  "fx": { "refinery_use": 0.7 }, "text": "The Refinery needs 30% less Sap." },
     { "id": "double_still", "branch": "refinery", "ring": 12, "name": "Double Still",        "cost": { "gears": 140000, "sap": 6000 }, "fx": { "oil": 2 },         "text": "The Refinery makes twice the Oil." },
     { "id": "amber_coil",   "branch": "refinery", "ring": 20, "name": "Amber Coil",          "cost": { "gears": 600000, "fruit": 100 }, "fx": { "oil": 2 },        "text": "The Refinery makes twice the Oil." },
-    { "id": "enamel",       "branch": "bloom",    "ring": 5,  "name": "Enamelled Petals",    "cost": { "gears": 160000, "oil": 1500 }, "fx": { "blossoms": 2 },     "text": "The Bloom opens twice the Blossoms." },
+    { "id": "enamel",       "branch": "bloom",    "ring": 5,  "name": "Enameled Petals",    "cost": { "gears": 160000, "oil": 1500 }, "fx": { "blossoms": 2 },     "text": "The Bloom opens twice the Blossoms." },
     { "id": "prism_buds",   "branch": "bloom",    "ring": 12, "name": "Prismatic Buds",      "cost": { "gears": 700000, "fruit": 120 }, "fx": { "blossoms": 2 },   "text": "The Bloom opens twice the Blossoms." },
     { "id": "ripening_lamp","branch": "bloom",    "ring": 16, "name": "Ripening Lamp",       "cost": { "gears": 1500000, "fruit": 250 }, "fx": { "fruit": 1.5 },   "text": "The Bloom's Blossoms ripen into 50% more Fruit." }
   ],
@@ -53,10 +53,10 @@
     { "id": "rose_engine",   "name": "Rose Engine",      "cost": { "blossoms": 1500 }, "fx": { "torque": 1.4 },     "text": "+40% Torque." },
     { "id": "brass_bees",    "name": "Marrow's Brass Bees", "cost": { "blossoms": 900 }, "fx": { "fruit": 1.25 }, "need_roots": { "marrow": 2 }, "text": "A contraption that helps your Blossoms ripen: +25% Fruit." },
     {"id": "barrel_1", "name": "Mainspring Barrel I", "cost": {"gears": 2500, "oil": 150}, "fx": {"hold_add": 1}, "text": "A wider barrel for the mainspring: the tree keeps ticking 4 more hours while you're away.", "need_prunes": 1},
-    {"id": "barrel_2", "name": "Mainspring Barrel II", "cost": {"gears": 15000, "oil": 700}, "fx": {"hold_add": 1}, "text": "Four more hours away, 12 in all with the first barrel.", "need_thaw": 1, "need_schematic": "barrel_1"},
-    {"id": "barrel_3", "name": "Mainspring Barrel III", "cost": {"gears": 70000, "oil": 2500}, "fx": {"hold_add": 1}, "text": "Four more hours away.", "need_thaw": 2, "need_schematic": "barrel_2"},
-    {"id": "barrel_4", "name": "Mainspring Barrel IV", "cost": {"gears": 300000, "oil": 9000, "blossoms": 4000}, "fx": {"hold_add": 1}, "text": "Four more hours away.", "need_prunes": 5, "need_schematic": "barrel_3"},
-    {"id": "barrel_5", "name": "Mainspring Barrel V", "cost": {"gears": 1200000, "oil": 30000, "blossoms": 15000}, "fx": {"hold_add": 1}, "text": "Four more hours: the tree keeps a whole day and night.", "need_prunes": 8, "need_schematic": "barrel_4"},
+    {"id": "barrel_2", "name": "Mainspring Barrel II", "cost": {"gears": 15000, "oil": 700}, "fx": {"hold_add": 1}, "text": "The tree keeps ticking 4 more hours while you're away, 12 in all with the first barrel.", "need_thaw": 1, "need_schematic": "barrel_1"},
+    {"id": "barrel_3", "name": "Mainspring Barrel III", "cost": {"gears": 70000, "oil": 2500}, "fx": {"hold_add": 1}, "text": "The tree keeps ticking 4 more hours while you're away.", "need_thaw": 2, "need_schematic": "barrel_2"},
+    {"id": "barrel_4", "name": "Mainspring Barrel IV", "cost": {"gears": 300000, "oil": 9000, "blossoms": 4000}, "fx": {"hold_add": 1}, "text": "The tree keeps ticking 4 more hours while you're away.", "need_prunes": 5, "need_schematic": "barrel_3"},
+    {"id": "barrel_5", "name": "Mainspring Barrel V", "cost": {"gears": 1200000, "oil": 30000, "blossoms": 15000}, "fx": {"hold_add": 1}, "text": "4 more hours: the tree keeps a whole day and night.", "need_prunes": 8, "need_schematic": "barrel_4"},
     {"id": "sap_siphon", "name": "Sap Siphon", "cost": {"sap": 400, "blossoms": 80}, "fx": {"drop": 2}, "text": "A glass siphon under the Sap Tap: each drop you catch is worth twice as much.", "need_ring": {"sap_tap": 5}},
     {"id": "pollen_comb", "name": "Pollen Comb", "cost": {"blossoms": 220, "oil": 60}, "fx": {"pick": 2}, "text": "A fine brass comb: each Blossom you pick by hand is worth twice as much.", "need_ring": {"bloom": 3}},
     {"id": "fruit_press", "name": "Fruit Press", "cost": {"fruit": 800, "gears": 20000}, "fx": {"pennies": 1.25}, "text": "Press the bruised ones into cider: Fruit and crates sell for 25% more Pennies.", "need_thaw": 1},
@@ -101,7 +101,7 @@
     {"id": "ratchet", "branch": "Tinkering", "name": "Ratchet Wheel", "ranks": 3, "stat": "tend", "per": 0.36, "needs": "tend", "at": 2, "say": "+{p}% Gears from winding the Trunk, on top of Strong Wrist"},
     {"id": "fusee", "branch": "Tinkering", "name": "Fusee Chain", "ranks": 2, "stat": "gears", "per": 0.08, "needs": "escapement", "at": 2, "say": "The Trunk turns out {p}% more Gears"},
     {"id": "condenser", "branch": "Tinkering", "name": "Still Condenser", "ranks": 2, "stat": "oil", "per": 0.1, "needs": "regulator", "at": 2, "say": "The Refinery cooks {p}% more Oil"},
-    {"id": "jewelled_pivot", "branch": "Tinkering", "name": "Jewelled Pivots", "ranks": 2, "stat": "torque", "per": 0.04, "needs": "click_spring", "at": 2, "say": "+{p}% Torque on every branch, on top of Steady Hands"},
+    {"id": "jewelled_pivot", "branch": "Tinkering", "name": "Jeweled Pivots", "ranks": 2, "stat": "torque", "per": 0.04, "needs": "click_spring", "at": 2, "say": "+{p}% Torque on every branch, on top of Steady Hands"},
     {"id": "remontoire", "branch": "Tinkering", "name": "Remontoire", "ranks": 2, "stat": "tend", "per": 0.2, "needs": "ratchet", "at": 2, "say": "+{p}% Gears from winding the Trunk, on top of the Ratchet Wheel"},
     {"id": "fruit", "branch": "Gardening", "name": "Green Thumb", "ranks": 5, "stat": "fruit", "per": 0.05, "say": "The Bloom's Blossoms ripen into {p}% more Fruit"},
     {"id": "warmth", "branch": "Gardening", "name": "Sunward", "ranks": 5, "stat": "warmth", "per": 0.07, "say": "The Thaw spreads {p}% faster"},
@@ -134,14 +134,14 @@
     {"id": "banked_fire", "branch": "Wardcraft", "name": "Banked Fire", "ranks": 2, "stat": "winter_out", "per": 0.04, "needs": "bellows", "at": 2, "say": "Winter slows your branches a further {p}% less, on top of the Stove Bellows"},
     {"id": "hearth_glow", "branch": "Wardcraft", "name": "Hearth Glow", "ranks": 2, "stat": "warmth", "per": 0.08, "needs": "ember_sap", "at": 2, "say": "The Thaw spreads a further {p}% faster, on top of Ember Sap"}
   ],  "items": {
-    "minor_dilation": { "name": "Minor Dilation", "text": "Everything ticks 2x as fast for 10 minutes.", "boost": { "stat": "speed", "mul": 2, "seconds": 600 } },
+    "minor_dilation": { "name": "Minor Dilation", "text": "Everything ticks 2× as fast for 10 minutes.", "boost": { "stat": "speed", "mul": 2, "seconds": 600 } },
     "sap_tonic":      { "name": "Sap Tonic",      "text": "+100% Sap for 30 minutes.",      "boost": { "stat": "sap", "mul": 2, "seconds": 1800 } },
     "oil_tonic":      { "name": "Oil Tonic",      "text": "+100% Oil for 30 minutes.",      "boost": { "stat": "oil", "mul": 2, "seconds": 1800 } },
     "blossom_tonic":  { "name": "Blossom Tonic",  "text": "+100% Blossoms for 30 minutes.", "boost": { "stat": "blossoms", "mul": 2, "seconds": 1800 } },
     "frost_ward":     { "name": "Frost Ward",     "text": "Keeps the Stillness off your branches for one winter." },
     "season_key":     { "name": "Season Key",     "text": "Winds the calendar on to the next season." },
     "borrowed_hour":  { "name": "Borrowed Hour",  "text": "Break it, and an hour of growing happens at once.", "hours": 1 },
-    "wax_seal":       { "name": "Wax Seal",       "text": "Seals one marked Fruit, so it keeps through a Prune." },
+    "wax_seal":       { "name": "Wax Seal",       "text": "Seals one Marked Fruit, so it keeps through a Prune." },
     "graft_cutting":  { "name": "Graft Cutting",  "text": "A cutting from the old orchard, for the Grafting Bench." },
     "polishing_cloth": {"name": "Polishing Cloth", "text": "Rubs the frost off whichever branch has the most."},
     "honey_jar": {"name": "Honey Jar", "text": "Marrow's best. Fifteen minutes of Blossoms at once."},
@@ -165,14 +165,14 @@
   ],
   "lesson_rewards": [
     { "id": "tend",   "name": "Wind the mainspring",           "stat": "tends",        "target": 5, "give": "gears",        "amount": 50, "text": "50 Gears" },
-    { "id": "branch", "name": "Grow your first Branch",        "stat": "rings:trunk",  "target": 2, "give": "free_ring",    "text": "The Sap Tap's first Ring, free" },
+    { "id": "branch", "name": "Grow your first branch",        "stat": "rings:trunk",  "target": 2, "give": "free_ring",    "text": "The Sap Tap's first Ring, free" },
     { "id": "season", "name": "See the season change",         "stat": "seasons_seen", "target": 1, "give": "box",          "text": "A Tin Music Box" },
     { "id": "page",   "name": "Read a journal page",           "stat": "pages_new",    "target": 1, "give": "box",          "text": "A Tin Music Box" },
     { "id": "frost",  "name": "Come through your first frost", "stat": "first_frost",  "target": 1, "give": "frost_brush",  "text": "The Frost Brush Schematic" },
     { "id": "prune",  "name": "Prune for the first time",      "stat": "prunes",       "target": 1, "give": "extra_choice", "text": "One more Graft trait to choose from" }
   ],
   "trinkets": [
-    { "id": "gold_star", "name": "Bink's Gold Star", "fx": { "torque": 1.05 }, "text": "+5% Torque, for good. Bink made it for a keeper who knows every lesson." },
+    { "id": "gold_star", "name": "Bink's Gold Star", "fx": { "torque": 1.05 }, "text": "+5% Torque, for good. Bink made it for a Keeper who knows every lesson." },
     { "id": "smoker", "name": "Marrow's Smoker", "fx": {}, "text": "Rust Mites leave twice as fast. Marrow swears by it." }
   ],
   "roots": { "favor": 3, "tiers": [ { "name": "Budding", "at": 2 }, { "name": "Rooted", "at": 10 } ] },
@@ -198,7 +198,7 @@
     { "text": "Grow the Refinery to Ring 10",    "stat": "rings:refinery", "target": 10,   "craft": 45 },
     { "text": "Grow the Trunk to Ring 30",      "stat": "rings:trunk",    "target": 30,   "craft": 50 },
     { "text": "Grow the Bloom to Ring 8",         "stat": "rings:bloom",    "target": 8,    "craft": 55, "box": "tin" },
-    { "text": "Ripen 630 Fruit, enough to prune", "stat": "made:fruit",     "target": 630,  "craft": 60 },
+    { "text": "Ripen 630 Fruit, enough to Prune", "stat": "made:fruit",     "target": 630,  "craft": 60 },
     { "text": "Prune the tree",                   "stat": "prunes",         "target": 1,    "craft": 80, "box": "copper", "page": "bark" },
     { "text": "Regrow the Bloom to Ring 5",       "stat": "rings:bloom",    "target": 5,    "craft": 60, "box": "tin" },
     { "text": "Thaw the first Ring of the valley", "stat": "thaw",          "target": 1,    "craft": 100, "box": "copper", "page": "hatch" },
@@ -231,7 +231,7 @@
       { "id": "drops",     "who": "Bink",             "text": "Catch %s drops at the Sap Tap before they fall.",        "stat": "hands:drops",   "target": 15,    "box": "tin",    "craft": 15 },
       { "id": "picks",     "who": "Bink",             "text": "Pick %s open Blossoms. Gently!",                         "stat": "hands:picks",   "target": 15,    "box": "tin",    "craft": 15 },
       { "id": "joints",    "who": "Ottilie's notes", "text": "Every joint squeaks eventually. Oil %s of them.",         "stat": "hands:joints",  "target": 3,     "box": "tin",    "craft": 17 },
-      { "id": "oil",       "who": "Ottilie's notes", "text": "A good keeper keeps the Oil flowing. Make %s.",           "stat": "total:oil",     "target": 3000,  "box": "copper", "craft": 22 },
+      { "id": "oil",       "who": "Ottilie's notes", "text": "A good Keeper keeps the Oil flowing. Make %s.",           "stat": "total:oil",     "target": 3000,  "box": "copper", "craft": 22 },
       { "id": "gilded",    "who": "Bink",             "text": "Something gold keeps falling off the Trunk! Catch %s.",  "stat": "hands:gilded",  "target": 2,     "box": "copper", "craft": 22 },
       { "id": "fruit",     "who": "Ottilie's notes", "text": "Ripen %s Fruit. The Fruit is what the tree remembers.",  "stat": "total:fruit",   "target": 200,   "box": "copper", "craft": 25 },
       { "id": "schematic", "who": "Ottilie's notes", "text": "Draw up a Schematic at the Workbench.",                  "stat": "schematics",    "target": 1,     "box": "copper", "craft": 25, "scale": false },
@@ -266,9 +266,9 @@
     "kinds": [
       { "id": "rain",   "name": "Rain",   "act": 1, "need_thaw": 1, "fx": { "sap": 1.25 },        "mark": "rain",   "short": "Sap +25%", "text": "Rain runs down the glass. Sap +25%." },
       { "id": "wind",   "name": "Wind",   "act": 1, "need_thaw": 1, "fx": {},                     "mark": "",       "short": "Click petals for Blossoms", "text": "Petals blow past the glass. Click them for Blossoms." },
-      { "id": "storm",  "name": "Storm",  "act": 2, "fx": {},                                     "mark": "storm",  "short": "Click the spark: 2x Gears", "text": "Lightning finds the copper rod. Click a strike for 2x Gears." },
+      { "id": "storm",  "name": "Storm",  "act": 2, "fx": {},                                     "mark": "storm",  "short": "Click a strike: 2× Gears", "text": "Lightning finds the copper rod. Click a strike for 2× Gears." },
       { "id": "fog",    "name": "Fog",    "act": 3, "fx": { "frost": 1.3 },                       "mark": "",       "short": "The Stillness creeps faster", "text": "Fog. The Stillness creeps 30% faster." },
-      { "id": "aurora", "name": "Aurora", "act": 3, "fx": { "frost": 0.8 },                       "mark": "moon",   "short": "Frost is slower", "text": "Night-blue light. Frost is slower." }
+      { "id": "aurora", "name": "Aurora", "act": 3, "fx": { "frost": 0.8 },                       "mark": "moon",   "short": "Frost is slower", "text": "Night-blue light. Frost creeps in more slowly." }
     ],
     "petal_every": 4, "petal_max": 4, "petal_ticks": 1.5, "petal_life": 7,
     "bolt_every": 20, "bolt_life": 3, "bolt_mul": 2, "bolt_seconds": 30,
@@ -286,7 +286,7 @@
       { "id": "fork",    "name": "Tuning Fork", "text": "Strike it and every branch ticks in step: everything the tree makes comes in twice as fast for 15 seconds. Then it rings for 5 minutes before it can be struck again.", "cool": 300,  "need": "prune" },
       { "id": "bellows", "name": "Bellows",     "text": "One pump of warm air melts the frost off every branch, chases off Rust Mites and breaks up a surge before it hits. Then they take 8 minutes to fill again.", "cool": 480, "need": "prune" },
       { "id": "snips",   "name": "Snips",       "text": "Snip a dead twig: 30 seconds of Blossoms and Fruit at once.", "cool": 180, "need": "thaw" },
-      { "id": "oilcan",  "name": "Oil Can",     "text": "Oils every joint at once, at no Oil cost: 1.2x on every branch for 60 seconds.", "cool": 240, "need": "bought" }
+      { "id": "oilcan",  "name": "Oil Can",     "text": "Oils every joint at once, at no Oil cost: 1.2× on every branch for 60 seconds.", "cool": 240, "need": "bought" }
     ],
     "tool_slots": 2, "swap_max": 2, "swap_every": 600, "fork_mul": 2, "fork_seconds": 15, "snips_seconds": 30
   },
@@ -311,7 +311,7 @@
     "errands": [
       { "id": "market", "name": "To the market",       "hours": 0.1667, "text": "Pennies and the town's news.", "pennies": [10, 20], "demand": true },
       { "id": "river",  "name": "Along the river",     "hours": 1,      "text": "A Tonic, Pennies, and whatever washes up.", "pennies": [15, 30], "item": ["sap_tonic", "oil_tonic", "blossom_tonic"] },
-      { "id": "orchard","name": "To the old orchard",  "hours": 8,      "text": "Graft cuttings and Seeds from Aldous's old trees, rarely a Trinket.", "pennies": [20, 40], "cuttings": [1, 3], "trinket_chance": 0.15 }
+      { "id": "orchard","name": "To the old orchard",  "hours": 8,      "text": "Graft Cuttings and Seed Packets from Aldous's old trees and, rarely, a Trinket.", "pennies": [20, 40], "cuttings": [1, 3], "trinket_chance": 0.15 }
     ],
     "trials": [
       { "id": "fruit",    "text": "Ripen Fruit this Year",               "stat": "total:fruit",  "tiers": [1700, 6500, 20000],   "fx": "fruit" },
@@ -320,7 +320,7 @@
       { "id": "picks",    "text": "Pick Blossoms by hand this Year",     "stat": "hands:picks",  "tiers": [75, 225, 500],       "fx": "blossoms" }
     ],
     "trial_scale": 1.6, "trial_fx": [1.01, 1.02, 1.03],
-    "fair_base": 3.0, "fair_growth": 1.35, "fair_judges": ["Marrow", "the miller's boy", "old Mrs Tamsley"],
+    "fair_base": 3.0, "fair_growth": 1.35, "fair_judges": ["Marrow", "the miller's boy", "old Mrs. Tamsley"],
     "likes": { "marrow": ["rain", "gilded"] }
   },
   "orchard": {
@@ -329,12 +329,12 @@
     "cuttings_per_prune": 2, "tries_most": 2, "plain_step": 0.02, "plain_cap": 1.2,
     "first_pair": ["copper", "well"],
     "kinds": [
-      { "id": "copper", "name": "Copper Bark",   "stat": "gears",      "text": "Pushes Gears." },
-      { "id": "well",   "name": "Wellroot",      "stat": "sap",        "text": "Pushes Sap." },
-      { "id": "ember",  "name": "Ember Twig",    "stat": "oil",        "text": "Pushes Oil." },
-      { "id": "bloom",  "name": "Bloomwood",     "stat": "blossoms",   "text": "Pushes Blossoms." },
-      { "id": "fruit",  "name": "Pippin Spur",   "stat": "fruit",      "text": "Pushes Fruit." },
-      { "id": "frost",  "name": "Frostbitten Whip", "stat": "winter_out", "text": "Pushes winter work." }
+      { "id": "copper", "name": "Copper Bark",   "stat": "gears",      "text": "Strengthens Gears." },
+      { "id": "well",   "name": "Wellroot",      "stat": "sap",        "text": "Strengthens Sap." },
+      { "id": "ember",  "name": "Ember Twig",    "stat": "oil",        "text": "Strengthens Oil." },
+      { "id": "bloom",  "name": "Bloomwood",     "stat": "blossoms",   "text": "Strengthens Blossoms." },
+      { "id": "fruit",  "name": "Pippin Spur",   "stat": "fruit",      "text": "Strengthens Fruit." },
+      { "id": "frost",  "name": "Frostbitten Whip", "stat": "winter_out", "text": "Strengthens winter work." }
     ],
     "hybrids": [
       { "id": "brass_sap",     "pair": ["copper", "well"],  "name": "Brass Sap",     "fx": { "gears": 1.12, "sap": 1.12 },       "text": "Gears and Sap 1.12× as strong." },

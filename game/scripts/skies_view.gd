@@ -228,7 +228,7 @@ func click(id: String) -> void:
 		var at := _spark.global_position
 		if sim.skies.catch_bolt():
 			world.sparks(at, BLUE)
-			hud.float_text(at, "2x Gears for 30 s", BLUE)
+			hud.float_text(at, "2× Gears for 30 s", BLUE)
 			Game.sfx.tune([0, 12, 19], 0.05, 0.4)
 	elif id.begins_with("petal:"):
 		var i := int(id.trim_prefix("petal:"))
@@ -270,7 +270,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 				for i in 4:
 					world.sparks(world.tree.canopy_point(), Color(1.0, 0.85, 0.6))
 		"sold":
-			hud.toast("+%s" % TownPanel.pennies(int(d.pennies)) + (" for your marked Fruit, at the Prune" if d.get("prune", false) else ""), TownPanel.COPPER)
+			hud.toast("+%s" % TownPanel.pennies(int(d.pennies)) + (" for your Marked Fruit, at the Prune" if d.get("prune", false) else ""), TownPanel.COPPER)
 			Game.sfx.note(19, 0.15)
 		"bought":
 			hud.toast("Bought: " + d.name, TownPanel.COPPER)
@@ -280,16 +280,16 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			var got: Dictionary = d.got
 			var bits: Array = [TownPanel.pennies(int(got.get("pennies", 0)))]
 			if got.has("item"):
-				bits.append(got.item)
+				bits.append(("an " if str(got.item).left(1) in "AEIOU" else "a ") + str(got.item))
 			if got.has("cuttings"):
 				bits.append("%d Graft Cutting%s" % [got.cuttings, "" if int(got.cuttings) == 1 else "s"])
 			if got.has("box"):
 				bits.append("a Copper Music Box")
 			if got.get("demand", false):
-				bits.append("news that Marrow is baking (Fruit sells 1.5x this season)")
-			hud.say_when_home("I'm back! I brought %s." % ", ".join(bits), 6.0)
+				bits.append("news that Marrow is baking (Fruit sells 1.5× this season)")
+			hud.say_when_home("I'm back! I brought %s." % (bits[0] if bits.size() == 1 else ", ".join(bits.slice(0, -1)) + " and " + str(bits[-1])), 6.0)
 		"trial":
-			hud.toast("Seasonal Trial: %s medal for %s" % [["", "Bronze", "Silver", "Gold"][int(d.tier)], d.text], GOLD)
+			hud.toast("Seasonal Trial: %s medal! (%s)" % [["", "Bronze", "Silver", "Gold"][int(d.tier)], d.text], GOLD)
 		"fair":
 			if d.ribbon != "":
 				hud.toast("Harvest Fair: a %s ribbon!" % d.ribbon, GOLD)
