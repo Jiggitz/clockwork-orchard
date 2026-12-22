@@ -803,7 +803,7 @@ func _tick_visitor(dt: float) -> void:
 	if sim.season() != "winter" or sim.s.season_t < 4.0 or not surge.is_empty():
 		return
 	if not h.visitor_done:
-		if int(sim.s.thaw) >= int(cfg.visitor_thaw):
+		if int(sim.s.thaw) >= int(cfg.visitor_thaw) and sim.pace.ready("visitor"):
 			_visitor_starts(true)
 	elif sim.act() < 3 and int(h.visitor_year) >= 0 and year() - int(h.visitor_year) >= int(cfg.visitor_gap_years) and sim.rng.randf() < dt / 60.0:
 		_visitor_starts(false)

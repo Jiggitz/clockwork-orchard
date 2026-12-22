@@ -1251,7 +1251,8 @@ func _check_lessons() -> void:
 	for l: Dictionary in txt.lessons:
 		if l.id in sim.s.lessons or _seen.has(l.id):
 			continue
-		if sim.stat_of(l.stat) >= float(l.target):
+		# A story beat can be held back until the Keeper has caught up with it (StoryPace).
+		if sim.stat_of(l.stat) >= float(l.target) and sim.pace.talk_ready(l.id):
 			# "first": a Lesson that must be heard before this one comes due with it, ahead of it.
 			var first := lesson_by(String(l.get("first", "")))
 			if not first.is_empty() and not first.id in sim.s.lessons and not _seen.has(first.id):

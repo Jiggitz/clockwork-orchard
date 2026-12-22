@@ -52,6 +52,14 @@ static func due(sim: Sim) -> Array:
 	if tw.fair_open() and int(tw.t.fair_year) != tw.year() and tw.t.fair_entry.is_empty() and not tw.t.fruit.is_empty():
 		add.call("fair", SOON)
 	# --- Left undone ---
+	# What the story is waiting for (StoryPace): the one thing that matters most, and sooner
+	# when it is holding the story back for good.
+	for b: Dictionary in sim.pace.held():
+		var must: Array = sim.pace.missing(b, "must")
+		var left: Array = must if not must.is_empty() else sim.pace.missing(b, "should")
+		if not left.is_empty():
+			add.call("pace_" + String(left[0]), SOON if not must.is_empty() else UNDONE)
+			break
 	if sim.can_prune():
 		add.call("prune", UNDONE)
 	for id: String in sim.s.offer:

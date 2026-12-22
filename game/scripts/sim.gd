@@ -21,6 +21,7 @@ var hands: Hands               ## active play: Clean Strikes, branch actions, ev
 var skies: Skies               ## the sky, Marks, Golden Hour, Pocket Tools
 var town: Town                 ## Pennies, market, Honey Cart, Errands, Trials, the Fair
 var orchard: Orchard           ## the Graft Sapling, the Grafting Bench, Branch Forks
+var pace: StoryPace           ## the silent record that keeps the story in step with the Keeper
 var keeping: Keeping           ## the Leaning, the Year Ahead, punch cards, Binding, the seed-works
 var valley: Valley             ## Mending Hollowmere, Stilled Moments, the Keepsake Shelf
 var story: StoryBook           ## the Almanac's Story chapter: hints found, and what has been read
@@ -54,6 +55,7 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 	valley = Valley.new(self)
 	strays = Strays.new(self)
 	story = StoryBook.new(self)
+	pace = StoryPace.new(self)
 	for y in YIELDS:
 		net[y] = 0.0
 	for b: String in bal.branch_order:
@@ -76,7 +78,7 @@ func fresh_state() -> Dictionary:
 		"ledger": Ledger.blank(), "tempo": "true_seasons", "fresh_cut": false,
 		"lessons_mode": "", "learned": [], "lesson_gifts": [], "trinkets": [], "gifted": [],
 		"free_ring": 0, "extra_choice": 0,
-		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story": {}, "story_beat": 0, "demo_end": false,
+		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story": {}, "pace": {}, "story_beat": 0, "demo_end": false,
 		# Hidden for now (Act I Turning Point 1, 0.0.1.12); the endings read them later.
 		"overwind": 0, "bink_trust": 0,
 		# Kept by other scripts: a lit Pocket Lantern or Lantern Plum, and what the curios have said.
@@ -278,6 +280,7 @@ func tick(dt: float) -> void:
 	keeping.tick(dt)
 	valley.tick(dt)
 	strays.tick(dt)
+	pace.tick(dt)
 	if not away:
 		_tick_frost(dt)
 		_tick_drops(dt)

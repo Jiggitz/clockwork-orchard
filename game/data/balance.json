@@ -682,5 +682,36 @@
       ]
     }
   },
+  "pace": {
+    "slow": 240, "slow_most": 1200,
+    "points": [
+      { "id": "first_prune",  "act": 1, "heard": "pruned" },
+      { "id": "summer_page",  "act": 1, "stat": "read:summer" },
+      { "id": "first_frost",  "act": 1, "heard": "winter" },
+      { "id": "schematic",    "act": 1, "stat": "built" },
+      { "id": "marrow_met",   "act": 1, "heard": "marrow" },
+      { "id": "favor",        "act": 1, "stat": "favors" },
+      { "id": "hatch",        "act": 1, "stat": "hatch_clicks" },
+      { "id": "second_prune", "act": 1, "stat": "prunes", "target": 2 },
+      { "id": "leaning",      "act": 1, "stat": "leaning" },
+      { "id": "spyglass",     "act": 1, "stat": "visits" },
+      { "id": "visitor",      "act": 1, "stat": "visitor_done" },
+      { "id": "visitor_talk", "act": 1, "heard": "tp1" },
+      { "id": "brass_bees",   "act": 1, "heard": "marrow3" },
+      { "id": "heartseed",    "act": 1, "stat": "heartseed" },
+      { "id": "meeting",      "act": 1, "stat": "mending_ready" },
+      { "id": "moment",       "act": 1, "stat": "moments_returned" },
+      { "id": "lamp",         "act": 1, "stat": "lamps" },
+      { "id": "year",         "act": 1, "stat": "year_picks" },
+      { "id": "card",         "act": 1, "stat": "card_sets" },
+      { "id": "binding",      "act": 1, "stat": "bound" },
+      { "id": "keepsakes",    "act": 1, "stat": "keepsakes", "target": 2 }
+    ],
+    "beats": [
+      { "id": "marrow",  "act": 1, "talks": ["thaw", "marrow"], "must": ["first_prune"], "should": ["summer_page", "first_frost", "schematic"] },
+      { "id": "visitor", "act": 1, "done": "visitor", "when": { "stat": "thaw", "target": 2 }, "must": ["marrow_met"], "should": ["favor", "hatch", "second_prune", "leaning", "spyglass"] },
+      { "id": "act2",    "act": 2, "opens_act": 2, "after": "visitor", "must": ["visitor_talk", "brass_bees", "heartseed"], "should": ["meeting", "moment", "lamp", "year", "card", "binding", "keepsakes"] }
+    ]
+  },
   "endless_chime": { "text": "Ripen %s Fruit in all", "stat": "total:fruit", "start": 25000000, "mul": 2.5, "craft": 160, "box": "copper" }
 }

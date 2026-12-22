@@ -362,6 +362,24 @@ func check_tutor(sim: Sim, hud: Hud) -> void:
 	hud.lesson_gap = 0.0
 	hud._queue.clear()
 	await clear_popups()
+	# The story keeps pace: Marrow's arrival is held until the first Prune has been talked over.
+	var heard_before: Array = sim.s.lessons.duplicate()
+	for id: String in ["pruned", "thaw", "marrow"]:
+		sim.s.lessons.erase(id)
+		hud._seen.erase(id)
+	hud._seen["pruned"] = true
+	sim.s.pace.due.clear()
+	hud._check_lessons()
+	check("Marrow's arrival is held while the first Prune is not talked over", not hud._seen.has("marrow") and not hud._seen.has("thaw") and BinkHints.due(sim).any(func(d: Dictionary) -> bool: return d.id == "pace_first_prune" and d.tier == BinkHints.SOON))
+	sim.s.lessons.append("pruned")
+	sim.s.time = float(sim.s.time) + float(sim.bal.pace.slow_most) + 1.0
+	hud._check_lessons()
+	check("and comes once it is", hud._seen.has("marrow") and hud._seen.has("thaw"))
+	hud._queue.clear()
+	for id: String in heard_before:
+		if not id in sim.s.lessons:
+			sim.s.lessons.append(id)
+	await clear_popups()
 	release_lessons(held)
 
 
