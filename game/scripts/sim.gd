@@ -22,6 +22,7 @@ var skies: Skies               ## the sky, Marks, Golden Hour, Pocket Tools
 var town: Town                 ## Pennies, market, Honey Cart, Errands, Trials, the Fair
 var orchard: Orchard           ## the Graft Sapling, the Grafting Bench, Branch Forks
 var keeping: Keeping           ## the Leaning, the Year Ahead, punch cards, Binding, the seed-works
+var valley: Valley             ## Mending Hollowmere, Stilled Moments, the Keepsake Shelf
 var _share := 1.0              ## how much of the tick rate holds while away
 
 var _drop_t := 0.0
@@ -44,6 +45,7 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 	town = Town.new(self)
 	orchard = Orchard.new(self)
 	keeping = Keeping.new(self)
+	valley = Valley.new(self)
 	for y in YIELDS:
 		net[y] = 0.0
 	for b: String in bal.branch_order:
@@ -66,7 +68,7 @@ func fresh_state() -> Dictionary:
 		"ledger": Ledger.blank(), "tempo": "true_seasons", "fresh_cut": false,
 		"lessons_mode": "", "learned": [], "trinkets": [], "gifted": [],
 		"free_ring": 0, "extra_choice": 0,
-		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "story_beat": 0, "demo_end": false,
+		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "story_beat": 0, "demo_end": false,
 		# Hidden for now (Act I Turning Point 1, 0.0.1.12); the endings read them later.
 		"overwind": 0, "bink_trust": 0,
 	}
@@ -134,6 +136,8 @@ func recalc() -> void:
 		_apply(orchard.fork_fx())
 	if keeping:
 		_apply(keeping.fx())
+	if valley:
+		_apply(valley.fx())
 
 
 func _apply(d: Dictionary) -> void:
@@ -242,6 +246,7 @@ func tick(dt: float) -> void:
 	town.tick(dt)
 	orchard.tick(dt)
 	keeping.tick(dt)
+	valley.tick(dt)
 	if not away:
 		_tick_frost(dt)
 		_tick_drops(dt)
@@ -909,6 +914,10 @@ func stat_of(k: String) -> float:
 		"seed_parts": return keeping.k.seed_parts.size()
 		"bind_open": return 1.0 if keeping.k.bind_open else 0.0
 		"heartseed": return 1.0 if keeping.k.heartseed else 0.0
+		"spyglass_ready": return 1.0 if valley.view_open() else 0.0
+		"mending_ready": return s.valley.lists.size()
+		"moments_returned": return s.valley.moments.size()
+		"keepsakes": return s.valley.keeps.size()
 		"fair_open": return 1.0 if town.fair_open() else 0.0
 		"forks_ready": return orchard.forks_waiting()
 		"hillside_ready": return 1.0 if orchard.hillside_open() and int(town.t.pennies) >= 20 else 0.0

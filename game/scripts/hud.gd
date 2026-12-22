@@ -547,6 +547,7 @@ func toggle_panel(id: String) -> void:
 		panel.position.x = root.size.x + 20.0
 	panel_open = id
 	world.hill_view = id == "hillside"
+	world.town_view = id == "town" and ValleyPanel.tab != "shelf"
 	if id != "hillside":
 		HillsidePanel.spot = -1
 	if id != "":
@@ -1392,6 +1393,8 @@ func line_allowed(l: Dictionary) -> bool:
 		return sim.stat_of(p[0]) >= float(p[1])
 	if need == "sapling":
 		return sim.stat_of("sapling") >= 1.0
+	if need.begins_with("mended:"):
+		return sim.valley.mended(need.trim_prefix("mended:"))
 	return need in sim.s.lessons
 
 
@@ -1681,13 +1684,13 @@ func _on_event(kind: String, d: Dictionary) -> void:
 		"year_paid":
 			toast("%s is over. It pays a %s." % [d.name, sim.bal.boxes[d.box].name], KeepingPanel.GOLD)
 		"card_ran":
-			toast("Punch card: %s" % d.name, SOFT)
+			toast("Punch Card: %s" % d.name, SOFT)
 		"seed_part":
-			toast("The seed-works: %s mended, %d of 4" % [d.name, d.n], KeepingPanel.GOLD)
+			toast("The Seed-Works: %s mended, %d of 4" % [d.name, d.n], KeepingPanel.GOLD)
 			if panel_open == "orchard":
 				_fill_panel()
 		"heartseed":
-			toast("The first Heartseed is grown", KeepingPanel.GOLD)
+			toast("The first Heartseed has grown", KeepingPanel.GOLD)
 			Game.sfx.tune([12, 16, 19, 24, 28], 0.14, 0.5)
 		"card_set", "bind_open", "seed_found", "lean_open":
 			if panel_open in ["workbench", "orchard", "shears"]:
@@ -1726,6 +1729,31 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			toggle_panel.call_deferred("shears")
 		"thaw":
 			toast("The Thaw spreads: Ring %d" % d.ring, TEAL)
+		"spyglass":
+			toast("The Thaw has reached a Stilled Moment. Open Hollowmere to look down into the town.", TEAL)
+		"mending_open":
+			toast("The Thaw has reached %s. Its Mending List is waiting in Hollowmere." % _lower_the(d.name), TEAL)
+		"mending_given":
+			if int(d.left) > 0:
+				toast("%s: %d more to give" % [d.name, d.left], SOFT)
+		"mended":
+			toast("Mended: %s. %s" % [d.name, d.perk], TEAL)
+			var done: Dictionary = txt.valley.buildings[d.id].done
+			toast("%s: %s" % [txt.people.get(done.who, String(done.who).capitalize()), tx(String(done.text))], SOFT)
+			Game.sfx.tune([0, 4, 7, 12, 16], 0.12, 0.4)
+			if d.id == "tower" and not "tower_mended" in sim.s.lessons:
+				sim.s.lessons.append("tower_mended")
+				start_talk(txt.valley.tower_talk)
+			if panel_open == "town":
+				_fill_panel.call_deferred()
+		"moment":
+			toast("A Stilled Moment has returned: %s" % d.name, TEAL)
+			if panel_open == "town" and ValleyPanel.tab == "moments":
+				_fill_panel.call_deferred()
+		"album_row":
+			toast("%s is complete. %s" % [d.name, d.perk], TEAL)
+		"keepsake":
+			toast("A new keepsake is on the shelf by the Workbench: %s" % d.name, SOFT)
 		"sapling":
 			toast("Bink's cutting takes root: the Graft Sapling", OrchardView.GREEN)
 		"graft_bud":
@@ -1944,7 +1972,7 @@ func refresh() -> void:
 	harvest.refresh()
 	_medal("workbench", sim.s.total.blossoms > 0.0, ready_n)
 	_medal("board", sim.hands.board_open(), Board.ready_count(sim))
-	_medal("town", sim.town.market_open(), 0)
+	_medal("town", sim.town.market_open() or sim.valley.view_open(), sim.valley.ready_count() + sim.valley.keeps_unseen())
 	_medal("movement", int(sim.s.level) > 1, int(sim.s.jewels))
 	var boxes := 0
 	for t: String in sim.s.boxes:
@@ -1965,6 +1993,11 @@ func _shade(l: Label) -> Label:
 	l.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.85))
 	l.add_theme_constant_override("outline_size", 5)
 	return l
+
+
+## "The Mill" inside a sentence is "the Mill"; "Marrow's Apiary" stays as it is.
+static func _lower_the(name: String) -> String:
+	return "the " + name.substr(4) if name.begins_with("The ") else name
 
 
 func _medal(id: String, on: bool, n: int, mark := false) -> void:
@@ -2015,6 +2048,10 @@ func _next_step() -> void:
 				select("")
 			if panel_open != "":
 				toggle_panel(panel_open)
+		# Down in the Spyglass View nothing of the glasshouse can be reached, so a step
+		# that rings anything but the town comes back up first.
+		elif world.town_view and not str(_step.get("at", "")) in ["moment", "medal:town"]:
+			toggle_panel("town")
 
 
 func _stat_now(st: Dictionary) -> float:
@@ -2178,6 +2215,25 @@ func _resolve(at: String) -> Dictionary:
 			if world.cam.is_position_behind(spot):
 				return {}
 			return {"shape": {"c": world.cam.unproject_position(spot), "r": maxf(28.0, _pixel_radius(spot, 0.18 if p[0] == "bud" else 0.6) + 8.0)}}
+		"moment":
+			# A Stilled Moment the Thaw has reached, down in the Spyglass View.
+			if not world.town_view:
+				return _resolve("medal:town")
+			for id: String in world.town.spots:
+				if not id.begins_with("m:") or not sim.valley.moment_ready(id.trim_prefix("m:")):
+					continue
+				var m_at: Vector3 = world.town.spots[id].at
+				if world.cam.is_position_behind(m_at):
+					continue
+				var c := world.cam.unproject_position(m_at)
+				if get_viewport().get_visible_rect().grow(-40.0).has_point(c) and c.x < panel.position.x - 30.0:
+					return {"shape": {"c": c, "r": maxf(30.0, _pixel_radius(m_at, float(world.town.spots[id].r)) + 8.0)}}
+			return {}
+		"shelf":
+			var s_at := ValleyView.SHELF_AT + Vector3(0, 1.4, 0)
+			if world.town_view or world.hill_view or world.cam.is_position_behind(s_at):
+				return {}
+			return {"shape": {"c": world.cam.unproject_position(s_at), "r": maxf(40.0, _pixel_radius(s_at, 1.1))}}
 		"spot":
 			# A free spot on the walks, once the Hillside is open.
 			if not world.hill_view:

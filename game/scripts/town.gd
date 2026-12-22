@@ -68,7 +68,7 @@ func _tick_prices() -> void:
 		return
 	t.price_season = at
 	var p := float(t.price) + sim.rng.randf_range(-1.0, 1.0) * float(cfg.price_step)
-	t.price = clampf(p, float(cfg.price_min), float(cfg.price_max))
+	t.price = clampf(p, maxf(float(cfg.price_min), sim.valley.price_floor() if sim.valley else 0.0), float(cfg.price_max))
 	t.prices.append(snappedf(float(t.price), 0.01))
 	while t.prices.size() > 8:
 		t.prices.pop_front()

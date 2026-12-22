@@ -7,6 +7,7 @@ var hands_view: HandsView       ## active play's props and dials; null with hud
 var skies_view: SkiesView       ## the sky, petals, Golden Hour, Pocket Tools bar
 var photo: PhotoMode            ## the Camera Obscura, while it is open
 var curios: Curios              ## the clockwork curios around the glasshouse
+var valley_view: ValleyView      ## Hollowmere through the spyglass, and the Keepsake Shelf
 var orchard_view: OrchardView   ## the Graft Sapling in its pot
 var keeping_view: KeepingView   ## the seed-works in the crown, the Leaning's emblem
 var menu: Menu
@@ -74,6 +75,9 @@ func _to_menu() -> void:
 	if curios:
 		curios.queue_free()
 		curios = null
+	if valley_view:
+		valley_view.queue_free()
+		valley_view = null
 	Game.showcase()
 	sim = Game.sim
 	world.drifting = true
@@ -97,6 +101,8 @@ func _enter() -> void:
 		keeping_view = null
 	if curios:
 		curios.queue_free()
+	if valley_view:
+		valley_view.queue_free()
 	sim = Game.sim
 	world.drifting = false
 	_set_the_stage()
@@ -119,6 +125,9 @@ func _enter() -> void:
 	curios = Curios.new()
 	add_child(curios)
 	curios.setup(sim, world, hud)
+	valley_view = ValleyView.new()
+	add_child(valley_view)
+	valley_view.setup(sim, world, hud)
 	_hands_options()
 	if Game.slot == Game.STORY_SLOT:
 		var sc := StoryCheck.new()
@@ -269,6 +278,7 @@ func _process(dt: float) -> void:
 	skies_view.advance(dt)
 	orchard_view.advance(dt)
 	curios.advance(dt)
+	valley_view.advance(dt)
 	if not _busy():
 		_steer(dt)
 	elif hands_view.winding:
@@ -355,6 +365,12 @@ func _hits(at: Vector3, r: float, mouse: Vector2, slack := 8.0) -> float:
 
 
 func _pick(mouse: Vector2) -> String:
+	if world.sweeping():
+		return ""
+	if world.town_view:
+		# Down in Hollowmere nothing of the glasshouse is in reach.
+		var t := valley_view.pick(mouse) if valley_view else ""
+		return "v:" + t if t != "" else ""
 	var h := hands_view.pick(mouse) if hands_view else ""
 	if h != "":
 		return "h:" + h
@@ -395,6 +411,10 @@ func _pick(mouse: Vector2) -> String:
 			found = "bink"
 	if found == "" and _hits(world.hatch_pos, 0.8, mouse, 0.0) < INF:
 		return "hatch"
+	if found == "" and valley_view:
+		var keep := valley_view.pick(mouse)
+		if keep != "":
+			return "v:" + keep
 	return found
 
 
@@ -404,8 +424,14 @@ func _click(mouse: Vector2) -> void:
 		sim.hands.poke_bink()
 	elif hit != "":
 		sim.hands.not_bink()
-	if hit.begins_with("c:"):
+	if hit.begins_with("v:"):
+		valley_view.click(hit.trim_prefix("v:"))
+	elif hit.begins_with("c:"):
 		curios.click(hit.trim_prefix("c:"))
+		if hit == "c:spyglass" and hud.panel_open != "town":
+			# Ottilie's spyglass looks down into Hollowmere.
+			ValleyPanel.tab = "market" if ValleyPanel.tab == "shelf" else ValleyPanel.tab
+			hud.toggle_panel("town")
 	elif hit.begins_with("h:"):
 		hands_view.click(hit.trim_prefix("h:"))
 	elif hit.begins_with("s:"):
@@ -501,6 +527,14 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			world.bink.cheer()
 		"thaw":
 			Game.sfx.tune([0, 4, 7, 12, 16, 19, 24], 0.16, 0.35)
+			# The camera looks out while the colour runs across the valley.
+			var rr: Array = sim.bal.thaw.ring_radius
+			var ring := int(d.ring)
+			if not Game.args.has("test"):
+				if hud.panel_open != "":
+					hud.toggle_panel(hud.panel_open)
+				var start := float(sim.bal.thaw.start_radius)
+				world.sweep(float(rr[ring - 2]) if ring >= 2 else start + (float(rr[0]) - start) * 0.75)
 
 
 # --- Screenshots for checking the look -------------------------------------------------

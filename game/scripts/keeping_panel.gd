@@ -40,7 +40,7 @@ static func lean_section(hud: Hud) -> void:
 		var l: Label = (r.get_child(0).get_child(0) as VBoxContainer).get_child(1)
 		hud._live.append(func() -> void:
 			hold.disabled = not kp.can_hold_season()
-			l.text = "Once a Year: %s runs a quarter longer." % hud.sim.season() if kp.can_hold_season() else "Held once already this Year. It is ready again in spring.")
+			l.text = "Once a Year: %s runs a quarter longer." % hud.sim.season() if kp.can_hold_season() else "You have already held a season this Year. It is ready again in spring.")
 
 
 # --- The Year Ahead ------------------------------------------------------------------
@@ -69,7 +69,7 @@ static func open_years(hud: Hud) -> void:
 		c.add_theme_constant_override("separation", 8)
 		p.add_child(c)
 		c.add_child(hud.label(d.name, 20, GOLD if int(d.hard) > 0 else Hud.CREAM, true))
-		c.add_child(hud.label(["A gentle Year", "A testing Year", "A hard Year"][clampi(int(d.hard), 0, 2)], 15, Hud.SOFT))
+		c.add_child(hud.label(["A gentle Year", "A trying Year", "A hard Year"][clampi(int(d.hard), 0, 2)], 15, Hud.SOFT))
 		var t := hud.para(d.text, 208, 15)
 		t.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		c.add_child(t)
@@ -94,8 +94,8 @@ static func cards_section(hud: Hud) -> void:
 	var kp := hud.sim.keeping
 	if kp.card_slots() <= 0:
 		return
-	hud.panel_body.add_child(hud.label("Punch cards", 19, Hud.TEAL, true))
-	hud.panel_body.add_child(hud.para("A punch card does one small job for you while you are busy elsewhere. It does the job a little less well than your own hand. %s" % ("All three slots are open." if kp.card_slots() >= 3 else "More slots open as the seed-works is mended."), 420, 15))
+	hud.panel_body.add_child(hud.label("Punch Cards", 19, Hud.TEAL, true))
+	hud.panel_body.add_child(hud.para("A Punch Card does one small job for you while you are busy elsewhere. It does the job a little less well than your own hand. %s" % ("All three slots are open." if kp.card_slots() >= 3 else "More slots open as the Seed-Works is mended."), 420, 15))
 	for i in kp.card_slots():
 		var slot := i
 		var cur: String = kp.k.cards[i] if i < kp.k.cards.size() else ""
@@ -128,9 +128,9 @@ static func seed_section(hud: Hud) -> void:
 	var kp := sim.keeping
 	if not kp.k.seed_found:
 		return
-	hud.panel_body.add_child(hud.label("The seed-works", 19, Hud.TEAL, true))
+	hud.panel_body.add_child(hud.label("The Seed-Works", 19, Hud.TEAL, true))
 	if kp.k.heartseed:
-		hud.panel_body.add_child(hud.para("All four parts are mended, and the first Heartseed lies in the cradle, ticking like a small watch. Bink is guarding it until you know where it should be planted.", 420, 15))
+		hud.panel_body.add_child(hud.para("All four parts are mended, and the first Heartseed lies in the Cradle, ticking like a small watch. Bink is guarding it until you know where it should be planted.", 420, 15))
 	else:
 		hud.panel_body.add_child(hud.para("A brass cradle, high in the crown of the Brass Apple, built to grow a seed that can carry the Thaw. It has four broken parts. %d of 4 are mended." % kp.k.seed_parts.size(), 420, 15))
 	for d: Dictionary in kp.cfg.seed_parts:
@@ -168,7 +168,7 @@ static func seed_section(hud: Hud) -> void:
 			"warmth":
 				hud._live.append(func() -> void:
 					var on := String(kp.k.year) == String(d.year)
-					l.text = "%s\n%s" % [d.goal, ("This is the Year. No branch has frozen yet this winter." if kp.k.winter_clean else "A branch froze this winter. Try again in another Hard Frost.") if on and sim.season() == "winter" else ("This is the Year. Keep every branch from freezing when winter comes." if on else "A Hard Frost will be among the three Years offered each winter until this is done.")])
+					l.text = "%s\n%s" % [d.goal, ("This Year is A Hard Frost. No branch has frozen yet this winter." if kp.k.winter_clean else "A branch froze this winter. Try again in another Hard Frost.") if on and sim.season() == "winter" else ("This Year is A Hard Frost. Keep every branch from freezing when winter comes." if on else "A Hard Frost will be among the three Years offered each winter until this is done.")])
 
 
 static func bind_section(hud: Hud) -> void:
@@ -178,7 +178,7 @@ static func bind_section(hud: Hud) -> void:
 		return
 	hud.panel_body.add_child(hud.label("Binding", 19, Hud.TEAL, true))
 	var free := kp.can_rebind()
-	hud.panel_body.add_child(hud.para("The seed-works draws on your grafts, so the Brass Apple can carry only %d hybrids at a time. A bound hybrid gives %s× its gift. The others wait on the Sapling, which still grows with every hybrid you have found. %s" % [kp.bind_slots(), Sim.fmt(float(kp.cfg.bind_mul)), "Bind and unbind as you like, then keep your choice." if free else "You may bind again after the next Prune."], 420, 15))
+	hud.panel_body.add_child(hud.para("The Seed-Works draws on your hybrids, so the Brass Apple can carry only %d hybrids at a time. A bound hybrid gives %s× its gift. The others wait on the Sapling, which still grows with every hybrid you have found. %s" % [kp.bind_slots(), Sim.fmt(float(kp.cfg.bind_mul)), "Bind and unbind as you like, then keep your choice." if free else "You may bind again after the next Prune."], 420, 15))
 	for id: String in sim.orchard.o.hybrids:
 		var hid := id
 		var d := sim.orchard.hybrid(id)

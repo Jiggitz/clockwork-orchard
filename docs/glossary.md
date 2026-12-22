@@ -131,3 +131,16 @@ The grammar comes from three places: **clockmaking** (springs, jewels, movements
 - Use these terms everywhere players can see: menus, tooltips, Bink's lines, Bink's Report.
 - When a new term first appears in game, Bink explains it in one short line.
 - New features get a themed name from clockmaking, gardening or time before they get built.
+
+## The valley (0.0.1.13, The Valley Wakes)
+
+| Generic term | Clockwork Orchard term | Notes |
+|---|---|---|
+| Town view, second map | **The Spyglass View** | The camera down in Hollowmere, as seen through Ottilie's spyglass. Opens with the Hollowmere medallion. |
+| Building restoration | **Mending** | "Mend the Mill." A building is frost-bound, then scaffolded, then **mended**. |
+| Restoration cost list | **Mending List** | What a building asks for, written the day the Thaw reaches it. Each line is **given** once and stays given. |
+| World collectible | **Stilled Moment** | A small scene the Stillness caught halfway. Clicking it lets it finish; it is then **returned**. |
+| Collection album | **Moments Returned** | The album page of Stilled Moments, in three rows: The Lanes, The Square and The Water's Edge. |
+| Trophy shelf | **The Keepsake Shelf** | By the workbench. A **keepsake** arrives by itself from something the Keeper has done. |
+| Region unlock cutscene | **The Thaw Ring sweep** | The camera looks out while colour runs across the valley. |
+

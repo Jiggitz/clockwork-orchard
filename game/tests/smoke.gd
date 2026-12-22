@@ -104,8 +104,10 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			await check_0112(sim, world, hud)
 		"keeping":
 			await check_keeping(sim, hud)
+		"valley":
+			await check_valley(sim, world, hud)
 		_:
-			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping)" % part, false)
+			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping, valley)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -309,7 +311,7 @@ func check_keeping(sim: Sim, hud: Hud) -> void:
 	check("the oil card oils the gears for 70% as long", is_equal_approx(sim.oiled_left(), float(sim.bal.oiling.seconds) * sim.stat("oiling_len") * 0.7))
 	hud.toggle_panel("workbench")
 	await wait(0.5)
-	check("the Workbench shows the punch cards", find_text(hud.panel_body, "Punch cards"))
+	check("the Workbench shows the punch cards", find_text(hud.panel_body, "Punch Cards"))
 	hud.toggle_panel("")
 
 	# Binding.
@@ -328,7 +330,7 @@ func check_keeping(sim: Sim, hud: Hud) -> void:
 	check("the Sapling still grows with every hybrid found", orc.o.hybrids.size() == 4)
 	hud.toggle_panel("orchard")
 	await wait(0.5)
-	check("the Graft Sapling panel shows the seed-works and Binding", find_text(hud.panel_body, "The seed-works") and find_text(hud.panel_body, "Binding"))
+	check("the Graft Sapling panel shows the seed-works and Binding", find_text(hud.panel_body, "The Seed-Works") and find_text(hud.panel_body, "Binding"))
 	hud.toggle_panel("")
 
 	# The last two parts, and the Heartseed.
@@ -1160,6 +1162,16 @@ func check_0112(sim: Sim, world: World, hud: Hud) -> void:
 	await shot("12-open-all")
 	await press(find("Lovely", hud.modal))
 	hud.toggle_panel("")
+	# The Refinery's gauge belongs to the tree: out over the hillside it is gone, and can't be clicked.
+	var hv: HandsView = main.hands_view
+	var there := hv.gauge.visible
+	hud.toggle_panel("hillside")
+	await wait(2.5)
+	check("the gauge and the Wind Streak leave the screen on the hillside", there and not hv.gauge.visible and not hv.dial.visible)
+	check("and the hidden gauge can't be clicked", hv.pick(hv.gauge_point()) != "valve")
+	hud.toggle_panel("")
+	await wait(2.5)
+	check("they come back with the tree", hv.gauge.visible and is_equal_approx(hv.gauge.modulate.a, 1.0) and hv.dial.visible)
 	# Apples wiggle before they drop, and can be picked then.
 	world.drop_fruit(false)
 	await wait(0.2)
@@ -2115,6 +2127,8 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 	kp.k.bound = sim.orchard.o.hybrids.slice(0, 3)
 	sim.s.offer = sim._roll_offer(3)
 	sim.recalc()
+	# The Sapling says a word when it grows: let that pass before anything is measured.
+	await wait(8.0)
 	var was: float = get_window().content_scale_factor
 	for ui: int in [100, 125, 150]:
 		get_window().content_scale_factor = ui / 100.0
@@ -2126,6 +2140,18 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 			hud.toggle_panel(p)
 			await _look_over("menu " + p, hud.root, 0.7)
 			hud.toggle_panel("")
+		# Hollowmere's other pages, with every Mending List open and the shelf full.
+		sim.s.warmth = float(sim.bal.thaw.rings[1]) + 1.0
+		sim.valley.tick(0.1)
+		for k: Dictionary in sim.valley.cfg.keepsakes:
+			if not sim.valley.has_keep(k.id):
+				sim.valley.v.keeps.append(k.id)
+		for t: String in ["mending", "moments", "shelf"]:
+			ValleyPanel.tab = t
+			hud.toggle_panel("town")
+			await _look_over("menu Hollowmere " + t, hud.root, 0.7)
+			hud.toggle_panel("")
+		ValleyPanel.tab = "market"
 		for b: String in ["trunk", "sap_tap", "refinery", "bloom"]:
 			hud.select(b)
 			await _look_over("card " + b, hud.root, 0.3)
@@ -2200,3 +2226,110 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 		if hud.bold_font.get_string_size(e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > hud.journey.W - 100.0:
 			long.append(e.name)
 	check("wheel and errand names fit their plates %s" % [long], long.is_empty())
+
+
+# --- The Valley Wakes (--only=valley) -------------------------------------------------------
+
+func check_valley(sim: Sim, world: World, hud: Hud) -> void:
+	var vl := sim.valley
+	var view: ValleyView = main.valley_view
+	var tv: Dictionary = hud.txt.valley
+	for b: Dictionary in vl.cfg.buildings:
+		check("%s has its frost, ask and done lines" % b.name, tv.buildings.has(b.id) and tv.buildings[b.id].has("ask") and tv.buildings[b.id].has("done") and world.town.spots.has("b:" + String(b.id)))
+	for m: Dictionary in vl.cfg.moments:
+		check("%s has its lines and stands in the town" % m.name, tv.moments.has(m.id) and tv.moments[m.id].has("page") and world.town.spots.has("m:" + String(m.id)))
+	for k: Dictionary in vl.cfg.keepsakes:
+		check("%s has its line and its place on the shelf" % k.name, tv.keepsakes.has(k.id) and view._keeps.has(k.id))
+	check("before the Thaw nothing in town can be mended", vl.stage("well") == 0 and vl.ready_count() == 0)
+	check("and no Stilled Moment can be let go", not vl.moment_ready("kite") and vl.release("kite").is_empty())
+	# The Thaw creeps out: the nearest moment first.
+	sim.s.warmth = float(sim.bal.thaw.rings[0]) * 0.3
+	await wait(0.5)
+	check("the Thaw reaches the kite before the first Ring", vl.moment_ready("kite") and not vl.moment_ready("coin"))
+	check("the spyglass has something to show", vl.view_open())
+	check("Bink's Lessons cover the spyglass, mending and the shelf", ["spyglass", "mending", "shelf"].all(func(id: String) -> bool: return Game.text.lessons.any(func(l: Dictionary) -> bool: return l.id == id)))
+	check("the spyglass Lesson is due once a moment is in reach", sim.stat_of("spyglass_ready") == 1.0 and sim.stat_of("mending_ready") == 0.0 and sim.stat_of("keepsakes") == 0.0)
+	hud.refresh()
+	check("and the Hollowmere medallion counts it", hud.medals.town.b.visible and hud.medals.town.badge.visible)
+	var before := float(sim.s["yield"].blossoms)
+	hud.toggle_panel("town")
+	await wait(0.5)
+	check("the Hollowmere panel looks down into the town", world.town_view)
+	# The Refinery's gauge belongs to the tree: in the Spyglass View it is gone, and can't be clicked.
+	var hv: HandsView = main.hands_view
+	await wait(2.5)
+	check("the gauge and the Wind Streak leave the screen in the Spyglass View", is_equal_approx(world.away(), 1.0) and not hv.gauge.visible and not hv.dial.visible)
+	check("and nothing of the tree can be clicked from there", main._pick(hv.gauge_point()) in ["", "v:m:kite"] and hv.pick(hv.gauge_point()) != "valve")
+	view.click("m:kite")
+	check("letting the kite go pays Blossoms and fills its page", vl.moment_released("kite") and float(sim.s["yield"].blossoms) > before and not vl.moment_ready("kite"))
+	check("and it can't be let go twice", vl.release("kite").is_empty())
+	await wait(0.5)
+	# The first Thaw Ring: the Apiary and the Well write their lists.
+	sim.s.warmth = float(sim.bal.thaw.rings[0]) + 1.0
+	sim.s.thaw = 1
+	await wait(1.5)
+	check("the first Ring opens the Apiary's and the Well's lists", vl.stage("apiary") == 1 and vl.stage("well") == 1 and vl.stage("mill") == 0)
+	var list := vl.list_of("well")
+	check("a list never asks less than its least", float(list[0].n) >= 5000.0 and int(list[2].n) == 40)
+	check("nothing can be given that isn't held", not vl.can_give("well", 0) or float(sim.s["yield"].gears) >= float(list[0].n))
+	sim.gain("gears", float(list[0].n))
+	sim.gain("sap", float(list[1].n))
+	sim.town.add_pennies(40)
+	view.click("b:well")
+	await wait(0.5)
+	check("clicking the well opens its Mending List", hud.panel_open == "town" and ValleyPanel.tab == "mending" and ValleyPanel.focus == "well")
+	var gears := float(sim.s["yield"].gears)
+	check("a line can be given", vl.give("well", 0) and is_equal_approx(float(sim.s["yield"].gears), gears - float(list[0].n)))
+	check("the scaffolding goes up", vl.stage("well") == 2 and not vl.give("well", 0))
+	await wait(0.5)
+	check("and shows in the town", world.town._b.well.scaffold.visible)
+	var floor0 := vl.price_floor()
+	check("the last line mends it", vl.give("well", 1) and vl.give("well", 2) and vl.mended("well") and vl.stage("well") == 3)
+	check("the mended well holds the market's price up", floor0 == 0.0 and is_equal_approx(vl.price_floor(), 0.8))
+	await wait(1.5)
+	check("the Mason's Trowel comes to the shelf", vl.has_keep("trowel"))
+	check("a keepsake gives its Craft once", vl.look_at("trowel") and not vl.look_at("trowel"))
+	# The second Ring, and the tower that waits for the rest.
+	sim.s.warmth = float(sim.bal.thaw.rings[1]) + 1.0
+	sim.s.thaw = 2
+	await wait(1.5)
+	check("the second Ring opens the Mill and the Bakehouse, not yet the Tower", vl.stage("mill") == 1 and vl.stage("bakehouse") == 1 and vl.stage("tower") == 0)
+	for id: String in ["mill", "bakehouse"]:
+		sim.town.t.fruit.append({"marks": ["frost"], "sealed": false})
+		_fill(sim, id)
+	await wait(1.5)
+	check("with the others mended, the Clock Tower asks", vl.mended("mill") and vl.mended("bakehouse") and vl.stage("tower") == 1)
+	sim.town.t.fruit.append({"marks": ["frost", "gold"], "sealed": false})
+	_fill(sim, "tower")
+	await wait(1.0)
+	check("the Tower is mended, and Bink has something to say about its hands", vl.mended("tower") and "tower_mended" in sim.s.lessons)
+	if hud.lesson.visible:
+		hud._end_talk()
+	var fx := vl.fx()
+	check("mended buildings add their small perks", is_equal_approx(float(fx.get("sap", 1.0)), 1.12) and is_equal_approx(float(fx.get("hold", 1.0)), 1.15))
+	for m: Dictionary in vl.cfg.moments:
+		vl.release(m.id)
+	check("every Stilled Moment can be returned, and the album rows pay", vl.v.moments.size() == vl.cfg.moments.size() and vl.fx().get("gears", 1.0) > 1.0)
+	for t: String in ["market", "mending", "moments", "shelf"]:
+		ValleyPanel.tab = t
+		hud._fill_panel()
+		await wait(0.3)
+		check("the %s page fills" % t, hud.panel_body.get_child_count() > 2)
+	ValleyPanel.tab = "market"
+	hud.toggle_panel("town")
+	check("closing the panel comes back to the glasshouse", not world.town_view)
+	var kept: Dictionary = sim.s.valley.duplicate(true)
+	if sim.can_prune():
+		sim.prune()
+	check("a Prune keeps everything in the valley", sim.s.valley.mended.size() == kept.mended.size() and sim.s.valley.moments.size() == kept.moments.size())
+
+
+func _fill(sim: Sim, id: String) -> void:
+	var list := sim.valley.list_of(id)
+	for i in list.size():
+		var line: Dictionary = list[i]
+		match String(line.kind):
+			"yield": sim.gain(line["yield"], float(line.n))
+			"fruit": sim.gain("fruit", float(line.n))
+			"pennies": sim.town.add_pennies(int(line.n))
+		check("%s takes line %d" % [id, i + 1], sim.valley.give(id, i))
