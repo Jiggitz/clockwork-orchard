@@ -295,6 +295,15 @@ func _ready() -> void:
 		print("LOOK-DONE fails=", fails)
 		get_tree().quit()
 		return
+	if only == "tree":
+		# One picture at the tree with a menu open, for a quick look after a merge.
+		await get_tree().create_timer(6.0).timeout
+		hud.toggle_panel("workbench")
+		await get_tree().create_timer(1.5).timeout
+		await _shot("%s-tree" % tag)
+		print("LOOK-DONE fails=", fails)
+		get_tree().quit()
+		return
 	if only == "saves":
 		await _saves(tag)
 		print("LOOK-DONE fails=", fails)
