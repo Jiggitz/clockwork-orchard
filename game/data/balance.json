@@ -75,7 +75,7 @@
     {"id": "pocket_orrery", "name": "Pocket Orrery", "cost": {"blossoms": 2500, "gears": 90000}, "fx": {"boost_len": 1.25}, "text": "Tonics and Time Dilations last 25% longer.", "need_thaw": 2},
     {"id": "grafting_lamp", "name": "Grafting Lamp", "cost": {"oil": 1500, "blossoms": 900}, "fx": {"bud_speed": 1.2}, "text": "A warm lamp over the Sapling: Graft Buds swell 20% faster.", "need_prunes": 2},
     {"id": "aldous_pendulum", "name": "Aldous's Pendulum", "cost": {"blossoms": 5000, "oil": 4000, "gears": 200000}, "fx": {"torque": 1.15}, "text": "Found behind the workbench, still swinging. It keeps time with something under the floor. +15% Torque.", "need_thaw": 2},
-    {"id": "lamp_clock", "name": "Lamp Clock", "cost": {"oil": 4000, "gears": 60000}, "fx": {"auto_lamps": 1}, "text": "A contraption that lights the lamps on the Lamplit Road every evening.", "need_lamps": 3}
+    {"id": "lamp_clock", "name": "Lamp Clock", "set": 3, "build": 420, "cost": {"oil": 4000, "gears": 60000}, "fx": {"auto_lamps": 1}, "text": "A contraption that lights the lamps on the Lamplit Road every evening.", "need_lamps": 3}
   ],
   "traits": [
     { "id": "copper_bark",   "style": "Industry", "name": "Copper Bark",     "cost": 2, "fx": { "gears": 1.5 },          "text": "+50% Gears." },
@@ -433,7 +433,7 @@
     "road": {"lamp_reach": 7.0, "oil_ticks": 150, "oil_least": 300, "growth": 1.45, "pennies_after": 3, "pennies": 4, "pennies_step": 3, "evening_per_lamp": 0.02, "lamp_craft": 15, "lamps": [[-5.28, -18.25], [-8.52, -19.35], [-7.46, -22.6], [-10.64, -23.79], [-9.4, -26.97], [-12.56, -28.25], [-11.03, -31.26], [-13.86, -33.17], [-11.8, -35.8]], "gifts": [{"at": 3, "box": "copper"}, {"at": 6, "box": "copper", "roots": "marrow", "door": true}, {"at": 9, "box": "brass"}]},
     "hollows": [
       {"id": "pond", "name": "The Sedge Pond", "at": [-27.5, -23], "r": 4.4, "need_thaw": 1, "kind": "marks", "tiers": [{"marks": 1, "n": 1}, {"marks": 2, "n": 1}, {"marks": 2, "n": 5}], "rewards": [{"box": "copper", "craft": 80}, {"box": "brass", "craft": 160}, {"box": "brass", "craft": 320, "trinket": "sedge_whistle"}]},
-      {"id": "dell", "name": "The Hazel Dell", "at": [-1, -23], "r": 4.0, "need_thaw": 1, "kind": "rain_streak", "tiers": [15, 30, 50], "rewards": [{"box": "copper", "craft": 80}, {"box": "brass", "craft": 160}, {"box": "brass", "craft": 320, "trinket": "hazel_catkin"}]},
+      {"id": "dell", "name": "The Hazel Dell", "at": [-25, -14.5], "r": 4.0, "need_thaw": 1, "kind": "rain_streak", "tiers": [15, 30, 50], "rewards": [{"box": "copper", "craft": 80}, {"box": "brass", "craft": 160}, {"box": "brass", "craft": 320, "trinket": "hazel_catkin"}]},
       {"id": "cote", "name": "The Old Dovecote", "at": [-19.5, -20.5], "r": 4.0, "need_thaw": 1, "kind": "winter", "tiers": [1.0, 0.5, 0.25], "rewards": [{"box": "copper", "craft": 80}, {"box": "brass", "craft": 160}, {"box": "brass", "craft": 320, "trinket": "dove_band"}]}
     ],
     "homes_rules": {"visit_every": 200, "settled_every": 420, "visit_len": 80, "fed_wait": 15, "settle_visits": 3, "gift_ticks": 60, "gift_least": 20, "gift_craft": 6, "wren_every": 25, "frog_chance": 0.15, "hedgehog_fruit": 3},

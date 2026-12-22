@@ -208,27 +208,33 @@ func _build_dell(h: Dictionary) -> void:
 		var hp := P(cx + cos(a) * 2.7, cz + sin(a) * 2.7)
 		tops.append(hp)
 		# A hazel: many thin stems from one stool, leaning out, with a cloud of leaf on each.
-		for j in 6:
-			var b := TAU * j / 6.0 + k
-			var lean := 0.55 + 0.25 * rng.randf()
-			var tall := 2.0 + rng.randf() * 0.9
-			var mid := hp + Vector3(cos(b) * lean * 0.4, tall * 0.55, sin(b) * lean * 0.4)
+		for j in 7:
+			var b := TAU * j / 7.0 + k
+			var lean := 0.5 + 0.35 * rng.randf()
+			var tall := 1.5 + rng.randf() * 0.8
+			var mid := hp + Vector3(cos(b) * lean * 0.35, tall * 0.55, sin(b) * lean * 0.35)
 			var top := hp + Vector3(cos(b) * lean, tall, sin(b) * lean)
-			Hollowmere._tube(wood, Color(0.36, 0.26, 0.17) * rng.randf_range(0.85, 1.1), [hp, mid, top], 0.045, 5)
-			var c := Color(0.36, 0.54, 0.22) if (j + k) % 2 == 0 else Color(0.44, 0.58, 0.22)
-			leaf.set_color(Color(c.r, c.g, c.b, 1.0))
-			var s := rng.randf_range(0.5, 0.72)
-			Meshes.lathe_into(leaf, [Vector2(0.0, -0.75), Vector2(0.7, -0.45), Vector2(1.0, 0.0), Vector2(0.72, 0.5), Vector2(0.0, 0.8)], Transform3D(Basis.from_scale(Vector3.ONE * s), top), 8)
+			Hollowmere._tube(wood, Color(0.36, 0.26, 0.17) * rng.randf_range(0.85, 1.1), [hp, mid, top], 0.04, 5)
+			# Leaf in loose masses all the way up each stem, so the stool reads as one bush.
+			for part in 3:
+				var at := mid.lerp(top, part / 2.0) + Vector3(rng.randf_range(-0.2, 0.2), rng.randf_range(-0.1, 0.25), rng.randf_range(-0.2, 0.2))
+				var c := Color(0.34, 0.52, 0.22) if (j + k + part) % 2 == 0 else Color(0.44, 0.58, 0.24)
+				leaf.set_color(Color(c.r, c.g, c.b, 1.0))
+				var s := rng.randf_range(0.36, 0.52) * (1.1 - 0.12 * part)
+				Meshes.lathe_into(leaf, [Vector2(0.0, -0.7), Vector2(0.75, -0.4), Vector2(1.0, 0.05), Vector2(0.7, 0.5), Vector2(0.0, 0.72)], Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(s * 1.15, s * 0.9, s * 1.15)), at), 7)
+		# The crown of the bush.
+		leaf.set_color(Color(0.40, 0.56, 0.24, 1.0))
+		Meshes.lathe_into(leaf, [Vector2(0.0, -0.6), Vector2(0.8, -0.3), Vector2(1.0, 0.1), Vector2(0.6, 0.55), Vector2(0.0, 0.7)], Transform3D(Basis.from_scale(Vector3(0.85, 0.75, 0.85)), hp + Vector3(0, 2.05, 0)), 8)
 		# Last year's leaves round the stool.
 		for j in 5:
 			var b := rng.randf() * TAU
 			Hollowmere._lathe(wood, Color(0.52, 0.38, 0.18) * rng.randf_range(0.8, 1.1), [Vector2(0.12, 0.02), Vector2(0.0, 0.03)], Transform3D(Basis.IDENTITY, hp + Vector3(cos(b) * rng.randf_range(0.3, 0.9), 0.0, sin(b) * rng.randf_range(0.3, 0.9))), 5)
 	# The swing: a bough lashed between two hazels, two ropes and a plank.
-	var a0 := tops[0] + Vector3(0, 2.25, 0)
-	var a1 := tops[1] + Vector3(0, 2.25, 0)
+	var a0 := tops[0] + Vector3(0, 2.75, 0)
+	var a1 := tops[1] + Vector3(0, 2.75, 0)
 	Hollowmere._tube(wood, TIMBER, [a0 + (a0 - a1).normalized() * 0.25, a1 + (a1 - a0).normalized() * 0.25], 0.07, 6)
 	for q: Vector3 in [tops[0], tops[1]]:
-		Hollowmere._tube(wood, Color(0.34, 0.24, 0.15), [q, q + Vector3(0, 2.3, 0)], 0.07, 6)
+		Hollowmere._tube(wood, Color(0.34, 0.24, 0.15), [q, q + Vector3(0, 2.8, 0)], 0.08, 6)
 	var wm := town._mat(0.9)
 	var lm := town._mat(0.8)
 	lm.set_shader_parameter("sway", 0.5)
@@ -241,8 +247,8 @@ func _build_dell(h: Dictionary) -> void:
 	add_child(_swing)
 	var sw := Meshes.begin()
 	for x: float in [-0.3, 0.3]:
-		Hollowmere._tube(sw, Color(0.72, 0.62, 0.42), [Vector3(x, 0, 0), Vector3(x, -1.5, 0)], 0.018, 4)
-	Hollowmere._box(sw, Color(0.52, 0.36, 0.20), Vector3(0.78, 0.05, 0.26), Transform3D.IDENTITY, Vector3(0, -1.52, 0))
+		Hollowmere._tube(sw, Color(0.72, 0.62, 0.42), [Vector3(x, 0, 0), Vector3(x, -1.95, 0)], 0.018, 4)
+	Hollowmere._box(sw, Color(0.52, 0.36, 0.20), Vector3(0.78, 0.05, 0.26), Transform3D.IDENTITY, Vector3(0, -1.97, 0))
 	var sm := town._mat(0.85)
 	_put(sw, sm, _swing)
 	_swing.basis = _swing_base * Basis(Vector3.RIGHT, 0.95)

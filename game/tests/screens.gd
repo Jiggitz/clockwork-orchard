@@ -370,7 +370,7 @@ func _town(dir: String, sim: Sim, hud: Hud) -> void:
 			give.call("mill", 2)
 			for id: String in ["kite", "pail", "hoop", "washing", "dog"]:
 				vl.release(id)
-		"awake", "dusk", "shelf":
+		"awake", "dusk", "shelf", "way":
 			for id: String in ["apiary", "well", "mill", "bakehouse"]:
 				give.call(id, 9)
 			await get_tree().create_timer(1.5).timeout
@@ -378,6 +378,9 @@ func _town(dir: String, sim: Sim, hud: Hud) -> void:
 			for m: Dictionary in vl.cfg.moments:
 				vl.release(m.id)
 			vl.v.keeps = ["twig", "stake", "honey", "bee", "stone", "ribbon", "medal", "tail", "trowel", "feather"]
+	if stage == "way":
+		await _way(dir, sim, hud)
+		return
 	w.set_thaw(sim.thaw_radius(), true)
 	await get_tree().create_timer(1.0).timeout
 	if hud.lesson.visible:
@@ -420,3 +423,72 @@ func _town(dir: String, sim: Sim, hud: Hud) -> void:
 		await get_tree().create_timer(4.0 if first else 1.5).timeout
 		first = false
 		await _shot(dir, "town-%s-%s" % [stage, c[0]])
+
+
+
+## The Lamplit Road, the Still Hollows, the animals and the Valley Days, from close by.
+## --way=frozen shows them before the player has done anything; --day=spring|summer|autumn|winter.
+func _way(dir: String, sim: Sim, hud: Hud) -> void:
+	var w: World = main.world
+	var wy := sim.valley.way
+	var alive: bool = Game.args.get("way", "alive") == "alive"
+	var day: String = Game.args.get("day", "summer")
+	sim.s.season = ["spring", "summer", "autumn", "winter"].find(day)
+	sim.s.season_t = sim.season_len() * (0.9 if day == "summer" else 0.4)
+	w.set_season(sim.season(), true)
+	if not "marrow" in sim.s.lessons:
+		sim.s.lessons.append("marrow")
+	sim.s.lessons_mode = "skip"
+	wy.v.lamps = 9 if alive else 3
+	if alive:
+		for h: Dictionary in wy.cfg.hollows:
+			wy.hollow_state(h.id).tier = 1
+		for h: Dictionary in wy.cfg.homes:
+			var st := wy.home_state(h.id)
+			st.made = true
+			st.greets = 3
+			st.here = 300.0
+		await get_tree().create_timer(0.5).timeout
+		wy.day_state().n = int(wy.day_def().acts)
+		wy.kindle()
+	w.set_thaw(sim.thaw_radius(), true)
+	main.valley_view.sync(true)
+	await get_tree().create_timer(1.5).timeout
+	if hud.lesson.visible:
+		hud._end_talk()
+	if Game.args.get("cut", "") == "panel":
+		for t: String in ["road", "hollows", "returning", "days"]:
+			ValleyPanel.tab = t
+			if hud.panel_open != "town":
+				hud.toggle_panel("town")
+			else:
+				hud._fill_panel()
+			await get_tree().create_timer(3.0 if t == "road" else 1.0).timeout
+			await _shot(dir, "way-panel-" + t)
+		return
+	hud.root.visible = false
+	w.photo = true
+	await get_tree().create_timer(0.5).timeout
+	if Game.args.has("dusk"):
+		w.dusk_goal = 1.0
+	var c := Hollowmere.center()
+	var cuts: Array = [
+		["map", Vector3(-12, 0, -29), 44.0, 0.0, 1.5], ["road", Vector3(-10, -6.5, -27), 17.0, -1.2, 0.5], ["roadlow", Vector3(-10.8, -5.5, -26.5), 8.0, 2.9, 0.25],
+		["pond", Vector3(-27.5, -8.2, -23), 7.5, 0.6, 0.42], ["dell", Vector3(-25, -3.6, -14.5), 10.0, 3.7, 0.4],
+		["cote", Vector3(-19.5, -5.8, -20.5), 11.0, 3.4, 0.45], ["top", Vector3(-12.5, -3.2, -17), 8.5, 3.5, 0.5],
+		["bees", Vector3(3.5, -8.0, -47.5), 4.5, 2.6, 0.3], ["square", c + Vector3(0, -6.5, 0), 21.0, 0.3, 0.5],
+		["tower", c + Vector3(0, 1.5, -9), 17.0, 0.2, 0.1], ["race", c + Vector3(-20, -8.3, 4.6), 15.0, 0.3, 0.85], ["green", c + Vector3(12.6, -7.8, 5.2), 6.5, 0.7, 0.3]]
+	var want: String = Game.args.get("cut", "")
+	var first := true
+	for cut: Array in cuts:
+		if want != "" and not cut[0] in want.split(","):
+			continue
+		var t: Vector3 = cut[1]
+		t.y = w.height(t.x, t.z) + (1.0 if cut[0] != "tower" else 10.0)
+		w.photo_target = t
+		w.photo_dist = cut[2]
+		w.photo_yaw = cut[3]
+		w.photo_pitch = cut[4]
+		await get_tree().create_timer(3.0 if first else 1.2).timeout
+		first = false
+		await _shot(dir, "way-%s-%s-%s" % [day, "alive" if alive else "frozen", cut[0]])
