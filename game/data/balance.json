@@ -16,12 +16,12 @@
   "oiling": { "mul": 2.0, "seconds": 60, "cost_base": 15, "cost_ticks": 25 },
   "frost": { "seconds_to_freeze": 250, "slow_at_full": 0.5, "spring_melt_seconds": 400 },
   "falling_fruit": { "every": 7, "ticks_worth": 40, "golden_chance": 0.08, "golden_guarantee": 12 },
-  "graft": { "fruit_per_graft": 70, "power": 0.5, "min_first": 3, "min_later": 2, "healed_mul": 1.5 },
+  "graft": { "fruit_per_graft": 70, "power": 0.5, "soft_from": 80, "min_first": 3, "min_later": 2, "healed_mul": 1.5 },
   "keeper": { "jewels_first": 2, "jewels_step": 0.357, "jewels_story_level": 30, "jewels_story_total": 203, "craft_base": 240, "craft_growth": 1.22, "prune_craft": 120, "favor_craft": 90, "page_craft": 25, "hand_craft": { "strike": 0.4, "drop": 0.2, "pick": 0.2, "job": 6 } },
   "ranks": ["Apprentice", "Journeyman", "Artisan", "Tinkerer", "Clockwright", "Master Clockmaker", "Horologist", "Keeper of Hours", "Grand Horologist", "Heartwood Keeper"],
   "mainspring_hold_hours": 4, "barrel_hours": 4,
   "dilation_cap": 8,
-  "thaw": { "warmth_per": { "blossoms": 1.0, "fruit": 4.0 }, "rings": [5500, 5500000], "start_radius": 24, "ring_radius": [60, 92] },
+  "thaw": { "warmth_per": { "blossoms": 1.0, "fruit": 4.0 }, "rings": [5500, 5500000], "fast_ref": 1800, "fast_power": 3, "fast_most": 6, "start_radius": 24, "ring_radius": [60, 92] },
   "branch_order": ["trunk", "sap_tap", "refinery", "bloom"],
   "branches": {
     "trunk":    { "name": "Trunk",    "makes": "gears",    "base": 1.0,  "uses": {}, "cost": { "gears": 15 }, "growth": 1.3, "start": 1 },
@@ -40,6 +40,7 @@
     { "id": "fine_mesh",    "branch": "refinery", "ring": 5,  "name": "Fine Mesh Strainer",  "cost": { "gears": 35000, "sap": 1500 },  "fx": { "refinery_use": 0.7 }, "text": "The Refinery needs 30% less Sap." },
     { "id": "double_still", "branch": "refinery", "ring": 12, "name": "Double Still",        "cost": { "gears": 140000, "sap": 6000 }, "fx": { "oil": 2 },         "text": "The Refinery makes twice the Oil." },
     { "id": "amber_coil",   "branch": "refinery", "ring": 20, "name": "Amber Coil",          "cost": { "gears": 600000, "fruit": 100 }, "fx": { "oil": 2 },        "text": "The Refinery makes twice the Oil." },
+    { "id": "sap_sluice",   "branch": "refinery", "ring": 26, "name": "Sap Sluice",          "cost": { "gears": 2500000, "sap": 2000000 }, "fx": { "refinery_use": 3, "oil": 1.6 }, "text": "The Refinery drinks 3× the Sap and makes 1.6× the Oil. Fit it when Sap is piling up." },
     { "id": "enamel",       "branch": "bloom",    "ring": 5,  "name": "Enameled Petals",    "cost": { "gears": 160000, "oil": 1500 }, "fx": { "blossoms": 2 },     "text": "The Bloom opens twice the Blossoms." },
     { "id": "prism_buds",   "branch": "bloom",    "ring": 12, "name": "Prismatic Buds",      "cost": { "gears": 700000, "fruit": 120 }, "fx": { "blossoms": 2 },   "text": "The Bloom opens twice the Blossoms." },
     { "id": "ripening_lamp","branch": "bloom",    "ring": 16, "name": "Ripening Lamp",       "cost": { "gears": 1500000, "fruit": 250 }, "fx": { "fruit": 1.5 },   "text": "The Bloom's Blossoms ripen into 50% more Fruit." }
@@ -177,7 +178,7 @@
     "brass":  { "name": "Brass Music Box",  "gear_ticks": 1350, "picks": 3, "pool": ["minor_dilation", "sap_tonic", "oil_tonic", "blossom_tonic", "frost_ward", "season_key", "borrowed_hour", "honey_jar", "spare_spring", "pocket_lantern"] }
   },
   "tempos": [
-    { "id": "sunday_garden", "name": "Sunday Garden", "plain": "Casual", "out": 2.0, "cost": 0.6,  "frost": 0.4, "frost_most": 0.9, "offline": 1.0,  "craft": 1.3,  "roots": 2.0, "box_luck": 0, "zone_wide": 0.75 },
+    { "id": "sunday_garden", "name": "Sunday Garden", "plain": "Casual", "out": 2.0, "cost": 0.6,  "frost": 0.4, "frost_most": 0.9, "offline": 1.0,  "craft": 1.3,  "roots": 2.0, "box_luck": 0, "zone_wide": 0.75, "thaw_floor": [600, 2700] },
     { "id": "light_frost",   "name": "Light Frost",   "plain": "Easy",   "out": 1.4, "cost": 0.8,  "frost": 0.7, "frost_most": 1.0, "offline": 0.9,  "craft": 1.1,  "roots": 1.5, "box_luck": 0 },
     { "id": "true_seasons",  "name": "True Seasons",  "plain": "Normal", "out": 1.0, "cost": 1.0,  "frost": 1.0, "frost_most": 1.0, "offline": 0.75, "craft": 1.0,  "roots": 1.0, "box_luck": 0 },
     { "id": "hard_winter",   "name": "Hard Winter",   "plain": "Hard",   "out": 0.8, "cost": 1.25, "frost": 1.4, "frost_most": 1.0, "offline": 0.6,  "craft": 1.25, "roots": 1.0, "box_luck": 0.25 }
@@ -367,7 +368,7 @@
     "likes": { "marrow": ["rain", "gilded"] }
   },
   "keeping": {
-    "lean_from_prunes": 2, "lean_other_cost": 3,
+    "lean_from_prunes": 2, "lean_other_cost": 3, "lean_rank_costs": [30, 100, 300, 1000], "ripen_seasons": 4,
     "leanings": [
       { "id": "Industry", "name": "Industry", "streak_slip": true, "fx": { "gears": 1.1 },
         "gift": "Your Wind Streak holds through one missed strike. Gears 1.1× as strong.",
@@ -406,11 +407,11 @@
         "text": "Picks the Graft Bud two minutes after it is ready. Your own hand is quicker." }
     ],
     "seed_parts": [
-      { "id": "cradle", "stage": 0, "name": "The Cradle",     "ask": { "gears": 1500, "oil": 600 }, "least": { "gears": 20000, "oil": 3000 }, "box": "copper", "craft": 60,
-        "goal": "Recast the cracked Cradle. It wants Gears and Oil, given a little at a time.",
+      { "id": "cradle", "stage": 0, "name": "The Cradle",     "season_share": 0.25, "ask": { "gears": 1500, "oil": 600 }, "least": { "gears": 20000, "oil": 3000 }, "box": "copper", "craft": 60,
+        "goal": "Recast the cracked Cradle. It wants Gears and Oil, and it can take only a quarter of each in any one season.",
         "done": "The Cradle is whole again, and warm to the touch." },
-      { "id": "spring", "stage": 0, "name": "The Seed-Spring", "run": 30, "fx": { "tend": 1.15 }, "box": "copper", "craft": 60,
-        "goal": "Wind the Seed-Spring tight: reach a Wind Streak of 30.",
+      { "id": "spring", "stage": 0, "name": "The Seed-Spring", "run": 30, "cleans": 300, "winds": 3000, "fx": { "tend": 1.15 }, "box": "copper", "craft": 60,
+        "goal": "Wind the Seed-Spring tight. A Wind Streak of 30 does it at once. So do 300 Clean Strikes, or 3,000 winds of any kind.",
         "done": "The Seed-Spring is wound. Winding the mainspring is 1.15× as strong." },
       { "id": "warmth", "stage": 1, "name": "The Winter Heart", "year": "frost", "box": "brass", "craft": 120,
         "goal": "Choose A Hard Frost for the Year Ahead, and let no branch freeze over that winter.",
@@ -540,7 +541,7 @@
     "_note": "The Valley Wakes: Mending Hollowmere, Stilled Moments and the Keepsake Shelf. Positions are world x and z. A Mending List is sized when the Thaw reaches its building: 'ticks' of the branch that makes the Yield, never less than 'least'. Everything here is kept through every Prune.",
     "town_at": [-13, -42],
     "well_price_floor": 0.8,
-    "moment_margin": 2.0, "moment_ticks": 180, "moment_least": 30, "moment_craft": 20, "keep_craft": 8,
+    "moment_margin": 2.0, "moment_ticks": 180, "moment_least": 30, "moment_craft": 15, "keep_craft": 8,
     "buildings": [
       {"id": "apiary", "name": "Marrow's Apiary", "need_thaw": 1, "at": [14, -3], "roots": "marrow", "craft": 120, "box": "copper",
        "list": [{"kind": "yield", "yield": "blossoms", "ticks": 600, "least": 4000}, {"kind": "yield", "yield": "oil", "ticks": 300, "least": 1500}, {"kind": "pennies", "n": 30}],
@@ -590,7 +591,7 @@
       {"id": "feather", "name": "A Brass Feather", "when": "hands:visitors>=1"}
     ],
     "_note2": "The second piece: the Lamplit Road, Still Hollows, The Returning and Valley Days. Costs are priced when paid: 'ticks' of the branch that makes the Yield, never less than 'least'. Positions are world x and z.",
-    "road": {"lamp_reach": 7.0, "oil_ticks": 150, "oil_least": 300, "growth": 1.45, "pennies_after": 3, "pennies": 4, "pennies_step": 3, "evening_per_lamp": 0.02, "lamp_craft": 15, "lamps": [[-5.28, -18.25], [-8.52, -19.35], [-7.46, -22.6], [-10.64, -23.79], [-9.4, -26.97], [-12.56, -28.25], [-11.03, -31.26], [-13.86, -33.17], [-11.8, -35.8]], "gifts": [{"at": 3, "box": "copper"}, {"at": 6, "box": "copper", "roots": "marrow", "door": true}, {"at": 9, "box": "brass"}]},
+    "road": {"lamp_reach": 7.0, "oil_ticks": 150, "oil_least": 300, "growth": 1.45, "pennies_after": 3, "pennies": 4, "pennies_step": 3, "evening_per_lamp": 0.02, "lamp_craft": 11, "lamps": [[-5.28, -18.25], [-8.52, -19.35], [-7.46, -22.6], [-10.64, -23.79], [-9.4, -26.97], [-12.56, -28.25], [-11.03, -31.26], [-13.86, -33.17], [-11.8, -35.8]], "gifts": [{"at": 3, "box": "copper"}, {"at": 6, "box": "copper", "roots": "marrow", "door": true}, {"at": 9, "box": "brass"}]},
     "hollows": [
       {"id": "pond", "name": "The Sedge Pond", "at": [-27.5, -23], "r": 4.4, "need_thaw": 1, "kind": "marks", "tiers": [{"marks": 1, "n": 1}, {"marks": 2, "n": 1}, {"marks": 2, "n": 5}], "rewards": [{"box": "copper", "craft": 80}, {"box": "brass", "craft": 160}, {"box": "brass", "craft": 320, "trinket": "sedge_whistle"}]},
       {"id": "dell", "name": "The Hazel Dell", "at": [-25, -14.5], "r": 4.0, "need_thaw": 1, "kind": "rain_streak", "tiers": [15, 30, 50], "rewards": [{"box": "copper", "craft": 80}, {"box": "brass", "craft": 160}, {"box": "brass", "craft": 320, "trinket": "hazel_catkin"}]},
@@ -612,13 +613,13 @@
       "winter": {"id": "vigil", "name": "Frost Vigil", "from": 0.12, "to": 0.6, "acts": 6, "every": 8, "frost_back": 0.12, "craft": 12, "box": "copper", "roots": "marrow"}
     },
     "hearth": {
-      "meeting_craft": 30, "meeting_roots": 2,
+      "meeting_craft": 22, "meeting_roots": 2,
       "meetings": [
         {"id": "1", "pair": ["apiary", "well"], "voices": {"apiary": "marrow", "well": "bink"}},
         {"id": "2", "pair": ["mill", "bakehouse"], "voices": {"mill": "bink", "bakehouse": "marrow"}}
       ],
       "fruit_crates": 0.5, "fruit_least": 20, "blossom_ticks": 60, "blossom_least": 200,
-      "recipe_craft": 12, "all_box": "brass", "gift_wait": 300, "gift_roots": 1, "fav_roots": 3, "fav_box": "copper", "gift_craft": 5,
+      "recipe_craft": 9, "all_box": "brass", "gift_wait": 300, "gift_roots": 1, "fav_roots": 3, "fav_box": "copper", "gift_craft": 5,
       "places": [
         {"id": "kitchen", "name": "The Preserving Kitchen", "need": "bakehouse", "plain": "jam", "verb": "Cook"},
         {"id": "press", "name": "The Cider Press", "need": "mill", "plain": "juice", "verb": "Press"}
@@ -645,7 +646,7 @@
     },
     "pinboard": {
       "_note": "Ottilie's Pinboard, Night Sightings and the workshop's secrets. A clue pins itself when 'when' comes true. 'night_chance' is the chance an evening shows a sighting after the first.",
-      "thread_craft": 15,
+      "thread_craft": 11,
       "thread_box": "copper",
       "last_box": "brass",
       "sighting_craft": 10,

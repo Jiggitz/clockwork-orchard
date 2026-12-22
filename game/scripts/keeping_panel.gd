@@ -42,6 +42,17 @@ static func lean_section(hud: Hud) -> void:
 		var row := hud._row(d.name + ("  ✓" if mine else ""), "%s\n%s" % [d.text, d.gift], b)
 		if mine:
 			row.self_modulate = TINTS[id].lerp(Color.WHITE, 0.35)
+	if not now.is_empty():
+		# Grafts deepen the Leaning in hand: each rank gives its bonus again.
+		var cost := kp.lean_rank_cost()
+		var deep: Button = null
+		if cost > 0:
+			deep = hud.button("%d Grafts" % cost, func() -> void:
+				if kp.deepen():
+					hud._fill_panel())
+			hud._live.append(func() -> void: deep.disabled = not kp.can_deepen())
+		var rank_text := "Rank %d of %d. Every rank adds another tenth to this Leaning's bonus, and each Leaning keeps its own rank." % [kp.lean_rank(), kp.lean_rank_most()]
+		hud._row("Deepen the Leaning" if cost > 0 else "The Leaning runs as deep as it can", rank_text, deep)
 	if now.has("hold_share"):
 		var hold := hud.button("Hold the season", func() -> void:
 			if kp.hold_season():
@@ -142,6 +153,12 @@ static func seed_section(hud: Hud) -> void:
 	hud.panel_body.add_child(hud.label("The Seed-Works", 19, Hud.TEAL, true))
 	if kp.k.heartseed:
 		hud.panel_body.add_child(hud.para("All four parts are mended, and the first Heartseed lies in the Cradle, ticking like a small watch. Bink is guarding it until you know where it should be planted.", 420, 15))
+	elif kp.ripen_left() >= 0:
+		var ripe := hud.para("", 420, 15)
+		hud.panel_body.add_child(ripe)
+		hud._live.append(func() -> void:
+			var n := kp.ripen_left()
+			ripe.text = "All four parts are mended, and a Heartseed has set in the Cradle. It needs a full Year to ripen: %d more season%s." % [n, "" if n == 1 else "s"])
 	else:
 		hud.panel_body.add_child(hud.para("A brass cradle, high in the crown of the Brass Apple, built to grow a seed that can carry the Thaw. It has four broken parts. %d of 4 are mended." % kp.k.seed_parts.size(), 420, 15))
 	for d: Dictionary in kp.cfg.seed_parts:
@@ -168,14 +185,15 @@ static func seed_section(hud: Hud) -> void:
 						hud.targets["cradle"] = b
 					hud._live.append(func() -> void:
 						b.text = "Give %s" % hud.txt.yield[yy]
-						b.disabled = kp.cradle_left(yy) <= 0.0 or float(sim.s["yield"].get(yy, 0.0)) < 1.0)
+						b.disabled = kp.cradle_room(yy) <= 0.0 or float(sim.s["yield"].get(yy, 0.0)) < 1.0)
 				hud._live.append(func() -> void:
 					var parts: Array = []
 					for y: String in kp.k.seed_ask:
 						parts.append("%s of %s %s" % [Sim.fmt(float(kp.k.seed_paid.get(y, 0.0))), Sim.fmt(float(kp.k.seed_ask[y])), hud.txt.yield[y]])
-					l.text = "%s\nGiven so far: %s." % [d.goal, ", ".join(parts)])
+					var full: bool = kp.k.seed_ask.keys().all(func(key: String) -> bool: return kp.cradle_room(key) <= 0.0)
+					l.text = "%s\nGiven so far: %s.%s" % [d.goal, ", ".join(parts), " It has taken all it can this season, and cools until the season turns." if full else ""])
 			"spring":
-				hud._live.append(func() -> void: l.text = "%s\nYour Wind Streak now: %d of %d." % [d.goal, mini(int(sim.hands.h.run), int(d.run)), int(d.run)])
+				hud._live.append(func() -> void: l.text = "%s\nWind Streak now: %d of %d. Clean Strikes: %d of %d. Winds: %s of %s." % [d.goal, mini(int(sim.hands.h.run), int(d.run)), int(d.run), mini(int(kp.k.spring_cleans), int(d.cleans)), int(d.cleans), Sim.fmt(minf(float(kp.k.spring_winds), float(d.winds))), Sim.fmt(float(d.winds))])
 			"warmth":
 				hud._live.append(func() -> void:
 					var on := String(kp.k.year) == String(d.year)

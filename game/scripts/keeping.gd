@@ -25,7 +25,7 @@ static func fresh() -> Dictionary:
 		"leaning": "", "lean_open": false, "slip": false, "hold_year": -1, "hold_extra": 0.0,
 		"year": "", "year_offer": [], "year_pick": "", "years_kept": 0,
 		"cards": [], "card_t": {},
-		"seed_found": false, "seed_season": -1, "seed_parts": [], "seed_paid": {}, "seed_ask": {}, "heartseed": false,
+		"seed_found": false, "seed_season": -1, "seed_pour": {}, "spring_cleans": 0, "spring_winds": 0, "ripen_from": -1, "lean_ranks": {}, "seed_parts": [], "seed_paid": {}, "seed_ask": {}, "heartseed": false,
 		"bound": [], "bind_open": false, "bind_free": false,
 		"bind_turns": 0, "lean_turns": 0,   # season turns since each choice came free
 		"winter_clean": true,
@@ -59,8 +59,9 @@ func _on_event(kind: String, d: Dictionary) -> void:
 func fx() -> Dictionary:
 	var d := {}
 	var l := leaning_def()
+	# Each rank of a Leaning gives its bonus again.
 	for key in l.get("fx", {}):
-		d[key] = float(l.fx[key])
+		d[key] = maxf(0.1, 1.0 + (float(l.fx[key]) - 1.0) * lean_rank())
 	if l.get("id", "") == "Warmth" and "lantern" in sim.orchard.dressed_kinds():
 		for key in l.get("lantern_fx", {}):
 			d[key] = float(d.get(key, 1.0)) * float(l.lantern_fx[key])
@@ -116,6 +117,38 @@ func lean(id: String) -> bool:
 	return true
 
 
+## How deep a Leaning runs: rank 1 when chosen, deepened with Grafts. Each Leaning keeps
+## its own rank, so leaning another way and back loses nothing.
+func lean_rank(id := "") -> int:
+	if id == "":
+		id = String(k.leaning)
+	return 0 if id == "" else int(k.lean_ranks.get(id, 1))
+
+
+func lean_rank_most() -> int:
+	return cfg.lean_rank_costs.size() + 1
+
+
+## Grafts for the next rank of the Leaning in hand, or 0 at the deepest.
+func lean_rank_cost() -> int:
+	var r := lean_rank()
+	return 0 if r <= 0 or r >= lean_rank_most() else int(cfg.lean_rank_costs[r - 1])
+
+
+func can_deepen() -> bool:
+	return lean_rank_cost() > 0 and int(sim.s.grafts) >= lean_rank_cost()
+
+
+func deepen() -> bool:
+	if not can_deepen():
+		return false
+	sim.s.grafts = int(sim.s.grafts) - lean_rank_cost()
+	k.lean_ranks[String(k.leaning)] = lean_rank() + 1
+	sim.recalc()
+	sim.event.emit("lean_rank", {"name": leaning_def().name, "rank": lean_rank()})
+	return true
+
+
 ## A trait of another style costs more Grafts once the tree leans.
 func trait_cost(t: Dictionary) -> int:
 	if k.leaning == "" or String(t.get("style", "")) == String(k.leaning):
@@ -135,6 +168,21 @@ func forgive_miss() -> bool:
 
 func note_clean_strike() -> void:
 	k.slip = false
+	if seed_part_open("spring"):
+		k.spring_cleans = int(k.spring_cleans) + 1
+
+
+## Every wind of the mainspring, Clean or plain, also winds the Seed-Spring a little.
+func note_wind() -> void:
+	if seed_part_open("spring"):
+		k.spring_winds = int(k.spring_winds) + 1
+
+
+## The Seed-Spring is wound three ways: a long Wind Streak, enough Clean Strikes, or sheer
+## patience. 0 to 1, by whichever is furthest along.
+func spring_share() -> float:
+	var d := part("spring")
+	return clampf(maxf(float(sim.hands.h.run) / float(d.run), maxf(float(k.spring_cleans) / float(d.cleans), float(k.spring_winds) / float(d.winds))), 0.0, 1.0)
 
 
 ## Seasons: once a Year, the season in hand runs a while longer.
@@ -225,6 +273,7 @@ func _close_free_choices() -> void:
 
 
 func on_season() -> void:
+	k.seed_pour = {}
 	k.hold_extra = 0.0
 	_close_free_choices()
 	match sim.season():
@@ -384,8 +433,12 @@ func _check_seed(_dt: float) -> void:
 				k.seed_ask[y] = ceilf(maxf(float(c.least.get(y, 0.0)), _made(y) * float(c.ask[y])))
 			sim.event.emit("seed_found", {})
 		return
-	if seed_part_open("spring") and int(sim.hands.h.run) >= int(part("spring").run):
+	if seed_part_open("spring") and spring_share() >= 1.0:
 		_finish_part("spring")
+	if int(k.ripen_from) >= 0 and not k.heartseed and ripen_left() <= 0:
+		k.heartseed = true
+		sim.give_box(String(cfg.heartseed_box))
+		sim.event.emit("heartseed", {})
 	if seed_half() and not k.bind_open:
 		k.bind_open = true
 		k.bind_free = true
@@ -407,15 +460,30 @@ func cradle_left(y: String) -> float:
 	return maxf(0.0, float(k.seed_ask.get(y, 0.0)) - float(k.seed_paid.get(y, 0.0)))
 
 
-## Gives the cradle as much of a Yield as is on hand. Nothing given is ever lost.
+## The Cradle is poured a little at a time: what it can still take of a Yield this season.
+func cradle_room(y: String) -> float:
+	var most := ceilf(float(k.seed_ask.get(y, 0.0)) * float(part("cradle").season_share))
+	return minf(cradle_left(y), maxf(0.0, most - float(k.seed_pour.get(y, 0.0))))
+
+
+## Seasons left until the Heartseed is ripe, once all four parts are mended. -1 before that.
+func ripen_left() -> int:
+	if int(k.ripen_from) < 0:
+		return -1
+	return maxi(0, int(k.ripen_from) + int(cfg.ripen_seasons) - int(sim.s.seasons_seen))
+
+
+## Gives the cradle as much of a Yield as is on hand and as it can take this season.
+## Nothing given is ever lost.
 func feed_cradle(y: String) -> float:
 	if not seed_part_open("cradle"):
 		return 0.0
-	var n := minf(cradle_left(y), float(sim.s["yield"].get(y, 0.0)))
+	var n := minf(cradle_room(y), float(sim.s["yield"].get(y, 0.0)))
 	if n <= 0.0:
 		return 0.0
 	sim.s["yield"][y] -= n
 	k.seed_paid[y] = float(k.seed_paid.get(y, 0.0)) + n
+	k.seed_pour[y] = float(k.seed_pour.get(y, 0.0)) + n
 	k.feeds = int(k.feeds) + 1
 	if k.seed_ask.keys().all(func(key: String) -> bool: return cradle_left(key) <= 0.0):
 		_finish_part("cradle")
@@ -437,10 +505,10 @@ func _finish_part(id: String) -> void:
 	sim.add_craft(float(d.get("craft", 0.0)))
 	sim.recalc()
 	sim.event.emit("seed_part", {"id": id, "name": d.name, "n": k.seed_parts.size()})
-	if k.seed_parts.size() >= cfg.seed_parts.size() and not k.heartseed:
-		k.heartseed = true
-		sim.give_box(String(cfg.heartseed_box))
-		sim.event.emit("heartseed", {})
+	# With all four mended the Heartseed sets, and ripens in the Cradle for a full Year.
+	if k.seed_parts.size() >= cfg.seed_parts.size() and not k.heartseed and int(k.ripen_from) < 0:
+		k.ripen_from = int(sim.s.seasons_seen)
+		sim.event.emit("ripening", {"seasons": int(cfg.ripen_seasons)})
 
 
 # --- Binding -------------------------------------------------------------------------

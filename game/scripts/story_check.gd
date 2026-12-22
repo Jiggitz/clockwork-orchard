@@ -114,7 +114,6 @@ func _season(n: int) -> void:
 
 
 func _thaw(n: int) -> void:
-	var rings: Array = sim.bal.thaw.rings
-	sim.s.warmth = maxf(float(sim.s.warmth), float(rings[n - 1]))
+	sim.s.warmth = maxf(float(sim.s.warmth), sim.thaw_ask(n - 1))
 	# The real check gives the Thaw ring, its Chime and anything that hangs on it.
 	sim.tick(0.1)

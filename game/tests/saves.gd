@@ -191,7 +191,7 @@ func _busy_orchard():
 	_play(sim, 150.0 * 60.0)
 	# What two and a half hours may not have reached, set the way the cut-off text test does.
 	sim.s.thaw = maxi(2, int(sim.s.thaw))
-	sim.s.warmth = maxf(float(sim.s.warmth), float(bal.thaw.rings[1]) + 1.0)
+	sim.s.warmth = maxf(float(sim.s.warmth), float(bal.thaw.rings[1]) * float(bal.thaw.fast_most) + 1.0)
 	sim.s.rings.trunk = maxi(52, int(sim.s.rings.trunk))
 	if not sim.orchard.planted():
 		sim.orchard.on_prune()
