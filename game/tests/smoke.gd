@@ -368,11 +368,25 @@ func check_hillside(sim: Sim, hud: Hud) -> void:
 	var orc := sim.orchard
 	var w: World = main.world
 	sim.town.add_pennies(100)
+	await wait(3.0)
+	# One of Bink's Lessons can come due at any moment, and its ring holds the clicks below back.
+	# Finish the one being told, then let the others wait until the hillside has been checked.
+	await finish_guiding()
+	await clear_popups()
+	var seen := hud._seen.duplicate()
+	var queue := hud._queue.duplicate()
+	for l: Dictionary in Game.text.lessons:
+		hud._seen[l.id] = true
+	hud._queue.clear()
+	if hud.panel_open != "hillside":
+		await press(hud.medals["hillside"].b)
+		await wait(3.0)
+	# Cleared only now: the Hillside lesson itself has the player set something down.
 	for k: String in orc.o.dressing.keys():
 		orc.take_up(int(k))
 	HillsidePanel.spot = -1
 	hud._fill_panel()
-	await wait(3.0)
+	await wait(0.1)
 	check("the Orchard view looks over the hillside", w.hill_view)
 	var sp: Vector3 = w.hillside.spots[1]
 	await click(world_point(sp))
@@ -434,6 +448,8 @@ func check_hillside(sim: Sim, hud: Hud) -> void:
 	main._resume()
 	hud.toggle_panel("hillside")
 	await wait(0.2)
+	hud._seen = seen
+	hud._queue = queue
 
 
 ## 0.0.1.08: the wind streak, branch winding, the valve, Music Box yields, Barrels,
@@ -2119,10 +2135,9 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 	kp.k.cards = ["bellows", "oil"]
 	kp.k.year = "frost"
 	kp.k.year_offer = ["windy", "summer", "frost"]
-	# Five hybrids, as an Act I orchard has. (With all twelve the Sapling is full grown, and its
-	# speech bubble on the Hillside panel runs off the left edge at 100%: known, not checked here.)
+	# All twelve hybrids, so the Sapling is full grown and Bink has it to talk about.
 	sim.orchard.o.hybrids = []
-	for hy: Dictionary in sim.orchard.cfg.hybrids.slice(0, 5):
+	for hy: Dictionary in sim.orchard.cfg.hybrids:
 		sim.orchard.o.hybrids.append(hy.id)
 	kp.k.bound = sim.orchard.o.hybrids.slice(0, 3)
 	sim.s.offer = sim._roll_offer(3)

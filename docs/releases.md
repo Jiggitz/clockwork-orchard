@@ -22,6 +22,15 @@ Windows file version 0.0.1.13. Not built yet.
   - The Hollowmere panel has four pages: Market, Mending, Moments and Shelf (scripts/valley_panel.gd). Everything in the valley is kept through every Prune. Test: `--only=valley` (about 25 seconds headless). Pictures: `--screens=dir --only=town --stage=frost|ring1|ring2|awake|dusk|panel|shelf`.
   - `thaw.ring_radius` went from 48/85 to 60/92 so the first Ring's colour reaches the whole square. This changes the look only, not the timing.
 
+- **The Keeper's choices (hours 1 to 6):** five choices that open one after another through Act I. The rules, numbers and test are in docs/keeping.md.
+  - **The Leaning** (second Prune): Industry, Seasons or Warmth. Graft traits of the chosen style keep their price; the others cost 3 times as many Grafts.
+  - **The Year Ahead** (third winter): two gentle Years and one hard one are offered. A harder Year pays a better Music Box.
+  - **The Seed-Works** (after the Night Visitor): four parts to mend, ending in the first Heartseed.
+  - **Punch Cards** (Workbench): each does one small job by itself, at 70% of doing it by hand.
+  - **Binding** (two Seed-Works parts mended): the tree carries three hybrids at a time, each half again as strong. Older orchards with more than three hybrids keep them all, but only the bound ones work.
+  - Six new Bink's Lessons teach them. Test: `--only=keeping`.
+- **Bink's speech bubble stays on the screen:** it no longer slips past the edge when the camera is over the hillside or in town.
+
 ## Pre Release Beta 0.0.1.12: Playtest Fixes
 
 Windows file version 0.0.1.12. Everything from Rob's hour with 0.0.1.11 (the pinned list in the project files, plans/beta-0.0.1.12-changes.md).

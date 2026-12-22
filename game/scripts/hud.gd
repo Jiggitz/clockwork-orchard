@@ -1829,7 +1829,9 @@ func advance(dt: float) -> void:
 	bark_t -= dt
 	if bark.visible:
 		var p := world.cam.unproject_position(world.bink.global_position + Vector3(0, 0.75, 0))
-		bark.position = Vector2(p.x - bark.size.x * 0.8, p.y - bark.size.y - 12.0)
+		# Always whole on the screen, even while the camera is down in town or over the hillside.
+		var room := root.size - bark.size - Vector2(12, 12)
+		bark.position = Vector2(clampf(p.x - bark.size.x * 0.8, 12.0, maxf(12.0, room.x)), clampf(p.y - bark.size.y - 12.0, 12.0, maxf(12.0, room.y)))
 		bark.modulate.a = clampf(bark_t * 2.0, 0.0, 1.0)
 		bark.visible = bark_t > 0.0 and not lesson.visible
 	var goal := root.size.x - panel.size.x - 20.0 if panel_open != "" else root.size.x + 30.0

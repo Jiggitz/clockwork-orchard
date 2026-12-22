@@ -16,5 +16,5 @@ Each has a Bink's Lesson with a gift (`text.json`: lean, year, seedworks, cards,
 heartseed). Checks: `--test --from_orchard --only=keeping`. Pictures:
 `--shot=out.png --keeping=Industry,2[,heart]`, with `--look=x,y,z,dist` for a close view.
 
-Still to come: the Cradle is meant to ask for the mended Mill (`sim.valley.mended("mill")`)
-once the valley is on the same branch, and Act II begins where the Heartseed lesson ends.
+Still to come: the Cradle may later ask for the mended Mill (`sim.valley.mended("mill")`),
+and Act II begins where the Heartseed lesson ends.
