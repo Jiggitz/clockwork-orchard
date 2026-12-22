@@ -79,6 +79,7 @@ var orbit := ORBIT_FROM         ## how far round the glasshouse it has come, in 
 const ORBIT_FROM := 0.12        ## first sight: Hollowmere and the low sun behind the glass
 const ORBIT_SECONDS := 210.0    ## once round
 const ORBIT_FAR := 41.0
+const SKY_SUN := Vector3(-0.62, 0.34, -0.70)   ## where the painted sun stands in the sky
 const MENU_THAW := 420.0        ## the whole valley in colour, hills and all
 var menu_showcase := true       ## behind the menu: the showcase (true) or the orchard saved last
 var _drift := 0.0
@@ -96,8 +97,9 @@ var _thaw := 24.0
 var _thaw_goal := 24.0
 var _sky: ShaderMaterial
 var _valley: Array[ShaderMaterial] = []
-var _glass: ShaderMaterial
+var glasshouse: Glasshouse       ## the dome: its frame, its glass and its crown
 var _floor: ShaderMaterial
+var _glass_light := 1.0         ## how strongly the stained glass colours the sunlight on the floor
 var _motes: GPUParticles3D
 var _snow: GPUParticles3D
 var _snow_near: GPUParticles3D
@@ -243,7 +245,7 @@ func _build_light() -> void:
 	sun.shadow_blur = 1.2
 	add_child(sun)
 	sun.look_at_from_position(Vector3(-13, 17, 11), Vector3(0, 3, 0))
-	_sky.set_shader_parameter("sun_dir", Vector3(-0.62, 0.34, -0.70))
+	_sky.set_shader_parameter("sun_dir", SKY_SUN)
 	heart = OmniLight3D.new()
 	heart.light_color = Color(1.0, 0.68, 0.30)
 	heart.omni_range = 9.0
@@ -260,67 +262,10 @@ func _build_light() -> void:
 
 # --- Glasshouse ----------------------------------------------------------------
 
-func _dome(a: float) -> Vector2:
-	return Vector2(DOME_R * pow(maxf(cos(a), 0.0), 0.62), 1.3 + 14.6 * sin(a))
-
-
 func _build_glasshouse() -> void:
-	var ribs := Meshes.begin()
-	for i in RIBS:
-		var az := TAU * (i + 0.5) / RIBS
-		var d := Vector3(cos(az), 0, sin(az))
-		var pts: Array = [d * DOME_R + Vector3(0, 0.0, 0)]
-		for k in 27:
-			var p := _dome(k / 26.0 * PI * 0.5)
-			pts.append(d * maxf(p.x, 0.2) + Vector3(0, p.y, 0))
-		Meshes.tube_into(ribs, pts, 0.09, 8)
-		# Foot of each rib.
-		Meshes.lathe_into(ribs, [Vector2(0.28, 0), Vector2(0.28, 0.15), Vector2(0.18, 0.25), Vector2(0.15, 1.1), Vector2(0.24, 1.2), Vector2(0.24, 1.36), Vector2(0, 1.4)], Transform3D(Basis.IDENTITY, d * DOME_R), 14)
-	for a: float in [0.0, 0.2, 0.42, 0.68, 0.98, 1.28]:
-		var p := _dome(a)
-		var pts: Array = []
-		for i in 97:
-			var az := TAU * i / 96.0
-			pts.append(Vector3(cos(az) * p.x, p.y, sin(az) * p.x))
-		Meshes.tube_into(ribs, pts, 0.075 if a == 0.0 else 0.045, 6)
-	Meshes.lathe_into(ribs, [Vector2(0.9, -0.15), Vector2(0.95, 0.1), Vector2(0.4, 0.35), Vector2(0.18, 0.8), Vector2(0.3, 1.0), Vector2(0.12, 1.25), Vector2(0.0, 2.1)], Transform3D(Basis.IDENTITY, Vector3(0, 15.8, 0)), 20)
-	_mesh(ribs.commit(), _brass)
-
-	_glass = ShaderMaterial.new()
-	_glass.shader = preload("res://shaders/glass.gdshader")
-	var st := Meshes.begin()
-	var cols := RIBS * 2
-	var rows := 12
-	for j in rows:
-		var p0 := _dome(float(j) / rows * 1.5)
-		var p1 := _dome(float(j + 1) / rows * 1.5)
-		for i in cols:
-			var a0 := TAU * (i + 1.0) / cols
-			var a1 := TAU * (i + 2.0) / cols
-			var v := [Vector3(cos(a0) * p0.x, p0.y, sin(a0) * p0.x), Vector3(cos(a1) * p0.x, p0.y, sin(a1) * p0.x), Vector3(cos(a1) * p1.x, p1.y, sin(a1) * p1.x), Vector3(cos(a0) * p1.x, p1.y, sin(a0) * p1.x)]
-			var uv := [Vector2(i, j), Vector2(i + 1, j), Vector2(i + 1, j + 1), Vector2(i, j + 1)]
-			for k: int in [0, 1, 2, 0, 2, 3]:
-				st.set_normal((v[k] - Vector3(0, v[k].y * 0.55, 0)).normalized())
-				st.set_uv(uv[k])
-				st.add_vertex(v[k])
-	_mesh(st.commit(), _glass, Vector3.ZERO, false)
-
-	# Knee wall with riveted panels.
-	var wall := Meshes.begin()
-	for i in RIBS:
-		var a0 := TAU * (i + 0.5) / RIBS
-		var a1 := TAU * (i + 1.5) / RIBS
-		var p0 := Vector3(cos(a0), 0, sin(a0)) * DOME_R
-		var p1 := Vector3(cos(a1), 0, sin(a1)) * DOME_R
-		var mid := (p0 + p1) * 0.5
-		var inw := -mid.normalized()
-		var along := (p1 - p0).normalized()
-		var xf := Transform3D(Basis(along, Vector3.UP, along.cross(Vector3.UP)), mid + Vector3(0, 0.62, 0))
-		Meshes.box_into(wall, Vector3(p0.distance_to(p1), 1.24, 0.12), xf)
-		for k in 3:
-			var c := mid + along * (k - 1) * 1.9 + inw * 0.1 + Vector3(0, 0.64, 0)
-			Meshes.box_into(wall, Vector3(1.6, 0.8, 0.06), Transform3D(xf.basis, c))
-	_mesh(wall.commit(), ClockTree.metal(Color(0.30, 0.22, 0.15), 0.45, 0.6))
+	glasshouse = Glasshouse.new()
+	add_child(glasshouse)
+	glasshouse.build(_brass, _copper, _dark)
 
 
 func _build_floor() -> void:
@@ -685,7 +630,7 @@ func _build_valley() -> void:
 
 
 func set_glass_tint(c: Color) -> void:
-	_glass.set_shader_parameter("tint", c)
+	glasshouse.glass("tint", c)
 
 
 func _near_hill(p: Vector3) -> bool:
@@ -1010,6 +955,13 @@ func apply_options(o: Settings) -> void:
 	# Every split draws the scene's shadows again, so the Low setting uses two of them.
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if g.shadows == "low" else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA][tier])
+	# The glass follows the shadows' setting: plain on Off and Low, bevels and coloured sunlight from
+	# Medium, rain on the panes, glittering frost and shafts of sunlight from High.
+	glasshouse.glass("fine", [0, 0, 1, 2, 2][["off", "low", "medium", "high", "ultra"].find(g.shadows)])
+	_glass_light = 0.0 if tier == 0 else 1.0
+	glasshouse.shafts = tier >= 2
+	if not look.is_empty():
+		_apply_look()
 	vp.msaa_3d = {"msaa2": Viewport.MSAA_2X, "msaa4": Viewport.MSAA_4X}.get(g.aa, Viewport.MSAA_DISABLED)
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if g.aa == "fxaa" else Viewport.SCREEN_SPACE_AA_DISABLED
 	vp.scaling_3d_scale = g.render_scale / 100.0
@@ -1074,8 +1026,9 @@ func _apply_look() -> void:
 			m.set_shader_parameter("field", l.field)
 			m.set_shader_parameter("far_col", l.far)
 		m.set_shader_parameter("snow", l.snow)
-	_glass.set_shader_parameter("frost", l.frost)
+	glasshouse.set_look(l, SKY_SUN)
 	_floor.set_shader_parameter("frost", l.frost)
+	_floor.set_shader_parameter("sun_glass", clampf(float(l.sun_e) / 1.9, 0.0, 1.0) * _glass_light)
 	_lamp_mat.emission_energy_multiplier = 0.6 + l.lamp * 1.2
 	for o in _lamps:
 		o.light_energy = l.lamp
@@ -1148,6 +1101,7 @@ func advance(dt: float) -> void:
 	_windows.emission_energy_multiplier = smoothstep(34.0, 48.0, _thaw) * (0.7 + look.get("lamp", 1.0))
 	tree.season_life = lerpf(1.0, 0.45, look.get("snow", 0.0))
 	tree.advance(dt, _t)
+	glasshouse.advance(dt, _t, tree.season_life)
 	heart.light_energy = look.get("heart", 2.0) * (1.0 + 0.12 * sin(_t * 2.0))
 	core_mat.emission_energy_multiplier = 2.6 + 0.8 * sin(_t * 2.0)
 	_hatch_light.light_energy = 0.5 + 0.25 * maxf(0.0, sin(_t * TAU * 0.5))
@@ -1240,10 +1194,8 @@ func _advance_cam(dt: float) -> void:
 		pos = Vector3(sin(az) * out, lerpf(pos.y, up, k), cos(az) * out)
 		target = target.lerp(Vector3(0, 5.6, 0), k)
 		cam.h_offset = -7.6 * k
-		_glass.set_shader_parameter("outside", k)
 		_sky.set_shader_parameter("stars", smoothstep(0.50, 0.80, dusk) * k)
 	elif cam.h_offset != 0.0:
-		_glass.set_shader_parameter("outside", 0.0)
 		_sky.set_shader_parameter("stars", 0.0)
 		cam.h_offset = 0.0
 	_desk = move_toward(_desk, 1.0 if at_desk else 0.0, dt * 0.8)
