@@ -76,7 +76,7 @@ func fresh_state() -> Dictionary:
 		# Pacing (0.0.1.13): the Workbench builds one Schematic at a time, a Prune needs a
 		# winter to heal, owned Fittings refit themselves, Favors count from when they're asked.
 		"bench": {"id": "", "left": 0.0, "total": 0.0}, "bench_helps": 0, "bench_jobs_seen": 0, "sets_seen": 1,
-		"healing": false, "fitted": [], "refits": 0, "fit_bought": 0, "rings_grown": 0,
+		"healing": false, "heal_at": 0, "fitted": [], "refits": 0, "fit_bought": 0, "rings_grown": 0,
 		"favor_from": {}, "peak": {},
 	}
 	for y in YIELDS:
@@ -331,14 +331,14 @@ func _next_season() -> void:
 		s.ward = int(s.ward) - 1
 	for b: String in bal.branch_order:
 		s.peak[b] = maxf(float(s.peak.get(b, 0.0)), out_rate.get(b, 0.0))
-	# A Prune needs a winter to heal: the cut closes as the winter ends.
-	if season() == "winter" and s.healing:
-		s.healing = false
-		event.emit("healed", {})
 	s.season = (int(s.season) + 1) % 4
 	s.seasons_seen = int(s.seasons_seen) + 1
 	s.season_oil = 0.0
 	s.season_blossoms = 0.0
+	# A Prune takes a Year to heal: the cut closes when its season comes round again.
+	if s.healing and int(s.seasons_seen) >= int(s.heal_at):
+		s.healing = false
+		event.emit("healed", {})
 	event.emit("season", {"season": season()})
 
 
@@ -700,12 +700,17 @@ func prune_min() -> int:
 	return int(bal.graft.min_first) if int(s.prunes) == 0 else int(bal.graft.min_later) + int(s.prunes)
 
 
-## A Prune needs a winter to heal, so each tree is Pruned once a Year at most.
+## A Prune takes a Year to heal, so each tree is Pruned once a Year at most.
 func can_prune() -> bool:
 	return grafts_pending() >= prune_min() and not s.healing
 
 
-## What a Prune would pay now. After the first, a tree that had its winter to heal
+## Seasons left until the cut has healed.
+func heal_seasons() -> int:
+	return maxi(0, int(s.heal_at) - int(s.seasons_seen)) if s.healing else 0
+
+
+## What a Prune would pay now. After the first, a tree that had its Year to heal
 ## pays more for the wait (graft.healed_mul).
 func prune_grafts() -> int:
 	var g := grafts_pending()
@@ -719,6 +724,7 @@ func prune() -> bool:
 	s.grafts = int(s.grafts) + g
 	s.prunes = int(s.prunes) + 1
 	s.healing = true
+	s.heal_at = int(s.seasons_seen) + 4
 	for y in YIELDS:
 		s["yield"][y] = 0.0
 		s.made[y] = 0.0
@@ -1036,7 +1042,7 @@ func stat_of(k: String) -> float:
 				if can_draw(f):
 					return 1.0
 			return 0.0
-		"healing_wait": return 1.0 if s.healing and grafts_pending() >= prune_min() else 0.0
+		"healing_told": return 1.0 if s.healing and heal_seasons() <= 3 else 0.0
 		"earn_seen":
 			for f: Dictionary in bal.schematics:
 				if f.has("earn") and not f.id in s.schematics and schematic_known(f):

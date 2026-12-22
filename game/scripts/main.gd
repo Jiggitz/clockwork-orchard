@@ -7,6 +7,7 @@ var hands_view: HandsView       ## active play's props and dials; null with hud
 var skies_view: SkiesView       ## the sky, petals, Golden Hour, Pocket Tools bar
 var photo: PhotoMode            ## the Camera Obscura, while it is open
 var curios: Curios              ## the clockwork curios around the glasshouse
+var bench_view: BenchView        ## the Schematic being built on Ottilie's workbench
 var valley_view: ValleyView      ## Hollowmere through the spyglass, and the Keepsake Shelf
 var orchard_view: OrchardView   ## the Graft Sapling in its pot
 var menu: Menu
@@ -74,6 +75,9 @@ func _to_menu() -> void:
 	if valley_view:
 		valley_view.queue_free()
 		valley_view = null
+	if bench_view:
+		bench_view.queue_free()
+		bench_view = null
 	Game.showcase()
 	sim = Game.sim
 	world.drifting = true
@@ -96,6 +100,8 @@ func _enter() -> void:
 		curios.queue_free()
 	if valley_view:
 		valley_view.queue_free()
+	if bench_view:
+		bench_view.queue_free()
 	sim = Game.sim
 	world.drifting = false
 	_set_the_stage()
@@ -118,6 +124,9 @@ func _enter() -> void:
 	valley_view = ValleyView.new()
 	add_child(valley_view)
 	valley_view.setup(sim, world, hud)
+	bench_view = BenchView.new()
+	add_child(bench_view)
+	bench_view.setup(sim, world, hud)
 	_hands_options()
 	if Game.slot == Game.STORY_SLOT:
 		var sc := StoryCheck.new()
@@ -269,6 +278,7 @@ func _process(dt: float) -> void:
 	orchard_view.advance(dt)
 	curios.advance(dt)
 	valley_view.advance(dt)
+	bench_view.advance(dt)
 	if not _busy():
 		_steer(dt)
 	elif hands_view.winding:
@@ -379,6 +389,13 @@ func _pick(mouse: Vector2) -> String:
 	var cam_at := world.cam.global_position
 	var near := INF
 	var found := ""
+	if bench_view:
+		var bj := bench_view.pick(mouse)
+		if bj == "job":
+			return "w:job"
+		if bj != "":
+			near = cam_at.distance_to(BenchView.AT)
+			found = "w:" + bj
 	if curios and not world.hill_view:
 		var c := curios.pick(mouse)
 		if c != "":
@@ -416,6 +433,8 @@ func _click(mouse: Vector2) -> void:
 		sim.hands.not_bink()
 	if hit.begins_with("v:"):
 		valley_view.click(hit.trim_prefix("v:"))
+	elif hit.begins_with("w:"):
+		bench_view.click(hit.trim_prefix("w:"))
 	elif hit.begins_with("c:"):
 		curios.click(hit.trim_prefix("c:"))
 		if hit == "c:spyglass" and hud.panel_open != "town":
