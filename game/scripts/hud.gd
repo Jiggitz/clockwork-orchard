@@ -32,6 +32,7 @@ var card: PanelContainer
 var card_w: Dictionary = {}     ## the branch card's buttons, for Bink's guiding ring
 var targets: Dictionary = {}    ## buttons in the open panel that a lesson can point at
 var guide: GuideLayer
+var sill: Windowsill             ## Windowsill mode: the small always-on-top window
 var hands_view: HandsView        ## set by HandsView, for the guiding ring
 var skies_view: SkiesView        ## set by SkiesView
 var orchard_view: OrchardView    ## set by OrchardView
@@ -552,6 +553,8 @@ func _build_panel() -> void:
 
 
 func toggle_panel(id: String) -> void:
+	if sill != null and sill.on and id != "":
+		return   # no panels in the small window
 	if id == panel_open:
 		id = ""
 	# ...and a menu closes the branch's card.
@@ -909,6 +912,9 @@ func _panel_settings() -> void:
 			p.modulate = Color(0.8, 1.0, 0.92)
 			p.tooltip_text = tempo_levers(d)
 	panel_body.add_child(para("A Tempo can only be eased, never hastened. You can lower it whenever you like, but it can never be raised again.", 420, 15))
+	panel_body.add_child(label(String(txt.windowsill.title), 18, TEAL, true))
+	panel_body.add_child(para(String(txt.windowsill.note), 420, 15))
+	panel_body.add_child(button(String(txt.windowsill.go), func() -> void: sill.enter()))
 	panel_body.add_child(button("Settings", func() -> void: menu_wanted.emit("settings")))
 	panel_body.add_child(ghost(button("Main menu, saves and quitting", func() -> void: menu_wanted.emit("pause"))))
 	panel_body.add_child(para("%s. Character portraits were made with AI tools." % Game.BUILD, 420, 14))
@@ -1209,7 +1215,7 @@ func _build_lesson() -> void:
 
 
 func _check_lessons() -> void:
-	if _arriving:
+	if _arriving or (sill != null and sill.on):
 		return
 	for l: Dictionary in txt.lessons:
 		if l.id in sim.s.lessons or _seen.has(l.id):
@@ -1466,6 +1472,9 @@ func _build_toasts() -> void:
 ## Toasts stack down the top centre, between the Chime and Season panels, three at
 ## a time; more wait their turn. If the gap is too narrow they drop below the panels.
 func toast(s: String, col := CREAM) -> void:
+	if sill != null and sill.on:
+		sill.tell(s)
+		return
 	if toasts.get_child_count() >= TOAST_MAX:
 		_toast_wait.append([s, col])
 		return

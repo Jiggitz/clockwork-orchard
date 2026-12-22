@@ -148,6 +148,7 @@ The grammar comes from three places: **clockmaking** (springs, jewels, movements
 | Seasonal event | **Valley Day** | Blossom Day, Lantern Night, the Harvest Fair and the Frost Vigil. A Day done in full is **kept**. |
 | Clue board | **Ottilie's Pinboard** | Where every **clue** is pinned. Two clues are **joined** with red thread; a right pair is a **thread tied**. |
 | Evening event | **Night Sighting** | Something the spyglass should not show. Clicking it **marks** it. |
+| Mini window | **Windowsill mode** | The game **shrinks to the windowsill**: a small window that stays on top. **Full size** brings it back. |
 | Town vote | **The Bell Meeting** | The square's bell **rings** when two buildings thaw at once; the Keeper chooses which is **mended first** and the other **waits its turn**. |
 | Crafting | **The Preserving Kitchen**, **The Cider Press** | Two things make a **good**; a pair that works is a **recipe**. Goods are kept in **the Larder**, sold, or **given**. A villager's **favorite** is never listed. |
 | Town cosmetics | **The valley takes after you** | The **look** Hollowmere takes on from the tree's style: Industry, Seasons or Warmth. |

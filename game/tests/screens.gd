@@ -350,6 +350,31 @@ func _town(dir: String, sim: Sim, hud: Hud) -> void:
 	var w: World = main.world
 	var vl := sim.valley
 	var stage: String = Game.args.get("stage", "awake")
+	if stage == "sill":
+		# Windowsill mode at each of its sizes, and the full game after coming back.
+		for y: String in Sim.YIELDS:
+			sim.gain(y, 5.0e6)
+		for mid: Dictionary in Game.text.lessons:
+			if not mid.id in sim.s.lessons:
+				sim.s.lessons.append(mid.id)
+		await get_tree().create_timer(1.5).timeout
+		if hud.lesson.visible:
+			hud._end_talk()
+		await get_tree().create_timer(6.0).timeout
+		print("enter ", hud.sill.enter())
+		for i in Windowsill.SIZES.size():
+			hud.sill.set_size(i)
+			await get_tree().create_timer(1.5).timeout
+			await _shot(dir, "sill-%s" % Windowsill.SIZE_NAMES[i].to_lower())
+		main.hands_view.begin_wind("trunk")
+		sim.hands.h.streak = 12
+		await get_tree().create_timer(0.6).timeout
+		await _shot(dir, "sill-winding")
+		main.hands_view.end_wind() if main.hands_view.has_method("end_wind") else main._release_wind()
+		hud.sill.leave()
+		await get_tree().create_timer(1.5).timeout
+		await _shot(dir, "sill-back")
+		return
 	var cuts: Array = [["wide", 0.0, 0.62, 34.0], ["square", 0.5, 0.5, 19.0], ["mill", -1.2, 0.55, 22.0], ["east", 1.9, 0.5, 22.0]]
 	var want: String = Game.args.get("cut", "")
 	var rings: Array = sim.bal.thaw.rings
