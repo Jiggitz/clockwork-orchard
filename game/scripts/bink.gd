@@ -1,16 +1,15 @@
 class_name BinkBody
 extends Node3D
-## Bink's 3D body: a small charcoal Chartreux cat in brass harness, matched to the
-## portraits. The coat, harness and skeleton come from art/models/bink.glb (made by
-## docs/concept/characters/ai/bink_model.py). Built here: the copper-orange glass eyes,
-## the wind-up key, the collar window with its turning gears, and the whiskers.
+## Bink's 3D body: a small charcoal cat in brass harness. Since 0.0.1.13 the coat, harness,
+## whiskers, wind-up key and skeleton are the sculpted model in art/models/bink.glb (a
+## game-weight copy with 25 bones, her face kept fine, her fur grayed and her whiskers
+## matte gray). Built here: the copper-orange glass eyes with their lids, the mouth she
+## talks with, and the collar window with its turning gears.
 ## The planter bed at the foot of the tree is hers: she stands, leaps from one spot to
-## another, sits down for a while and gets up again. She looks about, blinks, flicks her ears and tail, fluffs up
-## now and then, and talks.
+## another, sits down for a while and gets up again. She looks about, blinks, flicks her
+## ears and tail, fluffs up now and then, and talks.
 
 const MODEL := preload("res://art/models/bink.glb")
-const COAT := preload("res://art/models/bink_color.png")
-const SHINE := preload("res://art/models/bink_orm.png")
 const FURRY := preload("res://shaders/coat.gdshader")
 const SPOT_R := 1.00          ## how far from the trunk she sits, inside the brass rim
 const SPOT_Y := 0.968         ## the planter bed there
@@ -18,12 +17,13 @@ const SPOTS := [2.35, 1.95, 2.85]   ## in plain view, left of the big gear
 const SIZE := 1.2
 const FEET := -0.376          ## the soles, in the model's own space
 const STAND := -0.46          ## the ground, below this node
+const EYE := 0.60             ## her glass eyes, against the old model's
 const TURN := -0.5            ## she stands three-quarter on, and turns her head to you
 
 ## Colours taken from the portraits.
 const GOLD := Color(0.95, 0.66, 0.27)
 const COPPER := Color(0.78, 0.38, 0.18)
-const FUR := Color(0.075, 0.09, 0.125)
+const FUR := Color(0.15, 0.14, 0.155)
 
 ## How far each bone turns when she sits, and how far her hips drop.
 const SITTING := {
@@ -36,7 +36,7 @@ const SITTING := {
 	"back_r": Vector3(-1.50, -0.22, 0),
 	"back_low_l": Vector3(2.40, 0, 0),
 	"back_low_r": Vector3(2.40, 0, 0),
-	"tail0": Vector3(0.95, 0, -1.45),
+	"tail0": Vector3(0.95, 0, 0),   # her tail stays up behind her
 }
 const SIT_DROP := -0.253
 const SIT_BACK := 0.0
@@ -89,6 +89,7 @@ var _body: Node3D
 var _skel: Skeleton3D
 var _bones := {}
 var _key: Node3D
+var _key_turn := 0.0
 var _window: Node3D
 var _hips := Vector3.ZERO
 var _mouth: Node3D
@@ -129,15 +130,17 @@ func _ready() -> void:
 	_hips = _skel.get_bone_rest(_bones.hips).origin
 	_coat = ShaderMaterial.new()
 	_coat.shader = FURRY
-	_coat.set_shader_parameter("coat", COAT)
-	_coat.set_shader_parameter("shine", SHINE)
 	for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		# The coat, its shine and its fur grain are the pictures packed in the model.
+		var sculpt: BaseMaterial3D = m.mesh.surface_get_material(0)
+		_coat.set_shader_parameter("coat", sculpt.albedo_texture)
+		_coat.set_shader_parameter("shine", sculpt.metallic_texture)
+		_coat.set_shader_parameter("grain", sculpt.normal_texture)
 		m.material_override = _coat
 		# Bones move the mesh past its resting box.
 		m.extra_cull_margin = 0.5
 	_build_eyes()
 	_build_mouth()
-	_build_whiskers()
 	_build_key(plain)
 	_build_window(plain)
 	_place(angle, 0.0)
@@ -177,6 +180,20 @@ func _flat(c: Color, rough := 0.6) -> StandardMaterial3D:
 	return m
 
 
+## Plain fur for her eyelids, lit the same way as her coat so it stays the coat's colour
+## by lamplight.
+func _fur_plain() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = FURRY
+	var c := Image.create(1, 1, false, Image.FORMAT_RGB8)
+	c.set_pixel(0, 0, FUR)
+	m.set_shader_parameter("coat", ImageTexture.create_from_image(c))
+	var o := Image.create(1, 1, false, Image.FORMAT_RGB8)
+	o.set_pixel(0, 0, Color(1.0, 0.9, 0.0))
+	m.set_shader_parameter("shine", ImageTexture.create_from_image(o))
+	return m
+
+
 ## Something that rides on a bone.
 func _on(bone: String) -> Node3D:
 	var a := BoneAttachment3D.new()
@@ -188,21 +205,22 @@ func _on(bone: String) -> Node3D:
 func _build_eyes() -> void:
 	for s: float in [1.0, -1.0]:
 		var socket := Node3D.new()
-		socket.position = Vector3(0, 0, -0.004)
+		socket.position = Vector3(0, 0, -0.022)
 		socket.rotation = Vector3(-0.06, 0.26 * s, 0)
+		socket.scale = Vector3.ONE * EYE
 		_on("eye_l" if s > 0.0 else "eye_r").add_child(socket)
 		# A dark rim, then copper-orange glass with a round pupil and a bright catch-light.
 		_part(socket, _ball(0.0515), _flat(Color(0.012, 0.01, 0.012), 0.4), Vector3(0, 0, -0.005)).scale = Vector3(1.0, 0.98, 0.85)
 		var glass := StandardMaterial3D.new()
-		glass.albedo_color = Color(0.80, 0.40, 0.03)
+		glass.albedo_color = Color(0.74, 0.34, 0.03)
 		glass.emission_enabled = true
 		glass.emission = Color(1.0, 0.52, 0.04)
-		glass.emission_energy_multiplier = 0.24
+		glass.emission_energy_multiplier = 0.14
 		glass.metallic_specular = 0.3
 		glass.roughness = 0.12
 		_part(socket, _ball(0.047), glass, Vector3.ZERO).scale = Vector3(1.0, 1.0, 0.92)
 		var pupil := _part(socket, _ball(0.025), _flat(Color(0.008, 0.005, 0.004), 0.15), Vector3(-0.004 * s, 0, 0.0255))
-		pupil.scale = Vector3(0.92, 1.06, 0.85)
+		pupil.scale = Vector3(1.12, 1.28, 0.9)
 		var shine := StandardMaterial3D.new()
 		shine.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		shine.albedo_color = Color(0.95, 0.95, 0.92)
@@ -217,23 +235,19 @@ func _build_eyes() -> void:
 		half.is_hemisphere = true
 		half.radial_segments = 28
 		half.rings = 10
-		var fur := _flat(FUR, 0.9)
-		fur.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var fur := _fur_plain()
 		_part(lid, half, fur, Vector3.ZERO)
 		_lids.append(lid)
 
 
 func _build_mouth() -> void:
 	var at := _on("mouth")
-	# The little smile under her nose.
+	# Her smile is sculpted; _smile is kept so the moods still have something to curl.
 	var dark := _flat(Color(0.02, 0.016, 0.02), 0.7)
 	dark.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_smile = Node3D.new()
 	_smile.position = Vector3(0, -0.002, 0.006)
 	at.add_child(_smile)
-	_part(at, Meshes.tube([Vector3(0, 0.026, 0.020), Vector3(0, 0.014, 0.0185), Vector3(0, 0.003, 0.0135)], 0.0016, 6), dark, Vector3.ZERO)
-	for s: float in [-1.0, 1.0]:
-		_part(_smile, Meshes.tube(_curve([Vector3(0, 0.005, 0.0075), Vector3(0.012 * s, -0.002, 0.007), Vector3(0.026 * s, -0.002, 0.003), Vector3(0.042 * s, 0.009, -0.003)]), 0.0019, 6), dark, Vector3.ZERO)
 	_mouth = Node3D.new()
 	_mouth.position = Vector3(0, -0.013, -0.003)
 	_mouth.rotation.x = 0.3
@@ -262,42 +276,15 @@ func _curve(points: Array) -> Array:
 	return out
 
 
-func _build_whiskers() -> void:
-	var white := _flat(Color(0.86, 0.86, 0.88), 0.5)
-	var at := _on("mouth")
-	for s: float in [-1.0, 1.0]:
-		for k in 4:
-			var root := Vector3((0.036 + 0.004 * (k % 2)) * s, 0.026 - 0.007 * k, 0.004)
-			var up := 0.055 - 0.034 * k
-			_fade_far(_part(at, Meshes.tube(_curve([root, root + Vector3(0.05 * s, up * 0.45, 0.016), root + Vector3(0.11 * s, up * 0.8, 0.008), root + Vector3(0.175 * s, up * 0.85 - 0.014, -0.028)]), 0.0009, 4), white, Vector3.ZERO))
-		for k in 2:
-			# and two over each eye
-			_fade_far(_part(at, Meshes.tube(_curve([Vector3((0.085 + 0.015 * k) * s, 0.124, -0.056), Vector3((0.095 + 0.03 * k) * s, 0.160, -0.035), Vector3((0.125 + 0.045 * k) * s, 0.190 - 0.015 * k, -0.04)]), 0.0007, 4), white, Vector3.ZERO))
+func _build_key(_plain: Material) -> void:
+	# The wind-up key is part of the sculpted model and rides on its own bone, so it turns
+	# as one piece: see _turn_key().
+	_key = _on("key")
 
 
-## From across the room whiskers are thinner than a pixel and only sparkle, so they fade out.
-func _fade_far(whisker: MeshInstance3D) -> void:
-	whisker.visibility_range_end = 6.5
-	whisker.visibility_range_end_margin = 1.5
-	whisker.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	whisker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-
-func _build_key(plain: Material) -> void:
-	var seat := _on("key")
-	_key = Node3D.new()
-	_key.rotation.x = -0.35
-	seat.add_child(_key)
-	# The shaft stands up out of the brass case on her back; the bow is the portrait's two loops.
-	_part(_key, Meshes.lathe([Vector2(0.034, -0.02), Vector2(0.034, 0.045), Vector2(0.026, 0.055), Vector2(0.014, 0.06), Vector2(0.014, 0.14), Vector2(0.0, 0.14)], 20), plain, Vector3.ZERO)
-	var bow := TorusMesh.new()
-	bow.inner_radius = 0.024
-	bow.outer_radius = 0.052
-	bow.rings = 28
-	for s: float in [-1.0, 1.0]:
-		_part(_key, bow, plain, Vector3(0.044 * s, 0.172, 0)).rotation.x = PI / 2
-	var hub := _part(_key, _ball(0.022), plain, Vector3(0, 0.15, 0))
-	hub.scale = Vector3(1.0, 1.0, 0.9)
+func _turn_key(by: float) -> void:
+	_key_turn = fposmod(_key_turn + by, TAU)
+	_skel.set_bone_pose_rotation(_bones.key, Quaternion(Vector3.UP, _key_turn))
 
 
 ## The collar's little window: a brass bezel, gears turning inside it, and glass.
@@ -469,7 +456,7 @@ func _mood_and_parts(dt: float, you: float, air: float) -> void:
 	_advance_body(air)
 	_advance_head(dt, you)
 	_advance_tail(dt, air)
-	_key.rotate_object_local(Vector3.UP, dt * (0.9 + smoothstep(0.0, 1.2, _cheer) * 3.0 + (play.key_spin if play else 0.0)))
+	_turn_key(dt * (0.9 + smoothstep(0.0, 1.2, _cheer) * 3.0 + (play.key_spin if play else 0.0)))
 	for i in _gears.size():
 		_gears[i].rotation.z += dt * [1.5, -2.0, 2.8][i]
 	_advance_ruffle(dt)
@@ -596,7 +583,7 @@ func _advance_trip(dt: float, you: float) -> void:
 	_advance_body(air)
 	_advance_head(dt, you)
 	_advance_tail(dt, air)
-	_key.rotate_object_local(Vector3.UP, dt * 1.6)
+	_turn_key(dt * 1.6)
 	for i in _gears.size():
 		_gears[i].rotation.z += dt * [1.5, -2.0, 2.8][i]
 
@@ -675,7 +662,7 @@ func _advance_head(dt: float, you: float) -> void:
 	_blink = maxf(0.0, _blink - dt * 5.5)
 	var shut := clampf(maxf(maxf(sin(_blink * PI), float(_mood[4])), play.doze if play else 0.0), 0.0, 1.0)
 	for i in 2:
-		_lids[i].rotation = Vector3(lerpf(-0.75, 1.35, shut), 0, float(_mood[5]) * (1.0 if i == 0 else -1.0))
+		_lids[i].rotation = Vector3(lerpf(-0.52, 1.35, shut), 0, float(_mood[5]) * (1.0 if i == 0 else -1.0))
 
 
 func _jaw(open: float) -> void:

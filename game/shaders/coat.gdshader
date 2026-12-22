@@ -4,23 +4,26 @@ shader_type spatial;
 
 uniform sampler2D coat : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D shine : hint_default_white, filter_linear_mipmap;
+uniform sampler2D grain : hint_normal, filter_linear_mipmap;
 uniform float fluff = 0.0;
 uniform float keep_grey = 0.72;
 
 varying float brass;
 
 void vertex() {
-	VERTEX += NORMAL * fluff;
+	// The shine map's red is 0 on her whiskers, which stay thin when the coat fluffs up.
+	VERTEX += NORMAL * fluff * textureLod(shine, UV, 0.0).r;
 }
 
 void fragment() {
 	vec3 orm = texture(shine, UV).rgb;
 	ALBEDO = texture(coat, UV).rgb;
+	NORMAL_MAP = texture(grain, UV).rgb;
 	ROUGHNESS = orm.g;
 	METALLIC = orm.b;
 	brass = orm.b;
 	// A touch of cool fill keeps her readable against the dark pot.
-	EMISSION = ALBEDO * vec3(0.8, 0.9, 1.1) * 0.22 * (1.0 - brass);
+	EMISSION = ALBEDO * vec3(0.8, 0.9, 1.1) * 0.10 * (1.0 - brass);
 }
 
 void light() {

@@ -52,6 +52,10 @@ func _ready() -> void:
 		await _hilltree(dir, sim, hud)
 		get_tree().quit()
 		return
+	if Game.args.get("only", "") == "bink":
+		await _bink(dir, hud)
+		get_tree().quit()
+		return
 	if Game.args.get("only", "") == "marrow":
 		await _marrow(dir, sim, hud)
 		get_tree().quit()
@@ -200,6 +204,69 @@ func _dev(dir: String, sim: Sim, hud: Hud) -> void:
 		await get_tree().create_timer(0.3).timeout
 	await get_tree().create_timer(1.0).timeout
 	await _shot(dir, "9-story-check")
+
+
+## Bink's full 3D model (0.0.1.13): from the game's own camera, then close up in every pose
+## she has: standing, sitting, mid-hop, trotting, talking, and each moment of her play.
+## --poses=a,b picks some of them.
+func _bink(dir: String, hud: Hud) -> void:
+	var w: World = main.world
+	var b: BinkBody = w.bink
+	var play: BinkPlay = b.play
+	play.quiet = true
+	hud.root.visible = false
+	b.hold(false, 0)
+	await get_tree().create_timer(1.5).timeout
+	await _shot(dir, "bink-0-game-view")
+	var cam := Camera3D.new()
+	cam.fov = 26.0
+	w.add_child(cam)
+	cam.make_current()
+	# name, pose (or ""), sitting, seconds to settle, extra
+	var all := [["stand", "", 0.0, 1.2, ""], ["sit", "", 1.0, 1.6, ""], ["hop", "", 0.0, 0.2, "hop"], ["trot-a", "", 0.0, 0.6, "trot0"], ["trot-b", "", 0.0, 0.6, "trot1"],
+		["talk", "", 1.0, 1.2, "talk"], ["sniff", "sniff", 0.0, 1.4, ""], ["look-back", "look_back", 0.0, 1.4, ""], ["crouch", "crouch", 0.0, 1.4, ""],
+		["bat", "bat", 0.0, 0.5, ""], ["watch-up", "watch_up", 1.0, 1.5, ""], ["swat-up", "swat_up", 1.0, 1.35, ""], ["sit-tuck", "sit_tuck", 1.0, 1.6, ""],
+		["knead", "knead", 1.0, 1.5, ""], ["stretch", "stretch", 0.0, 1.4, ""], ["yawn", "yawn", 1.0, 1.0, ""], ["wash", "wash", 1.0, 1.8, ""],
+		["wipe", "wipe", 1.0, 1.8, ""], ["loaf", "loaf", 0.0, 2.0, ""], ["curl", "curl", 0.0, 3.6, ""], ["greet", "greet", 1.0, 1.5, ""]]
+	var pick: PackedStringArray = str(Game.args.get("poses", "")).split(",", false)
+	for q: Array in all:
+		if not pick.is_empty() and not str(q[0]) in pick:
+			continue
+		get_tree().paused = false
+		play.stop()
+		play.extra = {}
+		b.talking = q[4] == "talk"
+		b.hold(q[2] > 0.5, 0)
+		b._walk = 0.0
+		if q[1] != "":
+			play.running = "shot"
+			play.feet = b.position + Vector3(0, BinkBody.STAND, 0)
+			play._steps = [{"k": "pose", "p": q[1], "t": 2.8 if q[1] in ["stretch", "yawn", "bat"] else 1.0e6, "sit": q[2]}]
+			play._st = 0.0
+			if q[1] == "bat":
+				play._steps[0].t = 1.0
+		await get_tree().create_timer(float(q[3])).timeout
+		get_tree().paused = true
+		if q[4] == "hop":
+			b._hop = 0.5
+			b._place(b.angle, 0.13)
+			b._mood_and_parts(0.001, 0.0, 1.0)
+		elif str(q[4]).begins_with("trot"):
+			b._walk = 1.0
+			b._stride = PI * (0.0 if q[4] == "trot0" else 0.5)
+			b._mood_and_parts(0.001, 0.0, 0.0)
+		elif q[4] == "talk":
+			b._jaw(1.0)
+		for v: Array in [["front", 0.45], ["side", -0.9], ["back", 0.45 + PI * 1.15]]:
+			var yaw: float = b.rotation.y + float(v[1])
+			var at: Vector3 = b.global_position + Vector3(0, 0.08, 0)
+			cam.look_at_from_position(at + Vector3(sin(yaw) * 3.0, 0.5, cos(yaw) * 3.0), at)
+			await _shot(dir, "bink-%s-%s" % [q[0], v[0]])
+	get_tree().paused = false
+	play.stop()
+	b.talking = false
+	cam.queue_free()
+	w.cam.make_current()
 
 
 ## Marrow's full 3D model (0.0.1.13) on his walk: from the Orchard view's own camera, then

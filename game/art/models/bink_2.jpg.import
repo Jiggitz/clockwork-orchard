@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://clgsulxbu07uh"
-path="res://.godot/imported/bink_orm.png-a442356d51439e5c5975a28648219353.ctex"
+uid="uid://cfm7o43uuc4sw"
+path="res://.godot/imported/bink_2.jpg-19ce66f6bcf2815f48ff6699baea3df9.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "85a74fde7ebd064d4b8a9706237c0796"
 }
 
 [deps]
 
-source_file="res://art/models/bink_orm.png"
-dest_files=["res://.godot/imported/bink_orm.png-a442356d51439e5c5975a28648219353.ctex"]
+source_file="res://art/models/bink_2.jpg"
+dest_files=["res://.godot/imported/bink_2.jpg-19ce66f6bcf2815f48ff6699baea3df9.ctex"]
 
 [params]
 
@@ -24,7 +27,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
