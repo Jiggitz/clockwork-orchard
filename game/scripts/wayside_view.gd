@@ -262,7 +262,7 @@ func _bird(st: SurfaceTool, body: Color, s := 1.0) -> void:
 	Hollowmere._lathe(st, body * 1.06, [Vector2(0.0, 0.0), Vector2(0.045, 0.03), Vector2(0.04, 0.08), Vector2(0.0, 0.1)], Transform3D(Basis.IDENTITY, Vector3(0, 0.12 * s, 0.07 * s)), 6)
 	st.set_color(Color(0.86, 0.62, 0.22))
 	Meshes.tri(st, Vector3(-0.015 * s, 0.17 * s, 0.1 * s), Vector3(0.015 * s, 0.17 * s, 0.1 * s), Vector3(0, 0.16 * s, 0.15 * s), Vector3.UP)
-	st.set_color(body * 0.8)
+	st.set_color(Color(body * 0.8, 1.0))
 	Meshes.tri(st, Vector3(-0.04 * s, 0.1 * s, -0.08 * s), Vector3(0.04 * s, 0.1 * s, -0.08 * s), Vector3(0, 0.15 * s, -0.2 * s), Vector3.UP)
 
 

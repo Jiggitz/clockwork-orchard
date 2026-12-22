@@ -98,6 +98,58 @@ var _thaw := 24.0
 var _thaw_goal := 24.0
 var _sky: ShaderMaterial
 var _valley: Array[ShaderMaterial] = []
+var _oaks: Array[ShaderMaterial] = []
+var _dark_iron: StandardMaterial3D
+## The keeper's room: 0 plain boards and furniture, 1 grain, boards, knots and pegs, 2 those
+## with wear, scratches and relief that catches the light.
+var room_quality := 2:
+	set(to):
+		room_quality = clampi(to, 0, 2)
+		if _floor:
+			_floor.set_shader_parameter("detail", room_quality)
+		for m in _oaks:
+			m.set_shader_parameter("detail", room_quality)
+		if glasshouse:
+			glasshouse.wall_detail(room_quality)
+var _ground: ShaderMaterial
+var _woods: Array[ShaderMaterial] = []
+var _meadow: Array[MultiMeshInstance3D] = []    ## grass tufts, then wildflowers
+const MEADOW_TUFTS := 30000
+## The valley's own quality levels, each 0 (plain, cheapest), 1 or 2 (everything). Each can
+## be changed at any time while the game runs.
+## Trees: 0 flat colour, 1 dappled leaf and needle, 2 dappled and swaying in the wind.
+var trees_quality := 2:
+	set(to):
+		trees_quality = clampi(to, 0, 2)
+		for m in _woods:
+			m.set_shader_parameter("detail", trees_quality)
+## Grass and wildflowers: 0 none, 1 half as thick and only close by, 2 thick, out to the far fields.
+var grass_quality := 2:
+	set(to):
+		grass_quality = clampi(to, 0, 2)
+		for mm in _meadow:
+			mm.visible = grass_quality > 0
+			mm.multimesh.visible_instance_count = -1 if grass_quality > 1 else mm.multimesh.instance_count / 2
+			(mm.material_override as ShaderMaterial).set_shader_parameter("reach", 64.0 if grass_quality > 1 else 40.0)
+## Mountains and ground: 0 plain painted ground, 1 rock, heath and snow caps, 2 those and the
+## fine grain of the grass with flowers painted into the meadows.
+var land_quality := 2:
+	set(to):
+		land_quality = clampi(to, 0, 2)
+		if _ground:
+			_ground.set_shader_parameter("detail", land_quality)
+## River: 0 flat water with glints, 1 depth, foam and a pebbled shore, 2 those and running ripples that catch the light.
+var water_quality := 2:
+	set(to):
+		water_quality = clampi(to, 0, 2)
+		if _ground:
+			_ground.set_shader_parameter("water", water_quality)
+## Clouds: 0 thin painted streaks, 1 heaped clouds that drift, 2 heaped clouds with light and shade.
+var cloud_quality := 2:
+	set(to):
+		cloud_quality = clampi(to, 0, 2)
+		if _sky:
+			_sky.set_shader_parameter("cloud_detail", cloud_quality)
 var glasshouse: Glasshouse       ## the dome: its frame, its glass and its crown
 var _floor: ShaderMaterial
 var _glass_light := 1.0         ## how strongly the stained glass colours the sunlight on the floor
@@ -242,8 +294,8 @@ func _build_light() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 60.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.light_angular_distance = 0.6
-	sun.shadow_blur = 1.2
+	sun.light_angular_distance = 1.0     # a wider sun: shadows soften as they fall further from what casts them
+	sun.shadow_blur = 1.8
 	add_child(sun)
 	sun.look_at_from_position(Vector3(-13, 17, 11), Vector3(0, 3, 0))
 	_sky.set_shader_parameter("sun_dir", SKY_SUN)
@@ -287,6 +339,230 @@ func _build_floor() -> void:
 	_mesh(st.commit(), _brass, Vector3.ZERO, false)
 
 
+## Worked wood for furniture (shaders/oak.gdshader).
+func _oak(c: Color, board := 0.22, polish := 0.5) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/oak.gdshader")
+	m.set_shader_parameter("base", c)
+	m.set_shader_parameter("board", board)
+	m.set_shader_parameter("polish", polish)
+	m.set_shader_parameter("detail", room_quality)
+	_oaks.append(m)
+	return m
+
+
+## The workbench's own things: drawers, a rack of tools, a vise, rolled plans, an inkwell and a stool.
+func _furnish_bench(xf: Transform3D) -> void:
+	var w := Meshes.begin()
+	var b := Meshes.begin()
+	var iron := Meshes.begin()
+	# Three drawers in the pedestal, each with a brass pull.
+	for k in 3:
+		var y := 0.62 + 0.27 * k
+		Meshes.box_into(w, Vector3(0.96, 0.23, 0.04), Transform3D(Basis.IDENTITY, Vector3(-1.4, y, 0.67)))
+		Meshes.lathe_into(b, [Vector2(0.045, 0), Vector2(0.035, 0.04), Vector2(0.05, 0.07), Vector2(0, 0.085)], Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(-1.4, y, 0.69)), 10)
+	# A stretcher between the legs, and brackets under the shelf.
+	Meshes.box_into(w, Vector3(3.9, 0.1, 0.1), Transform3D(Basis.IDENTITY, Vector3(0, 0.3, -0.6)))
+	for x: float in [-1.9, 0.0, 1.9]:
+		Meshes.box_into(w, Vector3(0.07, 0.07, 0.42), Transform3D(Basis(Vector3.RIGHT, 0.6), Vector3(x, 2.24, -0.52)))
+	# The tool rack on the back board: hammer, spanner, two screwdrivers, a file and calipers.
+	Meshes.box_into(w, Vector3(2.3, 0.06, 0.05), Transform3D(Basis.IDENTITY, Vector3(0.6, 2.12, -0.65)))
+	Meshes.box_into(w, Vector3(0.05, 0.42, 0.05), Transform3D(Basis.IDENTITY, Vector3(-0.3, 1.86, -0.64)))
+	Meshes.box_into(iron, Vector3(0.22, 0.09, 0.08), Transform3D(Basis.IDENTITY, Vector3(-0.3, 2.07, -0.62)))
+	Meshes.box_into(iron, Vector3(0.045, 0.5, 0.03), Transform3D(Basis.IDENTITY, Vector3(0.05, 1.85, -0.65)))
+	Meshes.lathe_into(iron, [Vector2(0.07, -0.01), Vector2(0.07, 0.01), Vector2(0.03, 0.012), Vector2(0.03, -0.012)], Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0.05, 2.1, -0.65)), 6)
+	for k in 2:
+		var x := 0.35 + 0.22 * k
+		Meshes.lathe_into(w, [Vector2(0.035, 0), Vector2(0.045, 0.08), Vector2(0.03, 0.17), Vector2(0, 0.18)], Transform3D(Basis.IDENTITY, Vector3(x, 1.96, -0.64)), 8)
+		Meshes.tube_into(iron, [Vector3(x, 1.96, -0.64), Vector3(x, 1.68 - 0.06 * k, -0.64)], 0.012, 5)
+	Meshes.box_into(iron, Vector3(0.05, 0.4, 0.015), Transform3D(Basis.IDENTITY, Vector3(0.85, 1.9, -0.65)))
+	for s: float in [-1.0, 1.0]:
+		Meshes.box_into(b, Vector3(0.02, 0.42, 0.015), Transform3D(Basis(Vector3.BACK, 0.16 * s), Vector3(1.15 + 0.035 * s, 1.88, -0.65)))
+	Meshes.lathe_into(b, [Vector2(0.035, 0), Vector2(0.035, 0.02), Vector2(0, 0.02)], Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(1.15, 2.08, -0.66)), 8)
+	# A vise at the bench's front corner.
+	Meshes.box_into(iron, Vector3(0.32, 0.2, 0.12), Transform3D(Basis.IDENTITY, Vector3(-0.2, 1.57, 0.68)))
+	Meshes.box_into(iron, Vector3(0.32, 0.2, 0.06), Transform3D(Basis.IDENTITY, Vector3(-0.2, 1.57, 0.82)))
+	Meshes.tube_into(iron, [Vector3(-0.2, 1.52, 0.62), Vector3(-0.2, 1.52, 1.0)], 0.022, 6)
+	Meshes.tube_into(b, [Vector3(-0.34, 1.52, 0.98), Vector3(-0.06, 1.52, 0.98)], 0.014, 5)
+	# An inkwell with a quill, and a watchmaker's loupe.
+	Meshes.lathe_into(b, [Vector2(0.07, 0), Vector2(0.085, 0.03), Vector2(0.07, 0.09), Vector2(0.035, 0.1), Vector2(0.035, 0.12), Vector2(0, 0.12)], Transform3D(Basis.IDENTITY, Vector3(0.05, 1.47, 0.42)), 12)
+	Meshes.lathe_into(b, [Vector2(0.06, 0), Vector2(0.05, 0.07), Vector2(0.04, 0.075), Vector2(0, 0.075)], Transform3D(Basis.IDENTITY, Vector3(1.75, 1.47, 0.45)), 12)
+	_mesh(w.commit(), _oak(Color(0.40, 0.23, 0.12), 0.3, 0.6)).transform = xf
+	_mesh(b.commit(), _brass).transform = xf
+	_mesh(iron.commit(), _dark_iron).transform = xf
+	var quill := Meshes.begin()
+	Meshes.quad(quill, Vector3(0.05, 1.56, 0.42), Vector3(0.09, 1.62, 0.44), Vector3(0.26, 1.95, 0.5), Vector3(0.16, 1.9, 0.47), Vector3(0, 0, 1))
+	var feather := _flat(Color(0.93, 0.90, 0.84), 0.8)
+	feather.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mesh(quill.commit(), feather).transform = xf
+	# Rolled plans, tied with ribbon, and one spread out under the lamp.
+	var paper := Meshes.begin()
+	for k in 3:
+		Meshes.lathe_into(paper, [Vector2(0.0, 0.0), Vector2(0.05 + 0.008 * k, 0.0), Vector2(0.05 + 0.008 * k, 0.8 - 0.1 * k), Vector2(0.0, 0.8 - 0.1 * k)], Transform3D(Basis(Vector3.BACK, PI / 2) * Basis(Vector3.RIGHT, 0.12 * k), Vector3(-0.9 + 0.02 * k, 1.53 + 0.02 * k, -0.3 + 0.13 * k)), 10)
+	Meshes.box_into(paper, Vector3(0.9, 0.006, 0.6), Transform3D(Basis(Vector3.UP, 0.2), Vector3(1.55, 1.475, -0.25)))
+	_mesh(paper.commit(), _flat(Color(0.78, 0.84, 0.88), 0.9)).transform = xf
+	# A three-legged stool, pushed back.
+	var stool := Meshes.begin()
+	Meshes.lathe_into(stool, [Vector2(0.0, 0.92), Vector2(0.36, 0.92), Vector2(0.38, 0.96), Vector2(0.36, 1.0), Vector2(0.0, 1.0)], Transform3D.IDENTITY, 20)
+	for k in 3:
+		var a := TAU * k / 3.0
+		Meshes.tube_into(stool, [Vector3(cos(a), 0, sin(a)) * 0.36, Vector3(cos(a) * 0.22, 0.93, sin(a) * 0.22)], 0.035, 6)
+		Meshes.tube_into(stool, [Vector3(cos(a) * 0.31, 0.35, sin(a) * 0.31), Vector3(cos(a + TAU / 3.0) * 0.31, 0.35, sin(a + TAU / 3.0) * 0.31)], 0.02, 5)
+	_mesh(stool.commit(), _oak(Color(0.42, 0.25, 0.13), 0.12, 0.5)).transform = xf * Transform3D(Basis.IDENTITY, Vector3(0.9, 0, 1.7))
+
+
+## The tall clock's case: plinth and cornice mouldings, a glazed door on the pendulum, columns and finials.
+func _furnish_clock(xf: Transform3D) -> void:
+	var w := Meshes.begin()
+	var b := Meshes.begin()
+	for y: float in [0.52, 3.3, 4.88]:
+		var wide := 1.62 if y < 4.0 else 1.9
+		Meshes.box_into(w, Vector3(wide, 0.07, 0.98 if y < 4.0 else 1.1), Transform3D(Basis.IDENTITY, Vector3(0, y, 0)))
+		Meshes.box_into(w, Vector3(wide - 0.14, 0.07, (0.98 if y < 4.0 else 1.1) - 0.1), Transform3D(Basis.IDENTITY, Vector3(0, y + (0.07 if y > 1.0 and y < 4.5 else -0.07), 0)))
+	# The door: a frame, with the pendulum seen through its glass.
+	for s: float in [-1.0, 1.0]:
+		Meshes.box_into(w, Vector3(0.12, 2.3, 0.05), Transform3D(Basis.IDENTITY, Vector3(0.36 * s, 1.95, 0.37)))
+		Meshes.box_into(w, Vector3(0.84, 0.12, 0.05), Transform3D(Basis.IDENTITY, Vector3(0, 1.95 + 1.15 * s, 0.37)))
+	Meshes.lathe_into(b, [Vector2(0.03, 0), Vector2(0.04, 0.03), Vector2(0, 0.045)], Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0.36, 2.0, 0.4)), 8)
+	# A panel in the plinth, and bun feet.
+	Meshes.box_into(w, Vector3(1.0, 0.26, 0.04), Transform3D(Basis.IDENTITY, Vector3(0, 0.25, 0.46)))
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			Meshes.lathe_into(w, [Vector2(0.0, -0.02), Vector2(0.11, 0.0), Vector2(0.13, 0.05), Vector2(0.09, 0.1), Vector2(0, 0.1)], Transform3D(Basis.IDENTITY, Vector3(0.6 * sx, -0.08, 0.33 * sz)), 10)
+	# Columns at the corners of the hood, with brass caps.
+	for s: float in [-1.0, 1.0]:
+		Meshes.lathe_into(w, [Vector2(0.06, 3.38), Vector2(0.05, 3.5), Vector2(0.05, 4.62), Vector2(0.06, 4.74)], Transform3D(Basis.IDENTITY, Vector3(0.78 * s, 0, 0.46)), 10)
+		for y: float in [3.36, 4.7]:
+			Meshes.lathe_into(b, [Vector2(0.075, y), Vector2(0.08, y + 0.03), Vector2(0.065, y + 0.06)], Transform3D(Basis.IDENTITY, Vector3(0.78 * s, 0, 0.46)), 10)
+	# A broken-arch pediment and three finials.
+	for s: float in [-1.0, 1.0]:
+		for k in 5:
+			var t := k / 4.0
+			Meshes.box_into(w, Vector3(0.2, 0.1, 0.9), Transform3D(Basis(Vector3.BACK, -0.5 * s * (1.0 - t)), Vector3(s * (0.82 - 0.16 * k), 4.98 + 0.3 * sin(t * PI * 0.5), 0)))
+		Meshes.lathe_into(b, [Vector2(0.05, 0), Vector2(0.03, 0.05), Vector2(0.075, 0.12), Vector2(0.04, 0.2), Vector2(0, 0.3)], Transform3D(Basis.IDENTITY, Vector3(0.8 * s, 4.98, 0.3)), 10)
+	Meshes.lathe_into(b, [Vector2(0.06, 0), Vector2(0.035, 0.06), Vector2(0.09, 0.15), Vector2(0.05, 0.26), Vector2(0, 0.4)], Transform3D(Basis.IDENTITY, Vector3(0, 5.24, 0.3)), 10)
+	Meshes.box_into(w, Vector3(0.18, 0.28, 0.5), Transform3D(Basis.IDENTITY, Vector3(0, 5.1, 0.2)))
+	# Brass spandrels in the corners of the dial, and two weights on their chains.
+	for sx: float in [-1.0, 1.0]:
+		for sy: float in [-1.0, 1.0]:
+			Meshes.lathe_into(b, [Vector2(0.085, 0.0), Vector2(0.03, 0.012), Vector2(0.0, 0.03)], Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0.61 * sx, 4.0 + 0.61 * sy, 0.43)), 4)
+		Meshes.tube_into(b, [Vector3(0.2 * sx, 3.2, 0.3), Vector3(0.2 * sx, 2.3 + 0.25 * sx, 0.3)], 0.008, 4)
+		Meshes.lathe_into(b, [Vector2(0.0, 0.0), Vector2(0.055, 0.02), Vector2(0.055, 0.3), Vector2(0.0, 0.33)], Transform3D(Basis.IDENTITY, Vector3(0.2 * sx, 1.98 + 0.25 * sx, 0.3)), 10)
+	_mesh(w.commit(), _oak(Color(0.36, 0.19, 0.10), 0.5, 0.85)).transform = xf
+	_mesh(b.commit(), _brass).transform = xf
+	# Dark inside the case, where the pendulum swings.
+	var inside := Meshes.begin()
+	Meshes.box_into(inside, Vector3(0.62, 2.2, 0.004), Transform3D(Basis.IDENTITY, Vector3(0, 1.95, 0.368)))
+	_mesh(inside.commit(), _flat(Color(0.05, 0.03, 0.02), 0.9)).transform = xf
+
+
+## What else a keeper's room gathers: crates, seed sacks, a watering can, and a rug by the bench.
+func _furnish_room() -> void:
+	var die := RandomNumberGenerator.new()
+	die.seed = 77
+	var crate := Meshes.begin()
+	var iron := Meshes.begin()
+	for q: Array in [[11.2, -5.6, 0.0, 0.95, 0.3], [11.0, -5.5, 0.9, 0.8, -0.2], [12.4, -0.6, 0.0, 0.9, 0.7], [1.2, -13.2, 0.0, 0.85, 0.1]]:
+		var s: float = q[3]
+		var xf := Transform3D(Basis(Vector3.UP, float(q[4])), Vector3(q[0], float(q[2]) + s * 0.5, q[1]))
+		Meshes.box_into(crate, Vector3(s, s, s) * 0.94, xf)
+		for sx: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				Meshes.box_into(crate, Vector3(0.09, s, 0.09), xf * Transform3D(Basis.IDENTITY, Vector3(sx, 0, sz) * (s * 0.5 - 0.045)))
+			Meshes.box_into(crate, Vector3(s, 0.09, 0.05), xf * Transform3D(Basis.IDENTITY, Vector3(0, sx * (s * 0.5 - 0.045), s * 0.5)))
+			Meshes.box_into(crate, Vector3(0.05, 0.09, s), xf * Transform3D(Basis.IDENTITY, Vector3(s * 0.5, sx * (s * 0.5 - 0.045), 0)))
+		Meshes.box_into(crate, Vector3(0.08, s * 1.3, 0.04), xf * Transform3D(Basis(Vector3.BACK, 0.78), Vector3(0, 0, s * 0.5)))
+	_mesh(crate.commit(), _oak(Color(0.52, 0.36, 0.20), 0.16, 0.1))
+	# Seed sacks, slumped against the wall and each other.
+	var sack := Meshes.begin()
+	for q: Array in [[10.3, -7.6, 0.0], [10.9, -7.0, 0.5], [10.0, -6.9, 1.1], [-13.0, 4.3, 0.3]]:
+		var xf := Transform3D(Basis(Vector3.UP, float(q[2])) * Basis(Vector3.RIGHT, die.randf_range(-0.12, 0.12)), Vector3(q[0], 0, q[1]))
+		Meshes.lathe_into(sack, [Vector2(0.0, 0.0), Vector2(0.36, 0.03), Vector2(0.44, 0.28), Vector2(0.40, 0.62), Vector2(0.24, 0.86), Vector2(0.11, 0.92), Vector2(0.16, 1.04), Vector2(0.0, 1.0)], xf * Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.8)), Vector3.ZERO), 20)
+		Meshes.lathe_into(iron, [Vector2(0.115, 0.9), Vector2(0.13, 0.92), Vector2(0.115, 0.94)], xf * Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.8)), Vector3.ZERO), 10)
+	_mesh(sack.commit(), _flat(Color(0.62, 0.52, 0.36), 0.95))
+	_mesh(iron.commit(), _flat(Color(0.34, 0.24, 0.14), 0.9))
+	# A copper watering can by the pots.
+	var can := Meshes.begin()
+	var cxf := Transform3D(Basis(Vector3.UP, 0.9), Vector3(-11.4, 0, -6.6))
+	Meshes.lathe_into(can, [Vector2(0.0, 0.0), Vector2(0.3, 0.0), Vector2(0.32, 0.05), Vector2(0.3, 0.6), Vector2(0.25, 0.66), Vector2(0.23, 0.62), Vector2(0.0, 0.62)], cxf, 20)
+	Meshes.tube_into(can, [cxf * Vector3(0.28, 0.12, 0), cxf * Vector3(0.6, 0.5, 0), cxf * Vector3(0.78, 0.8, 0)], 0.045, 8)
+	Meshes.lathe_into(can, [Vector2(0.05, 0.0), Vector2(0.12, 0.1), Vector2(0.0, 0.1)], cxf * Transform3D(Basis(Vector3.BACK, -0.9), Vector3(0.78, 0.8, 0)), 10)
+	Meshes.tube_into(can, [cxf * Vector3(-0.28, 0.55, 0), cxf * Vector3(-0.5, 0.5, 0), cxf * Vector3(-0.5, 0.2, 0), cxf * Vector3(-0.3, 0.12, 0)], 0.025, 6)
+	Meshes.tube_into(can, [cxf * Vector3(-0.2, 0.62, 0), cxf * Vector3(0.0, 0.85, 0), cxf * Vector3(0.2, 0.62, 0)], 0.022, 6)
+	_mesh(can.commit(), _copper)
+	# A worn rug before the bench: a red field, a gold border, and a fringe at each end.
+	var rug := Meshes.begin()
+	var rxf := Transform3D(Basis(Vector3.UP, 0.75), Vector3(-7.6, 0.012, -4.1))
+	Meshes.box_into(rug, Vector3(4.4, 0.02, 2.4), rxf)
+	_mesh(rug.commit(), _flat(Color(0.46, 0.34, 0.16), 0.95), Vector3.ZERO, false)
+	var field := Meshes.begin()
+	Meshes.box_into(field, Vector3(4.0, 0.024, 2.0), rxf)
+	_mesh(field.commit(), _flat(Color(0.27, 0.08, 0.07), 0.95), Vector3.ZERO, false)
+	var motif := Meshes.begin()
+	Meshes.box_into(motif, Vector3(3.4, 0.028, 1.4), rxf)
+	_mesh(motif.commit(), _flat(Color(0.40, 0.30, 0.15), 0.95), Vector3.ZERO, false)
+	var gold := Meshes.begin()
+	Meshes.box_into(gold, Vector3(3.1, 0.032, 1.1), rxf)
+	_mesh(gold.commit(), _flat(Color(0.31, 0.09, 0.08), 0.95), Vector3.ZERO, false)
+	var gear := _mesh(Meshes.gear(0.42, 12, 0.012, 6), _flat(Color(0.50, 0.37, 0.17), 0.9), Vector3.ZERO, false)
+	gear.transform = rxf * Transform3D(Basis.IDENTITY, Vector3(0, 0.022, 0))
+	var fringe := Meshes.begin()
+	for s: float in [-1.0, 1.0]:
+		for k in 30:
+			Meshes.box_into(fringe, Vector3(0.14, 0.012, 0.03), rxf * Transform3D(Basis.IDENTITY, Vector3(s * 2.27, 0, -1.16 + k * 0.08)))
+	_mesh(fringe.commit(), _flat(Color(0.58, 0.50, 0.36), 0.95), Vector3.ZERO, false)
+
+
+## Fuller pots: a rolled rim and saucer for each, dark earth, and broad-leaved and flowering
+## plants standing among the ferns.
+func _more_plants(leaf_mat: StandardMaterial3D) -> void:
+	var die := RandomNumberGenerator.new()
+	die.seed = 91
+	var clay := Meshes.begin()
+	var earth := Meshes.begin()
+	var leaves := Meshes.begin()
+	var blooms := Meshes.begin()
+	for i in 9:
+		var a := 3.55 + i * 0.33
+		var p := Vector3(cos(a), 0, sin(a)) * 13.6
+		Meshes.lathe_into(clay, [Vector2(0.0, 0.0), Vector2(0.38, 0.0), Vector2(0.42, 0.05), Vector2(0.37, 0.06), Vector2(0.0, 0.05)], Transform3D(Basis.IDENTITY, p), 18)
+		Meshes.lathe_into(earth, [Vector2(0.4, 0.6), Vector2(0.0, 0.66)], Transform3D(Basis.IDENTITY, p), 14)
+		# Every other pot has a second plant: broad leaves with a fold down the middle, or a spray of flowers.
+		var base := p + Vector3(0, 0.6, 0)
+		if i % 3 == 1:
+			for k in 13:
+				var az := TAU * k / 13.0 + die.randf() * 0.4
+				var d := Vector3(cos(az), 0, sin(az))
+				var side := Vector3(-d.z, 0, d.x)
+				var reach := die.randf_range(0.5, 1.0)
+				var rise := die.randf_range(0.5, 1.2)
+				var prev_c := base
+				var prev_w := 0.02
+				for j in 9:
+					var t := (j + 1) / 9.0
+					var c := base + d * reach * t + Vector3(0, rise * sin(t * 2.5), 0)
+					var wd := 0.15 * pow(sin(t * PI), 0.8)
+					var dip := Vector3(0, 0.02 * sin(t * PI), 0)
+					for s: float in [-1.0, 1.0]:
+						Meshes.quad(leaves, prev_c, prev_c + side * prev_w * s + dip, c + side * wd * s + dip, c, (Vector3.UP + side * 0.15 * s + d * 0.3).normalized())
+					prev_c = c
+					prev_w = wd
+		elif i % 3 == 2:
+			for k in 7:
+				var az := TAU * k / 7.0 + die.randf() * 0.5
+				var tip := base + Vector3(cos(az) * die.randf_range(0.2, 0.5), die.randf_range(0.8, 1.5), sin(az) * die.randf_range(0.2, 0.5))
+				Meshes.tube_into(leaves, [base, base.lerp(tip, 0.5) + Vector3(0, 0.1, 0), tip], 0.014, 4)
+				var col: Color = [Color(0.93, 0.42, 0.48), Color(0.98, 0.80, 0.32), Color(0.78, 0.60, 0.95)][i % 3 if k % 2 == 0 else (k % 3)]
+				blooms.set_color(col)
+				Meshes.lathe_into(blooms, [Vector2(0.0, -0.03), Vector2(0.09, 0.0), Vector2(0.07, 0.05), Vector2(0.0, 0.07)], Transform3D(Basis.IDENTITY, tip), 6, false)
+	_mesh(clay.commit(), _flat(Color(0.50, 0.25, 0.15), 0.85))
+	_mesh(earth.commit(), _flat(Color(0.10, 0.07, 0.05), 1.0))
+	_mesh(leaves.commit(), leaf_mat)
+	var petal := _flat(Color.WHITE, 0.7)
+	petal.vertex_color_use_as_albedo = true
+	_mesh(blooms.commit(), petal)
+
+
 func _build_planter() -> void:
 	_mesh(Meshes.lathe([Vector2(0.95, 0), Vector2(1.18, 0.02), Vector2(1.2, 0.12), Vector2(1.06, 0.18), Vector2(1.14, 0.35), Vector2(1.3, 0.7), Vector2(1.38, 0.98)], 56), _copper)
 	var st := Meshes.begin()
@@ -325,6 +601,7 @@ func _build_planter() -> void:
 
 
 func _build_props() -> void:
+	_dark_iron = _flat(Color(0.13, 0.12, 0.12), 0.45, 0.8)
 	# The locked hatch, with Ottilie's mark.
 	var hb := Meshes.begin()
 	Meshes.lathe_into(hb, [Vector2(1.02, 0.0), Vector2(1.06, 0.08), Vector2(1.16, 0.1), Vector2(1.24, 0.05), Vector2(1.26, 0.0)], Transform3D.IDENTITY, 48)
@@ -372,7 +649,7 @@ func _build_props() -> void:
 	_mesh(globes.commit(), _lamp_mat, Vector3.ZERO, false)
 
 	# Ottilie's workbench.
-	var wood := _flat(Color(0.30, 0.17, 0.09), 0.55)
+	var wood := _oak(Color(0.36, 0.20, 0.10), 0.24, 0.6)
 	var st := Meshes.begin()
 	Meshes.box_into(st, Vector3(4.2, 0.14, 1.5), Transform3D(Basis.IDENTITY, Vector3(0, 1.4, 0)))
 	Meshes.box_into(st, Vector3(4.2, 1.5, 0.1), Transform3D(Basis.IDENTITY, Vector3(0, 2.2, -0.72)))
@@ -383,6 +660,7 @@ func _build_props() -> void:
 			Meshes.box_into(st, Vector3(0.15, 1.4, 0.15), Transform3D(Basis.IDENTITY, Vector3(x, 0.7, z)))
 	var bench_xf := Transform3D(Basis(Vector3.UP, 0.75), Vector3(-9.2, 0, -5.6))
 	_mesh(st.commit(), wood).transform = bench_xf
+	_furnish_bench(bench_xf)
 	# The Apprentice's Ledger, lying open.
 	var book := Meshes.begin()
 	Meshes.box_into(book, Vector3(1.0, 0.04, 0.68), Transform3D(Basis.IDENTITY, Vector3(0.72, 1.49, 0.22)))
@@ -408,7 +686,8 @@ func _build_props() -> void:
 	Meshes.box_into(clock, Vector3(1.5, 1.5, 0.85), Transform3D(Basis.IDENTITY, Vector3(0, 4.0, 0)))
 	Meshes.box_into(clock, Vector3(1.75, 0.15, 1.0), Transform3D(Basis.IDENTITY, Vector3(0, 4.8, 0)))
 	var clock_xf := Transform3D(Basis(Vector3.UP, -0.6), Vector3(7.6, 0, -9.2))
-	_mesh(clock.commit(), wood).transform = clock_xf
+	_mesh(clock.commit(), _oak(Color(0.30, 0.15, 0.08), 0.5, 0.8)).transform = clock_xf
+	_furnish_clock(clock_xf)
 	var dial := Meshes.begin()
 	var face_xf := Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 4.0, 0.43))
 	Meshes.lathe_into(dial, [Vector2(0.56, 0.0), Vector2(0.6, 0.06), Vector2(0.66, 0.0)], face_xf, 32)
@@ -422,16 +701,26 @@ func _build_props() -> void:
 	_mesh(Meshes.lathe([Vector2(0.58, 0.02), Vector2(0, 0.02)], 32), _flat(Color(0.92, 0.86, 0.72), 0.5)).transform = clock_xf * face_xf
 
 	# Barrels, crates and pots along the wall.
-	var barrels := Meshes.begin()
-	var hoops := Meshes.begin()
+	var stave := _oak(Color(0.40, 0.24, 0.12), 0.13, 0.35)
+	stave.set_shader_parameter("staves", true)
 	for q: Array in [[-12.2, 1.2, 1.0], [-12.6, 2.7, 0.85], [11.8, -4.0, 1.0], [12.3, -2.4, 0.8], [3.0, -13.0, 1.0]]:
-		var xf := Transform3D(Basis.from_scale(Vector3.ONE * q[2]), Vector3(q[0], 0, q[1]))
-		Meshes.lathe_into(barrels, [Vector2(0.5, 0), Vector2(0.62, 0.45), Vector2(0.64, 0.7), Vector2(0.62, 0.95), Vector2(0.5, 1.4), Vector2(0.45, 1.36), Vector2(0, 1.36)], xf, 20)
-		for y: float in [0.22, 0.5, 0.9, 1.18]:
+		var xf := Transform3D(Basis(Vector3.UP, float(q[0])) * Basis.from_scale(Vector3.ONE * q[2]), Vector3(q[0], 0, q[1]))
+		var barrel := Meshes.begin()
+		var hoops := Meshes.begin()
+		Meshes.lathe_into(barrel, [Vector2(0.5, 0), Vector2(0.58, 0.25), Vector2(0.63, 0.5), Vector2(0.64, 0.7), Vector2(0.63, 0.9), Vector2(0.58, 1.15), Vector2(0.5, 1.4), Vector2(0.455, 1.4), Vector2(0.45, 1.33), Vector2(0, 1.33)], Transform3D.IDENTITY, 28)
+		for y: float in [0.1, 0.36, 1.04, 1.3]:
 			var r := 0.5 + 0.14 * sin(y / 1.4 * PI)
-			Meshes.lathe_into(hoops, [Vector2(r, y - 0.04), Vector2(r + 0.035, y - 0.03), Vector2(r + 0.035, y + 0.03), Vector2(r, y + 0.04)], xf, 20)
-	_mesh(barrels.commit(), wood)
-	_mesh(hoops.commit(), _brass)
+			Meshes.lathe_into(hoops, [Vector2(r, y - 0.045), Vector2(r + 0.03, y - 0.035), Vector2(r + 0.03, y + 0.035), Vector2(r, y + 0.045)], Transform3D.IDENTITY, 28)
+			# One rivet where each hoop is lapped.
+			Meshes.lathe_into(hoops, [Vector2(0.03, 0), Vector2(0.02, 0.02), Vector2(0, 0.025)], Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0.1 * y, y, r + 0.03)), 8)
+		# The bung, and a brass tap on the bigger ones.
+		Meshes.lathe_into(barrel, [Vector2(0.07, 0), Vector2(0.06, 0.05), Vector2(0, 0.05)], Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0.7, 0.63)), 10)
+		if float(q[2]) > 0.9:
+			Meshes.tube_into(hoops, [Vector3(0.3, 0.3, 0.52), Vector3(0.3, 0.3, 0.72), Vector3(0.3, 0.22, 0.74)], 0.035, 8)
+			Meshes.box_into(hoops, Vector3(0.16, 0.03, 0.04), Transform3D(Basis.IDENTITY, Vector3(0.3, 0.37, 0.66)))
+		_mesh(barrel.commit(), stave).transform = xf
+		_mesh(hoops.commit(), _dark_iron).transform = xf
+	_furnish_room()
 	var pots := Meshes.begin()
 	var ferns := Meshes.begin()
 	for i in 9:
@@ -458,6 +747,7 @@ func _build_props() -> void:
 	fern.backlight_enabled = true
 	fern.backlight = Color(0.15, 0.25, 0.08)
 	_mesh(ferns.commit(), fern)
+	_more_plants(fern)
 
 
 # --- Valley ----------------------------------------------------------------------
@@ -536,22 +826,25 @@ func _valley_mat(grass: Variant = null) -> ShaderMaterial:
 
 func _build_valley() -> void:
 	var st := Meshes.begin()
-	var rings := 84
-	var segs := 168
+	var rings := 112
+	var segs := 240
 	var rad := func(j: int) -> float: return 16.6 * pow(250.0 / 16.6, float(j) / rings)
 	var pts: Array = []
-	for j in rings + 1:
-		var row: Array = []
+	for j in rings + 2:
+		var row := PackedVector3Array()
+		row.resize(segs)
+		var r: float = rad.call(j)
 		for i in segs:
 			var a := TAU * i / segs
-			var r: float = rad.call(j)
-			row.append(Vector3(cos(a) * r, height(cos(a) * r, sin(a) * r), sin(a) * r))
+			row[i] = Vector3(cos(a) * r, height(cos(a) * r, sin(a) * r), sin(a) * r)
 		pts.append(row)
 	for j in rings + 1:
 		for i in segs:
 			var p: Vector3 = pts[j][i]
-			var e := 0.6 + 0.01 * j * j * 0.1
-			st.set_normal(Vector3(height(p.x - e, p.z) - height(p.x + e, p.z), 2.0 * e, height(p.x, p.z - e) - height(p.x, p.z + e)).normalized())
+			# The lie of the land from its neighbours on the grid: soft, with no hard facets.
+			var across: Vector3 = pts[j][(i + 1) % segs] - pts[j][(i + segs - 1) % segs]
+			var along: Vector3 = pts[j + 1][i] - (pts[j - 1][i] if j > 0 else p)
+			st.set_normal(across.cross(along).normalized())
 			st.add_vertex(p)
 	for j in rings:
 		for i in segs:
@@ -559,20 +852,21 @@ func _build_valley() -> void:
 			var b := j * segs + (i + 1) % segs
 			for k: int in [a, b + segs, b, a, a + segs, b + segs]:
 				st.add_index(k)
-	_mesh(st.commit(), _valley_mat(), Vector3.ZERO, false)
+	_ground = _valley_mat()
+	_mesh(st.commit(), _ground, Vector3.ZERO, false)
 
-	# Woods.
-	var pine := Meshes.begin()
+	# Woods: a few shapes of each kind of tree, so no two neighbours match.
+	# (They are shaped by a die of their own, so the valley's own die rolls as it always has.)
+	var die := RandomNumberGenerator.new()
+	die.seed = 1887
+	var kinds: Array = [[], []]
 	for k in 3:
-		Meshes.lathe_into(pine, [Vector2(0.95 - k * 0.24, 0.7 + k * 0.75), Vector2(0.0, 2.0 + k * 0.78)], Transform3D.IDENTITY, 7, false)
-	Meshes.lathe_into(pine, [Vector2(0.16, -0.4), Vector2(0.12, 0.9)], Transform3D.IDENTITY, 5)
-	var oak := Meshes.begin()
-	Meshes.lathe_into(oak, [Vector2(0.18, -0.4), Vector2(0.12, 1.2)], Transform3D.IDENTITY, 5)
-	for b: Array in [[Vector3(0, 1.9, 0), 1.0], [Vector3(0.6, 1.5, 0.2), 0.7], [Vector3(-0.5, 1.6, -0.3), 0.75]]:
-		Meshes.lathe_into(oak, [Vector2(0.0, -0.9), Vector2(0.75, -0.6), Vector2(1.0, 0.0), Vector2(0.72, 0.65), Vector2(0.0, 0.95)], Transform3D(Basis.from_scale(Vector3.ONE * b[1]), b[0]), 8, false)
-	var spots: Array = [[], []]
+		kinds[0].append(Flora.fir(die))
+		kinds[1].append(Flora.broad(die))
+	var spots: Array = [[[], [], []], [[], [], []]]
+	var count := 0
 	var tries := 0
-	while spots[0].size() + spots[1].size() < 900 and tries < 9000:
+	while count < 900 and tries < 9000:
 		tries += 1
 		var a := _rng.randf() * TAU
 		var d := _rng.randf_range(21.0, 135.0)
@@ -581,11 +875,17 @@ func _build_valley() -> void:
 			continue
 		p.y = height(p.x, p.z)
 		var s := _rng.randf_range(0.8, 1.6)
-		spots[0 if d > 75.0 or _rng.randf() < 0.4 else 1].append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU) * Basis.from_scale(Vector3(s, s * _rng.randf_range(0.9, 1.3), s)), p))
-	_scatter(pine.commit(), spots[0], _valley_mat())
-	_valley[-1].set_shader_parameter("is_tree", true)
-	_scatter(oak.commit(), spots[1], _valley_mat())
-	_valley[-1].set_shader_parameter("is_tree", true)
+		count += 1
+		spots[0 if d > 75.0 or _rng.randf() < 0.4 else 1][die.randi() % 3].append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU) * Basis.from_scale(Vector3(s, s * _rng.randf_range(0.9, 1.3), s)), p))
+	for kind in 2:
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://shaders/woods.gdshader")
+		mat.set_shader_parameter("needles", kind == 0)
+		_valley.append(mat)
+		_woods.append(mat)
+		for k in 3:
+			_scatter(kinds[kind][k], spots[kind][k], mat)
+	_build_meadow()
 
 	# Hollowmere.
 	var walls := Meshes.begin()
@@ -628,6 +928,44 @@ func _build_valley() -> void:
 	_windows.emission_enabled = true
 	_windows.emission = Color(1.0, 0.65, 0.25)
 	_scatter(win.commit(), homes, _windows)
+
+
+## Grass, corn and wildflowers on the ground about the glasshouse.
+func _build_meadow() -> void:
+	var die := RandomNumberGenerator.new()
+	die.seed = 1888
+	var town_at := Hollowmere.center()
+	var lane: Array = [Vector2(0, 7), Vector2(1, 12), Vector2(4, 19), Vector2(7, 25)]
+	var tufts: Array = []
+	var blooms: Array = []
+	var tries := 0
+	while tufts.size() < MEADOW_TUFTS and tries < MEADOW_TUFTS * 3:
+		tries += 1
+		var a := die.randf() * TAU
+		var d := 17.6 + 44.0 * pow(die.randf(), 1.6)
+		var p := Vector3(cos(a) * d, 0, sin(a) * d)
+		if absf(p.x - _river_x(p.z)) < 3.9 or p.distance_to(town_at) < 25.0 or _near_hill(p) or _wayside_near(p, 3.2):
+			continue
+		var q := Vector2(p.x - town_at.x, p.z - town_at.z)
+		var on_lane := false
+		for i in lane.size() - 1:
+			on_lane = on_lane or Geometry2D.get_closest_point_to_segment(q, lane[i], lane[i + 1]).distance_to(q) < 1.7
+		if on_lane:
+			continue
+		p.y = height(p.x, p.z) - 0.02
+		var s := die.randf_range(0.75, 1.35)
+		var xf := Transform3D(Basis(Vector3.UP, die.randf() * TAU) * Basis.from_scale(Vector3(s, s * die.randf_range(0.8, 1.3), s)), p)
+		tufts.append(xf)
+		if die.randf() < 0.16:
+			blooms.append(Transform3D(Basis(Vector3.UP, die.randf() * TAU) * Basis.from_scale(Vector3.ONE * die.randf_range(0.8, 1.5)), p + Vector3(die.randf_range(-0.2, 0.2), 0, die.randf_range(-0.2, 0.2))))
+	for flower: bool in [false, true]:
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://shaders/meadow.gdshader")
+		mat.set_shader_parameter("is_flower", flower)
+		_valley.append(mat)
+		_scatter(Flora.flower(die) if flower else Flora.tuft(die), blooms if flower else tufts, mat)
+		_meadow.append(get_child(get_child_count() - 1))
+	grass_quality = grass_quality
 
 
 func set_glass_tint(c: Color) -> void:
@@ -959,6 +1297,9 @@ func apply_options(o: Settings) -> void:
 	glasshouse.glass("fine", {"off": 0, "low": 1, "high": 2}[g.glass])
 	_glass_light = 1.0 if g.floor_light else 0.0
 	glasshouse.shafts = g.shafts
+	# Until they have rows of their own in Settings, the bent view and the night reflections go with the glass.
+	glasshouse.bending = g.glass == "high"
+	glasshouse.mirrors = g.glass != "off"
 	if not look.is_empty():
 		_apply_look()
 	vp.msaa_3d = {"msaa2": Viewport.MSAA_2X, "msaa4": Viewport.MSAA_4X}.get(g.aa, Viewport.MSAA_DISABLED)
@@ -1053,8 +1394,10 @@ func _dusked(l: Dictionary) -> Dictionary:
 	# Low gold at first, then the cool blue of moonlight.
 	o.sun = (l.sun as Color).lerp(Color(1.0, 0.52, 0.30), minf(1.0, d * 1.6)).lerp(Color(0.55, 0.65, 1.0), smoothstep(0.55, 1.0, d))
 	o.sun_e = float(l.sun_e) * (1.0 - 0.9 * d)
-	o.amb = float(l.amb) * (1.0 - 0.68 * d)
-	o.exp = float(l.exp) * (1.0 + 0.05 * d)
+	# Snow gives the night its own light back, so a winter night keeps more in its corners.
+	var snowlight := float(l.get("snow", 0.0))
+	o.amb = float(l.amb) * (1.0 - (0.68 - 0.30 * snowlight) * d)
+	o.exp = float(l.exp) * (1.0 + (0.05 + 0.07 * snowlight) * d)
 	o.heart = float(l.heart) * (1.0 + 0.6 * d)
 	o.fog = (l.fog as Color).lerp(Color(0.14, 0.13, 0.24), d)
 	o.lamp = float(l.lamp) + 2.4 * d

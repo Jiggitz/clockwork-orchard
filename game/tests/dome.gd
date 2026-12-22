@@ -39,6 +39,12 @@ func _photo(target: Vector3, dist: float, yaw: float, pitch: float) -> void:
 	world.photo_pitch = pitch
 
 
+func _town() -> void:
+	world.set_thaw(420.0, true)
+	for id: String in world.town._b:
+		world.town.set_stage(id, 3, true)
+
+
 func _dusk(d: float) -> void:
 	world.dusk_goal = d
 	world.dusk = d
@@ -76,6 +82,10 @@ func _ready() -> void:
 			_season("summer"); _dusk(1.0); _inside(0.57, 0.10, 1.2),
 		"in-winter": func() -> void:
 			_season("winter"); _dusk(0.0); _inside(0.57, 0.12, 1.2),
+		"in-winter-night": func() -> void:
+			_season("winter"); _dusk(1.0); _inside(2.6, 0.12, 1.2),
+		"rain-close": func() -> void:
+			_season("spring"); _dusk(0.0); sim.skies.k.sky = "rain"; sim.skies.k.sky_left = 600.0; world.glasshouse.set("_wet", 0.99); _photo(Vector3(20.0, 4.0, 10.0), 9.0, 0.6, 0.05),
 		"in-rain": func() -> void:
 			_season("spring"); _dusk(0.0); sim.skies.k.sky = "rain"; sim.skies.k.sky_left = 600.0; world.glasshouse.set("_wet", 0.99); _inside(1.6, 0.10, 1.2),
 		"arcade": func() -> void:
@@ -102,6 +112,43 @@ func _ready() -> void:
 			_season("summer"); _dusk(0.0); _photo(Vector3(0.0, 14.0, 0.0), 30.0, 0.57, 1.15),
 		"top-night": func() -> void:
 			_season("summer"); _dusk(1.0); _photo(Vector3(0.0, 14.0, 0.0), 30.0, 0.57, 1.15),
+		# The room itself: the keeper's things.
+		"room-bench": func() -> void:
+			_season("summer"); _dusk(0.0); _photo(Vector3(-9.2, 1.9, -5.6), 6.5, 0.75 + 0.5, 0.28),
+		"room-clock": func() -> void:
+			_season("summer"); _dusk(0.0); _photo(Vector3(7.6, 2.6, -9.2), 7.0, -0.6 + 0.35, 0.10),
+		"room-pots": func() -> void:
+			_season("summer"); _dusk(0.0); _photo(Vector3(-10.5, 0.9, -8.2), 5.0, 2.3, 0.30),
+		"room-barrels": func() -> void:
+			_season("summer"); _dusk(0.0); _photo(Vector3(-12.2, 0.8, 1.9), 4.5, 1.2, 0.28),
+		"room-evening": func() -> void:
+			_season("autumn"); _dusk(0.8); _inside(4.4, 0.16, 1.1),
+		# Hollowmere, mended and awake.
+		"town-wide": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); _photo(Hollowmere.center() + Vector3(0, 2.0, 0), 26.0, 0.9, 0.42),
+		"town-house": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); var h: Transform3D = world.town.homes_at[4].xf; _photo(h.origin + Vector3(0, 2.2, 0), 7.5, atan2(h.basis.z.x, h.basis.z.z) + 0.5, 0.16),
+		"town-roofs": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); var h: Transform3D = world.town.homes_at[0].xf; _photo(h.origin + Vector3(0, 4.0, 0), 10.0, atan2(h.basis.z.x, h.basis.z.z) + 2.4, 0.5),
+		"town-dusk": func() -> void:
+			_season("autumn"); _dusk(0.75); _town(); _photo(Hollowmere.center() + Vector3(0, 2.0, 0), 20.0, 3.6, 0.30),
+		"town-winter": func() -> void:
+			_season("winter"); _dusk(0.0); _town(); _photo(Hollowmere.center() + Vector3(3, 2.0, 6), 15.0, 2.0, 0.34),
+		# The valley, thawed to the mountains.
+		"vale-wide": func() -> void:
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(0.0, 8.0, 0.0), 72.0, 0.57, 0.26),
+		"vale-trees": func() -> void:
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(30.0, world.height(30.0, 22.0) + 2.0, 22.0), 13.0, 0.9, 0.16),
+		"vale-river": func() -> void:
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(-24.0, world.height(-24.0, 14.0) + 1.0, 14.0), 16.0, 5.6, 0.42),
+		"vale-sky": func() -> void:
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(0.0, 34.0, 0.0), 60.0, 2.2, -0.30),
+		"vale-peaks": func() -> void:
+			_season("autumn"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(120.0, 30.0, 60.0), 90.0, 0.5, 0.12),
+		"vale-dusk": func() -> void:
+			_season("autumn"); _dusk(0.6); world.set_thaw(420.0, true); _photo(Vector3(0.0, 8.0, 0.0), 72.0, 3.4, 0.2),
+		"vale-winter": func() -> void:
+			_season("winter"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(0.0, 8.0, 0.0), 72.0, 2.0, 0.26),
 	}
 	for n: String in shots:
 		if only.is_empty() or n in only:
