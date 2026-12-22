@@ -1639,7 +1639,7 @@ func open_all_boxes() -> void:
 		var d: Dictionary = sim.bal.items[id]
 		v.add_child(label("%s%s" % [d.name, "" if int(items[id]) == 1 else " ×%d" % int(items[id])], 18, TEAL, true))
 	if not items.is_empty():
-		v.add_child(para("The trinkets are in the Satchel.", 460, 15))
+		v.add_child(para("They are in the Satchel.", 460, 15))
 	v.add_child(button("Lovely", close_modal))
 	if panel_open == "satchel":
 		_fill_panel()
