@@ -10,7 +10,7 @@ Every autumn from Marrow's return. The player enters one Fruit. Each villager wh
 
 ## Opening lines (Bink, by act)
 
-- **Act I:** BINK (happy): It's the Harvest Fair! Well. It's Marrow, a trestle table and a ribbon he found in a drawer. But it's the first one in twelve years, and that makes it the biggest.
+- **Act I:** BINK (happy): It's the Harvest Fair! Well. It's Marrow, a trestle table and a ribbon he found in a drawer. But it's the first real one in twelve years, and that makes it the biggest.
 - **Act II:** BINK (happy): Five judges this year! Bell's built a weighing machine. Bram's checking it. Hesk brought a fish, which isn't a Fruit, but nobody's had the heart to say.
 - **Act III:** BINK (neutral): It's Fair day. Everybody's being very cheerful at each other. You can hear how hard they're working at it.
 - **Act IV:** BINK (happy): They've put the tables right by the hatch, so you can smell the pies from the Cellars. That's Marrow's doing. He says it's so we know which way is up.

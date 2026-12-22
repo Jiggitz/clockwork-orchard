@@ -32,7 +32,7 @@ WREN (flustered): I have catalogued eleven thousand items. I know exactly where 
 
 > A. *Take the book out of her hands.*
 > WREN (flustered): That's — that goes on the third shelf.
-> WREN (tender): It can wait. It's waited twelve years. Oh, you're warm. I'd wondered. I wrote 'presumably warm' in the margin of my head about a month ago.
+> WREN (tender): It can wait. It's waited this long. Oh, you're warm. I'd wondered. I wrote 'presumably warm' in the margin of my head about a month ago.
 >
 > B. "Where would you like me?"
 > WREN (flustered): You can't ask an archivist that. I'll give you a precise answer.
@@ -94,7 +94,7 @@ WREN (tender): I want the second line of our page to be tonight. I want it to be
 
 ## 4. Second Spring: "Overdue"
 
-*The first warm night of spring. The archive's windows are open for the first time in twelve years.*
+*The first warm night of spring. The archive's windows are open for the first time since the gray came.*
 
 WREN (teasing): You have a book out. Eleven weeks overdue. I'm afraid there's a penalty.
 WREN (flustered): I had a whole stern-librarian manner planned and I've gone red. I can feel it. I'm red to the collar.
