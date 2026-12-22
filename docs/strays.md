@@ -1,0 +1,68 @@
+# Strays
+
+Added in Beta 0.0.1.13. Rob's ask: the tree should grow larger and crazier, in bright colors,
+with new fruits besides apples, good things and sometimes bad ones. They are never called
+mutations.
+
+## What a Stray is
+
+A **Stray** is a limb that sprouts by itself from a **Knot** in the Trunk. Nobody grafts it
+and it is on none of Ottilie's drawings. Each Stray has its own colors, its own fruit and one
+small help for the Keeper.
+
+- **Knots** open at Trunk Rings 30, 40, 50 and 60, once the first Thaw Ring is reached.
+- The first Knot fills by itself after a few seconds. Later Knots fill after four minutes,
+  or at once when the Keeper has done the deed that brings a certain Stray (the hints in the
+  Stray Book say which).
+- A Stray takes two and a half minutes to grow. It does nothing until it is fully grown.
+- A Stray can be **cut back** at any time. The first cut of each Stray pays a Music Box.
+  The Knot stays open and the Stray stays in the Book.
+- Every Stray found is kept in the **Stray Book** through a Prune. As the Trunk regrows and
+  a Knot opens, the Keeper chooses a Stray from the Book for it, or leaves it to the tree.
+  After five minutes with no choice the tree chooses.
+- In autumn every fully grown Stray bears two of its fruit into Bink's Satchel (six of a
+  kind at most). A fruit can be cracked open for its effect or sold for Gears.
+
+## The three sorts
+
+- **Sweet**: only helps.
+- **Sharp**: helps, and asks a little in return.
+- **Bitter**: takes first and pays back more when cut. It never takes while the game is
+  closed (nothing is taken during the Long Tick).
+
+All Stray boosts multiply together under one shared limit (`cap` 1.25, `floor` 0.5).
+
+## The first eight
+
+| Stray | Sort | Comes when | Help | Fruit, cracked open |
+|---|---|---|---|---|
+| Lantern Plum | Sweet | 12 Clean Strikes in the evening, or by itself | No frost creeps in during the evening; branches work 8% harder then | Two minutes of evening light |
+| Rainglass Pear | Sweet | 3 Rain-kissed Fruit caught, or by itself | Rain lasts half again as long; Sap +4% | Calls a short shower |
+| Pinwheel Lime | Sweet | A Wind Streak of 15 while the wind blows, or by itself | Every 40 Clean Strikes throw a Gilded Gear; winding +5% | A Gilded Gear falls at once |
+| Chime Fig | Sweet | 20 Clean Strikes on the beat, or by itself | The beat pays 15% more; rung in the evening of all four seasons of a Year it drops a Copper Music Box | The beat pays half again as much for two minutes |
+| Cinder Quince | Sharp | 10 frost brushes in one winter | Frost 15% slower; burns 3% of the Oil made in summer | Clears all frost and keeps branches warm for two minutes |
+| Harlequin Apple | Sweet | Five gentler Strays are in the Book | Fruit +5%; bears three fruit of any kind in the Book | (bears the others' fruit) |
+| Magpie Thorn | Bitter | A Rust Mite is left alone until it goes | Hoards 5% of Gears made; cut it for the hoard and half again | none |
+| Stillberry | Bitter | After the Night Visitor | Sap -6%, frost 40% slower; cut in spring for a Copper Music Box and a torn page corner | No frost for a minute and a half |
+
+## The story
+
+Kept a mystery in Act I. Each Stray is one of the winters that never came while Ottilie's
+Regulator held the seasons (script scene 4.6). Bink only knows that it is on no drawing,
+that a cut Stray shows a growth ring with no winter line, and that the Trunk has four Knots
+Ottilie never drew. Never have Bink say a Knot is "tied" (Hesk's rope knot is a planted clue).
+
+## Where it lives
+
+- Rules: `game/scripts/strays.gd` (`sim.strays`, saved in `sim.s.strays`), config
+  `balance.json` "strays".
+- On the tree: `strays_view.gd`. Knot places are in `SPOTS`, clear of the mainspring gears.
+- The Stray Book page: `strays_panel.gd` (`StraysPanel.fill`), fruit in `_panel_satchel`.
+- Bink: lessons `strays`, `strays_knot`, `strays_bitter`; page `stray_corner`.
+- Tests: `--only=strays`; the bot prints when Knots open and Strays sprout.
+- Pictures: `--strays=lantern_plum,rainglass_pear[,...][:growth]` with `--shot`.
+
+## Not built yet
+
+Four more Strays for later acts (twelve in all), gifting Stray fruit and entering it at the
+Harvest Fair, and Marks on Stray fruit.

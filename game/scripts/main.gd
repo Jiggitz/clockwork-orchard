@@ -10,6 +10,7 @@ var curios: Curios              ## the clockwork curios around the glasshouse
 var bench_view: BenchView        ## the Schematic being built on Ottilie's workbench
 var valley_view: ValleyView      ## Hollowmere through the spyglass, and the Keepsake Shelf
 var orchard_view: OrchardView   ## the Graft Sapling in its pot
+var strays_view: StraysView     ## Knots in the Trunk and the Strays that grow from them
 var keeping_view: KeepingView   ## the seed-works in the crown, the Leaning's emblem
 var menu: Menu
 var sim: Sim
@@ -72,6 +73,9 @@ func _to_menu() -> void:
 	if keeping_view:
 		keeping_view.queue_free()
 		keeping_view = null
+	if strays_view:
+		strays_view.queue_free()
+		strays_view = null
 		orchard_view = null
 	if curios:
 		curios.queue_free()
@@ -103,6 +107,9 @@ func _enter() -> void:
 	if keeping_view:
 		keeping_view.queue_free()
 		keeping_view = null
+	if strays_view:
+		strays_view.queue_free()
+		strays_view = null
 	if curios:
 		curios.queue_free()
 	if valley_view:
@@ -128,6 +135,10 @@ func _enter() -> void:
 	keeping_view = KeepingView.new()
 	add_child(keeping_view)
 	keeping_view.setup(sim, world)
+	strays_view = StraysView.new()
+	add_child(strays_view)
+	strays_view.setup(sim, world, hud)
+	hud.strays_view = strays_view
 	curios = Curios.new()
 	add_child(curios)
 	curios.setup(sim, world, hud)
@@ -286,6 +297,7 @@ func _process(dt: float) -> void:
 	hands_view.advance(dt)
 	skies_view.advance(dt)
 	orchard_view.advance(dt)
+	strays_view.advance(dt)
 	curios.advance(dt)
 	valley_view.advance(dt)
 	bench_view.advance(dt)
@@ -426,6 +438,10 @@ func _pick(mouse: Vector2) -> String:
 		if _hits(b, 0.24, mouse, 2.0) < INF and cam_at.distance_to(b) < near:
 			near = cam_at.distance_to(b)
 			found = "bink"
+	if found == "" and strays_view:
+		var sy := strays_view.pick(mouse)
+		if sy != "":
+			return "y:" + sy
 	if found == "" and _hits(world.hatch_pos, 0.8, mouse, 0.0) < INF:
 		return "hatch"
 	if found == "" and valley_view:
@@ -457,6 +473,8 @@ func _click(mouse: Vector2) -> void:
 		skies_view.click(hit.trim_prefix("s:"))
 	elif hit.begins_with("o:"):
 		orchard_view.click(hit.trim_prefix("o:"))
+	elif hit.begins_with("y:"):
+		strays_view.click(hit.trim_prefix("y:"))
 	elif hit.begins_with("fruit:"):
 		world.catch_at(int(hit.trim_prefix("fruit:")))
 	elif hit == "trunk":
@@ -591,6 +609,18 @@ func _stage() -> void:
 	if a.has("frost"):
 		for i in 3:
 			sim.s.frost[Sim.LIMBS[i]] = float(str(a.frost).split(",")[i])
+	if a.has("strays"):
+		# --strays=lantern_plum,rainglass_pear[,...][:0.5]: these Strays in the Knots, at this growth.
+		var sv: PackedStringArray = str(a.strays).split(":")
+		var ids: PackedStringArray = sv[0].split(",")
+		for i in ids.size():
+			sim.strays.st.knots.append({"id": ids[i], "grown": float(sv[1]) if sv.size() > 1 else 1.0, "wait": 0.0, "ask": ids[i] == "ask", "asked": 0.0})
+			if ids[i] in ["", "ask"]:
+				sim.strays.st.knots[i].id = ""
+			elif not ids[i] in sim.strays.st.book:
+				sim.strays.st.book.append(ids[i])
+		sim.strays.st.found = sim.strays.st.book.size()
+		sim.strays.st.fruit = {"lantern_plum": 2, "cinder_quince": 1}
 	if a.has("keeping"):
 		# --keeping=Industry,2[,heart]: a Leaning, how many seed-works parts are mended, the Heartseed.
 		var kv: PackedStringArray = str(a.keeping).split(",")

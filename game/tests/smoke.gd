@@ -110,10 +110,13 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			check_wayside_rules()
 		"pinboard":
 			check_pinboard_rules()
+		"strays":
+			check_strays_rules()
+			await check_strays_page(sim, hud)
 		"pacing":
 			await check_pacing(sim, world, hud)
 		_:
-			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, pacing)" % part, false)
+			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, strays, pacing)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -2231,6 +2234,19 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 	for hy: Dictionary in sim.orchard.cfg.hybrids:
 		sim.orchard.o.hybrids.append(hy.id)
 	kp.k.bound = sim.orchard.o.hybrids.slice(0, 3)
+	# Every Stray in the Book, three Knots full and one waiting, and their fruit in the Satchel.
+	var sy := sim.strays
+	sy.st.knots = []
+	for kd: Dictionary in sy.cfg.kinds:
+		if not kd.id in sy.st.book:
+			sy.st.book.append(kd.id)
+		if kd.has("fruit"):
+			sy.st.fruit[kd.id] = 6
+	for id: String in ["magpie_thorn", "stillberry", "rainglass_pear"]:
+		sy.st.knots.append({"id": id, "grown": 1.0 if id != "stillberry" else 0.4, "wait": 0.0, "ask": false, "asked": 0.0})
+	sy.st.knots.append({"id": "", "grown": 0.0, "wait": 999.0, "ask": true, "asked": 0.0})
+	sy.st.hoard = 9.9e9
+	sy.st.found = sy.st.book.size()
 	sim.s.offer = sim._roll_offer(3)
 	sim.recalc()
 	# The Sapling says a word when it grows: let that pass before anything is measured.
@@ -2239,7 +2255,7 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 	for ui: int in [100, 125, 150]:
 		get_window().content_scale_factor = ui / 100.0
 		await _look_over("screen", hud.root, 0.5)
-		for p: String in ["workbench", "board", "town", "orchard", "hillside", "movement", "satchel", "archive", "shears", "settings"]:
+		for p: String in ["workbench", "board", "town", "orchard", "hillside", "movement", "strays", "satchel", "archive", "shears", "settings"]:
 			for t: String in sim.bal.boxes:
 				sim.s.boxes[t] = 12
 			hud.close_modal()
@@ -2638,6 +2654,162 @@ func check_pinboard_rules() -> void:
 	var old := Sim.new(Game.balance, {"valley": {"lists": {}, "given": {}, "mended": [], "moments": [], "keeps": [], "keeps_seen": [], "visits": 0, "sweeps": 0}, "time": 50.0})
 	old.tick(0.1)
 	check("an older save loads", not old.valley.pin.open())
+
+
+# --- Strays (--only=strays): Knots, sprouting, cutting, the Stray Book, their fruit -------------
+
+func check_strays_rules() -> void:
+	var sim := Sim.new(Game.balance)
+	var sy := sim.strays
+	var cfg := sy.cfg
+	sim.s.rings.trunk = 35
+	sim.tick(0.1)
+	check("no Knot before the first Thaw Ring", sy.st.knots.is_empty() and not sy.open())
+	sim.s.thaw = 1
+	sim.tick(0.1)
+	check("the first Knot opens at Trunk Ring 30", sy.st.knots.size() == 1 and sy.st.knots[0].id == "" and not sy.st.knots[0].ask)
+	sim.tick(float(cfg.first_wait) + 1.0)
+	check("the first Stray sprouts by itself", sy.st.knots[0].id != "" and int(sy.st.found) == 1 and sim.stat_of("strays:found") == 1.0)
+	var first: String = sy.st.knots[0].id
+	check("it is a gentle one", bool(sy.kind(first).get("wild", false)) and not sy.grown(first) and sy.fx().is_empty())
+	sy.st.knots[0].id = "lantern_plum"
+	sy.st.book = ["lantern_plum"]
+	sim.tick(float(cfg.grow_seconds) + 1.0)
+	check("it grows up and then helps", sy.grown("lantern_plum") and is_equal_approx(sim.stat("evening") / sim.skies.mul("evening"), 1.08))
+	# the Lantern Plum holds the frost off in the evening
+	sim.s.season = 3
+	sim.s.season_t = sim.season_len() * 0.95
+	sim.s.rings.sap_tap = 5
+	sim.s.frost.sap_tap = 0.0
+	sim.tick(1.0)
+	check("no frost creeps in on a Lantern Plum evening", sim.evening() and float(sim.s.frost.sap_tap) == 0.0)
+	# deeds bring their own Strays
+	sim.s.rings.trunk = 45
+	sim.tick(0.1)
+	check("the second Knot opens at Ring 40, and the tree fills it", sy.st.knots.size() == 2 and not sy.st.knots[1].ask)
+	for i in 3:
+		sim.event.emit("marked", {"marks": ["rain"], "first": false})
+	sim.tick(0.1)
+	check("three Rain-kissed Fruit bring the Rainglass Pear", sy.st.knots[1].id == "rainglass_pear" and "rainglass_pear" in sy.st.book)
+	sim.event.emit("mite_gone", {"branch": "sap_tap"})
+	sim.tick(0.1)
+	check("a Bitter Stray waits for a free Knot", "magpie_thorn" in sy.st.ready and not sy.on_tree("magpie_thorn"))
+	sim.s.rings.trunk = 52
+	sim.tick(0.1)
+	sim.tick(0.1)
+	check("and takes the third Knot", sy.st.knots.size() == 3 and sy.st.knots[2].id == "magpie_thorn" and int(sy.st.bitter) == 1)
+	sy.st.knots[2].grown = 1.0
+	sy.st.knots[1].grown = 1.0
+	sim.recalc()
+	sim.s.season = 1
+	sim.s.season_t = 5.0
+	sim.gain("gears", 1000.0)
+	sim.net.gears = 100.0
+	var g0: float = sim.s["yield"].gears
+	sy.tick(1.0)
+	check("the Magpie Thorn hoards 5% of the Gears", is_equal_approx(float(sy.st.hoard), 5.0) and is_equal_approx(g0 - float(sim.s["yield"].gears), 5.0))
+	sim.away = true
+	sy.tick(100.0)
+	sim.away = false
+	check("it takes nothing while the keeper is away", is_equal_approx(float(sy.st.hoard), 5.0))
+	var copper := int(sim.s.boxes.get("copper", 0))
+	g0 = sim.s["yield"].gears
+	var got := sy.cut(2)
+	check("cut back, it pays the hoard and half again, and a Copper Music Box", is_equal_approx(float(got.gears), 7.5) and is_equal_approx(float(sim.s["yield"].gears) - g0, 7.5) and int(sim.s.boxes.get("copper", 0)) == copper + 1)
+	check("the Knot stays open and waits for the keeper", sy.st.knots[2].id == "" and sy.st.knots[2].ask and sy.ready_count() == 1 and sy.spare() == ["magpie_thorn"])
+	check("a Stray can't be set twice", not sy.set_in(2, "rainglass_pear") and not sy.set_in(0, "magpie_thorn"))
+	check("a cut Stray can be set again, with no second Music Box", sy.set_in(2, "magpie_thorn") and sy.cut_box("magpie_thorn") == "")
+	# fruit
+	sy.st.knots[0].grown = 1.0
+	sim.event.emit("season", {"season": "autumn"})
+	check("in autumn the Strays bear fruit into the Satchel", int(sy.st.fruit.get("lantern_plum", 0)) == int(cfg.bears) and int(sy.st.fruit.get("rainglass_pear", 0)) == int(cfg.bears) and not sy.st.fruit.has("magpie_thorn"))
+	sim.s.lantern = 0.0
+	check("a Lantern Plum cracks open for evening light", sy.crack("lantern_plum") and float(sim.s.lantern) == 120.0 and int(sy.st.fruit.lantern_plum) == int(cfg.bears) - 1)
+	sim.skies.k.sky = "clear"
+	check("a Rainglass Pear calls a shower, half again as long", sy.crack("rainglass_pear") and sim.skies.k.sky == "rain" and is_equal_approx(float(sim.skies.k.sky_left), 90.0) and not sy.can_crack("rainglass_pear"))
+	g0 = sim.s["yield"].gears
+	check("fruit can be sold", sy.sell("rainglass_pear") > 0.0 and float(sim.s["yield"].gears) > g0 and sy.sell("rainglass_pear") == 0.0)
+	# the shared limit
+	for d: Dictionary in cfg.kinds:
+		if not sy.on_tree(d.id) and sy.st.knots.size() < 8:
+			sy.st.knots.append({"id": d.id, "grown": 1.0, "wait": 0.0, "ask": false, "asked": 0.0})
+	var worst := 1.0
+	var best := 1.0
+	for k: String in sy.fx():
+		worst = minf(worst, float(sy.fx()[k]))
+		best = maxf(best, float(sy.fx()[k]))
+	check("all eight together stay inside the shared limit", best <= float(cfg.cap) and worst >= float(cfg.floor))
+	sy.st.knots.resize(3)
+	# the Chime Fig
+	sy.st.knots[2] = {"id": "chime_fig", "grown": 1.0, "wait": 0.0, "ask": false, "asked": 0.0}
+	sim.s.season_t = 5.0
+	sim.s.lantern = 0.0
+	check("the Chime Fig only counts in the evening", sy.ring().note == 0)
+	copper = int(sim.s.boxes.get("copper", 0))
+	for q in 4:
+		sim.s.season = q
+		sim.s.season_t = sim.season_len() * 0.95
+		sy.ring()
+		sy.ring()
+	check("rung in all four evenings it pays once", int(sy.st.tunes) == 1 and int(sim.s.boxes.get("copper", 0)) == copper + 1)
+	# a save, and a Prune
+	var again := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(sim.s)))
+	check("a save keeps the Knots and the Book", again.strays.st.knots.size() == 3 and again.strays.st.book.size() == sy.st.book.size() and again.strays.grown("chime_fig"))
+	var book: int = sy.st.book.size()
+	sy.on_prune()
+	sim.s.rings.trunk = 0
+	sim.tick(0.1)
+	check("a Prune clears the Knots and keeps the Book", sy.st.knots.is_empty() and sy.st.book.size() == book and sy.fx().is_empty())
+	sim.s.rings.trunk = 30
+	sim.tick(0.1)
+	check("the regrown Knot waits for the keeper's choice", sy.st.knots.size() == 1 and sy.st.knots[0].ask and int(sy.st.asks) >= 1)
+	sim.tick(float(cfg.choose_wait) + float(cfg.wild_wait) + 2.0)
+	sim.tick(0.1)
+	check("left alone long enough, the tree chooses", sy.st.knots[0].id != "")
+	var old := Sim.new(Game.balance, {"time": 50.0, "thaw": 1, "rings": {"trunk": 44, "sap_tap": 20, "refinery": 10, "bloom": 5}})
+	old.tick(0.1)
+	check("an older save picks up its Knots", old.strays.st.knots.size() == 2)
+
+
+func check_strays_page(sim: Sim, hud: Hud) -> void:
+	var sy := sim.strays
+	sim.s.thaw = 1
+	sim.s.rings.trunk = 41
+	main.world.tree.set_rings(sim.s.rings, true)
+	sy.st.knots = [{"id": "lantern_plum", "grown": 1.0, "wait": 0.0, "ask": false, "asked": 0.0}, {"id": "", "grown": 0.0, "wait": 999.0, "ask": true, "asked": 0.0}]
+	sy.st.book = ["lantern_plum", "chime_fig"]
+	sy.st.fruit = {"lantern_plum": 1}
+	hud.refresh()
+	await wait(0.5)
+	check("the Stray Book has its medallion, with a Knot waiting", hud.medals["strays"].b.visible and hud.medals["strays"].badge.visible)
+	await press(hud.medals["strays"].b)
+	await wait(0.6)
+	check("it opens the Stray Book", hud.panel_open == "strays" and hud.panel_title.text == "The Stray Book")
+	var set_b := find("Set in Knot 2", hud.panel_body)
+	check("a spare Stray can be set in the waiting Knot", set_b != null)
+	if set_b:
+		await press(set_b)
+		await wait(0.4)
+	check("the Chime Fig sprouts in Knot 2", sy.st.knots[1].id == "chime_fig")
+	var cut_b := find("Cut back", hud.panel_body)
+	var tin := int(sim.s.boxes.get("tin", 0))
+	if cut_b:
+		await press(cut_b)
+		await wait(0.4)
+	check("cutting the Lantern Plum back pays a Tin Music Box", sy.st.knots[0].id == "" and int(sim.s.boxes.get("tin", 0)) == tin + 1)
+	hud.toggle_panel("satchel")
+	await wait(0.6)
+	var crack_b := find("Crack open", hud.panel_body)
+	check("its fruit is in Bink's Satchel", crack_b != null)
+	if crack_b:
+		sim.s.lantern = 0.0
+		await press(crack_b)
+		await wait(0.3)
+	check("cracking it brings the evening in", float(sim.s.get("lantern", 0.0)) > 100.0 and sy.fruit_total() == 0)
+	hud.toggle_panel("")
+	await wait(1.0)
+	check("the Knots are drawn on the Trunk", main.strays_view._knots[0].pivot.visible and main.strays_view._knots[1].limb != null)
+	check("a Stray can be clicked on the tree", main.strays_view.pick(main.world.cam.unproject_position(main.strays_view.spot(1))) == "1")
 
 
 # --- Pacing (--only=pacing): the Workbench, healing Prunes, refits, Favors, seasons -----------

@@ -53,6 +53,10 @@ func _run(seed_n: int, tempo := "true_seasons", hands_on := false) -> void:
 			log_it.call(d.name)
 		elif kind == "chime" and not short:
 			log_it.call("Chime: " + d.text)
+		elif kind == "knot":
+			log_it.call("KNOT %d opens" % (int(d.knot) + 1))
+		elif kind == "stray":
+			log_it.call("STRAY sprouts: %s" % d.name)
 		elif kind == "pruned":
 			log_it.call("PRUNED for %d Grafts" % d.grafts)
 		elif kind == "thaw":
@@ -101,6 +105,7 @@ func _run(seed_n: int, tempo := "true_seasons", hands_on := false) -> void:
 		print("hands: strikes %d best run %d drops %d picks %d valves %d joints %d gilded %d mites %d surges %d seized %d orders %d visitors %d hallmarks %s" % [hd.h.strikes, hd.h.best_run, hd.h.drops, hd.h.picks, hd.h.valves, hd.h.joints, hd.h.gilded, hd.h.mites, hd.h.surges, hd.h.seized_done, hd.h.orders_done, hd.h.visitors, hd.h.hallmarks])
 		var tw = sim.town
 		print("town: pennies %d (made %d) marked %d almanac %d errands %d medals %s ribbons %s skies seen %s golden hours %d" % [tw.t.pennies, tw.t.pennies_total, tw.t.fruit.size(), tw.t.almanac.size(), tw.t.errands_done, tw.t.medals, tw.t.ribbons, sim.skies.k.seen, sim.skies.k.golden_seen])
+	print("strays: book ", sim.strays.st.book, " knots ", sim.strays.st.knots.map(func(k: Dictionary) -> String: return k.id), " cuts ", sim.strays.st.cuts)
 	print("orchard: hybrids ", sim.s.orchard.hybrids, " joins ", sim.s.orchard.joins, " buds ", sim.s.orchard.buds, " forks ", sim.s.orchard.forks, " grafts ", sim.s.grafts)
 	print("end: ", sim.s.rings, " yield ", sim.s["yield"], " level ", sim.s.level, " warmth ", sim.s.warmth, " pending ", sim.grafts_pending())
 
