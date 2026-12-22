@@ -104,6 +104,8 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			await check_0112(sim, world, hud)
 		"keeping":
 			await check_keeping(sim, hud)
+		"tutor":
+			await check_tutor(sim, hud)
 		"valley":
 			await check_valley(sim, world, hud)
 		"wayside":
@@ -243,6 +245,71 @@ func check_orchard(sim: Sim, hud: Hud) -> void:
 
 
 ## 0.0.1.07: dressing a spot, the harvest clocks, Marrow's stroll and the Camera Obscura.
+## Has one of Bink's Lessons as a player would: reads each line, and does each guided step by
+## clicking inside her ring. True if the talk ends.
+func have_lesson(id: String) -> bool:
+	var hud: Hud = main.hud
+	await clear_popups()
+	hud.toggle_panel("")
+	hud.select("")
+	hud.start_talk(talk(id))
+	var g := 0
+	while hud.lesson.visible and g < 120:
+		g += 1
+		if not hud._step.is_empty():
+			await do_step()
+		elif hud.veil.visible:
+			# A pop-up the step opened (the almanac) is closed by its own button, as a player would.
+			var shut := find("Close the almanac", hud.modal)
+			if shut:
+				await press(shut)
+			else:
+				hud.close_modal()
+		else:
+			await press(hud.lesson_more)
+		await wait(0.15)
+	return not hud.lesson.visible
+
+
+## The Lessons for the Keeper's choices, taught from start to finish by clicking in the rings.
+func check_tutor(sim: Sim, hud: Hud) -> void:
+	var kp := sim.keeping
+	var orc := sim.orchard
+	sim.s.lessons_mode = "teach"
+	var held := hold_lessons()
+	for b: String in ["trunk", "sap_tap", "refinery", "bloom"]:
+		sim.s.rings[b] = maxi(int(sim.s.rings[b]), 12)
+	main.world.tree.set_rings(sim.s.rings, true)
+	if not orc.planted():
+		orc.on_prune()
+	sim.s.prunes = 2
+	sim.s.thaw = maxi(int(sim.s.thaw), 1)
+	kp.tick(0.1)
+	await wait(1.0)
+	var ok: bool = await have_lesson("lean")
+	check("The Leaning: the ring leads to a Leaning, and one is chosen", ok and int(kp.k.leans) == 1 and kp.k.leaning != "")
+	kp.k.year_offer = ["wet", "dry", "frost"]
+	kp.k.year_pick = ""
+	ok = await have_lesson("year")
+	check("The Year Ahead: the ring leads to the almanac, and a Year is chosen", ok and int(kp.k.year_picks) == 1 and kp.k.year_pick != "")
+	sim.hands.h.visitor_done = true
+	sim.hands.visitor = {}
+	sim.s.answers["tp1"] = "x"
+	kp.tick(0.1)
+	sim.hands.lesson_gift("seedworks")
+	ok = await have_lesson("seedworks")
+	check("The Seed-Works: the ring leads to the Cradle, and it is given something", ok and int(kp.k.feeds) >= 1)
+	sim.s.seasons_seen = int(sim.s.seasons_seen) + 1
+	ok = await have_lesson("cards")
+	check("Punch Cards: the ring leads to the Workbench, and a card is set", ok and int(kp.k.card_sets) == 1 and kp.k.cards.size() == 1)
+	orc.o.hybrids = ["brass_sap", "forge_heart", "gilt_petal", "cold_iron"]
+	kp.k.seed_parts = ["cradle", "spring"]
+	kp.tick(0.1)
+	ok = await have_lesson("binding")
+	check("Binding: the ring leads to the hybrids, and the binding is kept", ok and int(kp.k.bind_keeps) == 1)
+	release_lessons(held)
+
+
 ## The Keeper's choices (docs/keeping.md): the Leaning, the Year Ahead, punch cards, the
 ## seed-works and Binding.
 func check_keeping(sim: Sim, hud: Hud) -> void:
@@ -302,10 +369,16 @@ func check_keeping(sim: Sim, hud: Hud) -> void:
 	check("a Year can be chosen, and changed before spring", kp.pick_year("wet") and kp.pick_year("frost") and not kp.pick_year("windy"))
 	var boxes0 := int(sim.s.boxes.get("brass", 0))
 	var w0 := sim.stat("len_winter")
+	KeepingPanel.open_years(hud)
+	await wait(0.3)
+	check("the Year cards are open in winter", hud.veil.visible)
 	sim.s.seasons_seen = 12
 	sim.s.season = 0
 	kp.on_season()
 	check("the chosen Year begins in spring", kp.k.year == "frost" and sim.stat("len_winter") > w0 and kp.k.year_offer.is_empty())
+	await wait(0.3)
+	check("and Aldous's pages close when the snow melts, so no card is left that cannot be chosen", not hud.veil.visible)
+	hud.close_modal()
 
 	# The seed-works.
 	check("the seed-works stays hidden until the Night Visitor has been and gone", not kp.k.seed_found and kp.card_slots() == 0)
@@ -313,7 +386,9 @@ func check_keeping(sim: Sim, hud: Hud) -> void:
 	sim.hands.visitor = {}
 	sim.s.answers["tp1"] = "x"
 	kp.tick(0.1)
-	check("then Bink finds it, with the first punch card slot", kp.k.seed_found and kp.card_slots() == 1 and kp.seed_parts_open().size() == 2)
+	check("then Bink finds it, and its Lesson comes alone", kp.k.seed_found and kp.seed_parts_open().size() == 2 and sim.stat_of("seed_found") == 1.0 and kp.card_slots() == 0 and sim.stat_of("cards_ready") == 0.0)
+	sim.s.seasons_seen = int(sim.s.seasons_seen) + 1
+	check("the first Punch Card slot opens the season after", kp.card_slots() == 1 and sim.stat_of("cards_ready") == 1.0)
 	check("the Cradle asks for Gears and Oil", kp.cradle_left("gears") > 0.0 and kp.cradle_left("oil") > 0.0)
 	sim.s["yield"].gears = kp.cradle_left("gears") * 0.5
 	kp.feed_cradle("gears")
@@ -360,6 +435,24 @@ func check_keeping(sim: Sim, hud: Hud) -> void:
 	kp.on_prune()
 	check("and may be changed after it", kp.toggle_bound("cold_iron"))
 	check("the Sapling still grows with every hybrid found", orc.o.hybrids.size() == 4)
+	# A hybrid found after the binding was kept takes a free place, and never a full one.
+	check("a place can be left free", kp.k.bound.size() == 2 and not "cold_iron" in kp.k.bound)
+	kp.keep_binding()
+	orc.o.hybrids.append("pitch_pine")
+	sim.event.emit("grafted", {"kind": "hybrid", "id": "pitch_pine", "name": orc.hybrid("pitch_pine").name, "text": orc.hybrid("pitch_pine").text})
+	check("a new hybrid takes the free place at once", "pitch_pine" in kp.k.bound and is_equal_approx(kp.hybrid_share("pitch_pine"), 1.5) and not kp.can_rebind())
+	var extra: String = orc.cfg.hybrids.filter(func(h: Dictionary) -> bool: return not h.id in orc.o.hybrids)[0].id
+	orc.o.hybrids.append(extra)
+	sim.event.emit("grafted", {"kind": "hybrid", "id": extra, "name": orc.hybrid(extra).name, "text": orc.hybrid(extra).text})
+	check("with all three places full, the next one waits on the Sapling", not extra in kp.k.bound and kp.k.bound.size() == 3)
+	var waits := hud.hybrid_note({"kind": "hybrid", "id": extra, "name": orc.hybrid(extra).name, "text": orc.hybrid(extra).text})
+	check("and its notice says it waits, not what it would do", waits.contains("waits on the Sapling") and waits.contains("after the next Prune") and not waits.contains(String(orc.hybrid(extra).text)))
+	var took := hud.hybrid_note({"kind": "hybrid", "id": "pitch_pine", "name": "Pitch Pine", "text": orc.hybrid("pitch_pine").text})
+	check("a bound hybrid's notice still says what it does", took.contains(String(orc.hybrid("pitch_pine").text)))
+	orc.o.hybrids = ["brass_sap", "forge_heart", "gilt_petal", "cold_iron"]
+	kp.k.bound = ["forge_heart", "gilt_petal"]
+	kp.on_prune()
+	sim.recalc()
 	hud.toggle_panel("orchard")
 	await wait(0.5)
 	check("the Graft Sapling panel shows the seed-works and Binding", find_text(hud.panel_body, "The Seed-Works") and find_text(hud.panel_body, "Binding"))
@@ -3154,6 +3247,11 @@ func check_strays_page(sim: Sim, hud: Hud) -> void:
 	await wait(0.5)
 	var held := hold_lessons()
 	check("the Almanac's button shows a Knot is waiting", hud.medals["almanac"].badge.visible)
+	hud.toggle_panel("shears")
+	await wait(0.5)
+	check("the Pruning page says what a Prune does to Strays", find_text(hud.panel_body, "stays in the Stray Book"))
+	hud.toggle_panel("shears")
+	await wait(0.3)
 	AlmanacPanel.tab = "lessons"
 	await press(hud.medals["almanac"].b)
 	await wait(0.6)

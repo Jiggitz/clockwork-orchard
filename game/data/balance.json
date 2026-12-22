@@ -195,7 +195,7 @@
     { "id": "smoker", "name": "Marrow's Smoker", "fx": {}, "text": "Rust Mites leave twice as fast. Marrow swears by it." },
     {"id": "sedge_whistle", "name": "The Sedge Whistle", "fx": {"sap": 1.03}, "text": "+3% Sap, for good. Cut from the first green reed at the Sedge Pond."},
     {"id": "hazel_catkin", "name": "The Hazel Catkin", "fx": {"tend": 1.03}, "text": "Winding pays 3% more, for good. It was still wet with rain when Bink picked it."},
-    {"id": "dove_band", "name": "The Dove's Band", "fx": {"frost": 0.95}, "text": "Frost creeps 5% more slowly, for good. A brass leg band from the Old Dovecote."},
+    {"id": "dove_band", "name": "The Dove's Band", "fx": {"frost": 0.95}, "text": "Frost creeps in 5% slower, for good. A brass leg band from the Old Dovecote."},
     {"id": "aldous_knife", "name": "Aldous's Pocketknife", "fx": {}, "text": "One more Graft trait to choose from at every Prune, for good. A grafting knife with a walnut handle, hidden behind the workshop clock."}
   ],
   "roots": { "favor": 3, "tiers": [ { "name": "Budding", "at": 2 }, { "name": "Rooted", "at": 10 } ] },
@@ -476,7 +476,7 @@
         "need": { "n": "mite", "at": 1 },
         "leaf_a": [0.05, 0.05, 0.08], "leaf_b": [0.70, 0.90, 0.02], "fruit_col": [0.95, 0.80, 0.25], "shape": "none", "glow": 0.5, "bark": [0.07, 0.07, 0.09],
         "look": "Black thorns and acid yellow leaves, with something glinting deep inside.",
-        "text": "It steals 5% of the Gears the tree makes and hoards them. Cut it back to take the hoard, and half as much again.",
+        "text": "It steals 5% of the Gears the tree makes and hoards them. Cut it back to take the hoard, and half again as much.",
         "hint": "This one stirs when a Rust Mite is left alone until it goes." },
       { "id": "stillberry", "name": "Stillberry", "sort": "bitter", "box": "tin", "spring_box": "copper", "spring_page": "stray_corner",
         "need": { "n": "visitor", "at": 1 }, "fx": { "frost": 0.6, "sap": 0.94 },

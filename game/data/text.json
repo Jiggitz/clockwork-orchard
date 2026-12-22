@@ -295,7 +295,7 @@
       ]
     },
     {
-      "id": "cards", "title": "Punch Cards", "who": "bink", "teach": true, "stat": "seed_found", "target": 1,
+      "id": "cards", "title": "Punch Cards", "who": "bink", "teach": true, "stat": "cards_ready", "target": 1,
       "lines": [
         { "mood": "happy", "text": "There was a card reader bolted under the Cradle, and a tin of Punch Cards beside it. I've wired it to the Workbench." },
         { "mood": "neutral", "text": "A Punch Card does one small job by itself, like pumping the Bellows when frost bites. It never does the job as well as you do, but it never forgets. Set one in the slot.", "do": [ { "at": "card", "stat": "keeping:card_sets", "more": 1, "hint": "Choose a Punch Card at the Workbench" } ] },
@@ -383,7 +383,7 @@
     "bee_box": ["Oh! A box for my girls. They'll find it by tomorrow.", "Listen. Hear that? They've already moved in.", "You have no idea how happy this makes me. Well. Maybe some idea."],
     "chime": ["A wind chime in tune with the tree. You have a good ear.", "Ting. Ting. Like the old valley clocks."],
     "bench": ["A bench! Mind if I sit a moment? My knees say yes.", "Ottilie used to sit with Aldous out here. On a bench just like this."],
-    "bare": ["Bare walks. Set something down, Keeper. A lantern, a bench. Make it yours.", "It's quiet out here. A bee box would liven it up, if you're asking."],
+    "bare": ["Bare walks. Set something down, Keeper. A lantern, a bench. Make it yours.", "It's quiet out here. A Bee Box would liven it up, if you're asking."],
     "hello": ["Evening, Keeper. Or morning. It's hard to tell with you folks.", "I keep remembering things about frost. Aldous swore an apple wasn't worth putting in a jar until it had been bitten once.", "Ah, it's you. Have you come to check on me checking on you?", "Hello there. The hill's looking more lived-in."],
     "bink": ["Morning, Bink. Are you keeping the Keeper honest?", "Hello, little one. No, I have no honey for you.", "There she is. Mind the glass, Bink.", "Bink! You've been rolling in sawdust again."],
     "again": ["I'm still here! I'm just walking.", "You've said hello already. I like it, though.", "Mm? Oh, I was just thinking about honey."]
@@ -418,7 +418,7 @@
       {"who": "bink", "text": "Something tall was standing in the frost by the far wall. It's gone now. It was probably a post."},
       {"who": "bink", "text": "The gray stops right at the edge of the Thaw. It leans in, like it's listening.", "if": "thaw>=1"},
       {"who": "marrow", "text": "Ottilie used to watch the valley through that every night. I thought she was looking for something. Now I think she was keeping watch.", "if": "marrow"},
-      {"who": "bink", "text": "Footprints in the frost, three toes, going round and round the glasshouse. Never any closer.", "if": "hands:visitors>=1"},
+      {"who": "bink", "text": "Footprints in the frost, three toes, going around and around the glasshouse. Never any closer.", "if": "hands:visitors>=1"},
       {"who": "bink", "text": "A lantern out on the stilled river last night. Nobody rows the gray water. Nobody.", "if": "hands:visitors>=1"},
       {"who": "bink", "text": "The hill below the glass looks like it's waiting. As if the plots know trees are coming.", "if": "sapling"}
     ]

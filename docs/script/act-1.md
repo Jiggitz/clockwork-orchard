@@ -327,7 +327,7 @@ PART 6: FORKS AND THE HILLSIDE
 [L0177] (bench) MARROW: A bench! Mind if I sit a moment? My knees say yes.
 [L0178] (bench) MARROW: Ottilie used to sit with Aldous out here. On a bench just like this.
 [L0179] (bare) MARROW: Bare walks. Set something down, Keeper. A lantern, a bench. Make it yours.
-[L0180] (bare) MARROW: It's quiet out here. A bee box would liven it up, if you're asking.
+[L0180] (bare) MARROW: It's quiet out here. A Bee Box would liven it up, if you're asking.
 [L0181] (hello) MARROW: Evening, Keeper. Or morning. Hard to tell with you lot.
 [L0182] (hello) MARROW: Ah, it's you. Come to check on me checking on you?
 [L0183] (hello) MARROW: Hello there. The hill's looking more lived-in.
@@ -393,7 +393,7 @@ ANY TIME: CURIOS YOU CAN CLICK IN THE WORKSHOP
 [L0211] BINK: Something tall was standing in the frost by the far wall. It's gone now. It was probably a post.
 [L0212] (after the first Thaw ring) BINK: The gray stops right at the edge of the Thaw. It leans in, like it's listening.
 [L0213] (after meeting Marrow) MARROW: Ottilie used to watch the valley through that every night. I thought she was looking for something. Now I think she was keeping watch.
-[L0214] (after the Night Visitor) BINK: Footprints in the frost, three toes, going round and round the glasshouse. Never any closer.
+[L0214] (after the Night Visitor) BINK: Footprints in the frost, three toes, going around and around the glasshouse. Never any closer.
 (NEW, after the Night Visitor) BINK: A lantern out on the stilled river last night. Nobody rows the gray water. Nobody.
 [L0215] (after the Graft Sapling takes) BINK: The hill below the glass looks like it's waiting. As if the plots know trees are coming.
 

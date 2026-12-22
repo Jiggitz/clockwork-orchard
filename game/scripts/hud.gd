@@ -62,6 +62,7 @@ var _toast_wait: Array = []      ## toasts waiting for room: [text, colour]
 var watch_panel: PanelContainer
 var year_panel: PanelContainer
 var year_pick: Button            ## opens the three Years on offer, in winter
+var years_open := false          ## the Year Ahead's cards are the page that is open
 var veil: ColorRect
 var modal: PanelContainer
 var modal_mid: CenterContainer
@@ -864,6 +865,8 @@ func _panel_prune() -> void:
 	var head := label("Cut the tree back", 18, TEAL, true)
 	panel_body.add_child(head)
 	panel_body.add_child(para("You lose your Yield, Rings and Fittings. You keep Grafts, Graft traits, Schematics, the Movement, the Satchel and the Thaw.", 420))
+	if sim.strays.open():
+		panel_body.add_child(para(PRUNE_STRAYS, 420))
 	var l := para("", 420, 17, CREAM)
 	panel_body.add_child(l)
 	var go := button("Prune the tree", func() -> void: _confirm_prune())
@@ -1551,6 +1554,7 @@ func _open_modal(head: String, w: float) -> VBoxContainer:
 	for c in modal.get_children():
 		modal.remove_child(c)
 		c.queue_free()
+	years_open = false
 	var v := VBoxContainer.new()
 	v.custom_minimum_size.x = w
 	v.add_theme_constant_override("separation", 14)
@@ -1565,6 +1569,7 @@ func _open_modal(head: String, w: float) -> VBoxContainer:
 
 func close_modal() -> void:
 	veil.visible = false
+	years_open = false
 
 
 func open_box(tier: String) -> void:
@@ -1639,7 +1644,7 @@ func open_all_boxes() -> void:
 		var d: Dictionary = sim.bal.items[id]
 		v.add_child(label("%s%s" % [d.name, "" if int(items[id]) == 1 else " ×%d" % int(items[id])], 18, TEAL, true))
 	if not items.is_empty():
-		v.add_child(para("The trinkets are in the Satchel.", 460, 15))
+		v.add_child(para("They are in the Satchel.", 460, 15))
 	v.add_child(button("Lovely", close_modal))
 	if panel_open == "satchel":
 		_fill_panel()
@@ -1818,7 +1823,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			say("Look out past the glass! %s" % d.text, 7.0)
 		"grafted":
 			if d.kind == "hybrid":
-				toast("A hybrid takes: %s! %s" % [d.name, d.text], OrchardView.BUD)
+				toast(hybrid_note(d), OrchardView.BUD)
 			else:
 				toast("The join holds: %s a little stronger" % " and ".join(d.names), OrchardView.GREEN)
 		"dressed", "decorated":
@@ -2030,6 +2035,8 @@ func refresh() -> void:
 		season_note.text += "\n" + KeepingPanel.year_note(self)
 	season_key.visible = int(sim.s.items.get("season_key", 0)) > 0
 	year_pick.visible = not sim.keeping.k.year_offer.is_empty()
+	if years_open and veil.visible and sim.keeping.k.year_offer.is_empty():
+		close_modal()   # spring has come: the cards can no longer be chosen
 	year_pick.text = "The Year Ahead" if sim.keeping.year_choice_waits() else "Year chosen  ✓"
 	for y: String in res:
 		res[y].cell.visible = y == "gears" or sim.s.total[y] > 0.0
@@ -2080,6 +2087,20 @@ func _shade(l: Label) -> Label:
 	l.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.85))
 	l.add_theme_constant_override("outline_size", 5)
 	return l
+
+
+## What a Prune does to Strays (Strays.on_prune): shown on the Pruning page once a Knot has opened.
+const PRUNE_STRAYS := "Strays on the tree are cut back with it, and a Magpie Thorn's hoard is paid out. Their Knots open again as the Trunk regrows. Every Stray you have found stays in the Stray Book."
+
+
+## The notice for a new hybrid. With every Binding place full, it does nothing yet, so say so.
+func hybrid_note(d: Dictionary) -> String:
+	var kp := sim.keeping
+	var id := String(d.get("id", ""))
+	if kp.binding() and not id in kp.k.bound and kp.k.bound.size() >= kp.bind_slots():
+		var when := "You can bind it at the Graft Sapling now." if kp.can_rebind() else "You may bind it after the next Prune."
+		return "A hybrid takes: %s! The Brass Apple already carries %d bound hybrids, so this one waits on the Sapling. %s" % [d.name, kp.bind_slots(), when]
+	return "A hybrid takes: %s! %s" % [d.name, d.text]
 
 
 ## "The Mill" inside a sentence is "the Mill"; "Marrow's Apiary" stays as it is.
