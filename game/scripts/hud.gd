@@ -1217,6 +1217,32 @@ func _build_lesson() -> void:
 	_pin(lesson, Control.PRESET_BOTTOM_LEFT, Vector2(20, -100))
 
 
+func lesson_by(id: String) -> Dictionary:
+	for l: Dictionary in txt.lessons:
+		if l.id == id:
+			return l
+	return {}
+
+
+## A talk's time has come: its gift is given and it joins the queue (or is marked learned,
+## if Lessons are skipped).
+func _come_due(l: Dictionary) -> void:
+	_seen[l.id] = true
+	# A Lesson's gift is given once, even if the orchard is closed before Bink gets to it.
+	if not l.id in sim.s.lesson_gifts:
+		sim.s.lesson_gifts.append(l.id)
+		sim.hands.lesson_gift(l.id)
+	if sim.fits(l):
+		_queue.append(l)
+	else:
+		sim.s.lessons.append(l.id)
+
+
+const LESSON_GAP_FROM := 600.0   ## seconds played before taught Lessons are spaced out
+var lesson_gap := 60.0           ## seconds between one talk ending and the next taught Lesson
+var _talk_ended := -1000000      ## when the last talk ended, in ticks
+
+
 func _check_lessons() -> void:
 	if _arriving or (sill != null and sill.on):
 		return
@@ -1224,15 +1250,20 @@ func _check_lessons() -> void:
 		if l.id in sim.s.lessons or _seen.has(l.id):
 			continue
 		if sim.stat_of(l.stat) >= float(l.target):
-			_seen[l.id] = true
-			sim.hands.lesson_gift(l.id)
-			if sim.fits(l):
-				_queue.append(l)
-			else:
-				sim.s.lessons.append(l.id)
+			# "first": a Lesson that must be heard before this one comes due with it, ahead of it.
+			var first := lesson_by(String(l.get("first", "")))
+			if not first.is_empty() and not first.id in sim.s.lessons and not _seen.has(first.id):
+				_come_due(first)
+			_come_due(l)
 	if not lesson.visible and not veil.visible and not _queue.is_empty():
 		# While Bink is out on an errand, her talks wait for her to come home.
+		# After the first ten minutes, taught Lessons come one at a time with a breath between
+		# them, so a Prune or a Thaw Ring does not bury the player in talk. Story talks never wait.
+		var resting: bool = float(sim.s.time) > LESSON_GAP_FROM and Time.get_ticks_msec() - _talk_ended < lesson_gap * 1000.0
 		for i in _queue.size():
+			# ("now": a Lesson about something already happening on screen, such as Rust Mites.)
+			if resting and bool(_queue[i].get("teach", false)) and not bool(_queue[i].get("now", false)):
+				continue
 			if world.bink.is_home() or not needs_bink(_queue[i]):
 				start_talk(_queue.pop_at(i))
 				break
@@ -1389,6 +1420,8 @@ func _end_talk() -> void:
 	guide.clear()
 	if not _replay and not _talk.id in sim.s.lessons:
 		sim.s.lessons.append(_talk.id)
+	if not _replay:
+		_talk_ended = Time.get_ticks_msec()
 	lesson.visible = false
 	lesson_text.text = ""
 	if _then.is_valid():

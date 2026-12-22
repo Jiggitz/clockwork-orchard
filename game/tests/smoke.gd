@@ -306,6 +306,51 @@ func check_tutor(sim: Sim, hud: Hud) -> void:
 	kp.tick(0.1)
 	ok = await have_lesson("binding")
 	check("Binding: the ring leads to the hybrids, and the binding is kept", ok and int(kp.k.bind_keeps) == 1)
+	# A breath between taught Lessons, once the first ten minutes are past.
+	await clear_popups()
+	hud.toggle_panel("")
+	sim.s.time = maxf(float(sim.s.time), Hud.LESSON_GAP_FROM + 1.0)
+	hud.lesson_gap = 3.0
+	hud._talk_ended = Time.get_ticks_msec()
+	hud._queue = [talk("town"), talk("pruned")]
+	await wait(0.5)
+	check("a story talk does not wait for the breath between Lessons", hud.lesson.visible and hud._talk.id == "pruned")
+	await clear_popups()
+	await wait(0.5)
+	check("a taught Lesson waits for it", not hud.lesson.visible and hud._queue.size() == 1)
+	await wait(3.2)
+	check("and comes when it is over", (hud.lesson.visible and hud._talk.id == "town") or "town" in sim.s.lessons)
+	await clear_popups()
+	hud.lesson_gap = 0.0
+	sim.s.lesson_gifts.erase("fork")
+	sim.s.lessons.erase("fork")
+	hud._seen.erase("fork")
+	var g0 := int(sim.s.grafts)
+	sim.s.rings.trunk = maxi(int(sim.s.rings.trunk), sim.orchard.fork_ring())
+	sim.orchard.o.forks.erase("trunk")
+	await wait(0.5)
+	hud._seen.erase("fork")
+	hud._queue.clear()
+	await wait(0.5)
+	check("a Lesson's gift is given once, though the Lesson comes due again", int(sim.s.grafts) == g0 + 1)
+	await clear_popups()
+	# "The Workbench" is always heard before "Lending a hand".
+	for id: String in ["workbench", "bench"]:
+		sim.s.lessons.erase(id)
+		hud._seen.erase(id)
+	hud._queue.clear()
+	hud.lesson_gap = 600.0
+	hud._talk_ended = Time.get_ticks_msec()
+	sim.s.bench_jobs_seen = 1
+	await wait(0.6)
+	var order: Array = hud._queue.map(func(l: Dictionary) -> String: return l.id)
+	check("The Workbench comes due ahead of Lending a hand", order.find("workbench") >= 0 and order.find("workbench") < order.find("bench"))
+	hud._queue = [talk("mites")]
+	await wait(0.5)
+	check("a Lesson about something on screen now does not wait", hud.lesson.visible and hud._talk.id == "mites")
+	hud.lesson_gap = 0.0
+	hud._queue.clear()
+	await clear_popups()
 	release_lessons(held)
 
 
@@ -1919,6 +1964,9 @@ func _run() -> void:
 	var world: World = main.world
 	# Bink keeps to her planter while the other checks click about; check_0112 tries her play.
 	world.bink.play.quiet = true
+	# The breath between taught Lessons is kept, only shorter, so the run does not take an
+	# hour; its full length is checked in check_tutor.
+	hud.lesson_gap = 2.0
 	await arrive()
 	# Skip ahead (Rob, 0.0.1.12): --only=<section> jumps a fresh orchard straight to one part
 	# of the run, with what that part needs set up, then stops. A minute instead of half an hour.
@@ -2872,7 +2920,7 @@ func check_windowsill(sim: Sim, world: World, hud: Hud) -> void:
 	release_lessons(held)
 	sim.s.lessons.erase("windowsill")
 	hud._seen.erase("windowsill")
-	sim.s.prunes = maxi(1, int(sim.s.prunes))
+	sim.s.prunes = maxi(2, int(sim.s.prunes))
 	sim.s.lessons_mode = "teach"
 	await wait(1.0)
 	check("a talk that comes due waits while the game is small", not hud.lesson.visible and sill.wants() == String(Game.text.windowsill.talk))
