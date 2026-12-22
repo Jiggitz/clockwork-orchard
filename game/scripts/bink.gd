@@ -23,7 +23,7 @@ const TURN := -0.5            ## she stands three-quarter on, and turns her head
 ## Colours taken from the portraits.
 const GOLD := Color(0.95, 0.66, 0.27)
 const COPPER := Color(0.78, 0.38, 0.18)
-const FUR := Color(0.15, 0.14, 0.155)
+const FUR := Color(0.21, 0.185, 0.185)   ## the fur round her eyes, for the lids
 
 ## How far each bone turns when she sits, and how far her hips drop.
 const SITTING := {
@@ -180,17 +180,40 @@ func _flat(c: Color, rough := 0.6) -> StandardMaterial3D:
 	return m
 
 
-## Plain fur for her eyelids, lit the same way as her coat so it stays the coat's colour
-## by lamplight.
-func _fur_plain() -> ShaderMaterial:
+## Fur for her eyelids: the coat's own shader over a small streaked picture in the colour
+## of the fur round her eyes, with a grain to match, so a shut eye reads as fur and not as
+## a smooth ball.
+func _fur_lid() -> ShaderMaterial:
+	var noise := FastNoiseLite.new()
+	noise.seed = 7
+	noise.frequency = 0.09
+	var n := 64
+	var c := Image.create(n, n, false, Image.FORMAT_RGB8)
+	var h := Image.create(n, n, false, Image.FORMAT_RGB8)
+	for y in n:
+		for x in n:
+			# Hairs run down the lid: fine across, long along.
+			var v := noise.get_noise_2d(x * 5.0, y * 0.9) * 0.5 + 0.5
+			# The lid's leading edge (the top of the picture) is her dark lash line.
+			var u := float(x) / n - 0.5
+			var t := float(y) / n
+			var lash := smoothstep(0.80, 0.90, 1.0 - t - absf(u) * 0.25)
+			# A second, thin line lower on the lid: the curve of a shut eye. It is up inside
+			# her brow while the eye is open.
+			var curve := 0.27 + 0.55 * u * u
+			lash = maxf(lash, (1.0 - smoothstep(0.016, 0.034, absf(t - curve))) * (1.0 - smoothstep(0.30, 0.38, absf(u))))
+			c.set_pixel(x, y, (FUR * (0.6 + 0.8 * v)).lerp(Color(0.012, 0.01, 0.012), lash))
+			h.set_pixel(x, y, Color(v, v, v))
+	h.bump_map_to_normal_map(3.0)
+	c.generate_mipmaps()
+	h.generate_mipmaps()
+	var o := Image.create(1, 1, false, Image.FORMAT_RGB8)
+	o.set_pixel(0, 0, Color(1.0, 0.95, 0.0))
 	var m := ShaderMaterial.new()
 	m.shader = FURRY
-	var c := Image.create(1, 1, false, Image.FORMAT_RGB8)
-	c.set_pixel(0, 0, FUR)
 	m.set_shader_parameter("coat", ImageTexture.create_from_image(c))
-	var o := Image.create(1, 1, false, Image.FORMAT_RGB8)
-	o.set_pixel(0, 0, Color(1.0, 0.9, 0.0))
 	m.set_shader_parameter("shine", ImageTexture.create_from_image(o))
+	m.set_shader_parameter("grain", ImageTexture.create_from_image(h))
 	return m
 
 
@@ -205,12 +228,13 @@ func _on(bone: String) -> Node3D:
 func _build_eyes() -> void:
 	for s: float in [1.0, -1.0]:
 		var socket := Node3D.new()
-		socket.position = Vector3(0, 0, -0.022)
+		# Set back and flattened, so the eye and its lid lie in the face and do not bulge.
+		socket.position = Vector3(0, 0, -0.0158)
 		socket.rotation = Vector3(-0.06, 0.26 * s, 0)
-		socket.scale = Vector3.ONE * EYE
+		socket.scale = Vector3(EYE, EYE, EYE * 0.8)
 		_on("eye_l" if s > 0.0 else "eye_r").add_child(socket)
 		# A dark rim, then copper-orange glass with a round pupil and a bright catch-light.
-		_part(socket, _ball(0.0515), _flat(Color(0.012, 0.01, 0.012), 0.4), Vector3(0, 0, -0.005)).scale = Vector3(1.0, 0.98, 0.85)
+		_part(socket, _ball(0.0478), _flat(Color(0.012, 0.01, 0.012), 0.9), Vector3(0, 0, -0.008)).scale = Vector3(1.0, 0.98, 0.85)
 		var glass := StandardMaterial3D.new()
 		glass.albedo_color = Color(0.74, 0.34, 0.03)
 		glass.emission_enabled = true
@@ -235,8 +259,17 @@ func _build_eyes() -> void:
 		half.is_hemisphere = true
 		half.radial_segments = 28
 		half.rings = 10
-		var fur := _fur_plain()
-		_part(lid, half, fur, Vector3.ZERO)
+		# The fur picture is laid flat over the dome, so the hairs run down a shut eye.
+		var arr := half.get_mesh_arrays()
+		var uv := PackedVector2Array()
+		for p: Vector3 in arr[Mesh.ARRAY_VERTEX]:
+			uv.append(Vector2(p.x, -p.z) / 0.105 + Vector2(0.5, 0.5))
+		arr[Mesh.ARRAY_TEX_UV] = uv
+		arr[Mesh.ARRAY_TANGENT] = null
+		var st := SurfaceTool.new()
+		st.create_from_arrays(arr)
+		st.generate_tangents()
+		_part(lid, st.commit(), _fur_lid(), Vector3.ZERO)
 		_lids.append(lid)
 
 
@@ -249,17 +282,23 @@ func _build_mouth() -> void:
 	_smile.position = Vector3(0, -0.002, 0.006)
 	at.add_child(_smile)
 	_mouth = Node3D.new()
-	_mouth.position = Vector3(0, -0.013, -0.003)
+	_mouth.position = Vector3(0, -0.013, 0.0)
 	_mouth.rotation.x = 0.3
 	at.add_child(_mouth)
-	_part(_mouth, _ball(0.024), _flat(Color(0.10, 0.02, 0.02), 0.5), Vector3.ZERO).scale = Vector3(1.0, 0.85, 0.6)
-	_part(_mouth, _ball(0.015), _flat(Color(0.72, 0.27, 0.25), 0.4), Vector3(0, -0.008, 0.006)).scale = Vector3(1.0, 0.6, 0.75)
+	# The inside is a dark, matte hollow lying flat in her muzzle, with a small pink tongue
+	# on its floor and two fangs under the lip. Nothing here stands out past her lips.
+	var inside := _flat(Color(0.035, 0.008, 0.01), 1.0)
+	inside.metallic_specular = 0.0
+	_part(_mouth, _ball(0.024), inside, Vector3.ZERO).scale = Vector3(1.0, 0.85, 0.2)
+	var tongue := _flat(Color(0.80, 0.30, 0.44), 0.85)
+	tongue.metallic_specular = 0.15
+	_part(_mouth, _ball(0.013), tongue, Vector3(0, -0.0085, 0.0025)).scale = Vector3(0.95, 0.55, 0.3)
 	for s: float in [-1.0, 1.0]:
 		var fang := CylinderMesh.new()
-		fang.top_radius = 0.0032
+		fang.top_radius = 0.0028
 		fang.bottom_radius = 0.0
-		fang.height = 0.011
-		_part(_mouth, fang, _flat(Color(0.95, 0.92, 0.85), 0.3), Vector3(0.012 * s, 0.011, 0.012))
+		fang.height = 0.009
+		_part(_mouth, fang, _flat(Color(0.95, 0.92, 0.85), 0.5), Vector3(0.011 * s, 0.012, 0.0045))
 
 
 ## A smooth line through a few points.
@@ -673,7 +712,7 @@ func _jaw(open: float) -> void:
 	var curl := float(_mood[6])
 	_smile.scale.y = curl if absf(curl) > 0.1 else 0.1
 	_smile.visible = not _mouth.visible
-	_mouth.scale = Vector3(0.75 + open * 0.25 + wide * 0.5, maxf(0.08, open) + wide * 1.1, 1.0 + wide * 0.4)
+	_mouth.scale = Vector3(0.6 + open * 0.2 + wide * 0.25, maxf(0.08, open) + wide * 0.75, 1.0)
 
 
 func _advance_tail(dt: float, air: float) -> void:

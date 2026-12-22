@@ -218,12 +218,21 @@ func _bink(dir: String, hud: Hud) -> void:
 	b.hold(false, 0)
 	await get_tree().create_timer(1.5).timeout
 	await _shot(dir, "bink-0-game-view")
+	for mi: MeshInstance3D in b._skel.find_children("*", "MeshInstance3D", false, false):
+		var surf: Dictionary = RenderingServer.mesh_get_surface(mi.mesh.get_rid(), 0)
+		print("bink lods: %d" % (surf.get("lods", []) as Array).size())
+	# A blink, as the game's own camera sees it.
+	get_tree().paused = true
+	for l: Node3D in b._lids:
+		l.rotation.x = 1.35
+	await _shot(dir, "bink-0-game-view-blink")
+	get_tree().paused = false
 	var cam := Camera3D.new()
 	cam.fov = 26.0
 	w.add_child(cam)
 	cam.make_current()
 	# name, pose (or ""), sitting, seconds to settle, extra
-	var all := [["stand", "", 0.0, 1.2, ""], ["sit", "", 1.0, 1.6, ""], ["hop", "", 0.0, 0.2, "hop"], ["trot-a", "", 0.0, 0.6, "trot0"], ["trot-b", "", 0.0, 0.6, "trot1"],
+	var all := [["stand", "", 0.0, 1.2, ""], ["blink", "", 0.0, 1.2, "blink"], ["sit", "", 1.0, 1.6, ""], ["hop", "", 0.0, 0.2, "hop"], ["trot-a", "", 0.0, 0.6, "trot0"], ["trot-b", "", 0.0, 0.6, "trot1"],
 		["talk", "", 1.0, 1.2, "talk"], ["sniff", "sniff", 0.0, 1.4, ""], ["look-back", "look_back", 0.0, 1.4, ""], ["crouch", "crouch", 0.0, 1.4, ""],
 		["bat", "bat", 0.0, 0.5, ""], ["watch-up", "watch_up", 1.0, 1.5, ""], ["swat-up", "swat_up", 1.0, 1.35, ""], ["sit-tuck", "sit_tuck", 1.0, 1.6, ""],
 		["knead", "knead", 1.0, 1.5, ""], ["stretch", "stretch", 0.0, 1.4, ""], ["yawn", "yawn", 1.0, 1.0, ""], ["wash", "wash", 1.0, 1.8, ""],
@@ -257,16 +266,62 @@ func _bink(dir: String, hud: Hud) -> void:
 			b._mood_and_parts(0.001, 0.0, 0.0)
 		elif q[4] == "talk":
 			b._jaw(1.0)
+		elif q[4] == "blink":
+			for l: Node3D in b._lids:
+				l.rotation.x = 1.35
 		for v: Array in [["front", 0.45], ["side", -0.9], ["back", 0.45 + PI * 1.15]]:
 			var yaw: float = b.rotation.y + float(v[1])
 			var at: Vector3 = b.global_position + Vector3(0, 0.08, 0)
 			cam.look_at_from_position(at + Vector3(sin(yaw) * 3.0, 0.5, cos(yaw) * 3.0), at)
 			await _shot(dir, "bink-%s-%s" % [q[0], v[0]])
+		# Her face, close.
+		var head: Vector3 = b._skel.global_transform * b._skel.get_bone_global_pose(b._bones.head).origin + Vector3(0, 0.06, 0)
+		var to_cam := (w.cam.global_position - head).normalized()
+		cam.look_at_from_position(head + to_cam * 1.2, head)
+		await _shot(dir, "bink-%s-face" % q[0])
 	get_tree().paused = false
 	play.stop()
 	b.talking = false
+	if pick.is_empty() or "trip" in pick:
+		await _bink_trip(dir, b, cam, w)
 	cam.queue_free()
 	w.cam.make_current()
+
+
+## Her errand trip, stepped by hand so each moment can be looked at: the leap off the
+## planter, the trot away, the trot back and the leap up again.
+func _bink_trip(dir: String, b: BinkBody, cam: Camera3D, w: World) -> void:
+	b.come_home_now()
+	b.hold(false, 0)
+	await get_tree().create_timer(1.0).timeout
+	get_tree().paused = true
+	var c := w.cam.global_position
+	var you := atan2(c.x, c.z)
+	var t := 0.0
+	b.away = true
+	var marks := [[0.35, "1-leap-down"], [1.2, "2-trot-out-a"], [1.5, "3-trot-out-b"]]
+	for m: Array in marks:
+		while t < float(m[0]):
+			b._advance_trip(0.05, you)
+			t += 0.05
+		var at: Vector3 = b.global_position + Vector3(0, -0.2, 0)
+		cam.look_at_from_position(at + (c - at).normalized() * 3.2, at)
+		await _shot(dir, "bink-trip-%s" % m[1])
+	b._trip = "gone"
+	b.away = false
+	var walk_s := (b._trip_down.distance_to(b._trip_dir * BinkBody.GONE_AT)) / BinkBody.TROT
+	t = 0.0
+	marks = [[walk_s - 0.6, "4-trot-back"], [walk_s + 0.4, "5-leap-up"], [walk_s + 1.2, "6-home"]]
+	for m: Array in marks:
+		while t < float(m[0]):
+			b._advance_trip(0.05, you)
+			t += 0.05
+		var at: Vector3 = b.global_position + Vector3(0, -0.2, 0)
+		cam.look_at_from_position(at + (c - at).normalized() * 3.2, at)
+		await _shot(dir, "bink-trip-%s" % m[1])
+	print("bink trip: home again = %s" % b.is_home())
+	b.come_home_now()
+	get_tree().paused = false
 
 
 ## Marrow's full 3D model (0.0.1.13) on his walk: from the Orchard view's own camera, then
