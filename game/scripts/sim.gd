@@ -300,10 +300,26 @@ func _produce(b: String, dt: float) -> void:
 			starved[b] = u
 	for u: String in d.uses:
 		s["yield"][u] = maxf(0.0, s["yield"][u] - want * share * float(d.uses[u]) * use_mul(b))
+	if b == "refinery":
+		want *= _sluice(want, share, dt)
 	gain(d.makes, want * share)
 	if b == "sap_tap" and orchard and orchard.wellspring() > 0.0:
 		gain("gears", want * share * orchard.wellspring())
 	out_rate[b] = want * share / dt
+
+
+## The Sap Sluice runs only on what the Refinery has to spare once its own Sap is drawn,
+## so it can never cost an orchard Oil. Takes the extra Sap and gives back how many times
+## the Oil it makes.
+func _sluice(want: float, share: float, dt: float) -> float:
+	if share < 1.0 or not "sap_sluice" in s.fittings:
+		return 1.0
+	var d: Dictionary = bal.sluice
+	var need := want * float(bal.branches.refinery.uses.sap) * use_mul("refinery")
+	var spare := _made_now("sap") * dt * float(bal.feed_share.sap) - need
+	var open := clampf(spare / maxf(need * (float(d.use) - 1.0), 0.000001), 0.0, 1.0)
+	s["yield"].sap = maxf(0.0, s["yield"].sap - need * (float(d.use) - 1.0) * open)
+	return 1.0 + (float(d.oil) - 1.0) * open
 
 
 func _made_now(y: String) -> float:
@@ -711,7 +727,7 @@ func click_hatch() -> void:
 
 # --- Pruning ---------------------------------------------------------------
 
-## Grafts this tree would bring now. Past the first fifty they come more slowly (the square
+## Grafts this tree would bring now. Past the first eighty they come more slowly (the square
 ## root of the rest), so a late Prune pays about a hundred and not thousands.
 func grafts_pending() -> int:
 	var g := pow(s.made.fruit / float(bal.graft.fruit_per_graft), float(bal.graft.power))
@@ -1156,7 +1172,8 @@ func thaw_radius() -> float:
 	var lo_w := 0.0
 	var lo_r := float(t.start_radius)
 	for i in t.rings.size():
-		if s.warmth < thaw_ask(i):
+		# A Ring held back by its time floor holds the color back with it.
+		if s.warmth < thaw_ask(i) or i >= int(s.thaw):
 			return lerpf(lo_r, float(t.ring_radius[i]), clampf((s.warmth - lo_w) / (thaw_ask(i) - lo_w), 0.0, 1.0))
 		lo_w = thaw_ask(i)
 		lo_r = float(t.ring_radius[i])

@@ -425,7 +425,6 @@ func _town(dir: String, sim: Sim, hud: Hud) -> void:
 		return
 	var cuts: Array = [["wide", 0.0, 0.62, 34.0], ["square", 0.5, 0.5, 19.0], ["mill", -1.2, 0.55, 22.0], ["east", 1.9, 0.5, 22.0]]
 	var want: String = Game.args.get("cut", "")
-	var rings: Array = sim.bal.thaw.rings
 	sim.s.season = 1
 	sim.s.season_t = 5.0
 	w.set_season(sim.season(), true)
@@ -441,7 +440,7 @@ func _town(dir: String, sim: Sim, hud: Hud) -> void:
 		if not mid in sim.s.lessons:
 			sim.s.lessons.append(mid)
 	sim.s.thaw = {"frost": 0, "ring1": 1}.get(stage, 2)
-	sim.s.warmth = 0.0 if stage == "frost" else float(rings[int(sim.s.thaw) - 1]) + 1.0
+	sim.s.warmth = 0.0 if stage == "frost" else sim.thaw_ask(int(sim.s.thaw) - 1) + 1.0
 	await get_tree().create_timer(1.5).timeout
 	var give := func(id: String, n: int) -> void:
 		for i in mini(n, vl.list_of(id).size()):

@@ -34,6 +34,7 @@ and Act II begins where the Heartseed lesson ends.
   `(fast_ref / seconds played) ^ fast_power`, between 1 and `fast_most` (`s.thaw_scale`, see
   `Sim.thaw_ask`). Always ask `thaw_ask(i)`, not `thaw.rings[i]`.
 - **Sunday Garden** has a time floor on both Thaw Rings (`thaw_floor` on the tempo) and no scaling.
-- **Sap Sluice**, a Refinery Fitting at ring 26, burns three times the Sap for 1.6× the Oil.
+- **Sap Sluice**, a Refinery Fitting at ring 26, runs on the Sap the Refinery has to spare: up to three times the Sap
+  for up to 1.6× the Oil (`sluice` in balance.json, `Sim._sluice`). It never lowers the Oil when Sap is short.
 - Moments, lamps, Bell Meetings, recipes and threads give about a quarter less Craft.
 

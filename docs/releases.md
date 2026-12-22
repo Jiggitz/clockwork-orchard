@@ -51,6 +51,13 @@ Windows file version 0.0.1.13. Not built yet.
   - **Binding** (two Seed-Works parts mended): the tree carries three hybrids at a time, each half again as strong. Older orchards with more than three hybrids keep them all, but only the bound ones work.
   - Six new Bink's Lessons teach them. Test: `--only=keeping`.
   - **Choices are never made for you, or saved up:** a Knot waiting on the Keeper does not count down while the game is closed, and no Year is chosen for an absent Keeper (the Year in hand runs on). After a Prune the binding and a change of Leaning stay free for the rest of that season and all of the next, then are kept by themselves; seasons that turn while the game is closed do not count. "Cut back" asks once before it cuts a Stray.
+- **Player progression (Rob):** six changes so hours 1 to 6 hold their pace (docs/keeping.md, "Pacing picks").
+  - **Thaw Ring 2** is sized by how quickly the orchard reached Ring 1, up to six times larger for a fast Keeper.
+  - **Leaning ranks:** Grafts deepen the Leaning in hand, up to rank 5. Past 80 Grafts, a Prune pays more slowly.
+  - **The Cradle** takes a quarter of its Gears and Oil in any one season.
+  - **The Seed-Spring** can be wound three ways: a Wind Streak of 30, 300 Clean Strikes, or 3,000 winds.
+  - **The Heartseed ripens** for a Year once all four parts are mended.
+  - **Sap Sluice,** a new Refinery Fitting, turns spare Sap into more Oil. **Sunday Garden** has a least time before each Thaw Ring.
 - **The Almanac (Rob):** a new menu at the bottom right for everything the Keeper reads or collects, in place of the Wren's Archive button. Six tabs along the top (scripts/almanac_panel.gd, `Hud.panel_tabs`):
   - **Lessons** (Bink's Lessons, from the Satchel), **Hallmarks** (from the Commission Board), **Journal** and **People** (from Wren's Archive), **Collections** (Trinkets, Marked Fruit kinds, Hybrids, Moments Returned, the Keepsake Shelf, Night Sightings and The Returning) and **The Tree** (Graft traits and built Schematics).
   - Favors still to do are at Hollowmere's market. Things to use, buy or do stay in their own menus.

@@ -609,9 +609,24 @@ func check_keeping(sim: Sim, hud: Hud) -> void:
 	garden.s.warmth = garden.thaw_ask(0) * 2.0
 	garden.tick(0.1)
 	check("Sunday Garden holds Thaw Ring 1 until ten minutes are played", int(garden.s.thaw) == 0)
+	check("and the color waits with it at the edge of that Ring", garden.thaw_radius() <= float(garden.bal.thaw.ring_radius[0]) + 0.01)
 	garden.s.time = 601.0
 	garden.tick(0.1)
 	check("then lets it open", int(garden.s.thaw) == 1)
+	# The Sap Sluice only ever helps: it runs on Sap the Refinery has to spare.
+	var oil := {}
+	for tap: int in [1, 12, 40]:
+		for on: bool in [false, true]:
+			var sl := Sim.new(Game.balance, {"time": 9000.0, "rings": {"trunk": 60, "sap_tap": tap, "refinery": 26, "bloom": 0}, "fittings": ["sap_sluice"] if on else []})
+			var sap_was := 0.0
+			for n in 5:
+				sap_was = float(sl.s["yield"].sap)
+				sl.tick(0.1)
+			oil["%d%s" % [tap, on]] = float(sl.out_rate.refinery)
+			oil["sap%d%s" % [tap, on]] = float(sl.s["yield"].sap) - sap_was
+	print("sluice ", oil)
+	check("the Sap Sluice never lowers the Oil when Sap runs short", oil["1true"] >= oil["1false"] * 0.999 and oil["12true"] >= oil["12false"] * 0.999)
+	check("with Sap to spare it makes 1.6 times the Oil and drinks more Sap", is_equal_approx(oil["40true"], oil["40false"] * 1.6) and oil["sap40true"] < oil["sap40false"])
 	# Calmer Graft payouts.
 	var fruit0 := float(sim.s.made.fruit)
 	sim.s.made.fruit = 70.0 * pow(80.0, 2.0)
@@ -3491,7 +3506,7 @@ func check_pacing(_sim: Sim, world: World, hud: Hud) -> void:
 	var by_set := {}
 	for f: Dictionary in a.bal.schematics:
 		by_set[int(f.set)] = int(by_set.get(int(f.set), 0)) + 1
-	check("30 Schematics on six pages %s" % [by_set], a.bal.schematics.size() == 30 and by_set.size() == 6 and a.bal.bench.sets.size() == 6)
+	check("31 Schematics on six pages %s" % [by_set], a.bal.schematics.size() == 31 and by_set.size() == 6 and a.bal.bench.sets.size() == 6)
 	check("only the first page is there at the start", a.sets_open() == 1 and a.schematic_known(a.schematic_by("escapement_polish")) and not a.schematic_known(a.schematic_by("self_winder")))
 	for y: String in Sim.YIELDS:
 		a.gain(y, 1.0e7)
