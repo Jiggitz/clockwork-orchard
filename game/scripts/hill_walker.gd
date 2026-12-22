@@ -72,7 +72,7 @@ func _build() -> void:
 	# The figure itself: scripts/villager_body.gd.
 	var fig := VillagerBody.new()
 	add_child(fig)
-	fig.build_marrow()
+	fig.build_marrow_model()
 	_fig = fig
 	_body = fig
 	_mats = fig.mats

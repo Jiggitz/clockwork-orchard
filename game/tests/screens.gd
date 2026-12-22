@@ -52,6 +52,10 @@ func _ready() -> void:
 		await _hilltree(dir, sim, hud)
 		get_tree().quit()
 		return
+	if Game.args.get("only", "") == "marrow":
+		await _marrow(dir, sim, hud)
+		get_tree().quit()
+		return
 	if Game.args.get("only", "") == "hill":
 		await _hill(dir, sim, hud)
 		get_tree().quit()
@@ -196,6 +200,46 @@ func _dev(dir: String, sim: Sim, hud: Hud) -> void:
 		await get_tree().create_timer(0.3).timeout
 	await get_tree().create_timer(1.0).timeout
 	await _shot(dir, "9-story-check")
+
+
+## Marrow's full 3D model (0.0.1.13) on his walk: from the Orchard view's own camera, then
+## from close by, mid-stride and with a hand up to talk, front, side and back.
+func _marrow(dir: String, sim: Sim, hud: Hud) -> void:
+	var w: World = main.world
+	if not sim.orchard.planted():
+		sim.orchard._plant()
+	hud.root.visible = false
+	sim.s.season = 1
+	w.set_season("summer", true)
+	hud.toggle_panel("hillside")
+	await get_tree().create_timer(3.5).timeout
+	hud.root.visible = false
+	var wk: HillWalker = main.orchard_view.walker
+	wk.start()
+	wk._row = 1
+	wk._a = World.HILL_A + 0.25
+	await get_tree().create_timer(2.6).timeout
+	await _shot(dir, "marrow-1-view-walking")
+	var cam := Camera3D.new()
+	cam.fov = 30.0
+	w.add_child(cam)
+	cam.make_current()
+	for shot: Array in [["2-walk-front", 25.0, 6.0, 1.1], ["3-walk-side", 90.0, 6.0, 1.1], ["4-walk-back", 200.0, 6.0, 1.1], ["5-face", 10.0, 2.2, 1.85]]:
+		var yaw: float = wk._body.rotation.y + deg_to_rad(shot[1])
+		var at: Vector3 = wk.global_position + Vector3(0, shot[3], 0)
+		cam.look_at_from_position(at + Vector3(sin(yaw), 0.05, cos(yaw)) * float(shot[2]), at)
+		await _shot(dir, "marrow-" + str(shot[0]))
+	wk.greet()
+	await get_tree().create_timer(1.2).timeout
+	for shot: Array in [["6-talk-front", 20.0, 6.0, 1.1], ["7-talk-close", 20.0, 3.2, 1.5]]:
+		var yaw: float = wk._body.rotation.y + deg_to_rad(shot[1])
+		var at: Vector3 = wk.global_position + Vector3(0, shot[3], 0)
+		cam.look_at_from_position(at + Vector3(sin(yaw), 0.05, cos(yaw)) * float(shot[2]), at)
+		await _shot(dir, "marrow-" + str(shot[0]))
+	cam.queue_free()
+	w.cam.make_current()
+	await _shot(dir, "marrow-8-view-talking")
+	print("MARROW bones=", wk._fig._sk.get_bone_count(), " mats=", wk._mats.size())
 
 
 ## The hillside (0.0.1.07): the Orchard view by day and at dusk, dressed the real way.
