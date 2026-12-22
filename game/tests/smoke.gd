@@ -1621,9 +1621,9 @@ func check_main_menu() -> void:
 	await wait(0.5)
 	check("its camera circles the glasshouse from outside, over the ground", Vector2(cam_out.position.x, cam_out.position.z).length() > World.DOME_R + 10.0 and cam_out.position.y > main.world.height(cam_out.position.x, cam_out.position.z) + 3.0 and main.world.orbit > turn0)
 	check("with the valley in color, the road lit and Strays on the tree", main.menu_view != null and main.world._thaw > 200.0 and main.world.town.wayside._lit == Game.balance.valley.road.lamps.size() and Game.sim.strays.st.knots.size() == 4)
-	for s: String in ["New Game", "Continue", "Load Game", "Settings", "Quit"]:
+	for s: String in ["New Game", "Continue Game", "Load Game", "Settings", "Quit"]:
 		check("button: " + s, in_menu(s) != null and in_menu(s).text == s)
-	check("Continue is greyed out with no saves", in_menu("Continue").disabled and Game.latest_slot() == 0)
+	check("Continue Game is greyed out with no saves", in_menu("Continue Game").disabled and Game.latest_slot() == 0)
 	check("the main menu plays Winding Up", Game.sfx.now_playing == "winding_up")
 	var ver := str(ProjectSettings.get_setting("application/config/version"))
 	var presets := ConfigFile.new()
@@ -1820,16 +1820,12 @@ func check_slots() -> void:
 	check("nothing is saved before the Ledger is signed", not Game.save() and Game.look_at_slot(3).is_empty())
 	put(3, "Cleo", now - 900.0)
 	main._to_menu()
-	check("Continue picks the latest orchard", Game.latest_slot() == 2 and not in_menu("Continue").disabled)
+	check("Continue Game picks the latest orchard", Game.latest_slot() == 2 and not in_menu("Continue Game").disabled)
 	await press(in_menu("Load Game"))
 	var words: Array = menu.root.find_child("Slot1", true, false).find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 	check("a slot shows who, act, level, Tempo, time and date %s" % [words], "Ada" in words[0] and "Act I" in words[1] and "Keeper Level 1" in words[1] and "True Seasons" in words[1] and "Played" in words[2] and "Saved" in words[2])
 	await shot("m-load")
-	check("Load Game offers Continue too, naming the latest orchard", in_menu("Continue", "Latest") != null and "Bram" in (menu.root.find_child("Latest", true, false).get_child(1) as Label).text)
-	await press(in_menu("Continue", "Latest"))
-	check("and it opens that orchard", Game.playing and Game.slot == 2 and Game.sim.s.ledger.name == "Bram" and menu.page == "")
-	main._on_chosen("leave", 0)
-	await press(in_menu("Load Game"))
+	check("Load Game has no Continue of its own", find("Continue Game", menu.root) == null and find("Continue", menu.root) == null)
 	await press(in_menu("Load", "Slot1"))
 	check("Load opens that slot", Game.playing and Game.slot == 1 and Game.sim.s.ledger.name == "Ada" and main.hud != null and menu.page == "")
 	main._on_chosen("leave", 0)
@@ -2170,10 +2166,10 @@ func check_pause() -> void:
 	await tap(KEY_ESCAPE)
 	await press(in_menu("Main Menu"))
 	await wait(0.2)
-	check("Main Menu leaves, and Continue is ready", menu.page == "main" and main.hud == null and not in_menu("Continue").disabled)
-	await press(in_menu("Continue"))
+	check("Main Menu leaves, and Continue Game is ready", menu.page == "main" and main.hud == null and not in_menu("Continue Game").disabled)
+	await press(in_menu("Continue Game"))
 	await wait(0.3)
-	check("Continue picks up where you left off", Game.playing and Game.sim.s.ledger.name == who and int(Game.sim.s.prunes) == prunes and main.hud.sim == Game.sim and main.sim == Game.sim)
+	check("Continue Game picks up where you left off", Game.playing and Game.sim.s.ledger.name == who and int(Game.sim.s.prunes) == prunes and main.hud.sim == Game.sim and main.sim == Game.sim)
 
 
 func done() -> void:
@@ -2204,7 +2200,7 @@ func _run() -> void:
 	await wait(1.5)
 	if Game.args.has("oldhome"):
 		check("the old orchard is in slot 1, and its first copy stays", not Game.read_slot(1).is_empty() and FileAccess.file_exists(Game.args.oldhome + "/orchard.json"))
-		await press(in_menu("Continue"))
+		await press(in_menu("Continue Game"))
 		await arrive_short(true)
 		Game.save()
 		Game._bring_old_save()
