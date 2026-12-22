@@ -9,11 +9,17 @@ const DEFAULTS := {
 	"audio": {"master": 80, "music": 80, "effects": 80, "ambience": 60, "interface": 60, "mute_away": true, "music_track": "story"},
 	"video": {"mode": "windowed", "resolution": "fill", "monitor": 0, "vsync": true, "fps": 60, "ui_scale": 100},
 	"graphics": {"preset": "high", "shadows": "high", "ssao": true, "glow": true, "mist": true, "reflections": "on", "shafts": true,
-		"glass": "high", "floor_light": true, "particles": "high", "aa": "msaa4", "render_scale": 100, "brightness": 100, "custom": {}, "tuned": false},
+		"glass": "high", "floor_light": true, "bending": true, "mirrors": true, "room": "high",
+		"trees": "high", "grass": "high", "land": "high", "water": "high", "clouds": "high", "town": "high",
+		"rain": "high", "particles": "high", "aa": "msaa4", "render_scale": 100, "brightness": 100, "custom": {}, "tuned": false},
 	"gameplay": {"text_speed": "normal", "autosave": 60, "report": true, "numbers": "short", "easy_hands": false, "beat": true, "evenings": true},
 	"controls": {"sensitivity": 100, "invert": false, "drag": true, "edge": false,
 		"key_pause": KEY_ESCAPE, "key_tend": KEY_SPACE, "key_left": KEY_A, "key_right": KEY_D, "key_up": KEY_W, "key_down": KEY_S, "key_in": KEY_E, "key_out": KEY_Q},
 }
+
+## The three levels of an effect that has them (Rob: Low / Medium / High for every costly piece of the world).
+const LEVELS := [["Low", "low"], ["Medium", "medium"], ["High", "high"]]
+const LEVEL := {"low": 0, "medium": 1, "high": 2}
 
 ## Every option with a fixed set of answers: [what the player reads, what is kept].
 const CHOICES := {
@@ -26,6 +32,8 @@ const CHOICES := {
 	"graphics.shadows": [["Off", "off"], ["Low", "low"], ["Medium", "medium"], ["High", "high"], ["Ultra", "ultra"]],
 	"graphics.reflections": [["Off", "off"], ["On", "on"], ["Fine", "fine"]],
 	"graphics.glass": [["Off", "off"], ["Low", "low"], ["High", "high"]],
+	"graphics.room": LEVELS, "graphics.trees": LEVELS, "graphics.grass": LEVELS, "graphics.land": LEVELS, "graphics.water": LEVELS,
+	"graphics.clouds": LEVELS, "graphics.town": LEVELS, "graphics.rain": LEVELS,
 	"graphics.aa": [["Off", "off"], ["FXAA", "fxaa"], ["MSAA 2x", "msaa2"], ["MSAA 4x", "msaa4"]],
 	"graphics.particles": [["Low", "low"], ["Medium", "medium"], ["High", "high"]],
 	"gameplay.text_speed": [["Slow", "slow"], ["Normal", "normal"], ["Fast", "fast"], ["Instant", "instant"]],
@@ -43,19 +51,29 @@ const RANGES := {
 ## so a new one only needs a line in DEFAULTS, an answer in all four here and a row in the menu.
 const PRESETS := {
 	"low": {"shadows": "low", "ssao": false, "glow": true, "mist": false, "reflections": "off", "shafts": false,
-		"glass": "off", "floor_light": false, "particles": "low", "aa": "fxaa", "render_scale": 75},
+		"glass": "off", "floor_light": false, "bending": false, "mirrors": false, "room": "low",
+		"trees": "low", "grass": "low", "land": "low", "water": "low", "clouds": "low", "town": "low",
+		"rain": "low", "particles": "low", "aa": "fxaa", "render_scale": 75},
 	"medium": {"shadows": "medium", "ssao": true, "glow": true, "mist": false, "reflections": "off", "shafts": false,
-		"glass": "low", "floor_light": true, "particles": "medium", "aa": "msaa2", "render_scale": 100},
+		"glass": "low", "floor_light": true, "bending": false, "mirrors": true, "room": "medium",
+		"trees": "medium", "grass": "medium", "land": "medium", "water": "medium", "clouds": "medium", "town": "medium",
+		"rain": "medium", "particles": "medium", "aa": "msaa2", "render_scale": 100},
 	"high": {"shadows": "high", "ssao": true, "glow": true, "mist": true, "reflections": "on", "shafts": true,
-		"glass": "high", "floor_light": true, "particles": "high", "aa": "msaa4", "render_scale": 100},
+		"glass": "high", "floor_light": true, "bending": true, "mirrors": true, "room": "high",
+		"trees": "high", "grass": "high", "land": "high", "water": "high", "clouds": "high", "town": "high",
+		"rain": "high", "particles": "high", "aa": "msaa4", "render_scale": 100},
 	"ultra": {"shadows": "ultra", "ssao": true, "glow": true, "mist": true, "reflections": "fine", "shafts": true,
-		"glass": "high", "floor_light": true, "particles": "high", "aa": "msaa4", "render_scale": 100},
+		"glass": "high", "floor_light": true, "bending": true, "mirrors": true, "room": "high",
+		"trees": "high", "grass": "high", "land": "high", "water": "high", "clouds": "high", "town": "high",
+		"rain": "high", "particles": "high", "aa": "msaa4", "render_scale": 100},
 }
 
 ## What the player reads for each graphics option, on the Graphics tab and in the benchmark.
 const NAMES := {
 	"preset": "Quality", "shadows": "Shadows", "ssao": "Ambient occlusion", "glow": "Bloom", "mist": "Mist", "reflections": "Reflections",
-	"shafts": "Sun shafts", "glass": "Glass detail", "floor_light": "Stained-glass light", "particles": "Particle density",
+	"shafts": "Sun shafts", "glass": "Glass detail", "floor_light": "Stained-glass light", "bending": "View bending", "mirrors": "Night reflections",
+	"room": "Wood and furniture", "trees": "Trees", "grass": "Grass and wildflowers", "land": "Mountains and ground", "water": "River water",
+	"clouds": "Clouds", "town": "Hollowmere", "rain": "Rain", "particles": "Particle density",
 	"aa": "Anti-aliasing", "render_scale": "Render scale", "brightness": "Brightness",
 }
 

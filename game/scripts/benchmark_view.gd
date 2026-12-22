@@ -5,8 +5,8 @@ extends UiKit
 ## bar along the bottom. From the Graphics tab it can be cancelled; on a first launch it runs
 ## to the end. Nothing is kept until it finishes.
 
-const SETTLE := 0.35             ## seconds for a new mix and a new view to settle
-const SAMPLE := 0.8              ## seconds of frames that are timed
+const SETTLE := 0.3              ## seconds for a new mix and a new view to settle
+const SAMPLE := 0.6              ## seconds of frames that are timed
 ## [what the player reads, a look for the camera].
 const SCENES: Array[String] = ["In the glasshouse", "Rain on the glass", "The Hillside", "Hollowmere", "The dome from outside"]
 
@@ -148,7 +148,7 @@ func _pose(i: int) -> void:
 			_look(Vector3(0, 4.2, 0), 13.0, 0.57, 0.15)
 		1:
 			_wet = 0.99
-			_dusk = 0.6
+			_dusk = 0.85     # after dark, so the lanterns show in the glass
 			_look(Vector3(0, 4.5, 0), 12.0, 1.6, 0.10)
 		2:
 			var hd := World.hill_dir()
@@ -168,28 +168,28 @@ func _look(target: Vector3, dist: float, yaw: float, pitch: float) -> void:
 	world.photo_pitch = pitch
 
 
-## One mix through every scene: its slowest frames a second. It stops at the first scene
-## that falls short, since the mix has failed already.
-func _measure(mix: Dictionary, what: String) -> float:
+## One mix through the scenes asked for: frames a second in each. It stops at the first
+## scene that falls short, since the mix has failed already.
+func _measure(mix: Dictionary, what: String, scenes: Array) -> Dictionary:
 	var o := Settings.new()
 	o.all = Game.opts.all.duplicate(true)
 	o.all.graphics.merge(mix, true)
 	world.apply_options(o)
 	_tries += 1
-	var worst := INF
-	for i in SCENES.size():
+	var rates := {}
+	for i: int in scenes:
 		_pose(i)
 		_what.text = "Trying %s: %s" % [what, SCENES[i]]
 		await get_tree().create_timer(SETTLE, true, false, true).timeout
 		if bench.cancelled:
-			return 0.0
-		worst = minf(worst, await _time())
-		if Game.args.has("benchshot") and _tries == 2 and i == 0:
+			return {}
+		rates[i] = await _time()
+		if Game.args.has("benchshot") and _tries == 2 and i == scenes[0]:
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(str(Game.args.benchshot))
-		if bench.cancelled or worst < Benchmark.NEED:
+		if bench.cancelled or rates[i] < Benchmark.NEED:
 			break
-	return worst
+	return rates
 
 
 ## Frames a second over the sample, leaving out the slowest tenth: a hitch while something
