@@ -40,6 +40,7 @@ var _rng := RandomNumberGenerator.new()
 var _y := 0.0
 var _glint_mat: StandardMaterial3D
 var rings := 0                     ## Thaw Rings so far: the river and the race run from the second
+var homes_at: Array = []           ## every cottage: {"xf", "w", "d", "h", "door"}, for what the valley hangs on them later
 var wayside: WaysideView           ## the Lamplit Road, the Still Hollows, the animals and the Valley Days
 
 
@@ -393,6 +394,7 @@ func _build_cottages() -> void:
 		var p := at(hm[0], hm[1])
 		var yaw := atan2(-float(hm[0]), -float(hm[1])) + _rng.randf_range(-0.25, 0.25)
 		var xf := _xf(p, yaw)
+		homes_at.append({"xf": xf, "w": float(hm[2]), "d": float(hm[3]), "h": float(hm[4]), "door": -0.5 if i % 2 == 0 else 0.6})
 		_house(st, win, xf, hm[2], hm[3], hm[4], PLASTER[i % PLASTER.size()], ROOFS[(i * 2 + 1) % ROOFS.size()], SHUTTERS[(i * 3) % SHUTTERS.size()], {"door": -0.5 if i % 2 == 0 else 0.6, "chimney": -1.0 if i % 3 == 0 else 1.0})
 		# A front garden: a low wall, a path and a few flowers.
 		var gz := float(hm[3]) * 0.5 + 1.5

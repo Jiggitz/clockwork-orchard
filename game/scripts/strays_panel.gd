@@ -1,5 +1,5 @@
 class_name StraysPanel
-## The Stray Book on the page: the Knots in the Trunk and what grows in each, every Stray
+## The Stray Book, a chapter of the Almanac: the Knots in the Trunk and what grows in each, every Stray
 ## found so far, and the Strays' fruit in Bink's Satchel. Rules live in strays.gd.
 
 const TINTS := {"sweet": Color(1.0, 0.86, 0.95), "sharp": Color(1.0, 0.84, 0.66), "bitter": Color(0.80, 0.88, 1.0)}
@@ -15,7 +15,7 @@ static func _sig(sy: Strays) -> String:
 static func fill(hud: Hud) -> void:
 	var sy := hud.sim.strays
 	var cfg := sy.cfg
-	hud.panel_title.text = "The Stray Book"
+	hud.panel_body.add_child(hud.label("The Stray Book", 21, Hud.CREAM, true))
 	hud.panel_body.add_child(hud.para("Limbs that sprout by themselves from the Knots in the Trunk. Nobody grafted them, and they are on none of Ottilie's drawings. Every Stray you find is kept here through a Prune.", 420))
 	hud.panel_body.add_child(hud.label("Knots in the Trunk, %d of %d open" % [sy.st.knots.size(), cfg.knots.size()], 19, Hud.TEAL, true))
 	var waiting := -1
@@ -76,7 +76,7 @@ static func fill(hud: Hud) -> void:
 	var was := [_sig(sy)]
 	hud._live.append(func() -> void:
 		var now := _sig(sy)
-		if now != was[0] and hud.panel_open == "strays":
+		if now != was[0] and hud.panel_open == "almanac" and AlmanacPanel.tab == "strays":
 			was[0] = now
 			hud._fill_panel.call_deferred())
 

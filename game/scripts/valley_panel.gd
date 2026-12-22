@@ -1,6 +1,6 @@
 class_name ValleyPanel
-## The Hollowmere panel's pages for The Valley Wakes (0.0.1.13): the Mending Lists, the
-## album Moments Returned and the Keepsake Shelf. TownPanel draws the market page.
+## The Hollowmere panel's row of pages and its Mending Lists (0.0.1.13); TownPanel draws the
+## market page. Moments Returned and the Keepsake Shelf are drawn here for the Almanac.
 
 static var tab := "market"
 static var focus := ""          ## the building clicked on through the spyglass
@@ -13,8 +13,14 @@ static func head(hud: Hud) -> bool:
 	var note := hud.para(String(hud.txt.valley.view_note), 420, 14, Hud.SOFT)
 	hud.panel_body.add_child(note)
 	var ready := vl.ready_count() - vl.way.ready_count()
-	var unseen := vl.keeps_unseen()
-	var rows: Array = [[["market", "Market"], ["mending", "Mending" + (" (%d)" % ready if ready > 0 else "")], ["moments", "Moments"], ["shelf", "Shelf" + (" (%d)" % unseen if unseen > 0 else "")]]]
+	# What waits to be clicked out in the town.
+	var glints := vl.moments_waiting()
+	if glints > 0:
+		hud.panel_body.add_child(hud.para(hud.txt.almanac.moment_out if glints == 1 else hud.txt.almanac.moments_out % glints, 420, 15, Hud.CREAM))
+	if vl.pin.tonight() != "":
+		var ts: Dictionary = hud.txt.valley.sightings
+		hud.panel_body.add_child(hud.para(String(ts.out) + " " + String(ts.where[vl.pin.tonight()]), 420, 15, Hud.CREAM))
+	var rows: Array = [[["market", "Market"], ["mending", "Mending" + (" (%d)" % ready if ready > 0 else "")]]]
 	# The second row: the Lamplit Road, Still Hollows, The Returning and Valley Days.
 	if vl.way.road_open():
 		rows.append([])
@@ -22,10 +28,15 @@ static func head(hud: Hud) -> bool:
 			rows[1].append([t[0], t[1] + WaysidePanel.badge(hud, t[0])])
 	elif tab in ["road", "hollows", "returning", "days"]:
 		tab = "market"
-	# The third row: Ottilie's Pinboard and the Night Sightings.
-	if vl.pin.open() or vl.pin.tonight() != "":
-		rows.append([["pinboard", "Pinboard" + PinboardPanel.badge(hud, "pinboard")], ["sightings", "Sightings" + PinboardPanel.badge(hud, "sightings")]])
-	elif tab in ["pinboard", "sightings"]:
+	# Ottilie's Pinboard, once there is something to pin.
+	if vl.pin.open():
+		rows[0].append(["pinboard", "Pinboard" + PinboardPanel.badge(hud)])
+	elif tab == "pinboard":
+		tab = "market"
+	# The Preserving Kitchen and the Cider Press share the first row.
+	if vl.hearth.open():
+		rows[0].append(["kitchen", "Kitchen" + HearthPanel.badge(hud)])
+	elif tab == "kitchen":
 		tab = "market"
 	for line: Array in rows:
 		var row := HBoxContainer.new()
@@ -41,10 +52,9 @@ static func head(hud: Hud) -> bool:
 		hud.panel_body.add_child(row)
 	match tab:
 		"mending": _mending(hud)
-		"moments": _moments(hud)
-		"shelf": _shelf(hud)
 		"road", "hollows", "returning", "days": WaysidePanel.page(hud, tab)
-		"pinboard", "sightings": PinboardPanel.page(hud, tab)
+		"pinboard": PinboardPanel.page(hud)
+		"kitchen": HearthPanel.page(hud)
 		_: return true
 	return false
 
@@ -83,7 +93,8 @@ static func _mending(hud: Hud) -> void:
 		var st := vl.stage(id)
 		hud.panel_body.add_child(hud.label(String(b.name), 19, Hud.TEAL if st > 0 else Hud.SOFT, true))
 		if st == 0:
-			hud.panel_body.add_child(hud.para(String(tv.buildings[id].frost) + " The Thaw has not reached it yet.", 420, 15))
+			if not HearthPanel.meeting(hud, id):
+				hud.panel_body.add_child(hud.para(String(tv.buildings[id].frost) + " The Thaw has not reached it yet.", 420, 15))
 			continue
 		if st == 3:
 			hud.panel_body.add_child(hud.para("Mended. " + String(b.perk), 420, 15, Hud.CREAM))
@@ -105,14 +116,14 @@ static func _mending(hud: Hud) -> void:
 				give.disabled = not vl.can_give(id, i)
 				text.text = _have(hud, line))
 		hud.panel_body.add_child(hud.para("When it is mended: " + String(b.perk), 420, 15, Hud.CREAM))
+	HearthPanel.look(hud)
 
 
-static func _moments(hud: Hud) -> void:
+## Moments Returned, a chapter of the Almanac.
+static func moments(hud: Hud) -> void:
 	var vl := hud.sim.valley
 	var tv: Dictionary = hud.txt.valley
-	hud.panel_body.add_child(hud.label("Moments Returned", 19, Hud.TEAL, true))
 	hud.panel_body.add_child(hud.para(String(tv.album_note), 420, 15))
-	hud.panel_body.add_child(hud.label("%d of %d returned" % [vl.v.moments.size(), vl.cfg.moments.size()], 16, Hud.CREAM, true))
 	for row: Dictionary in vl.cfg.album_rows:
 		hud.panel_body.add_child(hud.label(String(row.name), 18, Hud.TEAL, true))
 		for id: String in row.moments:
@@ -127,14 +138,20 @@ static func _moments(hud: Hud) -> void:
 		hud.panel_body.add_child(hud.para(("%s is on the shelf. %s" if done else "Return all four for %s. %s") % [row.trinket, row.perk], 420, 15, Hud.CREAM if done else Hud.SOFT))
 
 
-static func _shelf(hud: Hud) -> void:
+## The Keepsake Shelf, a chapter of the Almanac. The first look at each pays a little Craft.
+static func shelf(hud: Hud) -> void:
 	var vl := hud.sim.valley
 	var tv: Dictionary = hud.txt.valley
-	hud.panel_body.add_child(hud.label("The Keepsake Shelf", 19, Hud.TEAL, true))
 	hud.panel_body.add_child(hud.para(String(tv.shelf_note), 420, 15))
-	hud.panel_body.add_child(hud.label("%d of %d kept" % [vl.v.keeps.size(), vl.cfg.keepsakes.size()], 16, Hud.CREAM, true))
 	for k: Dictionary in vl.cfg.keepsakes:
 		if vl.has_keep(k.id):
-			hud._row(String(k.name), _speaker(hud, tv.keepsakes[k.id]))
+			var look: Button = null
+			if not k.id in vl.v.keeps_seen:
+				look = hud.button(hud.txt.almanac.keepsakes.look, func() -> void:
+					if vl.look_at(k.id):
+						hud.toast(hud.txt.almanac.keepsakes.craft % int(vl.cfg.keep_craft), Hud.TEAL)
+						Game.sfx.tune([0, 7, 12], 0.08, 0.3)
+					hud._fill_panel())
+			hud._row(String(k.name), _speaker(hud, tv.keepsakes[k.id]), look)
 		else:
 			hud._row("An empty place", "Something you haven't done yet belongs here.")

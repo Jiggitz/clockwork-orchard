@@ -104,18 +104,13 @@ func _draw() -> void:
 			draw_rect(Rect2(s * 0.54, s * 0.28, s * 0.22, s * 0.26), tint)
 			draw_circle(Vector2(s * 0.34, s * 0.24), s * 0.05, Color(0.85, 0.3, 0.25))
 			draw_circle(Vector2(s * 0.65, s * 0.28), s * 0.05, Color(0.85, 0.3, 0.25))
-		"strays":
-			# The Trunk with one bright limb that nobody put there.
-			draw_line(Vector2(s * 0.42, s * 0.92), Vector2(s * 0.42, s * 0.1), tint, w * 1.3, true)
-			draw_arc(Vector2(s * 0.42, s * 0.56), s * 0.09, 0, TAU, 14, tint, w * 0.8, true)
-			draw_line(Vector2(s * 0.5, s * 0.54), Vector2(s * 0.8, s * 0.3), Color(0.80, 0.45, 1.0), w, true)
-			draw_circle(Vector2(s * 0.84, s * 0.24), s * 0.1, Color(0.80, 0.45, 1.0))
-			draw_circle(Vector2(s * 0.7, s * 0.2), s * 0.07, Color(1.0, 0.35, 0.75))
-			draw_circle(Vector2(s * 0.78, s * 0.46), s * 0.06, Color(1.0, 0.70, 0.25))
-		"archive":
-			draw_rect(Rect2(s * 0.2, s * 0.12, s * 0.6, s * 0.76), tint, false, w)
-			for k in 3:
-				draw_line(Vector2(s * 0.32, s * (0.34 + k * 0.16)), Vector2(s * (0.68 if k < 2 else 0.54), s * (0.34 + k * 0.16)), tint, w * 0.8, true)
+		"almanac":
+			# An open book, a ribbon down its middle.
+			for sg: float in [-1.0, 1.0]:
+				draw_polyline(PackedVector2Array([Vector2(s * 0.5, s * 0.24), Vector2(s * (0.5 + 0.2 * sg), s * 0.15), Vector2(s * (0.5 + 0.42 * sg), s * 0.2), Vector2(s * (0.5 + 0.42 * sg), s * 0.78), Vector2(s * (0.5 + 0.2 * sg), s * 0.73), Vector2(s * 0.5, s * 0.82)]), tint, w, true)
+				for k in 3:
+					draw_line(Vector2(s * (0.5 + 0.13 * sg), s * (0.34 + k * 0.13)), Vector2(s * (0.5 + 0.31 * sg), s * (0.32 + k * 0.13)), tint, w * 0.7, true)
+			draw_line(Vector2(s * 0.5, s * 0.24), Vector2(s * 0.5, s * 0.92), Color(0.85, 0.3, 0.25), w, true)
 		"shears":
 			for sg: float in [-1.0, 1.0]:
 				draw_line(Vector2(s * (0.5 - 0.16 * sg), s * 0.66), Vector2(s * (0.5 + 0.22 * sg), s * 0.1), tint, w * 1.2, true)

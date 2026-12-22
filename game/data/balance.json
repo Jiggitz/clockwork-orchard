@@ -599,7 +599,7 @@
     "homes_rules": {"visit_every": 200, "settled_every": 420, "visit_len": 80, "fed_wait": 15, "settle_visits": 3, "gift_ticks": 60, "gift_least": 20, "gift_craft": 6, "wren_every": 25, "frog_chance": 0.15, "hedgehog_fruit": 3},
     "homes": [
       {"id": "wrens", "name": "The Finches", "home": "a Birdbath", "at": [-10.5, -17.5], "list": [{"kind": "yield", "yield": "gears", "ticks": 300, "least": 600}], "feed": {"kind": "yield", "yield": "blossoms", "ticks": 20, "least": 20}, "gift": "trunk", "perk": "Now and then a finch picks a Rust Mite off the tree for you."},
-      {"id": "bees", "name": "The Swarm", "home": "two Straw Skeps", "at": [3.5, -47.5], "need": "mended:apiary", "list": [{"kind": "yield", "yield": "blossoms", "ticks": 300, "least": 1500}, {"kind": "pennies", "n": 10}], "feed": {"kind": "yield", "yield": "sap", "ticks": 20, "least": 20}, "gift": "bloom", "fx": {"blossoms": 1.05}, "season": "summer", "perk": "The Bloom opens 5% more Blossoms in summer."},
+      {"id": "bees", "name": "The Swarm", "home": "two Woven Hives", "at": [3.5, -47.5], "need": "mended:apiary", "list": [{"kind": "yield", "yield": "blossoms", "ticks": 300, "least": 1500}, {"kind": "pennies", "n": 10}], "feed": {"kind": "yield", "yield": "sap", "ticks": 20, "least": 20}, "gift": "bloom", "fx": {"blossoms": 1.05}, "season": "summer", "perk": "The Bloom opens 5% more Blossoms in summer."},
       {"id": "frogs", "name": "The Frogs", "home": "the Sedge Pond", "at": [-27.5, -23], "need": "hollow:pond", "list": [], "feed": {"kind": "yield", "yield": "sap", "ticks": 20, "least": 20}, "gift": "sap_tap", "perk": "On a clear day, a caught Fruit now and then comes up Rain-kissed."},
       {"id": "hedgehog", "name": "The Hedgehog", "home": "a Hedgerow", "at": [-14.8, -16.3], "list": [{"kind": "yield", "yield": "sap", "ticks": 300, "least": 800}, {"kind": "yield", "yield": "blossoms", "ticks": 120, "least": 300}], "feed": {"kind": "fruit", "crates": 0.2, "least": 5}, "gift": "refinery", "perk": "Every evening it brings in Fruit that fell where you couldn't see."},
       {"id": "bats", "name": "The Bats", "home": "the belfry", "at": [-13, -51], "need": "mended:tower", "list": [], "feed": {"kind": "fruit", "crates": 0.2, "least": 5}, "gift": "trunk", "fx": {"dusk": 1.25}, "perk": "Evenings last a quarter longer."}
@@ -610,6 +610,38 @@
       "summer": {"id": "lantern", "name": "Lantern Night", "from": 0.72, "to": 1.0, "acts": 5, "cost": {"kind": "yield", "yield": "oil", "ticks": 45, "least": 150}, "craft": 12, "box": "copper", "roots": "marrow"},
       "autumn": {"id": "fair", "name": "Harvest Fair", "from": 0.0, "to": 1.0, "acts": 0},
       "winter": {"id": "vigil", "name": "Frost Vigil", "from": 0.12, "to": 0.6, "acts": 6, "every": 8, "frost_back": 0.12, "craft": 12, "box": "copper", "roots": "marrow"}
+    },
+    "hearth": {
+      "meeting_craft": 30, "meeting_roots": 2,
+      "meetings": [
+        {"id": "1", "pair": ["apiary", "well"], "voices": {"apiary": "marrow", "well": "bink"}},
+        {"id": "2", "pair": ["mill", "bakehouse"], "voices": {"mill": "bink", "bakehouse": "marrow"}}
+      ],
+      "fruit_crates": 0.5, "fruit_least": 20, "blossom_ticks": 60, "blossom_least": 200,
+      "recipe_craft": 12, "all_box": "brass", "gift_wait": 300, "gift_roots": 1, "fav_roots": 3, "fav_box": "copper", "gift_craft": 5,
+      "places": [
+        {"id": "kitchen", "name": "The Preserving Kitchen", "need": "bakehouse", "plain": "jam", "verb": "Cook"},
+        {"id": "press", "name": "The Cider Press", "need": "mill", "plain": "juice", "verb": "Press"}
+      ],
+      "stuff": [
+        {"id": "fruit", "name": "Fruit"}, {"id": "blossoms", "name": "Blossoms"}, {"id": "honey", "name": "A Honey Jar"},
+        {"id": "rain", "name": "A Rain-kissed Fruit"}, {"id": "frost", "name": "A Frosted Fruit"}, {"id": "storm", "name": "A Storm-charged Fruit"},
+        {"id": "moon", "name": "A Moonlit Fruit"}, {"id": "gilded", "name": "A Gilded Fruit"}
+      ],
+      "goods": [
+        {"id": "jam", "name": "Plain Jam", "pennies": 2},
+        {"id": "juice", "name": "Windfall Juice", "pennies": 2},
+        {"id": "apple_butter", "name": "Honeyed Apple Butter", "place": "kitchen", "pair": ["fruit", "honey"], "pennies": 40},
+        {"id": "blossom_jelly", "name": "Blossom Jelly", "place": "kitchen", "pair": ["fruit", "blossoms"], "pennies": 4},
+        {"id": "frosted_preserves", "name": "Frosted Preserves", "place": "kitchen", "pair": ["fruit", "frost"], "pennies": 20},
+        {"id": "gilded_tart", "name": "Gilded Tart", "place": "kitchen", "pair": ["gilded", "honey"], "pennies": 100},
+        {"id": "rain_cider", "name": "Rain-kissed Cider", "place": "press", "pair": ["fruit", "rain"], "pennies": 14},
+        {"id": "ice_cider", "name": "Frostfall Cider", "place": "press", "pair": ["fruit", "frost"], "pennies": 22},
+        {"id": "storm_cider", "name": "Stormcask Cider", "place": "press", "pair": ["fruit", "storm"], "pennies": 32},
+        {"id": "moon_cordial", "name": "Moonlit Cordial", "place": "press", "pair": ["fruit", "moon"], "pennies": 26}
+      ],
+      "favorites": {"marrow": "frosted_preserves", "bink": "apple_butter"},
+      "look": {"styles": ["Industry", "Seasons", "Warmth"], "levels": [1, 3, 6], "lean_bonus": 3}
     },
     "pinboard": {
       "_note": "Ottilie's Pinboard, Night Sightings and the workshop's secrets. A clue pins itself when 'when' comes true. 'night_chance' is the chance an evening shows a sighting after the first.",

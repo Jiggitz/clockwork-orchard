@@ -345,5 +345,5 @@ func click(id: String) -> void:
 	if i < st.knots.size() and st.knots[i].id == "chime_fig":
 		sim.strays.ring()
 	_knots[i].flash = 0.4
-	if hud.panel_open != "strays":
-		hud.toggle_panel("strays")
+	if hud.panel_open != "almanac" or AlmanacPanel.tab != "strays":
+		AlmanacPanel.open(hud, "strays")

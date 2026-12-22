@@ -57,7 +57,7 @@ Ottilie never drew. Never have Bink say a Knot is "tied" (Hesk's rope knot is a 
 - Rules: `game/scripts/strays.gd` (`sim.strays`, saved in `sim.s.strays`), config
   `balance.json` "strays".
 - On the tree: `strays_view.gd`. Knot places are in `SPOTS`, clear of the mainspring gears.
-- The Stray Book page: `strays_panel.gd` (`StraysPanel.fill`), fruit in `_panel_satchel`.
+- The Stray Book is a tab of the Almanac (Rob), shown from the first Knot: `strays_panel.gd` (`StraysPanel.fill`, called by `AlmanacPanel`); the tab and the Almanac button carry the count of Knots waiting. Stray fruit is in `_panel_satchel`.
 - Bink: lessons `strays`, `strays_knot`, `strays_bitter`; page `stray_corner`.
 - Tests: `--only=strays`; the bot prints when Knots open and Strays sprout.
 - Pictures: `--strays=lantern_plum,rainglass_pear[,...][:growth]` with `--shot`.

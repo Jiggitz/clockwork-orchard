@@ -17,6 +17,7 @@ var _ring_n := -1
 var _new: MeshInstance3D         ## a glint over the shelf while a keepsake hasn't been looked at
 var _was_view := false
 var pins: PinboardView
+var hearth: HearthView
 var _t := 0.0
 
 
@@ -29,6 +30,9 @@ func setup(s: Sim, w: World, h: Hud) -> void:
 	pins = PinboardView.new()
 	world.add_child(pins)
 	pins.setup(sim, world)
+	hearth = HearthView.new()
+	world.add_child(hearth)
+	hearth.setup(sim, world)
 	sync(true)
 	sim.event.connect(_on_event)
 
@@ -38,6 +42,8 @@ func _exit_tree() -> void:
 		_shelf.queue_free()
 	if pins:
 		pins.queue_free()
+	if hearth:
+		hearth.queue_free()
 
 
 ## Brings the town and the shelf to what the save says. `at_once` skips the animations.
@@ -69,6 +75,7 @@ func advance(dt: float) -> void:
 	_t += dt
 	sync()
 	pins.advance(dt)
+	hearth.advance(dt)
 	if world.town_view and not _was_view:
 		sim.valley.v.visits = int(sim.valley.v.visits) + 1
 	_was_view = world.town_view
@@ -126,6 +133,10 @@ func _pickable(id: String) -> bool:
 		return sim.valley.moment_ready(id.trim_prefix("m:"))
 	if id.begins_with("s:"):
 		return sim.valley.pin.tonight() == id.trim_prefix("s:")
+	if id == "bell":
+		return sim.valley.hearth.due() != ""
+	if id.begins_with("larder:"):
+		return sim.valley.hearth.place_open(id.trim_prefix("larder:"))
 	if id.begins_with("c:"):
 		return w.here(id.trim_prefix("c:"))
 	if id.begins_with("lamp:"):
@@ -271,6 +282,37 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			hud.toast(String(tv.sightings.marked) % d.name, Hud.TEAL)
 			speak(tv.sightings.lines[d.id])
 			Game.sfx.tune([12, 11, 7, 4], 0.14, 0.35)
+		"meeting":
+			hud.toast(String(tv.hearth.meeting.chose) % [Hearth.mid(String(d.name)), d.other], Hud.TEAL)
+			Game.sfx.tune([-5, 0, -5, 0], 0.22, 0.4)
+		"mended":
+			if sim.valley.hearth.waited(String(d.id)):
+				speak(tv.hearth.meeting.waited[d.id])
+			refill = false
+		"good_made":
+			var tk: Dictionary = tv.hearth.kitchen
+			hud.toast(String(tk.new if d.new else (tk.plain if d.plain else tk.made)) % d.name, Hud.TEAL if d.new else Hud.SOFT)
+			if d.all:
+				hud.toast(String(tk.all) % sim.bal.boxes[sim.valley.hearth.cfg.all_box].name, Hud.TEAL)
+			refill = false
+		"good_sold":
+			hud.toast(String(tv.hearth.kitchen.sold) % [d.name, TownPanel.pennies(int(d.pennies))], Hud.SOFT)
+			refill = false
+		"good_gift":
+			var gl: Dictionary = tv.hearth.kitchen.lines[d.who]
+			if d.favorite:
+				speak(gl.first if d.first else gl.again)
+				if d.first:
+					hud.toast(String(tv.hearth.kitchen.fav_box) % [hud.txt.people[d.who], sim.bal.boxes[sim.valley.hearth.cfg.fav_box].name], Hud.TEAL)
+			elif d.plain:
+				speak(gl.plain)
+			else:
+				speak(gl.thanks[int(sim.valley.v.gifts.get(d.who, 0)) % gl.thanks.size()])
+			refill = false
+		"valley_look":
+			if String(d.style) != "" and int(d.level) > 0:
+				hud.toast(String(tv.hearth.look[d.style][int(d.level) - 1]), Hud.TEAL)
+			refill = false
 		"secret":
 			speak(tv.secrets[d.id].found)
 			if d.id == "case":
@@ -278,7 +320,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			Game.sfx.tune([0, 7, 12, 16], 0.1, 0.35)
 		_:
 			return
-	if refill and hud.panel_open == "town" and ValleyPanel.tab in ["road", "hollows", "returning", "days", "pinboard", "sightings"]:
+	if refill and hud.panel_open == "town" and ValleyPanel.tab in ["road", "hollows", "returning", "days", "pinboard"]:
 		hud._fill_panel.call_deferred()
 
 
@@ -286,6 +328,12 @@ func click(id: String) -> void:
 	var vl := sim.valley
 	var tv: Dictionary = hud.txt.valley
 	if _click_wayside(id) or _click_pins(id):
+		return
+	if id == "bell":
+		_open_tab("mending")
+		return
+	if id.begins_with("larder:"):
+		_open_tab("kitchen")
 		return
 	if id.begins_with("m:"):
 		var mid := id.trim_prefix("m:")
@@ -331,12 +379,8 @@ func click(id: String) -> void:
 			Game.sfx.note(9, 0.12)
 		speak(tv.keepsakes[kid])
 	elif id == "shelf":
-		ValleyPanel.tab = "shelf"
-		if hud.panel_open == "town":
-			hud._fill_panel()
-		else:
-			hud.toggle_panel("town")
-			world.town_view = false
+		Game.sfx.note(14, 0.12)
+		AlmanacPanel.open(hud, "collections", "keepsakes")
 
 
 ## Clicks on the Pinboard, the workshop's secrets and tonight's sighting.

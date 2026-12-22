@@ -365,7 +365,7 @@ func _build_homes() -> void:
 		wrens.add_child(n)
 		_put(ws, wm, n, false)
 	_home("wrens", bath, wrens, bp + Vector3(0, 0.9, 0))
-	# Two Straw Skeps on stands beside Marrow's Apiary, and the swarm about them.
+	# Two Woven Hives on stands beside Marrow's Apiary, and the swarm about them.
 	var hp := _home_at("bees")
 	var boxes := Node3D.new()
 	add_child(boxes)
@@ -378,7 +378,7 @@ func _build_homes() -> void:
 			for lz: float in [-0.2, 0.2]:
 				Hollowmere._tube(hs, TIMBER, [hx * Vector3(x + lx, 0, lz), hx * Vector3(x + lx, 0.4, lz)], 0.03, 4)
 		Hollowmere._box(hs, Color(0.42, 0.32, 0.22), Vector3(0.66, 0.05, 0.6), hx, Vector3(x, 0.42, 0))
-		# A skep: coiled straw in a dome, banded where the coils sit, with a small dark door.
+		# A woven hive: coiled straw in a dome, banded where the coils sit, with a small dark door.
 		hs.set_color(paint)
 		var coil: Array = [Vector2(0.0, 0.0)]
 		for c in 6:

@@ -25,6 +25,7 @@ static func fill(hud: Hud) -> void:
 		hud.panel_body.add_child(hud.para("The road down to the town is still white with frost. It opens with the first Thaw Ring.", 420, 15))
 		return
 	hud.panel_body.add_child(hud.para(EARN, 420, 15, Hud.SOFT))
+	hud.favors_section()
 	# The market.
 	hud.panel_body.add_child(hud.label("The market", 19, Hud.TEAL, true))
 	var chart := Control.new()
@@ -114,8 +115,6 @@ static func fill(hud: Hud) -> void:
 		if not tw.t.ribbons.is_empty():
 			fair += "\nRibbons: " + ", ".join(tw.t.ribbons)
 		hud.panel_body.add_child(hud.para(fair, 420, 15))
-	hud.panel_body.add_child(hud.para("Fruit Almanac: %d of %d kinds of Marked Fruit found." % [tw.t.almanac.size(), tw.almanac_size()], 420, 14))
-	WaysidePanel.almanac(hud)
 
 
 static func _draw_prices(c: Control, prices: Array) -> void:

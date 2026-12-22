@@ -1066,6 +1066,8 @@ func stat_of(k: String) -> float:
 	if k.begins_with("afford_fit:"):
 		var f := next_fitting(k.trim_prefix("afford_fit:"))
 		return 1.0 if not f.is_empty() and int(s.rings[f.branch]) >= int(f.ring) and can_pay(fitting_cost(f)) else 0.0
+	if k.begins_with("meeting:"):
+		return valley.hearth.stat(k)
 	match k:
 		"afford_oil": return 1.0 if oiled_left() <= 0.0 and can_pay({"oil": oiling_cost()}) else 0.0
 		"afford_schematic":
@@ -1091,6 +1093,7 @@ func stat_of(k: String) -> float:
 		"moments_returned": return s.valley.moments.size()
 		"keepsakes": return s.valley.keeps.size()
 		"clues", "threads", "sightings", "sighting_out", "secrets": return valley.pin.stat(k)
+		"kitchen_open", "goods_made", "recipes", "gifts", "valley_look": return valley.hearth.stat(k)
 		"road_ready", "lamps", "hollows_open", "hollows_melted", "homes_ready", "homes_made", "creatures", "day_open", "days_kept": return valley.way.stat(k)
 		"fair_open": return 1.0 if town.fair_open() else 0.0
 		"forks_ready": return orchard.forks_waiting()
@@ -1310,6 +1313,7 @@ func answer(talk: String, reply: Dictionary) -> void:
 		s[k] = int(s.get(k, 0)) + int(reply.add[k])
 	for who: String in reply.get("roots", {}):
 		grow_roots(who, int(reply.roots[who]))
+	valley.hearth.answered(reply)
 
 
 ## Roots only ever grow.

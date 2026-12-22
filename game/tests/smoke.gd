@@ -113,10 +113,14 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"strays":
 			check_strays_rules()
 			await check_strays_page(sim, hud)
+		"almanac":
+			await check_almanac(sim, hud)
+		"hearth":
+			check_hearth_rules()
 		"pacing":
 			await check_pacing(sim, world, hud)
 		_:
-			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, strays, pacing)" % part, false)
+			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, almanac, hearth, strays, pacing)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -213,7 +217,7 @@ func check_orchard(sim: Sim, hud: Hud) -> void:
 	else:
 		gears = 0.0
 	check("Bink's matched pair takes as a hybrid", orc.o.hybrids.size() == 1 and sim.stat("gears") > gears)
-	check("the Bench shows it found", find_text(hud.panel_body, "Hybrids  1 of 12"))
+	check("the Bench counts it as found", find_text(hud.panel_body, "1 of 12 hybrids found"))
 	check("no join left until the next Prune", int(orc.o.tries) == 0 and find("Pick two", hud.panel_body) != null and find("Pick two", hud.panel_body).disabled)
 	# A Branch Fork, chosen on the Trunk's card (Bink's fork lesson may have taken one already).
 	orc.o.forks.erase("trunk")
@@ -1180,11 +1184,13 @@ func check_0112(sim: Sim, world: World, hud: Hud) -> void:
 	hud.toggle_panel("board")
 	await wait(0.3)
 	check("a menu closes the branch card", hud.selected == "" and not hud.card.visible and hud.panel_open == "board")
+	AlmanacPanel.open(hud, "hallmarks")
+	await wait(0.3)
 	var hints := 0
 	for n in hud.panel_body.find_children("*", "Label", true, false):
 		if (n as Label).text == "A hint":
 			hints += 1
-	check("the Board hints at the next three Hallmarks (%d)" % hints, hints == mini(3, hd.unfound().size()))
+	check("the Almanac hints at the next three Hallmarks (%d)" % hints, hints == mini(3, hd.unfound().size()))
 	# The wheel over a menu leaves the camera alone.
 	await wait(0.4)
 	var zoom := world._zoom_goal
@@ -1220,9 +1226,14 @@ func check_0112(sim: Sim, world: World, hud: Hud) -> void:
 	sim.s.boxes["tin"] = int(sim.s.boxes.get("tin", 0)) + 5
 	hud.toggle_panel("satchel")
 	await wait(0.4)
+	var owned := 0
+	for tier: String in sim.s.boxes:
+		owned += int(sim.s.boxes[tier])
+	var wound := int(sim.s.get("boxes_wound", 0))
 	await press(find("Open All  ·  %d Music Boxes" % int(sim.s.boxes.tin), hud.panel) if find("Open All  ·  %d Music Boxes" % int(sim.s.boxes.tin), hud.panel) else hud.targets.get("open_all"))
 	await wait(1.6)
-	check("Open All winds every Music Box", int(sim.s.boxes.get("tin", 0)) == 0 and "boxes_five" in hd.h.hallmarks and hud.veil.visible)
+	# Counted by what was wound: what the boxes pay can earn a new one straight away.
+	check("Open All winds every Music Box", owned >= 5 and int(sim.s.boxes_wound) >= wound + owned and "boxes_five" in hd.h.hallmarks and hud.veil.visible)
 	await shot("12-open-all")
 	await press(find("Lovely", hud.modal))
 	hud.toggle_panel("")
@@ -1733,7 +1744,7 @@ func check_pause() -> void:
 	check("the Ledger shows in Gameplay", menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.sim.s.ledger.name))
 	await shot("m-ledger")
 	await press(in_menu("Open"))
-	check("Bink's Lessons open from Settings", menu.page == "" and main.hud.panel_open == "satchel" and not Game.paused)
+	check("Bink's Lessons open from Settings", menu.page == "" and main.hud.panel_open == "almanac" and AlmanacPanel.tab == "lessons" and not Game.paused)
 	main.hud.toggle_panel("")
 	await tap(KEY_SPACE)
 	check("Space winds the mainspring", int(Game.sim.s.tends) == tends + 1)
@@ -2255,7 +2266,7 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 	for ui: int in [100, 125, 150]:
 		get_window().content_scale_factor = ui / 100.0
 		await _look_over("screen", hud.root, 0.5)
-		for p: String in ["workbench", "board", "town", "orchard", "hillside", "movement", "strays", "satchel", "archive", "shears", "settings"]:
+		for p: String in ["workbench", "board", "town", "orchard", "hillside", "movement", "satchel", "almanac", "shears", "settings"]:
 			for t: String in sim.bal.boxes:
 				sim.s.boxes[t] = 12
 			hud.close_modal()
@@ -2286,12 +2297,33 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 		sim.valley.pin.v.sightings = ["roof", "ferry"]
 		sim.valley.pin.v.tonight = "window"
 		PinboardPanel.picked = "drawer"
-		for t: String in ["mending", "moments", "shelf", "road", "hollows", "returning", "days", "pinboard", "sightings"]:
+		# The Kitchen with every recipe known, a full Larder and something chosen; the look at its fullest.
+		var hearth := sim.valley.hearth
+		for gd: Dictionary in hearth.cfg.goods:
+			hearth.v.goods[gd.id] = 12
+			if gd.has("pair") and not gd.id in hearth.v.recipes:
+				hearth.v.recipes.append(gd.id)
+		hearth.v.favs = ["marrow", "bink"]
+		HearthPanel.picks = {"kitchen": "gilded", "press": "storm"}
+		HearthPanel.chosen = "apple_butter"
+		for tr: Dictionary in sim.bal.traits:
+			if String(tr.style) == "Industry" and not tr.id in sim.s.traits:
+				sim.s.traits.append(tr.id)
+		for t: String in ["mending", "road", "hollows", "returning", "days", "pinboard", "kitchen"]:
 			ValleyPanel.tab = t
 			hud.toggle_panel("town")
 			await _look_over("menu Hollowmere " + t, hud.root, 0.7)
 			hud.toggle_panel("")
 		ValleyPanel.tab = "market"
+		fill_almanac(sim)
+		for t: String in AlmanacPanel.tabs(hud):
+			AlmanacPanel.open(hud, t)
+			await _look_over("Almanac " + t, hud.root, 0.7)
+		for c: Array in AlmanacPanel.chapters(hud):
+			AlmanacPanel.open(hud, "collections", c[0])
+			await _look_over("Almanac " + String(c[1]), hud.root, 0.5)
+		AlmanacPanel.open(hud, "lessons")
+		hud.toggle_panel("")
 		for b: String in ["trunk", "sap_tap", "refinery", "bloom"]:
 			hud.select(b)
 			await _look_over("card " + b, hud.root, 0.3)
@@ -2405,10 +2437,18 @@ func check_valley(sim: Sim, world: World, hud: Hud) -> void:
 	check("and it can't be let go twice", vl.release("kite").is_empty())
 	await wait(0.5)
 	# The first Thaw Ring: the Apiary and the Well write their lists.
+	# (The Bell Meeting's own talk is told in --only=hearth; here the choice is made directly.)
+	for mid: String in ["meeting1", "meeting2"]:
+		if not mid in sim.s.lessons:
+			sim.s.lessons.append(mid)
 	sim.s.warmth = float(sim.bal.thaw.rings[0]) + 1.0
 	sim.s.thaw = 1
 	await wait(1.5)
-	check("the first Ring opens the Apiary's and the Well's lists", vl.stage("apiary") == 1 and vl.stage("well") == 1 and vl.stage("mill") == 0)
+	check("the first Ring rings the bell, and both lists wait for the Keeper", vl.hearth.due() == "1" and vl.stage("apiary") == 0 and vl.stage("well") == 0)
+	check("the bell in the square can be clicked while it rings", view._pickable("bell"))
+	vl.hearth.choose("1", "well")
+	await wait(1.0)
+	check("the Well opens first and the Apiary waits its turn", vl.stage("well") == 1 and vl.stage("apiary") == 0 and vl.stage("mill") == 0 and not view._pickable("bell"))
 	var list := vl.list_of("well")
 	check("a list never asks less than its least", float(list[0].n) >= 5000.0 and int(list[2].n) == 40)
 	check("nothing can be given that isn't held", not vl.can_give("well", 0) or float(sim.s["yield"].gears) >= float(list[0].n))
@@ -2429,14 +2469,19 @@ func check_valley(sim: Sim, world: World, hud: Hud) -> void:
 	await wait(1.5)
 	check("the Mason's Trowel comes to the shelf", vl.has_keep("trowel"))
 	check("a keepsake gives its Craft once", vl.look_at("trowel") and not vl.look_at("trowel"))
+	check("with the Well mended, the Apiary's list opens", vl.stage("apiary") == 1)
 	# The second Ring, and the tower that waits for the rest.
 	sim.s.warmth = float(sim.bal.thaw.rings[1]) + 1.0
 	sim.s.thaw = 2
 	await wait(1.5)
-	check("the second Ring opens the Mill and the Bakehouse, not yet the Tower", vl.stage("mill") == 1 and vl.stage("bakehouse") == 1 and vl.stage("tower") == 0)
+	check("the second Ring rings the bell for the Mill and the Bakehouse", vl.hearth.due() == "2" and vl.stage("mill") == 0 and vl.stage("bakehouse") == 0 and vl.stage("tower") == 0)
+	vl.hearth.choose("2", "mill")
+	await wait(1.0)
 	for id: String in ["mill", "bakehouse"]:
 		sim.town.t.fruit.append({"marks": ["frost"], "sealed": false})
 		_fill(sim, id)
+		await wait(1.0)
+	check("the kitchen and the press open with their buildings", vl.hearth.place_open("kitchen") and vl.hearth.place_open("press") and view._pickable("larder:kitchen"))
 	await wait(1.5)
 	check("with the others mended, the Clock Tower asks", vl.mended("mill") and vl.mended("bakehouse") and vl.stage("tower") == 1)
 	sim.town.t.fruit.append({"marks": ["frost", "gold"], "sealed": false})
@@ -2450,7 +2495,7 @@ func check_valley(sim: Sim, world: World, hud: Hud) -> void:
 	for m: Dictionary in vl.cfg.moments:
 		vl.release(m.id)
 	check("every Stilled Moment can be returned, and the album rows pay", vl.v.moments.size() == vl.cfg.moments.size() and vl.fx().get("gears", 1.0) > 1.0)
-	for t: String in ["market", "mending", "moments", "shelf"]:
+	for t: String in ["market", "mending", "kitchen"]:
 		ValleyPanel.tab = t
 		hud._fill_panel()
 		await wait(0.3)
@@ -2591,7 +2636,211 @@ func check_wayside_rules() -> void:
 	check("an older save loads", old.valley.way.lamps() == 0)
 
 
+# --- The Almanac (--only=almanac) -----------------------------------------------------------
+
+## Something in every chapter of the Almanac, some of it still to be found.
+func fill_almanac(sim: Sim) -> void:
+	for l: Dictionary in Game.text.lessons:
+		if not l.id in sim.s.lessons:
+			sim.s.lessons.append(l.id)
+	sim.s.pages = Game.text.pages.keys().slice(0, 3)
+	sim.s.roots["marrow"] = maxi(int(sim.s.roots.get("marrow", 0)), 5)
+	sim.s.thaw = maxi(int(sim.s.thaw), 1)
+	sim.s.favors = [sim.bal.favors[0].id]
+	sim.s.trinkets = sim.bal.trinkets.map(func(d: Dictionary) -> String: return d.id)
+	sim.s.traits = sim.bal.traits.slice(0, 4).map(func(d: Dictionary) -> String: return d.id)
+	sim.s.schematics = sim.bal.schematics.map(func(d: Dictionary) -> String: return d.id)
+	sim.town.t.almanac = ["rain", "frost+rain"]
+	sim.hands.h.hallmarks = sim.hands.cfg.hallmarks.slice(0, 4).map(func(d: Dictionary) -> String: return d.id)
+
+
+func check_almanac(sim: Sim, hud: Hud) -> void:
+	var ta: Dictionary = Game.text.almanac
+	await wait(0.5)
+	AlmanacPanel.tab = "lessons"
+	await press(hud.medals["almanac"].b)
+	await wait(0.6)
+	check("the Almanac opens from its button at the bottom right", hud.panel_open == "almanac" and hud.panel_tabs.visible and hud.panel_tabs.get_child_count() == 6)
+	check("an empty Almanac says what will fill it", find_text(hud.panel_body, ta.lessons.again))
+	for t: String in AlmanacPanel.tabs(hud):
+		AlmanacPanel.open(hud, t)
+		await wait(0.1)
+		check("a new orchard's %s page has words on it" % t, hud.panel_body.get_child_count() >= 1)
+	sim.orchard.on_prune()
+	sim.orchard.o.hybrids = ["brass_sap"]
+	sim.s.warmth = float(sim.bal.thaw.rings[1]) + 1.0
+	fill_almanac(sim)
+	sim.valley.tick(0.1)
+	for k: Dictionary in sim.valley.cfg.keepsakes.slice(0, 2):
+		if not sim.valley.has_keep(k.id):
+			sim.valley.v.keeps.append(k.id)
+	sim.valley.pin.v.sightings = ["roof"]
+	hud.refresh()
+	for t: String in AlmanacPanel.tabs(hud):
+		await press(find(ta.tabs[t], hud.panel_tabs))
+		await wait(0.2)
+		check("a click on its tab turns to %s" % ta.tabs[t], AlmanacPanel.tab == t and hud.panel_scroll.scroll_vertical == 0)
+	check("The Tree lists traits and built Schematics", find_text(hud.panel_body, sim.trait_by(sim.s.traits[0]).name) and find_text(hud.panel_body, sim.bal.schematics[0].name))
+	AlmanacPanel.open(hud, "people")
+	check("People shows Marrow and the Favor done", find_text(hud.panel_body, "Marrow") and find_text(hud.panel_body, sim.bal.favors[0].name))
+	AlmanacPanel.open(hud, "collections")
+	var all := AlmanacPanel.chapters(hud)
+	check("Collections has every kind of thing found %s" % [all.map(func(c: Array) -> String: return c[0])], all.size() >= 6)
+	for c: Array in all:
+		AlmanacPanel.open(hud, "collections")
+		var rows := hud.panel_body.get_child_count()
+		AlmanacPanel.open(hud, "collections", c[0])
+		await wait(0.1)
+		check("the chapter %s opens" % c[1], hud.panel_body.get_child_count() > rows)
+	# The first look at a keepsake pays, here as on the shelf.
+	AlmanacPanel.open(hud, "collections", "keepsakes")
+	await wait(0.2)
+	var unseen := sim.valley.keeps_unseen()
+	await press(find(ta.keepsakes.look, hud.panel_body))
+	check("a keepsake can be looked at from its page", unseen > 0 and sim.valley.keeps_unseen() == unseen - 1)
+	# Hearing a Lesson again, from its new page.
+	AlmanacPanel.open(hud, "lessons")
+	await wait(0.2)
+	await press(find("Growing Rings", hud.panel_body))
+	await wait(0.2)
+	check("a Lesson can be heard again from the Almanac", hud.lesson.visible)
+	hud._end_talk()
+	# What moved out is gone from the old menus, and what is still to do stayed.
+	hud.toggle_panel("satchel")
+	check("the Satchel holds things to use, not lessons", not find_text(hud.panel_body, "Bink's Lessons") and not hud.panel_tabs.visible)
+	hud.toggle_panel("board")
+	check("the Board holds only requests", not find_text(hud.panel_body, "Hallmark"))
+	sim.s.favors = []
+	ValleyPanel.tab = "market"
+	hud.toggle_panel("town")
+	check("a Favor still to do is at the market", find_text(hud.panel_body, sim.bal.favors[0].name))
+	hud.toggle_panel("")
+	# Bink's Lesson about it: due with the first journal page, taught by clicking in the ring.
+	var l := talk("almanac")
+	check("the Almanac has its Lesson", l.get("teach", false) and l.stat == "pages_new")
+	var tin := int(sim.s.boxes.get("tin", 0))
+	sim.hands.lesson_gift("almanac")
+	check("which brings a Tin Music Box", int(sim.s.boxes.tin) == tin + 1)
+	hud.start_talk(l)
+	var g := 0
+	while hud.lesson.visible and g < 60:
+		g += 1
+		await step()
+		await wait(0.1)
+	check("Bink's Lesson opens the Almanac and shows its tabs", hud.panel_open == "almanac" and g < 60)
+	hud.toggle_panel("")
+
+
 # --- Ottilie's Pinboard, Night Sightings, the workshop's secrets (--only=pinboard) -------------
+
+func check_hearth_rules() -> void:
+	var sim := Sim.new(Game.balance)
+	var vl := sim.valley
+	var h := vl.hearth
+	for b in ["sap_tap", "refinery", "bloom"]:
+		sim.s.rings[b] = 6
+	sim.s.rings.trunk = 10
+	sim.recalc()
+	sim.tick(0.1)
+	check("no bell before the Thaw", h.due() == "" and not h.open() and sim.stat_of("meeting:1") == 0.0)
+	# The first Bell Meeting
+	sim.s.thaw = 1
+	sim.tick(0.1)
+	check("the bell rings when a Thaw Ring opens two buildings", h.due() == "1" and sim.stat_of("meeting:1") == 1.0)
+	check("neither list is written until the Keeper chooses", vl.stage("apiary") == 0 and vl.stage("well") == 0)
+	check("a building outside the meeting can't be chosen", not h.choose("1", "mill") and not h.choose("2", "mill"))
+	var craft := float(sim.s.craft)
+	var roots := int(sim.s.roots.get("marrow", 0))
+	sim.answer("meeting1", {"flag": "meet1_apiary", "meet": ["1", "apiary"]})
+	sim.tick(0.1)
+	check("choosing in the talk opens the Apiary and makes the Well wait", h.chosen("1") == "apiary" and vl.stage("apiary") > 0 and vl.stage("well") == 0 and h.waiting("1") == "well")
+	check("the choice pays Craft and Marrow remembers it", float(sim.s.craft) > craft and int(sim.s.roots.get("marrow", 0)) > roots and "meeting1" in sim.s.lessons)
+	check("it can't be chosen twice", not h.choose("1", "well") and h.due() == "")
+	vl.v.mended.append("apiary")
+	sim.tick(0.1)
+	check("the Well opens when the Apiary is mended, and it waited", vl.stage("well") > 0 and h.waited("well") and not h.waited("apiary") and h.waiting("1") == "")
+	vl.v.mended.append("well")
+	# An older save: lists already written, so no meeting is called.
+	var old := Sim.new(Game.balance)
+	old.s.thaw = 1
+	old.valley.v.lists["apiary"] = []
+	old.valley.v.given["apiary"] = []
+	old.tick(0.1)
+	check("a save with lists already written is never put to the vote", old.valley.hearth.due() == "" and old.valley.stage("well") > 0)
+	# The second meeting, chosen from the panel's side
+	sim.s.thaw = 2
+	sim.tick(0.1)
+	check("the second bell rings for the Mill and the Bakehouse", h.due() == "2" and vl.stage("mill") == 0)
+	check("the Bakehouse can go first", h.choose("2", "bakehouse") and h.waiting("2") == "mill")
+	sim.tick(0.1)
+	check("kitchen shut until the Bakehouse is mended", not h.open() and not h.can_make("kitchen", "fruit", "honey"))
+	vl.v.mended.append("bakehouse")
+	sim.tick(0.1)
+	check("the kitchen opens, the press does not", h.place_open("kitchen") and not h.place_open("press") and sim.stat_of("kitchen_open") == 1.0 and vl.stage("mill") > 0)
+	# Cooking
+	sim.s["yield"].fruit = h.helping("fruit") * 10.0
+	sim.s["yield"].blossoms = h.helping("blossoms") * 2.0
+	check("nothing can be made of one thing twice, or of what you lack", not h.can_make("kitchen", "fruit", "fruit") and not h.can_make("kitchen", "fruit", "honey") and h.make("kitchen", "fruit", "honey").is_empty())
+	sim.s.items["honey_jar"] = 2
+	var fruit := float(sim.s["yield"].fruit)
+	craft = float(sim.s.craft)
+	var g := h.make("kitchen", "honey", "fruit")
+	check("Fruit and honey make Honeyed Apple Butter, either way around", g.get("id", "") == "apple_butter" and h.known("apple_butter") and h.held("apple_butter") == 1)
+	check("it takes the Fruit and the jar and pays Craft once", float(sim.s["yield"].fruit) == fruit - h.helping("fruit") and int(sim.s.items.honey_jar) == 1 and float(sim.s.craft) > craft)
+	craft = float(sim.s.craft)
+	h.make("kitchen", "fruit", "honey")
+	check("a known recipe makes more and pays no more Craft", h.held("apple_butter") == 2 and float(sim.s.craft) == craft and h.v.recipes.size() == 1)
+	sim.town.t.fruit.append({"marks": ["rain"], "sealed": false})
+	sim.town.t.fruit.append({"marks": ["frost", "rain"], "sealed": false})
+	sim.town.t.fruit.append({"marks": ["frost"], "sealed": false})
+	g = h.make("kitchen", "fruit", "rain")
+	check("a pair that makes nothing gives Plain Jam", g.get("id", "") == "jam" and h.held("jam") == 1 and h.tried("kitchen", "rain", "fruit") and sim.town.t.fruit.size() == 2)
+	g = h.make("kitchen", "fruit", "frost")
+	check("Frosted Preserves take the plainest Frosted Fruit", g.get("id", "") == "frosted_preserves" and sim.town.t.fruit.size() == 1 and sim.town.t.fruit[0].marks.size() == 2)
+	check("the press is still shut", h.make("press", "fruit", "frost").is_empty())
+	vl.v.mended.append("mill")
+	g = h.make("press", "fruit", "frost")
+	check("the same pair at the press makes Frostfall Cider", g.get("id", "") == "ice_cider" and sim.town.t.fruit.is_empty())
+	# Selling and giving
+	var pennies := int(sim.town.t.pennies)
+	check("a good sells for its price", h.sell("jam") == h.price("jam") and int(sim.town.t.pennies) == pennies + h.price("jam") and h.held("jam") == 0 and h.sell("jam") == 0)
+	roots = int(sim.s.roots.get("marrow", 0))
+	check("an ordinary gift is thanked", h.gift("marrow", "ice_cider") == "thanks" and int(sim.s.roots.get("marrow", 0)) == roots + int(h.cfg.gift_roots) and not h.favorite_found("marrow"))
+	check("one gift at a time", not h.can_gift("marrow") and h.gift("marrow", "frosted_preserves") == "")
+	sim.tick(float(h.cfg.gift_wait) + 1.0)
+	var boxes := int(sim.s.boxes.get("copper", 0))
+	roots = int(sim.s.roots.get("marrow", 0))
+	check("Marrow's favorite is found by giving it", h.gift("marrow", "frosted_preserves") == "favorite" and h.favorite_found("marrow") and int(sim.s.boxes.get("copper", 0)) == boxes + 1 and int(sim.s.roots.get("marrow", 0)) == roots + int(h.cfg.fav_roots))
+	check("Bink's favorite is the apple butter", h.gift("bink", "apple_butter") == "favorite" and h.held("apple_butter") == 1)
+	# Every recipe
+	sim.s["yield"].fruit = h.helping("fruit") * 20.0
+	sim.s.items["honey_jar"] = 5
+	for m: String in ["rain", "frost", "storm", "moon", "gilded"]:
+		sim.town.t.fruit.append({"marks": [m], "sealed": false})
+	var brass := int(sim.s.boxes.get("brass", 0))
+	for r: Dictionary in h.cfg.goods:
+		if r.has("pair") and not h.known(r.id):
+			h.make(String(r.place), String(r.pair[0]), String(r.pair[1]))
+	check("all eight recipes can be found, and the last pays a Brass Music Box", h.v.recipes.size() == h.recipe_count() and h.recipe_count() == 8 and int(sim.s.boxes.get("brass", 0)) == brass + 1)
+	# The look of the valley
+	check("no look before any Graft trait", int(h.look().level) == 0 and h.look().style == "")
+	var n := 0
+	for t: Dictionary in sim.bal.traits:
+		if String(t.style) == "Seasons" and n < 3:
+			sim.s.traits.append(t.id)
+			n += 1
+	check("three Seasons traits bring the second look", h.look().style == "Seasons" and int(h.look().level) == 2)
+	for t: Dictionary in sim.bal.traits:
+		if String(t.style) == "Industry" and n < 6:
+			sim.s.traits.append(t.id)
+			n += 1
+	check("a tie keeps the look the valley already wears", h.look().style == "Seasons")
+	sim.keeping.k.leaning = "Industry"
+	check("the tree's Leaning tips it", h.look().style == "Industry" and int(h.look().level) == 3)
+	# It all survives a save
+	var again := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(sim.s)))
+	check("meetings, recipes and the Larder are kept in the save", again.valley.hearth.chosen("2") == "bakehouse" and again.valley.hearth.known("ice_cider") and again.valley.hearth.held("apple_butter") == h.held("apple_butter") and again.valley.hearth.favorite_found("marrow"))
+
 
 func check_pinboard_rules() -> void:
 	var sim := Sim.new(Game.balance)
@@ -2781,10 +3030,15 @@ func check_strays_page(sim: Sim, hud: Hud) -> void:
 	sy.st.fruit = {"lantern_plum": 1}
 	hud.refresh()
 	await wait(0.5)
-	check("the Stray Book has its medallion, with a Knot waiting", hud.medals["strays"].b.visible and hud.medals["strays"].badge.visible)
-	await press(hud.medals["strays"].b)
+	var held := hold_lessons()
+	check("the Almanac's button shows a Knot is waiting", hud.medals["almanac"].badge.visible)
+	AlmanacPanel.tab = "lessons"
+	await press(hud.medals["almanac"].b)
 	await wait(0.6)
-	check("it opens the Stray Book", hud.panel_open == "strays" and hud.panel_title.text == "The Stray Book")
+	check("the Almanac has a seventh tab, in two even rows", hud.panel_tabs.get_child_count() == 7 and hud.panel_tabs.columns == 4)
+	await press(find(Game.text.almanac.tabs.strays, hud.panel_tabs))
+	await wait(0.4)
+	check("it opens the Stray Book", hud.panel_open == "almanac" and AlmanacPanel.tab == "strays" and find_text(hud.panel_body, "The Stray Book"))
 	var set_b := find("Set in Knot 2", hud.panel_body)
 	check("a spare Stray can be set in the waiting Knot", set_b != null)
 	if set_b:
@@ -2810,6 +3064,11 @@ func check_strays_page(sim: Sim, hud: Hud) -> void:
 	await wait(1.0)
 	check("the Knots are drawn on the Trunk", main.strays_view._knots[0].pivot.visible and main.strays_view._knots[1].limb != null)
 	check("a Stray can be clicked on the tree", main.strays_view.pick(main.world.cam.unproject_position(main.strays_view.spot(1))) == "1")
+	main.strays_view.click("1")
+	await wait(0.4)
+	check("and the click opens the Stray Book", hud.panel_open == "almanac" and AlmanacPanel.tab == "strays")
+	hud.toggle_panel("")
+	release_lessons(held)
 
 
 # --- Pacing (--only=pacing): the Workbench, healing Prunes, refits, Favors, seasons -----------
