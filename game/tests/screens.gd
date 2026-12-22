@@ -36,6 +36,10 @@ func _ready() -> void:
 		await _dev(dir, sim, hud)
 		get_tree().quit()
 		return
+	if Game.args.get("only", "") == "town":
+		await _town(dir, sim, hud)
+		get_tree().quit()
+		return
 	if Game.args.get("only", "") == "hilltree":
 		await _hilltree(dir, sim, hud)
 		get_tree().quit()
@@ -331,3 +335,88 @@ func _hilltree(dir: String, sim: Sim, hud: Hud) -> void:
 	w.set_season("autumn", true)
 	await get_tree().create_timer(2.5).timeout
 	await _shot(dir, "t12-autumn-back")
+
+
+## Hollowmere through the spyglass. --stage=frost|ring1|ring2|awake|dusk|panel|shelf  --cut=wide|square|mill|east
+func _town(dir: String, sim: Sim, hud: Hud) -> void:
+	var w: World = main.world
+	var vl := sim.valley
+	var stage: String = Game.args.get("stage", "awake")
+	var cuts: Array = [["wide", 0.0, 0.62, 34.0], ["square", 0.5, 0.5, 19.0], ["mill", -1.2, 0.55, 22.0], ["east", 1.9, 0.5, 22.0]]
+	var want: String = Game.args.get("cut", "")
+	var rings: Array = sim.bal.thaw.rings
+	sim.s.season = 1
+	sim.s.season_t = 5.0
+	w.set_season(sim.season(), true)
+	sim.s.thaw = {"frost": 0, "ring1": 1}.get(stage, 2)
+	sim.s.warmth = 0.0 if stage == "frost" else float(rings[int(sim.s.thaw) - 1]) + 1.0
+	sim.s.prunes = 5
+	for y: String in Sim.YIELDS:
+		sim.gain(y, 5.0e6)
+	sim.town.add_pennies(500)
+	for k in 3:
+		sim.town.t.fruit.append({"marks": ["frost", "gold"], "sealed": false})
+	await get_tree().create_timer(1.5).timeout
+	var give := func(id: String, n: int) -> void:
+		for i in mini(n, vl.list_of(id).size()):
+			vl.give(id, i)
+	match stage:
+		"ring1":
+			give.call("apiary", 1)
+			vl.release("kite")
+		"ring2", "panel":
+			give.call("apiary", 9)
+			give.call("well", 9)
+			give.call("mill", 2)
+			for id: String in ["kite", "pail", "hoop", "washing", "dog"]:
+				vl.release(id)
+		"awake", "dusk", "shelf":
+			for id: String in ["apiary", "well", "mill", "bakehouse"]:
+				give.call(id, 9)
+			await get_tree().create_timer(1.5).timeout
+			give.call("tower", 9)
+			for m: Dictionary in vl.cfg.moments:
+				vl.release(m.id)
+			vl.v.keeps = ["twig", "stake", "honey", "bee", "stone", "ribbon", "medal", "tail", "trowel", "feather"]
+	w.set_thaw(sim.thaw_radius(), true)
+	await get_tree().create_timer(1.0).timeout
+	if hud.lesson.visible:
+		hud._end_talk()
+	if stage == "shelf":
+		hud.root.visible = false
+		w.photo = true
+		w.photo_target = ValleyView.SHELF_AT + Vector3(0, 1.4, 0)
+		w.photo_dist = 3.6
+		w.photo_yaw = atan2(-ValleyView.SHELF_AT.x, -ValleyView.SHELF_AT.z)
+		w.photo_pitch = 0.12
+		await get_tree().create_timer(1.5).timeout
+		await _shot(dir, "town-shelf")
+		w.photo_dist = 1.7
+		w.photo_target = ValleyView.SHELF_AT + Vector3(0, 1.5, 0)
+		await get_tree().create_timer(1.0).timeout
+		await _shot(dir, "town-shelf-close")
+		return
+	if stage == "panel":
+		for t: String in ["mending", "moments", "shelf", "market"]:
+			ValleyPanel.tab = t
+			if hud.panel_open != "town":
+				hud.toggle_panel("town")
+			else:
+				hud._fill_panel()
+			await get_tree().create_timer(3.0 if t == "mending" else 1.0).timeout
+			await _shot(dir, "town-panel-" + t)
+		return
+	hud.root.visible = false
+	w.town_view = true
+	if stage == "dusk":
+		w.dusk_goal = 1.0
+	var first := true
+	for c: Array in cuts:
+		if want != "" and want != c[0]:
+			continue
+		w._town_yaw_goal = c[1]
+		w._town_pitch_goal = c[2]
+		w._town_dist_goal = c[3]
+		await get_tree().create_timer(4.0 if first else 1.5).timeout
+		first = false
+		await _shot(dir, "town-%s-%s" % [stage, c[0]])

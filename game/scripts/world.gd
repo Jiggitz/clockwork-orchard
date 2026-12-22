@@ -30,6 +30,19 @@ var ring: MeshInstance3D
 var hatch_pos := Vector3(3.2, 0.1, 4.6)
 var hillside: Hillside           ## the terraced plots below the glasshouse (0.0.1.07)
 var hill_view := false          ## the Orchard view: the camera out over the hillside
+var town: Hollowmere             ## the town in the valley (0.0.1.13)
+var town_view := false          ## the Spyglass View: the camera down in Hollowmere
+var town_yaw := 0.0             ## its own turn, tilt and distance, by drag and wheel
+var town_pitch := 0.52
+var town_dist := 30.0
+var _town_yaw_goal := 0.0
+var _town_pitch_goal := 0.52
+var _town_dist_goal := 30.0
+var _town := 0.0
+var _sweep := 0.0               ## seconds left of the look out over the valley as a Thaw Ring opens
+var _sweep_k := 0.0
+var _sweep_rate := 0.0
+const TOWN_Y := -8.7            ## Hollowmere stands on level ground
 var follow: Node3D = null       ## screenshots: who the close-up camera follows
 var hill_yaw := 0.0             ## the Orchard view's own turn, tilt and distance, by drag and wheel
 var hill_pitch := 0.733
@@ -115,6 +128,9 @@ func _ready() -> void:
 	hillside = Hillside.new()
 	add_child(hillside)
 	hillside.build(self)
+	town = Hollowmere.new()
+	add_child(town)
+	town.build(self)
 	tree = ClockTree.new()
 	add_child(tree)
 	bink = BinkBody.new()
@@ -534,6 +550,7 @@ func height(x: float, z: float) -> float:
 	y += hills * lerpf(0.0, 1.0, calm) - (1.0 - smoothstep(1.5, 5.0, w)) * 0.8 * smoothstep(22.0, 34.0, d)
 	var m := smoothstep(105.0, 215.0, d)
 	y += m * (16.0 + absf(_noise.get_noise_2d(x * 0.7 + 90.0, z * 0.7)) * 70.0)
+	y = lerpf(TOWN_Y, y, smoothstep(21.0, 29.0, Vector2(x + 13.0, z + 42.0).length()))
 	var t := terrace_at(x, z)
 	if t.x >= 0.0:
 		y = lerpf(y, _slope_y(HILL_ROWS[int(t.x)]), t.y)
@@ -595,7 +612,7 @@ func _build_valley() -> void:
 		var a := _rng.randf() * TAU
 		var d := _rng.randf_range(21.0, 135.0)
 		var p := Vector3(cos(a) * d, 0, sin(a) * d)
-		if _noise.get_noise_2d(p.x * 2.2 + 300.0, p.z * 2.2) < (0.04 if d > 45.0 else 0.2) or absf(p.x - _river_x(p.z)) < 6.0 or p.distance_to(Vector3(-13, 0, -42)) < 13.0 or _near_hill(p):
+		if _noise.get_noise_2d(p.x * 2.2 + 300.0, p.z * 2.2) < (0.04 if d > 45.0 else 0.2) or absf(p.x - _river_x(p.z)) < 6.0 or p.distance_to(Vector3(-13, 0, -42)) < 25.0 or _near_hill(p):
 			continue
 		p.y = height(p.x, p.z)
 		var s := _rng.randf_range(0.8, 1.6)
@@ -625,6 +642,10 @@ func _build_valley() -> void:
 		if i >= 17:
 			var a := _rng.randf() * TAU
 			p = Vector3(cos(a), 0, sin(a)) * _rng.randf_range(34.0, 70.0)
+		# The middle of town is built house by house (Hollowmere); these stand round its edge.
+		var off := p - Vector3(-13, 0, -42)
+		if off.length() < 24.0:
+			p = Vector3(-13, 0, -42) + off.normalized() * _rng.randf_range(24.0, 33.0)
 		if absf(p.x - _river_x(p.z)) < 6.5:
 			p.x += 14.0
 		if _near_hill(p):
@@ -642,15 +663,6 @@ func _build_valley() -> void:
 	_windows.emission_enabled = true
 	_windows.emission = Color(1.0, 0.65, 0.25)
 	_scatter(win.commit(), homes, _windows)
-	# The clock tower that stopped.
-	var tower := Meshes.begin()
-	Meshes.box_into(tower, Vector3(2.4, 9.0, 2.4), Transform3D(Basis.IDENTITY, Vector3(0, 3.5, 0)))
-	Meshes.box_into(tower, Vector3(2.9, 2.6, 2.9), Transform3D(Basis.IDENTITY, Vector3(0, 8.8, 0)))
-	var tp := Vector3(-12, height(-12, -41), -41)
-	_mesh(tower.commit(), _valley_mat(Color(0.70, 0.62, 0.50)), tp, false)
-	_mesh(Meshes.lathe([Vector2(2.2, 10.0), Vector2(0.9, 12.0), Vector2(0.0, 15.5)], 8, false), _valley_mat(Color(0.26, 0.42, 0.38)), tp, false)
-	var face := _mesh(Meshes.lathe([Vector2(1.05, 0.0), Vector2(1.0, 0.06), Vector2(0, 0.06)], 28), _flat(Color(0.95, 0.88, 0.70)), tp + Vector3(0, 8.8, 1.46), false)
-	face.rotation.x = PI / 2
 
 
 func set_glass_tint(c: Color) -> void:
@@ -998,6 +1010,8 @@ func settle(s: Sim) -> void:
 	show_ring("")
 	at_desk = false
 	hill_view = false
+	town_view = false
+	_sweep = 0.0
 	dusk = 0.0
 	dusk_goal = 0.0
 	yaw = 0.57
@@ -1037,6 +1051,8 @@ func _apply_look() -> void:
 	tree.set_leaf_look(l.lit, l.mix)
 	if hillside:
 		hillside.set_lamp(float(l.lamp), dusk)
+	if town:
+		town.set_look(_thaw, float(l.snow), float(l.lamp))
 	((_motes.process_material) as ParticleProcessMaterial).color = l.mote
 
 
@@ -1078,7 +1094,15 @@ func advance(dt: float) -> void:
 		if done:
 			look = goal.duplicate()
 		_apply_look()
-	_thaw = move_toward(_thaw, _thaw_goal, dt * maxf(0.4, absf(_thaw_goal - _thaw) * 0.5))
+	if _sweep > 0.0:
+		# A Thaw Ring opening: the colour runs out across the valley while the camera watches.
+		_sweep -= dt
+		if _sweep < 6.4:
+			_thaw = move_toward(_thaw, _thaw_goal, dt * _sweep_rate)
+	else:
+		_thaw = move_toward(_thaw, _thaw_goal, dt * maxf(0.4, absf(_thaw_goal - _thaw) * 0.5))
+	town.set_look(_thaw, look.get("snow", 0.0), _dusked(look).get("lamp", 1.0) if not look.is_empty() else 1.0)
+	town.advance(dt, _town > 0.01 or photo or _sweep > 0.0)
 	_flow += dt * (1.0 - look.get("snow", 0.0) * 0.7)
 	if hillside:
 		hillside.garden.set_thaw(_thaw)
@@ -1101,7 +1125,24 @@ func advance(dt: float) -> void:
 	bink.advance(dt, cam.global_position)
 
 
+## Looks out over the valley for a few seconds while a Thaw Ring opens from `from`.
+func sweep(from: float) -> void:
+	if photo or drifting:
+		return
+	_thaw = minf(_thaw, from)
+	_sweep = 8.0
+	_sweep_rate = maxf(1.0, absf(_thaw_goal - _thaw) / 5.0)
+
+
+func sweeping() -> bool:
+	return _sweep > 0.0
+
+
 func drag(rel: Vector2) -> void:
+	if town_view:
+		_town_yaw_goal -= rel.x * 0.004 * turn_speed
+		_town_pitch_goal = clampf(_town_pitch_goal + rel.y * 0.003 * turn_speed * (-1.0 if invert else 1.0), 0.34, 1.2)
+		return
 	if hill_view:
 		# Out over the hillside: turn round the terraces and tilt, within the view of them.
 		_hill_yaw_goal = clampf(_hill_yaw_goal - rel.x * 0.004 * turn_speed, -1.25, 1.25)
@@ -1113,6 +1154,9 @@ func drag(rel: Vector2) -> void:
 
 
 func zoom_by(f: float) -> void:
+	if town_view:
+		_town_dist_goal = clampf(_town_dist_goal * f, 13.0, 46.0)
+		return
 	if hill_view:
 		_hill_dist_goal = clampf(_hill_dist_goal * f, 8.0, 34.0)
 		return
@@ -1165,6 +1209,27 @@ func _advance_cam(dt: float) -> void:
 		from.y = maxf(from.y, height(from.x, from.z) + 1.2)
 		pos = pos.lerp(from, hk)
 		target = target.lerp(look_at, hk)
+	_town = move_toward(_town, 1.0 if town_view else 0.0, dt * 0.5)
+	var tk := smoothstep(0.0, 1.0, _town)
+	var tc := Hollowmere.center() + Vector3(0, TOWN_Y + 2.2, 0)
+	var home := Vector3(13, 0, 42).normalized()
+	if tk > 0.0:
+		# The Spyglass View: down in Hollowmere, turning all the way round the square.
+		town_yaw = lerpf(town_yaw, _town_yaw_goal, 1.0 - exp(-dt * 8.0))
+		town_pitch = lerpf(town_pitch, _town_pitch_goal, 1.0 - exp(-dt * 8.0))
+		town_dist = lerpf(town_dist, _town_dist_goal, 1.0 - exp(-dt * 6.0))
+		var way := home.rotated(Vector3.UP, town_yaw)
+		var from := tc + (way * cos(town_pitch) + Vector3(0, sin(town_pitch), 0)) * town_dist
+		from.y = maxf(from.y, height(from.x, from.z) + 1.2)
+		# Rise over the glass on the way out rather than through it.
+		var arc := sin(tk * PI) * 9.0
+		pos = pos.lerp(from, tk) + Vector3(0, arc, 0)
+		target = target.lerp(tc, tk)
+	_sweep_k = move_toward(_sweep_k, 1.0 if _sweep > 0.8 else 0.0, dt * 0.8)
+	if _sweep_k > 0.0 and tk < 1.0:
+		var sk := smoothstep(0.0, 1.0, _sweep_k)
+		pos = pos.lerp(home * 20.0 + Vector3(0, 27.0, 0), sk)
+		target = target.lerp(tc * Vector3(0.6, 1.0, 0.6), sk)
 	if photo:
 		target = photo_target
 		pos = target + Vector3(sin(photo_yaw) * cos(photo_pitch), sin(photo_pitch), cos(photo_yaw) * cos(photo_pitch)) * photo_dist
