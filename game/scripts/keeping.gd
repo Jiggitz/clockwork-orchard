@@ -208,6 +208,9 @@ func lean_turns_left() -> int:
 
 
 func _close_free_choices() -> void:
+	# Seasons that turn while the Keeper is away do not count.
+	if sim.away:
+		return
 	if binding() and bool(k.bind_free):
 		k.bind_turns = int(k.bind_turns) + 1
 		if int(k.bind_turns) >= FREE_TURNS:

@@ -516,6 +516,11 @@ func check_keeping(sim: Sim, hud: Hud) -> void:
 	check("after a Prune the binding and the Leaning are free", kp.can_rebind() and kp.can_lean("Industry") and kp.bind_turns_left() == 2)
 	kp._close_free_choices()
 	check("they stay free through the first turn of the season", kp.can_rebind() and kp.can_lean("Industry") and kp.bind_turns_left() == 1 and kp.lean_turns_left() == 1)
+	sim.away = true
+	for n in 4:
+		kp._close_free_choices()
+	sim.away = false
+	check("seasons that turn while the Keeper is away do not close them", kp.can_rebind() and kp.can_lean("Industry") and kp.bind_turns_left() == 1 and kp.lean_turns_left() == 1)
 	kp._close_free_choices()
 	check("and are kept by themselves at the second", not kp.can_rebind() and not kp.can_lean("Industry") and int(kp.k.bind_keeps) == keeps0 + 1)
 	kp.k.leaning = ""
