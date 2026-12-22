@@ -69,16 +69,16 @@
     { "id": "workbench", "title": "The Workbench", "teach": true, "who": "bink", "stat": "afford_schematic", "target": 1, "lines": [
       {"mood": "happy", "text": "Blossoms pay for Schematics at the Workbench. Draw one up and I'll build it on Ottilie's bench.", "do": [{"at": "schematic", "stat": "schematics", "more": 1, "hint": "Open the Workbench and draw up a Schematic"}]},
       {"mood": "neutral", "text": "I build one at a time, and each takes me a few minutes. The pages of her workbook are scattered, so more Schematics turn up as the tree and the valley wake."}] },
-    { "id": "bench", "title": "Lending a Hand", "teach": true, "who": "bink", "stat": "bench_jobs_seen", "target": 1, "lines": [
-      {"mood": "determined", "text": "I've reached a fiddly bit! See the glint on the workbench? Click it and lend me a hand.", "do": [{"at": "benchjob", "stat": "bench_helps", "more": 1, "hint": "Click the glint on the workbench to lend a hand"}]},
-      {"mood": "happy", "text": "Every job you do takes ten seconds off the build. I can manage without you, only more slowly."}] },
-    { "id": "earned", "title": "Earned Contraptions", "teach": true, "who": "bink", "stat": "earn_seen", "target": 1, "lines": [
+    { "id": "bench", "title": "Lending a hand", "teach": true, "who": "bink", "stat": "bench_jobs_seen", "target": 1, "lines": [
+      {"mood": "determined", "text": "I've reached a tricky part! Do you see the glint on the Workbench? Click it and lend me a hand.", "do": [{"at": "benchjob", "stat": "bench_helps", "more": 1, "hint": "Click the glint on the Workbench to lend a hand"}]},
+      {"mood": "happy", "text": "Every job you do takes ten seconds off the build. I can manage without you, but more slowly."}] },
+    { "id": "earned", "title": "Earned contraptions", "teach": true, "who": "bink", "stat": "earn_seen", "target": 1, "lines": [
       {"mood": "neutral", "text": "Some contraptions do a job for you. I can only build one of those once I've watched you do the job by hand."},
       {"mood": "happy", "text": "The Workbench keeps count. Wind enough Clean Strikes yourself, and the Self-Winder is yours to draw up."}] },
-    { "id": "healing", "title": "A Year to Heal", "teach": true, "who": "bink", "stat": "healing_told", "target": 1, "lines": [
+    { "id": "healing", "title": "A Year to heal", "teach": true, "who": "bink", "stat": "healing_told", "target": 1, "lines": [
       {"mood": "neutral", "text": "Look at the cut where we Pruned. It's closing, but slowly."},
-      {"mood": "determined", "text": "A Prune takes a Year to heal, so each tree is Pruned once a Year. When this season comes round again you can cut, and a healed tree gives more Grafts for the wait."}] },
-    { "id": "refit", "title": "The Tree Remembers", "teach": true, "who": "bink", "stat": "refits", "target": 1, "lines": [
+      {"mood": "determined", "text": "A Prune takes a Year to heal, so each tree can be Pruned only once a Year. When this season comes around again you can cut, and a healed tree gives more Grafts for the wait."}] },
+    { "id": "refit", "title": "The tree remembers", "teach": true, "who": "bink", "stat": "refits", "target": 1, "lines": [
       {"mood": "happy", "text": "Did you see that? The Fitting went back on by itself! The tree remembers every Fitting you've given it, so you only ever buy a Fitting once."}] },
     { "id": "season",    "title": "The Year", "teach": true, "who": "bink", "stat": "seasons_seen", "target": 1, "lines": [
       { "mood": "happy", "text": "The Year turned! That's four seasons, about ten minutes each, so forty minutes all told. Each one changes what's worth doing.", "look": "year" },

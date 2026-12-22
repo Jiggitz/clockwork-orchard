@@ -613,14 +613,14 @@ func _row(heading: String, text: String, b: Button = null) -> PanelContainer:
 
 func _panel_workbench() -> void:
 	panel_title.text = "The Workbench"
-	panel_body.add_child(para("Schematics for contraptions and comforts, paid for with what the tree makes. Bink builds one at a time on the bench. They stay when you Prune.", 420))
+	panel_body.add_child(para("Schematics for contraptions and comforts, paid for with what the tree makes. Bink builds one at a time on the Workbench. They stay when you Prune.", 420))
 	# What stands on the bench now, and the small job that waits on it.
 	if sim.bench_busy():
 		var on: Dictionary = sim.schematic_by(sim.s.bench.id)
 		var help := button("Lend a hand", func() -> void:
 			if sim.help_bench():
 				Game.sfx.tune([7, 12], 0.07, 0.3))
-		var row := _row("On the bench: %s" % on.name, "", help)
+		var row := _row("On the Workbench: %s" % on.name, "", help)
 		row.modulate = Color(1.0, 0.96, 0.82)
 		var note: Label = row.get_child(0).get_child(0).get_child(1)
 		targets["benchjob"] = help
@@ -890,7 +890,7 @@ func _panel_prune() -> void:
 		go.disabled = not sim.can_prune()
 		if sim.s.healing:
 			var left := sim.heal_seasons()
-			l.text = "The last cut is still healing. A Prune takes a Year to heal, so this tree can be Pruned again in %d season%s. It will pay more for the wait." % [left, "" if left == 1 else "s"]
+			l.text = "The last cut is still healing. A Prune takes a Year to heal, so this tree can be Pruned again in %d season%s. It will give more Grafts for the wait." % [left, "" if left == 1 else "s"]
 			return
 		var next := "Next Graft at %s Fruit. This tree has made %s." % [Sim.fmt(sim.fruit_for_grafts(n + 1)), Sim.fmt(sim.s.made.fruit)]
 		l.text = "Pruning now brings %d Grafts. %s" % [n, next] if sim.can_prune() else "Needs %d Grafts' worth of Fruit: %s of %s." % [sim.prune_min(), Sim.fmt(sim.s.made.fruit), Sim.fmt(sim.fruit_for_grafts(sim.prune_min()))])

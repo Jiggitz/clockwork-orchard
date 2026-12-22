@@ -2301,7 +2301,7 @@ func check_pacing(_sim: Sim, world: World, hud: Hud) -> void:
 	var texts: Array = []
 	for n in hud.panel_body.find_children("*", "Label", true, false):
 		texts.append((n as Label).text)
-	check("the Workbench shows what is on the bench", texts.any(func(t: String) -> bool: return t.begins_with("On the bench: ")))
+	check("the Workbench shows what is on the bench", texts.any(func(t: String) -> bool: return t.begins_with("On the Workbench: ")))
 	check("and the next page to turn up", texts.any(func(t: String) -> bool: return t.begins_with("Next page: ")) or sim.sets_open() == 6)
 	check("it has a Lend a hand button", hud.targets.has("benchjob"))
 	sim.s.made.fruit = 5000.0
