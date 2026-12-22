@@ -58,6 +58,8 @@ func setup(s: Sim, w: World, h: Hud) -> void:
 	_build_props()
 	_build_puzzle()
 	_build_night()
+	for i in _bloom_at.size():
+		_bloom_at[i] = world.tree.canopy_point()   # Blossoms still open from the last visit
 	sim.event.connect(_on_event)
 
 
@@ -206,6 +208,8 @@ func _gilded_pos() -> Vector3:
 func advance(dt: float) -> void:
 	_t += dt
 	var hd := sim.hands
+	if hd.waking and not hud.blocks_world() and not hud._arriving:
+		_wake()
 	if winding:
 		wind_t += dt
 		if wind_t / float(hd.cfg.wind_seconds) > 1.0 and not hd.easy():
@@ -254,6 +258,21 @@ func advance(dt: float) -> void:
 	dial.visible = near > 0.0
 	dial.queue_redraw()
 	_advance_night(dt)
+
+
+## The orchard was closed with something in the air: show it again, and let it go on.
+func _wake() -> void:
+	var hd := sim.hands
+	hd.waking = false
+	_jam_flash = hd.jam
+	if hd.gilded >= 0.0:
+		_on_event("gilded", {})
+	for i in mini(hd.mites.size(), _mite_off.size()):
+		_mite_off[i] = Vector3(randf_range(-0.15, 0.15), randf_range(0.05, 0.15), randf_range(-0.15, 0.15))
+	if not hd.surge.is_empty():
+		_on_event("surge", {"branch": hd.surge.branch})
+	if not hd.visitor.is_empty():
+		_open_night(hd.visitor.big)
 
 
 # --- The winding dial ----------------------------------------------------------------------
@@ -783,9 +802,20 @@ func _draw_night(c: Control) -> void:
 	# The ticking meter.
 	var r := night_meter_rect()
 	var mw := r.size.x
+	# A dark plate behind it all, so the words read against snow.
+	c.draw_style_box(_night_plate, night_plate_rect())
 	c.draw_rect(r.grow(3.0), Color(0.1, 0.06, 0.03, 0.85))
 	c.draw_rect(Rect2(r.position, Vector2(mw * lvl, r.size.y)), GOLD)
 	c.draw_string(hud.bold_font, r.position + Vector2(0, -8), NIGHT_WORDS, HORIZONTAL_ALIGNMENT_CENTER, mw, 16, UiKit.CREAM)
+
+
+var _night_plate := UiKit.box(Color(0.10, 0.06, 0.03, 0.9), UiKit.BRASS, 10, 1, 0)
+
+
+## The plate behind the meter and the words over it.
+func night_plate_rect() -> Rect2:
+	var r := night_meter_rect()
+	return Rect2(r.position - Vector2(14, 32), r.size + Vector2(28, 44))
 
 
 ## Where the Night Visitor's ticking meter sits: bottom centre, as wide as its words. When

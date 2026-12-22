@@ -83,6 +83,7 @@ func setup(s: Sim, w: World, h: Hud) -> void:
 	_bar.offset_bottom = -24
 	_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	hud.root.add_child(_bar)
+	hud.tools_bar = _bar
 	hud.root.move_child(_bar, hud.guide.get_index())
 	sim.event.connect(_on_event)
 

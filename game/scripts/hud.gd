@@ -28,6 +28,7 @@ var res: Dictionary = {}
 var medals: Dictionary = {}
 var medal_strip: HBoxContainer
 var ribbon: Control             ## the Yield ribbon at the bottom
+var tools_bar: Control           ## the Pocket Tools, set by SkiesView
 var tools_lift := 0.0           ## how far the Pocket Tools sit above their usual place, when the ribbon needs the room
 var card: PanelContainer
 var card_w: Dictionary = {}     ## the branch card's buttons, for Bink's guiding ring
@@ -1506,7 +1507,7 @@ func _build_toasts() -> void:
 	_pin(toasts, Control.PRESET_CENTER_TOP, Vector2(0, 22))
 
 
-## Toasts stack down the top centre, between the Chime and Season panels, three at
+## Toasts stack down the top, between the Chime Clock and whatever is on the right, three at
 ## a time; more wait their turn. If the gap is too narrow they drop below the panels.
 func toast(s: String, col := CREAM) -> void:
 	if sill != null and sill.on:
@@ -1515,17 +1516,14 @@ func toast(s: String, col := CREAM) -> void:
 	if toasts.get_child_count() >= TOAST_MAX:
 		_toast_wait.append([s, col])
 		return
-	var w := _toast_width()
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var l := label(s, 17, col, true)
-	if l.get_minimum_size().x > w:
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = w
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.set_meta("full", l.get_minimum_size().x)
 	p.add_child(l)
 	toasts.add_child(p)
+	_place_toasts()
 	var tw := p.create_tween()
 	p.modulate.a = 0.0
 	tw.tween_property(p, "modulate:a", 1.0, 0.25)
@@ -1539,18 +1537,41 @@ func toast(s: String, col := CREAM) -> void:
 			toast(next[0], next[1]))
 
 
-## How wide a toast may be, and where the stack sits, so it never covers the corner panels.
-func _toast_width() -> float:
+## Where the stack sits and how wide a toast may be, so it never covers the corner panels
+## or the title of an open menu or card. Checked every frame while a toast is up, since a
+## menu can open under one.
+func _place_toasts() -> void:
+	if toasts.get_child_count() == 0:
+		return
 	var left := watch_panel.get_rect().end.x if watch_panel else 0.0
-	var right := year_panel.position.x if year_panel else root.size.x
-	var gap := minf(root.size.x / 2.0 - left, right - root.size.x / 2.0) * 2.0 - 32.0
+	var right := root.size.x
+	if year_panel and year_panel.visible:
+		right = year_panel.position.x
+	if panel_open != "":
+		right = minf(right, root.size.x - panel.size.x - 20.0)
+	if card.visible:
+		right = minf(right, root.size.x - card.size.x - 20.0)
 	var top := 22.0
-	if gap < 300.0:
-		gap = minf(root.size.x - 80.0, 560.0)
-		top = maxf(watch_panel.get_rect().end.y if watch_panel else 0.0, year_panel.get_rect().end.y if year_panel else 0.0) + 12.0
+	if right - left < 332.0:
+		# No room beside the Chime Clock: below it, and below the Season panel if that is there.
+		top = watch_panel.get_rect().end.y + 12.0 if watch_panel else 22.0
+		if panel_open == "" and not card.visible and year_panel:
+			top = maxf(top, year_panel.get_rect().end.y + 12.0)
+			right = root.size.x
+		left = 0.0
+	var w := minf(right - left - 32.0, 560.0)
+	# In the middle of the screen where that is clear, else as near to it as it can be.
+	var mid := clampf(root.size.x * 0.5, left + 16.0 + w * 0.5, right - 16.0 - w * 0.5)
+	for p in toasts.get_children():
+		var l: Label = p.get_child(0)
+		var wrap := float(l.get_meta("full")) > w - 24.0
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
+		l.custom_minimum_size.x = w - 24.0 if wrap else 0.0
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toasts.offset_left = mid - root.size.x * 0.5
+	toasts.offset_right = toasts.offset_left
 	toasts.offset_top = top
 	toasts.offset_bottom = top
-	return minf(gap, 560.0) - 24.0
 
 
 func float_text(at: Vector3, s: String, col := Color(1.0, 0.88, 0.55)) -> void:
@@ -1928,6 +1949,7 @@ func _queue_page(id: String) -> void:
 
 func advance(dt: float) -> void:
 	_fit_docks()
+	_place_toasts()
 	if veil.visible:
 		# A tall page shrinks to fit a small window or a large UI scale.
 		if world.at_desk:
@@ -1970,7 +1992,8 @@ func advance(dt: float) -> void:
 		var p := world.cam.unproject_position(world.bink.global_position + Vector3(0, 0.75, 0))
 		# Always whole on the screen, even while the camera is down in town or over the hillside.
 		var room := root.size - bark.size - Vector2(12, 12)
-		bark.position = Vector2(clampf(p.x - bark.size.x * 0.8, 12.0, maxf(12.0, room.x)), clampf(p.y - bark.size.y - 12.0, 12.0, maxf(12.0, room.y)))
+		var want := Vector2(clampf(p.x - bark.size.x * 0.8, 12.0, maxf(12.0, room.x)), clampf(p.y - bark.size.y - 12.0, 12.0, maxf(12.0, room.y)))
+		bark.position = want if sill != null and sill.on else _clear_spot(want, bark.size)
 		bark.modulate.a = clampf(bark_t * 2.0, 0.0, 1.0)
 		bark.visible = bark_t > 0.0 and not lesson.visible
 	var goal := root.size.x - panel.size.x - 20.0 if panel_open != "" else root.size.x + 30.0
@@ -1978,6 +2001,56 @@ func advance(dt: float) -> void:
 	panel.visible = panel_open != "" or panel.position.x < root.size.x
 	if panel.visible:
 		_place_panel()
+
+
+## The parts Bink's speech bubble must stay off, as they stand now.
+func _solid_parts() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for id: String in medals:
+		out.append(_solid(medals[id].b))
+	for c: Control in [watch_panel, year_panel, ribbon, harvest, boosts_box, panel, card, toasts, tools_bar]:
+		out.append(_solid(c))
+	if hands_view != null and hands_view.night != null and hands_view.night.visible:
+		out.append(hands_view.night_plate_rect())
+	return out.filter(func(r: Rect2) -> bool: return r.has_area())
+
+
+func _solid(c: Control) -> Rect2:
+	return c.get_global_rect() if c != null and c.is_visible_in_tree() else Rect2()
+
+
+## The spot nearest to the one wanted where a box this size covers no other part. It keeps
+## the last spot while that is as good, so the bubble doesn't hop about as Bink moves.
+var _spot := Vector2.INF
+
+
+func _clear_spot(want: Vector2, size: Vector2) -> Vector2:
+	var parts := _solid_parts()
+	var is_clear := func(at: Vector2) -> bool:
+		var r := Rect2(at, size).grow(4.0)
+		return parts.all(func(o: Rect2) -> bool: return not o.intersects(r))
+	if is_clear.call(want):
+		_spot = Vector2.INF
+		return want
+	var room := (root.size - size - Vector2(12, 12)).max(Vector2(12, 12))
+	var xs: Array[float] = [want.x]
+	var ys: Array[float] = [want.y]
+	for o in parts:
+		xs.append_array([o.position.x - size.x - 8.0, o.end.x + 8.0])
+		ys.append_array([o.position.y - size.y - 8.0, o.end.y + 8.0])
+	var spots: Array[Vector2] = []
+	for x in xs:
+		for y in ys:
+			if x >= 12.0 and x <= room.x and y >= 12.0 and y <= room.y:
+				spots.append(Vector2(x, y))
+	spots.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(want) < b.distance_squared_to(want))
+	for at in spots:
+		if is_clear.call(at):
+			if _spot == Vector2.INF or not is_clear.call(_spot) or _spot.distance_to(want) > at.distance_to(want) + 60.0:
+				_spot = at
+			return _spot
+	_spot = Vector2.INF
+	return want
 
 
 ## Whether the mouse is over a menu, a card or any other part of the interface, so the

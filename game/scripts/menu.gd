@@ -218,7 +218,7 @@ func _slots(replacing: bool) -> void:
 	_back = show_main
 	var v := _plate("New Game" if replacing else "Load Game", 760)
 	if replacing:
-		v.add_child(para("All three slots are full. Which one should the new orchard replace?", 760, 17, CREAM))
+		v.add_child(para("All available save slots are currently full. Would you like to overwrite a save file?", 760, 17, CREAM))
 	var first: Button = null
 	var last := Game.latest_slot()
 	if not replacing and last > 0:
@@ -255,19 +255,21 @@ func _slots(replacing: bool) -> void:
 			t.add_child(label("Empty", 16, SOFT))
 		elif got.has("broken"):
 			t.add_child(label("Slot %d" % n, 20, CREAM, true))
-			t.add_child(para("This save and its backup can't be read.", 440, 16, WARN))
+			t.add_child(para("This save and its backups can't be read.", 440, 16, WARN))
 		else:
 			var s := Sim.new(Game.balance, got.state)
 			t.add_child(label("%d.  %s" % [n, _slot_name(got.state)], 21, CREAM, true))
 			t.add_child(label("Act %s · Keeper Level %d · Tempo: %s (%s)" % [Sim.roman(s.act()), s.s.level, s.tp.name, s.tp.plain], 16, SOFT))
 			t.add_child(label("Played %s · Saved %s" % [_played(float(s.s.played)), _when(got.state)], 15, SOFT))
 			if got.rescued:
-				t.add_child(label("The last save was damaged. This is its backup.", 15, WARN))
+				t.add_child(label("The last save was damaged. This is its newest backup.", 15, WARN))
 			if not replacing:
 				acts.append(_b("Load", func() -> void: chosen.emit("load", n), 90))
 		if replacing:
-			acts.append(_b("Replace", func() -> void: _ask("Replace slot %d?" % n, "The new orchard takes this slot as soon as its Ledger is signed. The old one can't be brought back after that.", "Replace it", func() -> void: chosen.emit("new", n), _slots.bind(true)), 110))
+			acts.append(_b("Overwrite", func() -> void: _ask("Overwrite slot %d?" % n, "The new orchard takes this slot as soon as its Ledger is signed. %s" % _farewell(got), "Overwrite it", func() -> void: chosen.emit("new", n), _slots.bind(true)), 110))
 		elif not got.is_empty():
+			if not Game.backups(n).is_empty():
+				acts.append(ghost(_b("Backups", show_backups.bind(n), 100)))
 			acts.append(ghost(_b("Delete", func() -> void: _ask("Delete slot %d?" % n, _farewell(got), "Delete it", func() -> void:
 				Game.delete_slot(n)
 				show_load(), show_load), 90)))
@@ -285,17 +287,49 @@ func _slots(replacing: bool) -> void:
 func _farewell(got: Dictionary) -> String:
 	if got.has("broken"):
 		return "The unreadable files go to the Recycle Bin."
-	return "%s's orchard and its backup go to the Recycle Bin." % _slot_name(got.state)
+	return "%s's orchard and its backups go to the Recycle Bin." % _slot_name(got.state)
 
 
-func _ask(head: String, text: String, yes: String, then: Callable, no: Callable) -> void:
+var backup_pick := 0            ## which backup "backup" asks Main to open
+
+
+## The older saves of one playthrough, newest first.
+func show_backups(n: int) -> void:
+	_clear("backups")
+	_back = show_load
+	var v := _plate("Backups of slot %d" % n, 760)
+	v.add_theme_constant_override("separation", 6)
+	v.add_child(para("Older saves of this orchard. Going back to one keeps your current save among the backups.", 760, 16, CREAM))
+	var first: Button = null
+	for d: Dictionary in Game.backups(n):
+		var s: Dictionary = d.state
+		var h := HBoxContainer.new()
+		h.name = "Backup%d" % d.i
+		h.custom_minimum_size.y = 40
+		var l := label("Saved %s  ·  Keeper Level %d  ·  Played %s" % [_when(s), int(s.get("level", 1)), _played(float(s.get("played", 0.0)))], 17, CREAM)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(l)
+		var b := _b("Go back to this", func() -> void: _ask("Go back to this save?", "%s's orchard opens as it was when it was saved %s. Your current save is kept among the backups." % [_slot_name(s), _when(s)], "Go back", func() -> void:
+			backup_pick = d.i
+			chosen.emit("backup", n), show_backups.bind(n), "Cancel"), 150)
+		h.add_child(b)
+		v.add_child(h)
+		if first == null:
+			first = b
+	var back := ghost(_b("Back", _back, 120))
+	back.size_flags_horizontal = Control.SIZE_SHRINK_END
+	v.add_child(back)
+	_focus(first if first else back)
+
+
+func _ask(head: String, text: String, yes: String, then: Callable, no: Callable, stay := "Keep it") -> void:
 	_clear("confirm")
 	_back = no
 	var v := _plate(head, 460)
 	v.add_child(para(text, 460, 17, CREAM))
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_END
-	var keep := ghost(_b("Keep it", no, 120))
+	var keep := ghost(_b(stay, no, 120))
 	h.add_child(keep)
 	h.add_child(_b(yes, then, 120))
 	v.add_child(h)
