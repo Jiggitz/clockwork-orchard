@@ -125,7 +125,8 @@ func _ready() -> void:
 		var lc := metal(COPPER, 0.28, 0.4, 1.4)
 		l.mats = [lb, lg, lc]
 		l.bark = _multi(bough, l.segs.size(), lb, false, l.node)
-		l.bands = _multi(band, l.segs.size(), lg, false, l.node)
+		# The bands hug the boughs, whose shadow already covers theirs: no need to draw them twice.
+		l.bands = _multi(band, l.segs.size(), lg, false, l.node, false)
 		l.moved.resize(l.segs.size())
 		_make_leaves(l, leaf, p.leaf)
 		_make_gears(l, gear_meshes, d)
@@ -155,7 +156,7 @@ func _ready() -> void:
 	blossom_mm = _multi(Meshes.blossom(), hang.filter(func(h: Array) -> bool: return h[4] == 1).size(), petal)
 
 
-func _multi(mesh: Mesh, n: int, mat: Material, custom := false, parent: Node3D = null) -> MultiMesh:
+func _multi(mesh: Mesh, n: int, mat: Material, custom := false, parent: Node3D = null, shadows := true) -> MultiMesh:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = custom
@@ -165,6 +166,8 @@ func _multi(mesh: Mesh, n: int, mat: Material, custom := false, parent: Node3D =
 	node.multimesh = mm
 	node.material_override = mat
 	node.custom_aabb = AABB(Vector3(-9, -4, -9), Vector3(18, 14, 18))
+	if not shadows:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	(parent if parent else self).add_child(node)
 	return mm
 
@@ -281,6 +284,8 @@ func _make_bud(l: Limb) -> void:
 	l.bud = Node3D.new()
 	var orb := MeshInstance3D.new()
 	var sm := SphereMesh.new()
+	sm.radial_segments = 16   # sized to how small it is on screen (the default is 64 by 32)
+	sm.rings = 8
 	sm.radius = 0.1
 	sm.height = 0.26
 	orb.mesh = sm

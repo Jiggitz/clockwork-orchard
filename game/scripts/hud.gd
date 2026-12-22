@@ -1926,7 +1926,11 @@ func advance(dt: float) -> void:
 	year.season = int(sim.s.season)
 	year.a = sim.s.season_t / sim.season_len()
 	for y: String in res:
-		res[y].n.text = Sim.fmt(floorf(sim.s["yield"][y]))
+		# The words are only rebuilt when the whole number has changed.
+		var whole := floorf(sim.s["yield"][y])
+		if whole != float(res[y].get("was", -1.0)):
+			res[y].was = whole
+			res[y].n.text = Sim.fmt(whole)
 	if lesson.visible and lesson_text.visible_ratio < 1.0:
 		_type += dt
 		lesson_text.visible_ratio = minf(1.0, _type * Game.opts.text_speed() / maxf(1.0, lesson_text.text.length()))

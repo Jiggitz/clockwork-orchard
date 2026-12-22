@@ -368,6 +368,8 @@ func _build_props(wood: Material, iron: Material, brass: Material) -> void:
 	add_child(barrow)
 	var wheel := MeshInstance3D.new()
 	var wm := TorusMesh.new()
+	wm.rings = 24   # the default is 64 by 32
+	wm.ring_segments = 8
 	wm.inner_radius = 0.15
 	wm.outer_radius = 0.2
 	wheel.mesh = wm
@@ -379,6 +381,8 @@ func _build_props(wood: Material, iron: Material, brass: Material) -> void:
 	apple.albedo_color = Color(0.78, 0.16, 0.1)
 	apple.roughness = 0.35
 	var am := SphereMesh.new()
+	am.radial_segments = 16   # sized to how small it is on screen (the default is 64 by 32)
+	am.rings = 8
 	am.radius = 0.075
 	am.height = 0.14
 	for i in 16:
@@ -413,6 +417,8 @@ func _build_props(wood: Material, iron: Material, brass: Material) -> void:
 	add_child(bath)
 	var water := MeshInstance3D.new()
 	var wd := CylinderMesh.new()
+	wd.radial_segments = 24   # the default is 64
+	wd.rings = 1
 	wd.top_radius = 0.33
 	wd.bottom_radius = 0.33
 	wd.height = 0.01

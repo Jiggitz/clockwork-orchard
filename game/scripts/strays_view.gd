@@ -51,6 +51,8 @@ func setup(s: Sim, w: World, h: Hud) -> void:
 		gm.emission_energy_multiplier = 0.0
 		var glow := MeshInstance3D.new()
 		var sp := SphereMesh.new()
+		sp.radial_segments = 16   # sized to how small it is on screen (the default is 64 by 32)
+		sp.rings = 8
 		sp.radius = 0.1
 		sp.height = 0.12
 		glow.mesh = sp

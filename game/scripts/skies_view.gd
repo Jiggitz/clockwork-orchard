@@ -41,6 +41,8 @@ func setup(s: Sim, w: World, h: Hud) -> void:
 		world.add_child(m)
 		_petals.append(m)
 	var orb := SphereMesh.new()
+	orb.radial_segments = 20   # sized to how small it is on screen (the default is 64 by 32)
+	orb.rings = 10
 	orb.radius = 0.16
 	orb.height = 0.32
 	_spark = MeshInstance3D.new()
