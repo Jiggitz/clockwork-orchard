@@ -224,21 +224,25 @@ func _marrow(dir: String, sim: Sim, hud: Hud) -> void:
 	cam.fov = 30.0
 	w.add_child(cam)
 	cam.make_current()
-	for shot: Array in [["2-walk-front", 25.0, 6.0, 1.1], ["3-walk-side", 90.0, 6.0, 1.1], ["4-walk-back", 200.0, 6.0, 1.1], ["5-face", 10.0, 2.2, 1.85]]:
-		var yaw: float = wk._body.rotation.y + deg_to_rad(shot[1])
-		var at: Vector3 = wk.global_position + Vector3(0, shot[3], 0)
-		cam.look_at_from_position(at + Vector3(sin(yaw), 0.05, cos(yaw)) * float(shot[2]), at)
-		await _shot(dir, "marrow-" + str(shot[0]))
-	wk.greet()
-	await get_tree().create_timer(1.2).timeout
-	for shot: Array in [["6-talk-front", 20.0, 6.0, 1.1], ["7-talk-close", 20.0, 3.2, 1.5]]:
-		var yaw: float = wk._body.rotation.y + deg_to_rad(shot[1])
-		var at: Vector3 = wk.global_position + Vector3(0, shot[3], 0)
-		cam.look_at_from_position(at + Vector3(sin(yaw), 0.05, cos(yaw)) * float(shot[2]), at)
-		await _shot(dir, "marrow-" + str(shot[0]))
+	# Held still at each end of the stride, then with a hand up to talk.
+	get_tree().paused = true
+	var views := [["front", 0.0, 6.0, 1.1], ["side", -90.0, 6.0, 1.1], ["back", 180.0, 6.0, 1.1]]
+	for pose_now: Array in [["2-stride-a", PI * 0.5, 1.0, 0.0], ["3-stride-b", PI * 1.5, 1.0, 0.0], ["4-talk", 0.0, 0.0, 1.0], ["5-idle", 0.0, 0.0, 0.0]]:
+		wk._fig.pose(0.0, pose_now[1], pose_now[2], pose_now[3])
+		for v: Array in views:
+			var yaw: float = wk._body.rotation.y + deg_to_rad(v[1])
+			var at: Vector3 = wk.global_position + Vector3(0, v[3], 0)
+			cam.look_at_from_position(at + Vector3(sin(yaw), 0.05, cos(yaw)) * float(v[2]), at)
+			await _shot(dir, "marrow-%s-%s" % [pose_now[0], v[0]])
+	var face_yaw: float = wk._body.rotation.y + 0.17
+	var face_at: Vector3 = wk.global_position + Vector3(0, 1.85, 0)
+	cam.look_at_from_position(face_at + Vector3(sin(face_yaw), 0.05, cos(face_yaw)) * 2.2, face_at)
+	await _shot(dir, "marrow-6-face")
+	wk._fig.pose(0.0, PI * 0.5, 1.0, 0.0)
 	cam.queue_free()
 	w.cam.make_current()
-	await _shot(dir, "marrow-8-view-talking")
+	await _shot(dir, "marrow-7-view-stride")
+	get_tree().paused = false
 	print("MARROW bones=", wk._fig._sk.get_bone_count(), " mats=", wk._mats.size())
 
 
