@@ -7,8 +7,10 @@ var hands_view: HandsView       ## active play's props and dials; null with hud
 var skies_view: SkiesView       ## the sky, petals, Golden Hour, Pocket Tools bar
 var photo: PhotoMode            ## the Camera Obscura, while it is open
 var curios: Curios              ## the clockwork curios around the glasshouse
+var bench_view: BenchView        ## the Schematic being built on Ottilie's workbench
 var valley_view: ValleyView      ## Hollowmere through the spyglass, and the Keepsake Shelf
 var orchard_view: OrchardView   ## the Graft Sapling in its pot
+var keeping_view: KeepingView   ## the seed-works in the crown, the Leaning's emblem
 var menu: Menu
 var sim: Sim
 var _down := Vector2.ZERO
@@ -67,6 +69,9 @@ func _to_menu() -> void:
 		skies_view = null
 	if orchard_view:
 		orchard_view.queue_free()
+	if keeping_view:
+		keeping_view.queue_free()
+		keeping_view = null
 		orchard_view = null
 	if curios:
 		curios.queue_free()
@@ -74,6 +79,9 @@ func _to_menu() -> void:
 	if valley_view:
 		valley_view.queue_free()
 		valley_view = null
+	if bench_view:
+		bench_view.queue_free()
+		bench_view = null
 	Game.showcase()
 	sim = Game.sim
 	world.drifting = true
@@ -92,10 +100,15 @@ func _enter() -> void:
 		skies_view.queue_free()
 	if orchard_view:
 		orchard_view.queue_free()
+	if keeping_view:
+		keeping_view.queue_free()
+		keeping_view = null
 	if curios:
 		curios.queue_free()
 	if valley_view:
 		valley_view.queue_free()
+	if bench_view:
+		bench_view.queue_free()
 	sim = Game.sim
 	world.drifting = false
 	_set_the_stage()
@@ -112,12 +125,18 @@ func _enter() -> void:
 	orchard_view = OrchardView.new()
 	add_child(orchard_view)
 	orchard_view.setup(sim, world, hud)
+	keeping_view = KeepingView.new()
+	add_child(keeping_view)
+	keeping_view.setup(sim, world)
 	curios = Curios.new()
 	add_child(curios)
 	curios.setup(sim, world, hud)
 	valley_view = ValleyView.new()
 	add_child(valley_view)
 	valley_view.setup(sim, world, hud)
+	bench_view = BenchView.new()
+	add_child(bench_view)
+	bench_view.setup(sim, world, hud)
 	_hands_options()
 	if Game.slot == Game.STORY_SLOT:
 		var sc := StoryCheck.new()
@@ -269,6 +288,7 @@ func _process(dt: float) -> void:
 	orchard_view.advance(dt)
 	curios.advance(dt)
 	valley_view.advance(dt)
+	bench_view.advance(dt)
 	if not _busy():
 		_steer(dt)
 	elif hands_view.winding:
@@ -379,6 +399,13 @@ func _pick(mouse: Vector2) -> String:
 	var cam_at := world.cam.global_position
 	var near := INF
 	var found := ""
+	if bench_view:
+		var bj := bench_view.pick(mouse)
+		if bj == "job":
+			return "w:job"
+		if bj != "":
+			near = cam_at.distance_to(BenchView.AT)
+			found = "w:" + bj
 	if curios and not world.hill_view:
 		var c := curios.pick(mouse)
 		if c != "":
@@ -416,6 +443,8 @@ func _click(mouse: Vector2) -> void:
 		sim.hands.not_bink()
 	if hit.begins_with("v:"):
 		valley_view.click(hit.trim_prefix("v:"))
+	elif hit.begins_with("w:"):
+		bench_view.click(hit.trim_prefix("w:"))
 	elif hit.begins_with("c:"):
 		curios.click(hit.trim_prefix("c:"))
 		if hit == "c:spyglass" and hud.panel_open != "town":
@@ -562,6 +591,26 @@ func _stage() -> void:
 	if a.has("frost"):
 		for i in 3:
 			sim.s.frost[Sim.LIMBS[i]] = float(str(a.frost).split(",")[i])
+	if a.has("keeping"):
+		# --keeping=Industry,2[,heart]: a Leaning, how many seed-works parts are mended, the Heartseed.
+		var kv: PackedStringArray = str(a.keeping).split(",")
+		var kp := sim.keeping
+		sim.s.prunes = 3
+		sim.s.grafts = 14
+		if not sim.orchard.planted():
+			sim.orchard.on_prune()
+		sim.orchard.o.hybrids = ["brass_sap", "forge_heart", "gilt_petal", "cold_iron", "dew_graft"]
+		kp.k.leaning = kv[0]
+		kp.k.lean_open = a.has("lean_open")
+		kp.k.seed_found = true
+		kp.k.seed_ask = {"gears": 240000.0, "oil": 36000.0}
+		kp.k.seed_paid = {"gears": 91000.0}
+		kp.k.seed_parts = ["cradle", "spring", "warmth", "pip"].slice(0, int(kv[1]) if kv.size() > 1 else 0)
+		kp.k.heartseed = kv.size() > 2
+		kp.k.cards = ["bellows"]
+		kp.k.year = "wet"
+		kp.k.year_offer = ["wet", "summer", "frost"]
+		sim.s.offer = sim._roll_offer(3)
 	if a.has("fresh"):
 		sim.s = sim.fresh_state()
 	if not a.has("arrive"):
@@ -589,6 +638,14 @@ func _shoot() -> void:
 		world.bink.hold(a.has("sit"), int(a.get("spot", "0")))
 	if a.has("nohud"):
 		hud.visible = false
+	if a.has("look"):
+		# --look=x,y,z,dist[,yaw,pitch]: the camera looks at a point by the tree, from close by.
+		var lv: PackedStringArray = str(a.look).split(",")
+		world.photo = true
+		world.photo_target = Vector3(float(lv[0]), float(lv[1]), float(lv[2]))
+		world.photo_dist = float(lv[3])
+		world.photo_yaw = float(lv[4]) if lv.size() > 4 else 0.47
+		world.photo_pitch = float(lv[5]) if lv.size() > 5 else 0.1
 	if a.has("ui"):
 		Game.opts.change("video", "ui_scale", int(a.ui))
 	if a.has("quality"):

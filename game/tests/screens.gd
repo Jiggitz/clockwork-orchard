@@ -36,6 +36,10 @@ func _ready() -> void:
 		await _dev(dir, sim, hud)
 		get_tree().quit()
 		return
+	if Game.args.get("only", "") == "pacing":
+		await _pacing(dir, sim, hud)
+		get_tree().quit()
+		return
 	if Game.args.get("only", "") == "town":
 		await _town(dir, sim, hud)
 		get_tree().quit()
@@ -477,7 +481,7 @@ func _way(dir: String, sim: Sim, hud: Hud) -> void:
 		["pond", Vector3(-27.5, -8.2, -23), 7.5, 0.6, 0.42], ["dell", Vector3(-25, -3.6, -14.5), 10.0, 3.7, 0.4],
 		["cote", Vector3(-19.5, -5.8, -20.5), 11.0, 3.4, 0.45], ["top", Vector3(-12.5, -3.2, -17), 8.5, 3.5, 0.5],
 		["bees", Vector3(3.5, -8.0, -47.5), 4.5, 2.6, 0.3], ["square", c + Vector3(0, -6.5, 0), 21.0, 0.3, 0.5],
-		["tower", c + Vector3(0, 1.5, -9), 17.0, 0.2, 0.1], ["race", c + Vector3(-20, -8.3, 4.6), 15.0, 0.3, 0.85], ["green", c + Vector3(12.6, -7.8, 5.2), 6.5, 0.7, 0.3]]
+		["tower", c + Vector3(0, 1.5, -9), 17.0, 0.2, 0.1], ["race", c + Vector3(-20, -8.3, 4.6), 15.0, 0.3, 0.85], ["green", c + Vector3(12.6, -7.8, 5.2), 11.0, 0.3, 0.8]]
 	var want: String = Game.args.get("cut", "")
 	var first := true
 	for cut: Array in cuts:
@@ -492,3 +496,58 @@ func _way(dir: String, sim: Sim, hud: Hud) -> void:
 		await get_tree().create_timer(3.0 if first else 1.2).timeout
 		first = false
 		await _shot(dir, "way-%s-%s-%s" % [day, "alive" if alive else "frozen", cut[0]])
+
+
+## Pacing (0.0.1.13): the build on the workbench, its job glint, the Workbench pages, the
+## healing cut and a Favor counted from when it was asked.
+func _pacing(dir: String, sim: Sim, hud: Hud) -> void:
+	var w: World = main.world
+	sim.s.thaw = 1
+	sim.s.prunes = 1
+	sim.s.rings.sap_tap = 12
+	sim.s.rings.bloom = 9
+	sim.hands.h.strikes = 96
+	sim.s.schematics = ["escapement_polish"]
+	sim.recalc()
+	sim.draw_schematic("sap_siphon")
+	for stage: Array in [[0.2, "bench-early"], [0.6, "bench-mid"], [0.95, "bench-late"]]:
+		sim.s.bench.left = float(sim.s.bench.total) * (1.0 - float(stage[0]))
+		sim.bench_job = "gear" if stage[1] == "bench-mid" else ""
+		sim._job_t = 999.0
+		w.photo = true
+		w.photo_target = BenchView.AT + Vector3(0, 0.2, 0)
+		w.photo_yaw = 1.9
+		w.photo_pitch = 0.42
+		w.photo_dist = 2.6
+		await get_tree().create_timer(1.5).timeout
+		await _shot(dir, stage[1])
+	w.photo_dist = 7.5
+	w.photo_pitch = 0.3
+	sim.bench_job = "screw"
+	await get_tree().create_timer(1.5).timeout
+	await _shot(dir, "bench-wide")
+	w.photo = false
+	await get_tree().create_timer(2.5).timeout
+	await _shot(dir, "glasshouse")
+	hud.toggle_panel("workbench")
+	await get_tree().create_timer(0.8).timeout
+	await _shot(dir, "workbench-panel")
+	hud.toggle_panel("workbench")
+	sim.s.made.fruit = 9000.0
+	sim.s.healing = true
+	sim.s.heal_at = int(sim.s.seasons_seen) + 3
+	hud.toggle_panel("shears")
+	await get_tree().create_timer(0.8).timeout
+	await _shot(dir, "shears-healing")
+	hud.toggle_panel("shears")
+	sim.s.favors = []
+	sim.grow_roots("marrow", 4)
+	sim._check_progress()
+	sim.gain("oil", sim.favor_target(sim.bal.favors[0]) * 0.4)
+	hud.toggle_panel("archive")
+	await get_tree().create_timer(0.8).timeout
+	await _shot(dir, "favor")
+	hud.toggle_panel("archive")
+	hud.toggle_panel("board")
+	await get_tree().create_timer(0.8).timeout
+	await _shot(dir, "board")

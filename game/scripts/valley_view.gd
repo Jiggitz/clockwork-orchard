@@ -213,10 +213,10 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			hud.toast("The hedgehog brought in %s Fruit at dusk." % Sim.fmt(float(d.n)), Hud.SOFT)
 			refill = false
 		"wren_pick":
-			hud.toast("A wren picked a Rust Mite off the %s." % sim.bal.branches[d.branch].name, Hud.SOFT)
+			hud.toast("A finch picked a Rust Mite off the %s." % sim.bal.branches[d.branch].name, Hud.SOFT)
 			refill = false
 		"day_open":
-			hud.toast("%s has begun %s. Open Hollowmere to join in." % [d.name, "on the Fair green" if d.day == "fair" else "in the square"], Hud.TEAL)
+			hud.toast("%s has begun %s. Open Hollowmere to join in." % [("The " if d.day in ["fair", "vigil"] else "") + str(d.name), "on the Fair green" if d.day == "fair" else "in the square"], Hud.TEAL)
 		"day_act":
 			match String(d.day):
 				"lantern":
@@ -229,7 +229,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 					Game.sfx.tune([7, 11, 14], 0.08, 0.25)
 			refill = false
 		"day_done":
-			hud.toast("You kept %s. The valley thanks you with a %s." % [d.name, sim.bal.boxes[d.box].name], Hud.TEAL)
+			hud.toast("You kept %s. The valley thanks you with a %s." % [("the " if d.day in ["fair", "vigil"] else "") + str(d.name), sim.bal.boxes[d.box].name], Hud.TEAL)
 		"vigil_surge":
 			hud.toast(String(tv.days.surge), Hud.TEAL)
 		_:

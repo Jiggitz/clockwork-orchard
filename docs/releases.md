@@ -22,6 +22,36 @@ Windows file version 0.0.1.13. Not built yet.
   - The Hollowmere panel has four pages: Market, Mending, Moments and Shelf (scripts/valley_panel.gd). Everything in the valley is kept through every Prune. Test: `--only=valley` (about 25 seconds headless). Pictures: `--screens=dir --only=town --stage=frost|ring1|ring2|awake|dusk|panel|shelf`.
   - `thaw.ring_radius` went from 48/85 to 60/92 so the first Ring's colour reaches the whole square. This changes the look only, not the timing.
 
+- **The valley comes alive (richer world, ideas 5, 6, 7 and 9):** more to do in Hollowmere, on four new pages of its panel (Road, Hollows, Returning, Days). Rules in scripts/wayside.gd (`sim.valley.way`, numbers under `valley.road`, `valley.hollows`, `valley.homes` and `valley.days` in balance.json), the 3D side in scripts/wayside_view.gd, the pages in scripts/wayside_panel.gd.
+  - **The Lamplit Road:** nine lamp posts from the glasshouse gate to the well. Each is filled once with Oil (sized to the Refinery, each dearer than the last; from the fourth on, Pennies too). A lit lamp holds the Thaw around itself ahead of the Rings, so nearby Stilled Moments can be reached early. Lamps 3, 6 and 9 leave a gift. In the evening the whole road can be lit by hand for a Lamplight boost until dawn. The **Lamp Clock** Schematic (set 3, needs three lamps) lights it for you.
+  - **Still Hollows:** the Sedge Pond, the Hazel Dell and the Old Dovecote stay gray when the Thaw passes. Each sets a challenge in three tiers with no time limit (Marked Fruit caught; Clean Strikes in a row in the rain; a winter with little frost). The first tier melts the Hollow for good; the third gives a Trinket.
+  - **The Returning:** wrens, a swarm of bees, frogs, a hedgehog and bats. Make a home, greet the visitor three times and it stays, each with a small lasting help. A chapter of the Fruit Almanac lists them.
+  - **Valley Days:** one each season in the square, never missable: Blossom Day (hang six garlands), Lantern Night (float five lanterns at dusk), the Harvest Fair (now on the Fair green) and the Frost Vigil (ring the bell through the cold; a Frost Surge beaten during it pays double).
+  - Four new Bink's Lessons: road, hollows, returning, days. Tests: `--only=wayside` (rules, a few seconds) and the four pages in `--only=fit`. Pictures: `--screens=dir --only=town --stage=way way=alive|frozen day=spring|summer|autumn|winter cut=...`.
+
+- **The Keeper's choices (hours 1 to 6):** five choices that open one after another through Act I. The rules, numbers and test are in docs/keeping.md.
+  - **The Leaning** (second Prune): Industry, Seasons or Warmth. Graft traits of the chosen style keep their price; the others cost 3 times as many Grafts.
+  - **The Year Ahead** (third winter): two gentle Years and one hard one are offered. A harder Year pays a better Music Box.
+  - **The Seed-Works** (after the Night Visitor): four parts to mend, ending in the first Heartseed.
+  - **Punch Cards** (Workbench): each does one small job by itself, at 70% of doing it by hand.
+  - **Binding** (two Seed-Works parts mended): the tree carries three hybrids at a time, each half again as strong. Older orchards with more than three hybrids keep them all, but only the bound ones work.
+  - Six new Bink's Lessons teach them. Test: `--only=keeping`.
+- **Bink's speech bubble stays on the screen:** it no longer slips past the edge when the camera is over the hillside or in town.
+- **A slower, fuller first six hours (pacing, twelve ideas Rob approved):** a fast player used to hold 17 of 30 Schematics by minute 20 and run out of new things by minute 85. Measured again with the same fast player (tests/bot.gd, sped up): 2 or 3 Schematics by minute 20, 8 by the first hour, 14 to 17 by hour two, 28 by hour four; Thaw Ring 1 at 30 to 45 minutes and Ring 2 near 2:00 to 2:20; Keeper Level 10 near 1:45; a Prune about every 45 minutes.
+  - **Ottilie's workbook** (`bench.sets` in balance.json): Schematics come in six pages (Small Comforts, Things That Wind Themselves, For the Valley, Against the Cold, Fine Adjustments, What Aldous Left). A page turns up at a milestone: the first Prune, Thaw Ring 1, the third Prune, Thaw Ring 2, the Night Visitor.
+  - **One build at a time** (`Sim.draw_schematic`, `Sim.s.bench`): a drawn Schematic stands half-built on Ottilie's workbench (scripts/bench_view.gd) for 5 to 10 minutes, also while away. Small jobs glint on it; a click, or the panel's "Lend a hand" button, takes ten seconds off (`Sim.help_bench`). Summer brings jobs twice as often.
+  - **Prices:** Schematics cost about twelve times what they did, the first three less.
+  - **Earned contraptions** (`earn` on a Schematic): the Self-Winder, Fruit Catcher, Frost Brush and Valve Regulator can only be drawn once the job has been done by hand often enough.
+  - **A Prune takes a Year to heal** (`Sim.s.healing`): each tree can be Pruned once a Year, and a healed tree gives 1.5× the Grafts (`graft.healed_mul`).
+  - **The tree remembers** (`Sim._refit`): a Fitting bought once goes back on by itself when the branch reaches its Ring again after a Prune.
+  - **Keeper Level** climbs more slowly (`keeper.craft_base` 240, `craft_growth` 1.22) and hand work gives Craft (`keeper.hand_craft`).
+  - **Chimes** ring one at a time, 20 seconds apart, and the list of 38 runs across six hours.
+  - **Thaw Rings** need 5,500 and 5.5 million Warmth.
+  - **Favors count from when they are asked** (`Sim.favor_target`), sized to the orchard's best output at that moment.
+  - **A job for every season:** Rings cost 10% less in spring; eight seasonal orders on the Commission Board, two pinned up that suit the season.
+  - **Bink's Lessons:** The Workbench and The Year are rewritten; new Lessons: Lending a hand, Earned contraptions, A Year to heal, The tree remembers.
+  - Saves are version 4; older orchards keep their Schematics and Fittings and have every page they have reached. Tests: `--only=pacing`.
+
 ## Pre Release Beta 0.0.1.12: Playtest Fixes
 
 Windows file version 0.0.1.12. Everything from Rob's hour with 0.0.1.11 (the pinned list in the project files, plans/beta-0.0.1.12-changes.md).

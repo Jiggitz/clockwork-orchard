@@ -365,7 +365,7 @@ func _build_homes() -> void:
 		wrens.add_child(n)
 		_put(ws, wm, n, false)
 	_home("wrens", bath, wrens, bp + Vector3(0, 0.9, 0))
-	# Two Bee Boxes on a stand beside Marrow's Apiary, and the swarm about them.
+	# Two Straw Skeps on stands beside Marrow's Apiary, and the swarm about them.
 	var hp := _home_at("bees")
 	var boxes := Node3D.new()
 	add_child(boxes)
@@ -373,15 +373,24 @@ func _build_homes() -> void:
 	var face := atan2(Hollowmere.center().x - hp.x, Hollowmere.center().z - hp.z)
 	var hx := Hollowmere._xf(hp, face)
 	for x: float in [-0.5, 0.5]:
-		var paint := Color(0.92, 0.86, 0.66) if x < 0.0 else Color(0.60, 0.74, 0.80)
+		var paint := Color(0.86, 0.72, 0.40) if x < 0.0 else Color(0.80, 0.66, 0.36)
 		for lx: float in [-0.22, 0.22]:
 			for lz: float in [-0.2, 0.2]:
 				Hollowmere._tube(hs, TIMBER, [hx * Vector3(x + lx, 0, lz), hx * Vector3(x + lx, 0.4, lz)], 0.03, 4)
-		Hollowmere._box(hs, paint, Vector3(0.56, 0.36, 0.5), hx, Vector3(x, 0.6, 0))
-		Hollowmere._box(hs, paint * 0.92, Vector3(0.56, 0.3, 0.5), hx, Vector3(x, 0.94, 0))
-		Hollowmere._box(hs, Color(0.34, 0.26, 0.20), Vector3(0.66, 0.06, 0.6), hx, Vector3(x, 1.13, 0), Basis(Vector3.RIGHT, 0.08))
-		Hollowmere._box(hs, Color(0.12, 0.10, 0.08), Vector3(0.2, 0.03, 0.02), hx, Vector3(x, 0.45, 0.26))
-		Hollowmere._box(hs, paint * 0.8, Vector3(0.4, 0.03, 0.12), hx, Vector3(x, 0.42, 0.3))
+		Hollowmere._box(hs, Color(0.42, 0.32, 0.22), Vector3(0.66, 0.05, 0.6), hx, Vector3(x, 0.42, 0))
+		# A skep: coiled straw in a dome, banded where the coils sit, with a small dark door.
+		hs.set_color(paint)
+		var coil: Array = [Vector2(0.0, 0.0)]
+		for c in 6:
+			var y := 0.1 * c
+			var rr := 0.27 * sqrt(maxf(0.0, 1.0 - pow(y / 0.62, 2.0)))
+			coil.append(Vector2(rr + 0.012, y + 0.02))
+			coil.append(Vector2(rr + 0.012, y + 0.08))
+			coil.append(Vector2(rr - 0.012, y + 0.1))
+		coil.append(Vector2(0.05, 0.64))
+		coil.append(Vector2(0.0, 0.66))
+		Meshes.lathe_into(hs, coil, hx * Transform3D(Basis.IDENTITY, Vector3(x, 0.445, 0)), 10)
+		Hollowmere._box(hs, Color(0.12, 0.10, 0.08), Vector3(0.1, 0.07, 0.03), hx, Vector3(x, 0.5, 0.275))
 	_put(hs, town._mat(0.85), boxes)
 	var dot := Meshes.begin()
 	dot.set_color(Color(0.96, 0.78, 0.20))

@@ -102,12 +102,16 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 				sim.gain(y, 4000.0)
 			await wait(2.0)
 			await check_0112(sim, world, hud)
+		"keeping":
+			await check_keeping(sim, hud)
 		"valley":
 			await check_valley(sim, world, hud)
 		"wayside":
 			check_wayside_rules()
+		"pacing":
+			await check_pacing(sim, world, hud)
 		_:
-			check("--only knows the part '%s' (orchard, hands, 0112, fit, valley, wayside)" % part, false)
+			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping, valley, wayside, pacing)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -211,15 +215,182 @@ func check_orchard(sim: Sim, hud: Hud) -> void:
 
 
 ## 0.0.1.07: dressing a spot, the harvest clocks, Marrow's stroll and the Camera Obscura.
+## The Keeper's choices (docs/keeping.md): the Leaning, the Year Ahead, punch cards, the
+## seed-works and Binding.
+func check_keeping(sim: Sim, hud: Hud) -> void:
+	var kp := sim.keeping
+	var orc := sim.orchard
+	if not orc.planted():
+		orc.on_prune()
+	# The Leaning.
+	sim.s.prunes = 1
+	kp.tick(0.1)
+	check("the tree does not lean before its second Prune", not kp.leaning_known() and not kp.k.lean_open)
+	sim.s.prunes = 2
+	kp.tick(0.1)
+	check("at the second Prune a Leaning can be chosen", kp.k.lean_open and sim.stat_of("lean_open") == 1.0)
+	var ind: Dictionary = sim.bal.traits.filter(func(t: Dictionary) -> bool: return t.style == "Industry")[0]
+	var sea: Dictionary = sim.bal.traits.filter(func(t: Dictionary) -> bool: return t.style == "Seasons")[0]
+	check("before leaning, every trait keeps its price", sim.trait_cost(sea) == int(sea.cost))
+	check("leaning toward Industry takes", kp.lean("Industry") and kp.k.leaning == "Industry" and not kp.k.lean_open)
+	check("its own traits keep their price and the others cost three times", sim.trait_cost(ind) == int(ind.cost) and sim.trait_cost(sea) == int(sea.cost) * 3)
+	check("it cannot be changed until the next Prune", not kp.lean("Seasons"))
+	sim.hands.h.run = 7
+	check("Industry forgives one missed strike", kp.forgive_miss() and not kp.forgive_miss())
+	kp.note_clean_strike()
+	check("and again after a Clean Strike", kp.forgive_miss())
+	kp.on_prune()
+	check("after a Prune the tree may lean another way, free", kp.k.lean_open and kp.lean("Seasons"))
+	var len0 := sim.season_len()
+	check("Seasons holds the season a quarter longer, once a Year", kp.hold_season() and is_equal_approx(sim.season_len(), len0 * 1.25) and not kp.hold_season())
+	var offer: Array = sim._roll_offer(3)
+	check("a leaning tree is offered a trait of its own style", offer.is_empty() or sim.trait_by(offer[0]).style == "Seasons" or not sim.bal.traits.any(func(t: Dictionary) -> bool: return t.style == "Seasons" and not t.id in sim.s.traits))
+	kp.on_prune()
+	kp.lean("Warmth")
+	var f0 := sim.stat("frost")
+	orc.o.dressing["t0"] = "lantern"
+	sim.recalc()
+	check("Warmth slows the frost more with a Hillside Lantern lit", sim.stat("frost") < f0)
+	orc.o.dressing.erase("t0")
+	hud.toggle_panel("shears")
+	await wait(0.5)
+	check("the Pruning panel shows the Leaning", find_text(hud.panel_body, "The Leaning"))
+	hud.toggle_panel("")
+
+	# The Year Ahead.
+	sim.s.thaw = maxi(int(sim.s.thaw), 1)
+	sim.s.seasons_seen = 7
+	sim.s.season = 3
+	kp.on_season()
+	check("no Years are offered before the third winter", kp.k.year_offer.is_empty())
+	sim.s.seasons_seen = 11
+	kp.on_season()
+	check("in the third winter three Years are offered, one of them hard", kp.k.year_offer.size() == 3 and int(kp.year_def(kp.k.year_offer[2]).hard) >= 1 and int(kp.year_def(kp.k.year_offer[0]).hard) == 0)
+	KeepingPanel.open_years(hud)
+	await wait(0.5)
+	check("the almanac shows them", hud.veil.visible and find_text(hud.modal, "The Year Ahead"))
+	hud.close_modal()
+	kp.k.year_offer = ["wet", "dry", "frost"]
+	check("a Year can be chosen, and changed before spring", kp.pick_year("wet") and kp.pick_year("frost") and not kp.pick_year("windy"))
+	var boxes0 := int(sim.s.boxes.get("brass", 0))
+	var w0 := sim.stat("len_winter")
+	sim.s.seasons_seen = 12
+	sim.s.season = 0
+	kp.on_season()
+	check("the chosen Year begins in spring", kp.k.year == "frost" and sim.stat("len_winter") > w0 and kp.k.year_offer.is_empty())
+
+	# The seed-works.
+	check("the seed-works stays hidden until the Night Visitor has been and gone", not kp.k.seed_found and kp.card_slots() == 0)
+	sim.hands.h.visitor_done = true
+	sim.hands.visitor = {}
+	sim.s.answers["tp1"] = "x"
+	kp.tick(0.1)
+	check("then Bink finds it, with the first punch card slot", kp.k.seed_found and kp.card_slots() == 1 and kp.seed_parts_open().size() == 2)
+	check("the Cradle asks for Gears and Oil", kp.cradle_left("gears") > 0.0 and kp.cradle_left("oil") > 0.0)
+	sim.s["yield"].gears = kp.cradle_left("gears") * 0.5
+	kp.feed_cradle("gears")
+	check("it takes what is on hand and remembers it", is_zero_approx(float(sim.s["yield"].gears)) and float(kp.k.seed_paid.gears) > 0.0 and not "cradle" in kp.k.seed_parts)
+	sim.s["yield"].gears = 1e12
+	sim.s["yield"].oil = 1e12
+	kp.feed_cradle("gears")
+	kp.feed_cradle("oil")
+	check("paid in full, the Cradle is mended", "cradle" in kp.k.seed_parts)
+	sim.hands.h.run = 30
+	kp.tick(0.1)
+	check("a Wind Streak of 30 winds the Seed-Spring", "spring" in kp.k.seed_parts and sim.fx.get("tend", 1.0) > 1.0)
+	sim.hands.h.run = 0
+
+	# Punch cards.
+	check("two parts mended open a second slot", kp.card_slots() == 2)
+	check("a card goes in a slot, and not twice", kp.set_card(0, "bud") and not kp.set_card(1, "bud") and not kp.set_card(2, "oil"))
+	orc.o.bud_ready = true
+	var g0 := int(sim.s.grafts)
+	kp._tick_cards(60.0)
+	check("the bud card waits before it picks", orc.o.bud_ready and int(sim.s.grafts) == g0)
+	kp._tick_cards(61.0)
+	check("then picks the Graft Bud", not orc.o.bud_ready and int(sim.s.grafts) > g0)
+	kp.set_card(1, "oil")
+	sim.s.boosts = sim.s.boosts.filter(func(b: Dictionary) -> bool: return b.stat != "oiled")
+	kp._tick_cards(1.0)
+	check("the oil card oils the gears for 70% as long", is_equal_approx(sim.oiled_left(), float(sim.bal.oiling.seconds) * sim.stat("oiling_len") * 0.7))
+	hud.toggle_panel("workbench")
+	await wait(0.5)
+	check("the Workbench shows the punch cards", find_text(hud.panel_body, "Punch Cards"))
+	hud.toggle_panel("")
+
+	# Binding.
+	orc.o.hybrids = ["brass_sap", "forge_heart", "gilt_petal", "cold_iron"]
+	sim.recalc()
+	var t0 := sim.stat("torque")
+	kp.k.bind_open = false
+	kp.tick(0.1)
+	check("two parts mended open Binding, with the first three hybrids bound", kp.binding() and kp.k.bound == ["brass_sap", "forge_heart", "gilt_petal"])
+	check("a bound hybrid gives half again as much, an unbound one nothing", is_equal_approx(kp.hybrid_share("forge_heart"), 1.5) and is_zero_approx(kp.hybrid_share("cold_iron")) and sim.stat("torque") > t0)
+	check("a fourth cannot be bound until one is let go", not kp.toggle_bound("cold_iron") and kp.toggle_bound("brass_sap") and kp.toggle_bound("cold_iron"))
+	kp.keep_binding()
+	check("once kept, the binding holds until the next Prune", not kp.toggle_bound("cold_iron"))
+	kp.on_prune()
+	check("and may be changed after it", kp.toggle_bound("cold_iron"))
+	check("the Sapling still grows with every hybrid found", orc.o.hybrids.size() == 4)
+	hud.toggle_panel("orchard")
+	await wait(0.5)
+	check("the Graft Sapling panel shows the seed-works and Binding", find_text(hud.panel_body, "The Seed-Works") and find_text(hud.panel_body, "Binding"))
+	hud.toggle_panel("")
+
+	# The last two parts, and the Heartseed.
+	check("the last two parts are open now", kp.seed_part_open("warmth") and kp.seed_part_open("pip"))
+	sim.s.seasons_seen = 15
+	sim.s.season = 3
+	kp.on_season()
+	check("while the Winter Heart is wanted, A Hard Frost is always offered", "frost" in kp.k.year_offer)
+	sim.event.emit("frozen", {"branch": "bloom"})
+	sim.s.seasons_seen = 16
+	sim.s.season = 0
+	kp.on_season()
+	check("a frozen branch spoils the Winter Heart, and the Year pays its Brass Music Box", not "warmth" in kp.k.seed_parts and int(sim.s.boxes.get("brass", 0)) > boxes0)
+	kp.k.year = "frost"
+	sim.s.rings.sap_tap = maxi(int(sim.s.rings.sap_tap), 1)
+	sim.s.season = 3
+	kp.on_season()
+	sim.s.season = 0
+	kp.on_season()
+	check("a Hard Frost winter with no branch frozen mends it", "warmth" in kp.k.seed_parts)
+	sim.town.add_fruit(["rain"])
+	check("a Fruit with one Mark is not enough for the Pip", not "pip" in kp.k.seed_parts)
+	sim.town.add_fruit(["rain", "frost"])
+	check("a Fruit with two Marks is, and the first Heartseed is grown", "pip" in kp.k.seed_parts and kp.k.heartseed and kp.card_slots() == 3 and sim.stat_of("heartseed") == 1.0)
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(sim.s))
+	var again := Sim.new(Game.balance, saved)
+	check("all of it is saved", again.keeping.k.heartseed and again.keeping.k.leaning == "Warmth" and again.keeping.k.bound.size() == 2)
+	var old: Dictionary = JSON.parse_string(JSON.stringify(sim.s))
+	old.erase("keeping")
+	var older := Sim.new(Game.balance, old)
+	check("an older save opens with nothing chosen", older.keeping.k.leaning == "" and not older.keeping.k.seed_found)
+
+
 func check_hillside(sim: Sim, hud: Hud) -> void:
 	var orc := sim.orchard
 	var w: World = main.world
 	sim.town.add_pennies(100)
+	await wait(3.0)
+	# One of Bink's Lessons can come due at any moment, and its ring holds the clicks below back.
+	# Finish the one being told, then let the others wait until the hillside has been checked.
+	await finish_guiding()
+	await clear_popups()
+	var seen := hud._seen.duplicate()
+	var queue := hud._queue.duplicate()
+	for l: Dictionary in Game.text.lessons:
+		hud._seen[l.id] = true
+	hud._queue.clear()
+	if hud.panel_open != "hillside":
+		await press(hud.medals["hillside"].b)
+		await wait(3.0)
+	# Cleared only now: the Hillside lesson itself has the player set something down.
 	for k: String in orc.o.dressing.keys():
 		orc.take_up(int(k))
 	HillsidePanel.spot = -1
 	hud._fill_panel()
-	await wait(3.0)
+	await wait(0.1)
 	check("the Orchard view looks over the hillside", w.hill_view)
 	var sp: Vector3 = w.hillside.spots[1]
 	await click(world_point(sp))
@@ -281,6 +452,8 @@ func check_hillside(sim: Sim, hud: Hud) -> void:
 	main._resume()
 	hud.toggle_panel("hillside")
 	await wait(0.2)
+	hud._seen = seen
+	hud._queue = queue
 
 
 ## 0.0.1.08: the wind streak, branch winding, the valve, Music Box yields, Barrels,
@@ -329,7 +502,7 @@ func check_0108(sim: Sim, hud: Hud) -> void:
 	sim.s.schematics.append("barrel_1")
 	sim.recalc()
 	check("a Mainspring Barrel adds 4 hours away", is_equal_approx(sim.hold_seconds() - hold, 4.0 * 3600.0 * sim.stat("hold")))
-	check("30 schematics in all", sim.bal.schematics.size() == 30)
+	check("31 schematics in all", sim.bal.schematics.size() == 31)
 	# New items.
 	sim.s.frost.bloom = 0.8
 	sim.give_item("polishing_cloth")
@@ -481,14 +654,16 @@ func check_roots() -> void:
 		a.answer("marrow", talk("marrow").replies[0])
 		a.grow_roots("marrow", -5)
 		check("an answer counts once and Roots never shrink", a.s.roots.marrow == had)
-		a.s.season_oil = 13000.0
+		a.tick(0.1)
+		a.gain("oil", a.favor_target(favor))
 		a.tick(0.1)
 		check("the second Favor follows the first", a.favor_open(a.bal.favors[1]) and a.s.favors.size() == 1)
 		a.answer("marrow2", talk("marrow2").replies.filter(a.fits)[-1 if pick == 2 else 0])
-		a.s.season_blossoms = 20000.0
+		a.tick(float(a.bal.chime_gap))
+		a.gain("blossoms", a.favor_target(a.bal.favors[1]))
 		a.tick(0.1)
 		check("reply path %d reaches Rooted (%d)" % [pick, a.s.roots.marrow], a.roots_tier("marrow") == 2)
-		a.gain("blossoms", 5000.0)
+		a.gain("blossoms", 1.0e6)
 		check("Rooted shares Marrow's Schematic", a.draw_schematic("brass_bees"))
 		var b := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(a.s)))
 		check("Roots and answers survive a save", int(b.s.roots.marrow) == int(a.s.roots.marrow) and b.s.answers == a.s.answers and b.roots_tier("marrow") == 2 and b.fits({"if": talk("marrow").replies[pick].flag}))
@@ -585,7 +760,8 @@ func check_tempos() -> void:
 		var a := tempo_sim(id)
 		var ok := is_equal_approx(a.potential("trunk"), base.potential("trunk") * w[0]) and is_equal_approx(a.tend_worth(), base.tend_worth() * w[0])
 		check("%s: Yield x%s" % [id, w[0]], ok)
-		ok = a.ring_cost("bloom").gears == ceilf(18000.0 * w[1]) and a.fitting_cost(a.bal.fittings[0]).gears == ceilf(400.0 * w[1]) and a.schematic_cost(a.bal.schematics[2]).blossoms == ceilf(140.0 * w[1])
+		a.s.season = 1  # summer: spring has its own discount on Rings
+		ok = a.ring_cost("bloom").gears == ceilf(18000.0 * w[1]) and a.fitting_cost(a.bal.fittings[0]).gears == ceilf(400.0 * w[1]) and a.schematic_cost(a.bal.schematics[2]).blossoms == ceilf(float(a.bal.schematics[2].cost.blossoms) * w[1])
 		check("%s: Rings, Fittings and Schematics cost x%s" % [id, w[1]], ok)
 		a.s.rings.sap_tap = 10
 		a.s.season = 3
@@ -675,7 +851,7 @@ func check_ledger_save() -> void:
 		m.s.seasons_seen = 4
 		m.s.frost_max = 0.5
 		m._check_learned()
-		check("with gifts for lessons already done", "tend" in m.s.learned and "prune" in m.s.learned and m.s.schematics.count("frost_brush") == 1 and m.s["yield"].blossoms == 313.0)
+		check("with gifts for lessons already done", "tend" in m.s.learned and "prune" in m.s.learned and m.s.schematics.count("frost_brush") == 1 and m.s["yield"].blossoms == float(m.schematic_cost(m.schematic_by("frost_brush")).blossoms))
 
 
 ## The shorter ways in: --skip for a keeper who knows the way, --oldhome=<folder> for
@@ -1022,6 +1198,13 @@ func check_0112(sim: Sim, world: World, hud: Hud) -> void:
 	# Apples wiggle before they drop, and can be picked then.
 	world.drop_fruit(false)
 	await wait(0.2)
+	# It ripens anywhere in the canopy. Behind the Bloom the flower rightly takes the click, so
+	# wait for one that hangs in plain sight.
+	var tries := 0
+	while not main._pick(world.cam.unproject_position(world.falling[-1].node.global_position)).begins_with("fruit:") and tries < 8:
+		tries += 1
+		world.drop_fruit(false)
+		await wait(0.2)
 	check("a ripe apple wiggles on the branch first", world.wiggling(world.falling.size() - 1))
 	var fruit: float = sim.s.total.fruit
 	# Straight to the scene's own click, where the apple is this frame: at the test machine's
@@ -1048,6 +1231,17 @@ func check_0112(sim: Sim, world: World, hud: Hud) -> void:
 		await wait(0.1)
 	play.force("cog")
 	await wait(2.0)
+	# A talk or a page that turned up just then rightly called her back: hear it, then try again.
+	guard = 0
+	while play.running != "cog" and guard < 4 and (hud.lesson.visible or hud.veil.visible):
+		guard += 1
+		print("      (called back: lesson %s '%s', veil %s)" % [hud.lesson.visible, hud._talk.get("id", ""), hud.veil.visible])
+		await clear_popups()
+		await wait(1.5)
+		play.force("cog")
+		await wait(2.0)
+	if play.running != "cog" or not play.on_ground:
+		print("      (she is doing '%s', on the ground: %s, may play: %s)" % [play.running, play.on_ground, play.idle_ok])
 	check("Bink hops down to play with the cog", play.running == "cog" and play.on_ground)
 	await shot("12-bink-play")
 	play.recall()
@@ -1695,6 +1889,10 @@ func _run() -> void:
 	# The Graft Sapling takes root at the first Prune; plant it here so its medallion shows.
 	if not sim.orchard.planted():
 		sim.orchard.on_prune()
+	# Keeper Level 2 opens the Movement; hand work alone takes longer to reach it now.
+	while int(sim.s.level) < 2:
+		sim.add_craft(40.0)
+	await wait(0.3)
 	for id: String in hud.medals:
 		check("medallion shows: " + id, hud.medals[id].b.visible)
 		await finish_guiding()
@@ -1714,9 +1912,18 @@ func _run() -> void:
 		await shot("3-" + id)
 		if id == "workbench":
 			# Bink's Workbench lesson may already have had the first one drawn up.
-			if find("25 Blossoms", hud.panel):
-				await press(find("25 Blossoms", hud.panel))
-			check("Schematic drawn", "self_winder" in sim.s.schematics)
+			if not sim.bench_busy() and sim.s.schematics.is_empty():
+				for y: String in Sim.YIELDS:
+					sim.gain(y, 8000.0)
+				for f: Dictionary in sim.bal.schematics:
+					if sim.can_draw(f):
+						await press(find(hud.cost_text(sim.schematic_cost(f)), hud.panel))
+						break
+			check("Schematic drawn up, and on the Workbench", sim.bench_busy() or not sim.s.schematics.is_empty())
+			# The rest of the walk-through expects the Self-Winder at work, as it used to be by now.
+			if not "self_winder" in sim.s.schematics:
+				sim.s.schematics.append("self_winder")
+				sim.recalc()
 		if id == "orchard":
 			await check_orchard(sim, hud)
 		if id == "hillside":
@@ -1772,10 +1979,17 @@ func _run() -> void:
 			if hud.panel_open != "satchel":
 				hud.toggle_panel("satchel")
 				await wait(0.3)
+			# A lesson on the way may have wound the only box.
+			# (By count: the lesson "Winding the mainspring" has a button here that begins the same way.)
+			if sim.s.boxes.values().all(func(n: float) -> bool: return n < 1.0):
+				sim.give_box("tin", false)
+				hud._fill_panel()
+				await wait(0.3)
 			var wb: Button = find("Wind", hud.panel)
 			await press(wb)
 			await wait(1.4)
 			await shot("4-box")
+			check("Music Box opens", hud.veil.visible and find("Lovely", hud.modal) != null)
 			await press(find("Lovely", hud.modal))
 			check("Music Box closes", not hud.veil.visible)
 	hud.toggle_panel("")
@@ -1953,7 +2167,28 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 	for l: Dictionary in Game.text.lessons:
 		if not l.id in sim.s.lessons:
 			sim.s.lessons.append(l.id)
+	# The Keeper's choices, all open at once.
+	var kp := sim.keeping
+	kp.k.leaning = "Seasons"
+	kp.k.lean_open = true
+	kp.k.seed_found = true
+	kp.k.seed_ask = {"gears": 9.9e9, "oil": 9.9e9}
+	kp.k.seed_paid = {"gears": 8.8e9, "oil": 8.8e9}
+	kp.k.seed_parts = ["cradle", "spring"]
+	kp.k.bind_open = true
+	kp.k.bind_free = true
+	kp.k.cards = ["bellows", "oil"]
+	kp.k.year = "frost"
+	kp.k.year_offer = ["windy", "summer", "frost"]
+	# All twelve hybrids, so the Sapling is full grown and Bink has it to talk about.
+	sim.orchard.o.hybrids = []
+	for hy: Dictionary in sim.orchard.cfg.hybrids:
+		sim.orchard.o.hybrids.append(hy.id)
+	kp.k.bound = sim.orchard.o.hybrids.slice(0, 3)
+	sim.s.offer = sim._roll_offer(3)
 	sim.recalc()
+	# The Sapling says a word when it grows: let that pass before anything is measured.
+	await wait(8.0)
 	var was: float = get_window().content_scale_factor
 	for ui: int in [100, 125, 150]:
 		get_window().content_scale_factor = ui / 100.0
@@ -1971,7 +2206,17 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 		for k: Dictionary in sim.valley.cfg.keepsakes:
 			if not sim.valley.has_keep(k.id):
 				sim.valley.v.keeps.append(k.id)
-		for t: String in ["mending", "moments", "shelf"]:
+		# The valley's four newer pages, as full as they get: lamps half lit, Hollows part melted,
+		# every animal's home made and one of them visiting.
+		var way := sim.valley.way
+		way.v.lamps = 4
+		for h: Dictionary in way.cfg.hollows:
+			way.hollow_state(h.id).tier = 2
+		for h: Dictionary in way.cfg.homes:
+			way.home_state(h.id).made = true
+			way.home_state(h.id).greets = 2
+			way.home_state(h.id).here = 600.0
+		for t: String in ["mending", "moments", "shelf", "road", "hollows", "returning", "days"]:
 			ValleyPanel.tab = t
 			hud.toggle_panel("town")
 			await _look_over("menu Hollowmere " + t, hud.root, 0.7)
@@ -2000,6 +2245,8 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 		await _look_over("Tempo", hud.root)
 		hud._confirm_prune()
 		await _look_over("Prune", hud.root)
+		KeepingPanel.open_years(hud)
+		await _look_over("The Year Ahead", hud.root)
 		hud.show_report({"gone": 90000.0, "frost": true, "seasons": 4, "made": {"gears": 1e6, "sap": 1e6, "oil": 1e6, "blossoms": 1e6, "fruit": 1e6}})
 		await _look_over("Report", hud.root)
 		hud.close_modal()
@@ -2169,7 +2416,7 @@ func check_wayside_rules() -> void:
 	sim.s.rings.trunk = 10
 	sim.recalc()
 	check("road shut before the spyglass", not w.road_open() and not w.can_light())
-	sim.s.warmth = 2000.0
+	sim.s.warmth = 1300.0
 	sim.tick(0.1)
 	check("road opens with the spyglass", w.road_open() and w.lamp_ask().size() == 1)
 	var ask: Array = w.lamp_ask()
@@ -2189,7 +2436,13 @@ func check_wayside_rules() -> void:
 	var p0 := sim.potential("trunk")
 	check("kindle at dusk", w.can_kindle() and w.kindle() and not w.can_kindle())
 	check("lamplight helps", sim.potential("trunk") > p0 * 1.15)
-	check("lamp clock known after 3 lamps", sim.schematic_known(Game.balance.schematics[-1]))
+	var clock: Dictionary = {}
+	for f: Dictionary in Game.balance.schematics:
+		if f.id == "lamp_clock":
+			clock = f
+	sim.s.thaw = maxi(int(sim.s.thaw), 1)
+	check("lamp clock known after 3 lamps", sim.schematic_known(clock))
+	sim.s.thaw = 0
 	# hollows
 	check("hollows shut before ring 1", not w.hollow_open("dell"))
 	sim.s.thaw = 1
@@ -2266,3 +2519,177 @@ func check_wayside_rules() -> void:
 	var old := Sim.new(Game.balance, {"valley": {"lists": {}, "given": {}, "mended": [], "moments": [], "keeps": [], "keeps_seen": [], "visits": 0, "sweeps": 0}, "time": 50.0})
 	old.tick(0.1)
 	check("an older save loads", old.valley.way.lamps() == 0)
+
+
+# --- Pacing (--only=pacing): the Workbench, healing Prunes, refits, Favors, seasons -----------
+
+func check_pacing(_sim: Sim, world: World, hud: Hud) -> void:
+	# The rules, on orchards of their own.
+	var a := Sim.new(Game.balance)
+	a.sign_ledger("Tester", "Other", "they", "true_seasons")
+	a.begin_lessons("teach")
+	var by_set := {}
+	for f: Dictionary in a.bal.schematics:
+		by_set[int(f.set)] = int(by_set.get(int(f.set), 0)) + 1
+	check("30 Schematics on six pages %s" % [by_set], a.bal.schematics.size() == 30 and by_set.size() == 6 and a.bal.bench.sets.size() == 6)
+	check("only the first page is there at the start", a.sets_open() == 1 and a.schematic_known(a.schematic_by("escapement_polish")) and not a.schematic_known(a.schematic_by("self_winder")))
+	for y: String in Sim.YIELDS:
+		a.gain(y, 1.0e7)
+	a.s.rings.sap_tap = 5
+	a.s.rings.bloom = 3
+	check("a Schematic goes on the bench, not straight into use", a.draw_schematic("escapement_polish") and a.bench_busy() and not "escapement_polish" in a.s.schematics)
+	check("drawing it up counts for Bink's lesson and the Chime", a.stat_of("schematics") == 1.0 and a.stat_of("built") == 0.0)
+	check("the bench holds one at a time", not a.draw_schematic("sap_siphon") and a.stat_of("afford_schematic") == 0.0)
+	var total := float(a.s.bench.total)
+	a.tick(float(a.bal.bench.job_first) + 1.0)
+	check("a small job turns up on the bench", a.bench_job != "" and int(a.s.bench_jobs_seen) == 1)
+	var left := float(a.s.bench.left)
+	check("lending a hand takes time off", a.help_bench() and is_equal_approx(float(a.s.bench.left), left - float(a.bal.bench.job_seconds)) and int(a.s.bench_helps) == 1)
+	check("one job at a time", not a.help_bench())
+	# A Keeper who does every job the moment it shows finishes about a third sooner.
+	var took := float(a.bal.bench.job_first) + 1.0
+	while a.bench_busy() and took < total + 5.0:
+		a.tick(0.5)
+		took += 0.5
+		a.help_bench()
+	check("helping all the way: built in %.0f of %.0f seconds" % [took, total], took > total * 0.6 and took < total * 0.78)
+	check("then it is built and works", "escapement_polish" in a.s.schematics and a.stat("gears") > 1.0 and not a.bench_busy())
+	a.draw_schematic("sap_siphon")
+	var slow := 0.0
+	while a.bench_busy() and slow < 2000.0:
+		a.tick(1.0)
+		slow += 1.0
+	check("left alone, Bink finishes in the full time (%.0f s)" % slow, absf(slow - float(a.schematic_by("sap_siphon").build)) <= 2.0)
+	var b := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(a.s)))
+	a.draw_schematic("pollen_comb")
+	a.tick(30.0)
+	b = Sim.new(Game.balance, JSON.parse_string(JSON.stringify(a.s)))
+	check("a build is kept in the save", b.bench_busy() and String(b.s.bench.id) == "pollen_comb" and absf(float(b.s.bench.left) - float(a.s.bench.left)) < 0.01)
+	b.long_tick(3600.0)
+	check("and finishes while you're away", "pollen_comb" in b.s.schematics)
+	# Earned Contraptions and the pages.
+	a.s.prunes = 1
+	a._check_progress()
+	var sw: Dictionary = a.schematic_by("self_winder")
+	check("the second page turns up at the first Prune " , a.set_open(2) and not a.set_open(4) and a.schematic_known(sw))
+	while a.bench_busy():
+		a.tick(5.0)
+	check("the Self-Winder must be earned by hand first", not a.schematic_earned(sw) and not a.draw_schematic("self_winder"))
+	a.hands.h.strikes = int(sw.earn.target)
+	check("150 Clean Strikes earn it", a.schematic_earned(sw) and a.draw_schematic("self_winder"))
+	check("the last page waits for the Night Visitor", not a.set_open(6))
+	a.s.thaw = 2
+	a.s.prunes = 3
+	a.hands.h.visitors = 1
+	check("and then every page is open", a.sets_open() == 6)
+	# A Prune takes a Year to heal.
+	var c := Sim.new(Game.balance)
+	c.sign_ledger("Tester", "Other", "they", "true_seasons")
+	c.s.made.fruit = 5000.0
+	var first := c.grafts_pending()
+	check("the first Prune pays as before", c.can_prune() and c.prune_grafts() == first and c.prune() and int(c.s.grafts) == first)
+	c.s.made.fruit = 50000.0
+	check("the cut is healing: no second Prune yet", c.s.healing and not c.can_prune() and not c.prune() and c.heal_seasons() == 4)
+	for i in 3:
+		c._next_season()
+	check("three seasons on, still healing", not c.can_prune() and c.heal_seasons() == 1)
+	c._next_season()
+	check("after a Year it has healed", not c.s.healing and c.can_prune())
+	check("and a healed tree pays more (%d for %d)" % [c.prune_grafts(), c.grafts_pending()], c.prune_grafts() == roundi(c.grafts_pending() * float(c.bal.graft.healed_mul)))
+	# Fittings refit themselves.
+	var d := Sim.new(Game.balance)
+	d.sign_ledger("Tester", "Other", "they", "true_seasons")
+	d.gain("gears", 1.0e6)
+	d.grow("trunk", 4)
+	check("a first Fitting is bought", d.add_fitting("trunk") and "escapement" in d.s.fitted)
+	d.s.made.fruit = 5000.0
+	d.prune()
+	check("a Prune takes the Fittings off", d.s.fittings.is_empty())
+	d.gain("gears", 1.0e6)
+	d.grow("trunk", 4)
+	check("an owned Fitting comes back at its Ring, for nothing", "escapement" in d.s.fittings and int(d.s.refits) == 1)
+	check("a Fitting never owned is still bought", not "winding_key" in d.s.fittings)
+	# Favors count from when they are asked.
+	var e := Sim.new(Game.balance)
+	e.sign_ledger("Tester", "Other", "they", "true_seasons")
+	e.gain("oil", 1.0e6)
+	e.s.thaw = 1
+	e.grow_roots("marrow", 4)
+	e._check_progress()
+	var fv: Dictionary = e.bal.favors[0]
+	check("Oil made before Marrow asked doesn't count", not "marrow_oil" in e.s.favors and e.favor_made(fv) == 0.0 and e.favor_target(fv) >= float(fv.least))
+	e.gain("oil", e.favor_target(fv))
+	e._check_progress()
+	check("Oil made after he asked does", "marrow_oil" in e.s.favors)
+	# One Chime at a time.
+	var g := Sim.new(Game.balance)
+	g.sign_ledger("Tester", "Other", "they", "true_seasons")
+	g.s.tends = 50
+	g.s.rings.trunk = 8
+	g.tick(0.25)
+	check("Chimes ring one at a time", int(g.s.chime) == 1)
+	g.tick(float(g.bal.chime_gap) + 0.5)
+	check("with a breath between them", int(g.s.chime) == 2)
+	# Every season has a job.
+	var cost_spring: float = g.ring_cost("trunk").gears
+	g.s.season = 1
+	check("Rings cost less in spring", cost_spring < float(g.ring_cost("trunk").gears))
+	var h := Sim.new(Game.balance)
+	h.sign_ledger("Tester", "Other", "they", "true_seasons")
+	h.gain("gears", 1.0e6)
+	h.grow("trunk", 4)
+	h.add_fitting("trunk")
+	h.tick(1.0)
+	h.tick(1.0)
+	var suit: int = h.hands.h.orders.filter(func(o: Dictionary) -> bool: return h.hands.order_def(o).get("season", "") == "spring").size()
+	check("the Board pins up two orders that suit the season (%d)" % suit, suit == 2 and h.hands.h.orders.size() == 3)
+	check("and none for another season", not h.hands.h.orders.any(func(o: Dictionary) -> bool: return h.hands.order_def(o).get("season", "spring") != "spring"))
+	# An older save keeps its Fittings in mind.
+	var old := Sim.new(Game.balance).s
+	old.v = 3
+	old.fittings = ["escapement"]
+	old.erase("fitted")
+	old.erase("bench")
+	var m := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(old)))
+	check("an older orchard loads, and remembers the Fittings it has", int(m.s.v) == 4 and "escapement" in m.s.fitted and not m.bench_busy())
+	# On screen.
+	var sim := Game.sim
+	sim.s.lessons_mode = "skip"
+	for y: String in Sim.YIELDS:
+		sim.gain(y, 1.0e7)
+	while sim.bench_busy():
+		sim.tick(5.0)
+	for f: Dictionary in sim.bal.schematics:
+		if sim.can_draw(f):
+			sim.draw_schematic(f.id)
+			break
+	await wait(0.5)
+	check("the build stands on Ottilie's workbench", main.bench_view.root.visible and sim.bench_busy())
+	sim._job_t = 0.0
+	await wait(0.5)
+	check("a waiting job glints", main.bench_view.glint.visible and main.bench_view.waiting())
+	var helps := int(sim.s.bench_helps)
+	main.bench_view.click("job")
+	await wait(0.2)
+	check("a click on it lends a hand", int(sim.s.bench_helps) == helps + 1 and not main.bench_view.glint.visible)
+	if hud.panel_open != "workbench":
+		hud.toggle_panel("workbench")
+	await wait(0.4)
+	var texts: Array = []
+	for n in hud.panel_body.find_children("*", "Label", true, false):
+		texts.append((n as Label).text)
+	check("the Workbench shows what is on the bench", texts.any(func(t: String) -> bool: return t.begins_with("On the Workbench: ")))
+	check("and the next page to turn up", texts.any(func(t: String) -> bool: return t.begins_with("Next page: ")) or sim.sets_open() == 6)
+	check("it has a Lend a hand button", hud.targets.has("benchjob"))
+	sim.s.made.fruit = 5000.0
+	if not sim.s.healing:
+		sim.prune()
+	await wait(0.6)
+	if hud.panel_open != "shears":
+		hud.toggle_panel("shears")
+	await wait(0.4)
+	texts = []
+	for n in hud.panel_body.find_children("*", "Label", true, false):
+		texts.append((n as Label).text)
+	check("the shears say the cut is healing", texts.any(func(t: String) -> bool: return t.contains("still healing")))
+	hud.toggle_panel("shears")
