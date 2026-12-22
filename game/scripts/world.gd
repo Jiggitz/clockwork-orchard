@@ -1163,9 +1163,9 @@ func zoom_by(f: float) -> void:
 	_zoom_goal = clampf(_zoom_goal * f, 0.55, 1.45)
 
 
-## How far the camera has left the tree, for the hillside or the desk: 0 at the tree, 1 away.
+## How far the camera has left the tree, for the hillside, the desk, the Spyglass View or a Thaw Ring sweep: 0 at the tree, 1 away.
 func away() -> float:
-	return maxf(_hill, _desk)
+	return maxf(maxf(_hill, _desk), maxf(_town, _sweep_k))
 
 
 func _advance_cam(dt: float) -> void:

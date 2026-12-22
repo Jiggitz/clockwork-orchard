@@ -2012,6 +2012,10 @@ func _next_step() -> void:
 				select("")
 			if panel_open != "":
 				toggle_panel(panel_open)
+		# Down in the Spyglass View nothing of the glasshouse can be reached, so a step
+		# that rings anything but the town comes back up first.
+		elif world.town_view and not str(_step.get("at", "")) in ["moment", "medal:town"]:
+			toggle_panel("town")
 
 
 func _stat_now(st: Dictionary) -> float:

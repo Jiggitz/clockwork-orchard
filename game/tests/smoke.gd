@@ -1963,6 +1963,18 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 			hud.toggle_panel(p)
 			await _look_over("menu " + p, hud.root, 0.7)
 			hud.toggle_panel("")
+		# Hollowmere's other pages, with every Mending List open and the shelf full.
+		sim.s.warmth = float(sim.bal.thaw.rings[1]) + 1.0
+		sim.valley.tick(0.1)
+		for k: Dictionary in sim.valley.cfg.keepsakes:
+			if not sim.valley.has_keep(k.id):
+				sim.valley.v.keeps.append(k.id)
+		for t: String in ["mending", "moments", "shelf"]:
+			ValleyPanel.tab = t
+			hud.toggle_panel("town")
+			await _look_over("menu Hollowmere " + t, hud.root, 0.7)
+			hud.toggle_panel("")
+		ValleyPanel.tab = "market"
 		for b: String in ["trunk", "sap_tap", "refinery", "bloom"]:
 			hud.select(b)
 			await _look_over("card " + b, hud.root, 0.3)
@@ -2064,6 +2076,11 @@ func check_valley(sim: Sim, world: World, hud: Hud) -> void:
 	hud.toggle_panel("town")
 	await wait(0.5)
 	check("the Hollowmere panel looks down into the town", world.town_view)
+	# The Refinery's gauge belongs to the tree: in the Spyglass View it is gone, and can't be clicked.
+	var hv: HandsView = main.hands_view
+	await wait(2.5)
+	check("the gauge and the Wind Streak leave the screen in the Spyglass View", is_equal_approx(world.away(), 1.0) and not hv.gauge.visible and not hv.dial.visible)
+	check("and nothing of the tree can be clicked from there", main._pick(hv.gauge_point()) in ["", "v:m:kite"] and hv.pick(hv.gauge_point()) != "valve")
 	view.click("m:kite")
 	check("letting the kite go pays Blossoms and fills its page", vl.moment_released("kite") and float(sim.s["yield"].blossoms) > before and not vl.moment_ready("kite"))
 	check("and it can't be let go twice", vl.release("kite").is_empty())
