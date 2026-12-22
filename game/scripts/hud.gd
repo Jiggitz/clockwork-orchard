@@ -865,6 +865,8 @@ func _panel_prune() -> void:
 	var head := label("Cut the tree back", 18, TEAL, true)
 	panel_body.add_child(head)
 	panel_body.add_child(para("You lose your Yield, Rings and Fittings. You keep Grafts, Graft traits, Schematics, the Movement, the Satchel and the Thaw.", 420))
+	if sim.strays.open():
+		panel_body.add_child(para(PRUNE_STRAYS, 420))
 	var l := para("", 420, 17, CREAM)
 	panel_body.add_child(l)
 	var go := button("Prune the tree", func() -> void: _confirm_prune())
@@ -1821,7 +1823,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			say("Look out past the glass! %s" % d.text, 7.0)
 		"grafted":
 			if d.kind == "hybrid":
-				toast("A hybrid takes: %s! %s" % [d.name, d.text], OrchardView.BUD)
+				toast(hybrid_note(d), OrchardView.BUD)
 			else:
 				toast("The join holds: %s a little stronger" % " and ".join(d.names), OrchardView.GREEN)
 		"dressed", "decorated":
@@ -2086,6 +2088,20 @@ func _shade(l: Label) -> Label:
 
 
 ## "The Mill" inside a sentence is "the Mill"; "Marrow's Apiary" stays as it is.
+## What a Prune does to Strays (Strays.on_prune): shown on the Pruning page once a Knot has opened.
+const PRUNE_STRAYS := "Strays on the tree are cut back with it, and a Magpie Thorn's hoard is paid out. Their Knots open again as the Trunk regrows. Every Stray you have found stays in the Stray Book."
+
+
+## The notice for a new hybrid. With every Binding place full, it does nothing yet, so say so.
+func hybrid_note(d: Dictionary) -> String:
+	var kp := sim.keeping
+	var id := String(d.get("id", ""))
+	if kp.binding() and not id in kp.k.bound and kp.k.bound.size() >= kp.bind_slots():
+		var when := "You can bind it at the Graft Sapling now." if kp.can_rebind() else "You may bind it after the next Prune."
+		return "A hybrid takes: %s! The Brass Apple already carries %d bound hybrids, so this one waits on the Sapling. %s" % [d.name, kp.bind_slots(), when]
+	return "A hybrid takes: %s! %s" % [d.name, d.text]
+
+
 static func _lower_the(name: String) -> String:
 	return "the " + name.substr(4) if name.begins_with("The ") else name
 
