@@ -14,6 +14,8 @@ uniform float glow = 0.0;         // windows and lamps: how brightly they burn
 uniform vec3 glow_col : source_color = vec3(1.0, 0.66, 0.28);
 uniform float sway = 0.0;         // cloth and leaves: how far they move in the wind
 uniform float wind_t = 0.0;
+uniform vec3 lamps[9];            // x, z, reach: a lit lamp on the Lamplit Road holds the gray back
+uniform vec3 hollows[3];          // x, z, radius: a Still Hollow stays gray inside green land
 
 varying vec3 wp;
 varying vec3 wn;
@@ -28,7 +30,15 @@ float noise(vec2 p) {
 float stilled_at(vec3 p) {
 	float n = noise(p.xz * 0.35);
 	float edge = thaw + (n - 0.5) * 10.0 + (noise(p.xz * 0.08) - 0.5) * 14.0;
-	return max(frost, smoothstep(edge - 3.0, edge + 4.0, length(p.xz)));
+	float g = smoothstep(edge - 3.0, edge + 4.0, length(p.xz));
+	float wob = (n - 0.5) * 1.8;
+	for (int i = 0; i < 9; i++) {
+		if (lamps[i].z > 0.0) g = min(g, smoothstep(lamps[i].z - 2.5, lamps[i].z + 0.5, distance(p.xz, lamps[i].xy) + wob));
+	}
+	for (int i = 0; i < 3; i++) {
+		if (hollows[i].z > 0.0) g = max(g, 1.0 - smoothstep(hollows[i].z - 1.4, hollows[i].z + 0.4, distance(p.xz, hollows[i].xy) + wob));
+	}
+	return max(frost, g);
 }
 
 void vertex() {

@@ -557,6 +557,16 @@ func height(x: float, z: float) -> float:
 	return y
 
 
+## Ground kept clear for the Still Hollows and the homes of The Returning.
+func _wayside_near(p: Vector3, r: float) -> bool:
+	var v: Dictionary = Game.balance.valley
+	for list: Array in [v.hollows, v.homes]:
+		for h: Dictionary in list:
+			if Vector2(p.x - float(h.at[0]), p.z - float(h.at[1])).length() < r:
+				return true
+	return false
+
+
 func _valley_mat(grass: Variant = null) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/valley.gdshader")
@@ -612,7 +622,7 @@ func _build_valley() -> void:
 		var a := _rng.randf() * TAU
 		var d := _rng.randf_range(21.0, 135.0)
 		var p := Vector3(cos(a) * d, 0, sin(a) * d)
-		if _noise.get_noise_2d(p.x * 2.2 + 300.0, p.z * 2.2) < (0.04 if d > 45.0 else 0.2) or absf(p.x - _river_x(p.z)) < 6.0 or p.distance_to(Vector3(-13, 0, -42)) < 25.0 or _near_hill(p):
+		if _noise.get_noise_2d(p.x * 2.2 + 300.0, p.z * 2.2) < (0.04 if d > 45.0 else 0.2) or absf(p.x - _river_x(p.z)) < 6.0 or p.distance_to(Vector3(-13, 0, -42)) < 25.0 or _near_hill(p) or _wayside_near(p, 4.5):
 			continue
 		p.y = height(p.x, p.z)
 		var s := _rng.randf_range(0.8, 1.6)
@@ -648,7 +658,7 @@ func _build_valley() -> void:
 			p = Vector3(-13, 0, -42) + off.normalized() * _rng.randf_range(24.0, 33.0)
 		if absf(p.x - _river_x(p.z)) < 6.5:
 			p.x += 14.0
-		if _near_hill(p):
+		if _near_hill(p) or _wayside_near(p, 7.5):
 			continue
 		var ok := true
 		for h: Transform3D in homes:
@@ -964,6 +974,15 @@ func set_season(id: String, at_once := false) -> void:
 	_motes.speed_scale = 1.0
 	_snow.emitting = id == "winter"
 	_snow_near.emitting = id == "winter"
+
+
+## The lit lamps of the Lamplit Road and the Still Hollows, for the valley's own ground.
+func set_patches(lamps: PackedVector3Array, hollows: PackedVector3Array) -> void:
+	for m in _valley:
+		m.set_shader_parameter("lamps", lamps)
+		m.set_shader_parameter("hollows", hollows)
+	if town:
+		town.set_patches(lamps, hollows)
 
 
 func set_thaw(r: float, at_once := false) -> void:

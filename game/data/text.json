@@ -299,7 +299,11 @@
       { "mood": "happy", "text": "Golden Hour! It comes when any three of these overlap: autumn, a Tonic, a Time Dilation, the Tuning Fork, a Gilded boon or a storm. While they last, everything grows faster." }] },
     {"id": "spyglass", "title": "The Spyglass View", "who": "bink", "teach": true, "stat": "spyglass_ready", "target": 1, "lines": [{"mood": "happy", "text": "Something moved down in Hollowmere, {name}! It was only for a blink, but I saw it. Look through Ottilie's spyglass and tell me I'm not imagining things.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "This is the Spyglass View. Drag to look around the town, and use the wheel to come closer. Everything down there stopped halfway through whatever it was doing."}, {"mood": "happy", "text": "Do you see that glint? The Thaw has reached a Stilled Moment. Click it and let it finish what it started.", "do": [{"at": "moment", "stat": "moments_returned", "more": 1, "hint": "Click the glinting Stilled Moment"}]}, {"mood": "happy", "text": "There it goes! Every Stilled Moment pays a burst of Yield and fills a page in Moments Returned. More of them will glint as the Thaw spreads."}]},
     {"id": "mending", "title": "Mending Hollowmere", "who": "bink", "teach": true, "stat": "mending_ready", "target": 1, "lines": [{"mood": "worried", "text": "The Thaw has reached the first buildings in town, and they're in a sorry state. Each one has a Mending List. Open Hollowmere and click a building that glints.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "A Mending List asks for Yield, Pennies and sometimes a Marked Fruit. Give one line at a time, whenever you can spare it. What you give stays given, even through a Prune."}, {"mood": "happy", "text": "The first thing you give puts up the scaffolding, and the last one mends the building for good. Every mended building helps the tree a little, forever."}]},
-    {"id": "shelf", "title": "The Keepsake Shelf", "who": "bink", "teach": true, "stat": "keepsakes", "target": 1, "lines": [{"mood": "happy", "text": "I put up a shelf by the Workbench, {name}. Whenever you do something worth remembering, a keepsake turns up on it.", "look": "shelf"}, {"mood": "neutral", "text": "Click a keepsake and I'll tell you where it came from. The first look at each one is worth a little Craft."}]}
+    {"id": "shelf", "title": "The Keepsake Shelf", "who": "bink", "teach": true, "stat": "keepsakes", "target": 1, "lines": [{"mood": "happy", "text": "I put up a shelf by the Workbench, {name}. Whenever you do something worth remembering, a keepsake turns up on it.", "look": "shelf"}, {"mood": "neutral", "text": "Click a keepsake and I'll tell you where it came from. The first look at each one is worth a little Craft."}]},
+    {"id": "road", "title": "The Lamplit Road", "who": "bink", "teach": true, "stat": "road_ready", "target": 1, "lines": [{"mood": "neutral", "text": "Do you see the lamp posts along the lane, {name}? That's the Lamplit Road. It runs from our gate all the way down to the square, and every lamp on it has gone dark.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "happy", "text": "Open the Road page. Fill a lamp with Oil and it burns for good, and the Thaw gathers around it ahead of the Thaw Rings. That can set a Stilled Moment free early."}, {"mood": "neutral", "text": "Every lamp costs more than the last, and every third one opens something. In the evening you can light the whole road by hand, and the tree makes a little more until dawn."}]},
+    {"id": "hollows", "title": "Still Hollows", "who": "bink", "teach": true, "stat": "hollows_open", "target": 1, "lines": [{"mood": "worried", "text": "Some places didn't wake when the Thaw came through. Look at the Hazel Dell, the Sedge Pond and the Old Dovecote: they're still gray, with green all around them.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "Those are Still Hollows. Each one sets a challenge in three tiers, and you'll find them on the Hollows page. There's no time limit, and you can try as often as you like."}, {"mood": "happy", "text": "The first tier melts the Hollow for good. The harder tiers pay the best rewards in the valley, because they're the hardest things in it."}]},
+    {"id": "returning", "title": "The Returning", "who": "bink", "teach": true, "stat": "homes_ready", "target": 1, "lines": [{"mood": "happy", "text": "I heard a bird, {name}! Only one, and it was a long way off. Most of the animals fled when time stopped, but I think they'd come back if they had somewhere to go.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "Open the Returning page. Make a home for an animal and it will come visiting. When it does, find it through the spyglass and click it for a small gift."}, {"mood": "happy", "text": "Greet an animal three times and it stays for good, and each one helps the orchard in its own way. Setting out food brings the next visit sooner. I'll only watch them. Mostly."}]},
+    {"id": "days", "title": "Valley Days", "who": "bink", "teach": true, "stat": "day_open", "target": 1, "lines": [{"mood": "happy", "text": "There are people in the square, {name}, and they're putting things up! It's a Valley Day. One comes around every season, so you can never miss one for good.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "Open the Days page to join in. Spring has Blossom Day, summer has Lantern Night, autumn has the Harvest Fair and winter has the Frost Vigil."}, {"mood": "happy", "text": "Do everything a Day asks and the valley thanks you with a Music Box. Go on, they're waiting for us!"}]}
   ],
   "arrival": {
     "greet": { "id": "greet", "who": "bink", "lines": [
@@ -504,6 +508,257 @@
       "feather": { "who": "bink", "text": "I found it on the roof, after the night the tall thing came. It's a brass feather, {name}. Birds don't have brass feathers. I've decided not to think about it until morning." }
     },
     "album_note": "These are things the Stillness caught halfway, set free as the Thaw reaches them. Look for them through the spyglass.",
-    "shelf_note": "This is what you've done, kept where you can see it. Click a keepsake in the glasshouse to hear about it."
+    "shelf_note": "This is what you've done, kept where you can see it. Click a keepsake in the glasshouse to hear about it.",
+    "road": {
+      "note": "The Lamplit Road runs from the glasshouse gate down to the square. Fill a lamp with Oil and it burns for good. The Thaw gathers around every lit lamp, ahead of the Thaw Rings.",
+      "ordinals": [
+        "first",
+        "second",
+        "third",
+        "fourth",
+        "fifth",
+        "sixth",
+        "seventh",
+        "eighth",
+        "ninth"
+      ],
+      "next": "Every third lamp opens something on the road.",
+      "pennies_wait": "The lamps farther down need wicks and glass from the market, which opens with the first Thaw Ring.",
+      "done": "Every lamp on the road is lit, from the gate to the well.",
+      "evening": "It is evening. Light the road by hand and the tree makes %d%% more until dawn.",
+      "lit": "The road is lit for the evening. The tree makes %d%% more until dawn.",
+      "day": "Come back in the evening to light the whole road by hand. The tree makes %d%% more until dawn.",
+      "gifts": {
+        "3": {
+          "who": "bink",
+          "text": "Three lamps, {name}! Look what was sitting at the foot of the third one. Somebody left it for whoever lit the road again."
+        },
+        "6": {
+          "who": "marrow",
+          "text": "You've lit the road as far as my gate. I had forgotten what my own front door looked like. I left something on the step for you.",
+          "alt": {
+            "who": "bink",
+            "text": "The sixth lamp shines right on a front door, and there's a parcel on the step with no name on it. I think it's for us."
+          }
+        },
+        "9": {
+          "who": "bink",
+          "text": "That's the last lamp! The whole road is lit, from our gate to the well. Ottilie could find her way home by it now."
+        }
+      }
+    },
+    "hollows": {
+      "note": "A Still Hollow is a place the Thaw goes around. Each one sets a challenge in three tiers. There is no time limit, and you can try as often as you like.",
+      "shut": "Nothing will stir here until the Thaw opens its first Ring.",
+      "rewards": [
+        "First tier: the Hollow melts for good, and you get a Copper Music Box.",
+        "Second tier: a Brass Music Box.",
+        "Third tier: a Brass Music Box and a Trinket, %s."
+      ],
+      "all_done": "Every tier is beaten. %s is yours for good.",
+      "pond": {
+        "still": "The Sedge Pond lies gray under its ice, with the reeds standing stiff around it.",
+        "melted": "The ice is gone and the reeds are green. Now and then something in the water goes plop.",
+        "tiers": [
+          "Catch a Fruit that carries a Mark.",
+          "Catch a Fruit that carries two Marks.",
+          "Catch five Fruit that carry two Marks each."
+        ],
+        "progress": "%d of %d caught so far.",
+        "scene": {
+          "who": "bink",
+          "text": "The ice went all at once, like a held breath let go! The reeds are moving, and something just went plop. I didn't do it."
+        }
+      },
+      "dell": {
+        "still": "A ring of hazels stands gray and silent in a dip of the hill. A child's swing hangs between two of them, stopped at the top of its arc.",
+        "melted": "Rain drips through the hazels again, and the swing moves whenever the wind asks it to.",
+        "tiers": [
+          "Hold a Wind Streak of 15 while it rains.",
+          "Hold a Wind Streak of 30 while it rains.",
+          "Hold a Wind Streak of 50 while it rains."
+        ],
+        "progress": "Your Wind Streak in this rain: %d.",
+        "wait": "Wait for rain, then wind Clean Strikes in a row.",
+        "scene": {
+          "who": "bink",
+          "text": "Listen! The rain is dripping through the hazels again, and the swing finally came down. I'm going to sit on it. Don't tell Marrow."
+        }
+      },
+      "cote": {
+        "still": "The Old Dovecote stands gray on its mound, with every pigeonhole full of frost.",
+        "melted": "The doves are back in their holes, and they grumble at each other from morning until dusk.",
+        "tiers": [
+          "Bring the tree through a whole winter without a branch freezing solid.",
+          "Bring the tree through a whole winter with no branch more than half frosted.",
+          "Bring the tree through a whole winter with no branch more than a quarter frosted."
+        ],
+        "rule": "A winter under a Frost Ward doesn't count, and neither does one you spend away.",
+        "watch": "This winter's worst frost so far: %d%%.",
+        "void": "This winter doesn't count. Try again next winter.",
+        "wait": "It will be judged when winter ends.",
+        "scene": {
+          "who": "bink",
+          "text": "They came back! Six doves, and they went straight to their old holes as if they had only gone out for the morning."
+        }
+      }
+    },
+    "returning": {
+      "note": "Most of the animals fled when time stopped. Make a home for one and it will come visiting. Greet it three times and it stays for good.",
+      "chapter": "The Returning",
+      "greet": "Find it through the spyglass and click it.",
+      "visits": "Greeted %d of %d times.",
+      "wrens": {
+        "gone": "Small brown birds used to nest in the hedge by the gate. Nothing has sung there since the frost.",
+        "made": "The Birdbath is up by the top of the road. Watch for small brown birds.",
+        "make": "Set up a Birdbath",
+        "feed": "Set out seed",
+        "here": "The finches are at the Birdbath.",
+        "away": "The finches have found the Birdbath. They will be back.",
+        "settled": "The finches have come home for good.",
+        "bink": [
+          "They're so small! I'm only looking, {name}. I'm looking very closely, from very low down, and my tail is doing that by itself.",
+          "One of them landed on my head. I have decided to allow it."
+        ]
+      },
+      "bees": {
+        "gone": "The hillside used to hum all summer. The bees need somewhere of their own beside the Apiary.",
+        "made": "The Straw Skeps are out beside the Apiary. Listen for the swarm.",
+        "need": "The swarm won't come until Marrow's Apiary is mended.",
+        "make": "Set out two Straw Skeps",
+        "feed": "Set out sugar water",
+        "here": "The swarm is at the Straw Skeps.",
+        "away": "The swarm has found the Straw Skeps. It will be back.",
+        "settled": "The swarm has come home for good.",
+        "bink": [
+          "They sound like the Trunk when it's happy. I'm not going to touch one. I learned that already.",
+          "Marrow says they can tell who you are by your smell. I hope I smell like a friend."
+        ]
+      },
+      "frogs": {
+        "gone": "Nothing has stirred in the Sedge Pond since it froze.",
+        "made": "The Sedge Pond is open water again. Watch its banks.",
+        "need": "The frogs are waiting for the Sedge Pond to melt. It is one of the Still Hollows.",
+        "feed": "Set out water",
+        "here": "The frogs are out on the bank of the Sedge Pond.",
+        "away": "The frogs have found the pond again. They will be back.",
+        "settled": "The frogs have come home for good.",
+        "bink": [
+          "It looked at me, and then it jumped, and then it wasn't there. How does it do that?",
+          "I've been staring at the water all morning. Ottilie used to say there were brass fish in the deep part. I'll keep watching."
+        ]
+      },
+      "hedgehog": {
+        "gone": "Something small used to rustle along the bottom of the hedge at dusk.",
+        "made": "The Hedgerow is planted by the top of the road. Watch it at dusk.",
+        "make": "Plant a Hedgerow",
+        "feed": "Set out Fruit",
+        "here": "The hedgehog is out under the Hedgerow.",
+        "away": "The hedgehog has found the Hedgerow. It will be back.",
+        "settled": "The hedgehog has come home for good.",
+        "bink": [
+          "It's a ball of pins with a nose, {name}. I'm not afraid of it. I'm only standing over here because I like it over here.",
+          "It brought the Fruit right up to the gate and then looked at me. I looked away first."
+        ]
+      },
+      "bats": {
+        "gone": "The belfry has been empty since the clock stopped.",
+        "made": "The belfry is sound again. Watch the Clock Tower at dusk.",
+        "need": "The bats are waiting for the Clock Tower to be mended.",
+        "feed": "Set out Fruit",
+        "here": "The bats are out over the Clock Tower.",
+        "away": "The bats have found the belfry again. They will be back.",
+        "settled": "The bats have come home for good.",
+        "bink": [
+          "They hang upside down and they still look comfortable. I tried it. I don't want to talk about it.",
+          "They come out exactly when the lamps do. Somebody up there can still tell the time."
+        ]
+      }
+    },
+    "days": {
+      "note": "One Valley Day comes around in the square every season, so none can ever be missed for good.",
+      "asleep": "The square is still asleep. Valley Days begin once the Thaw has reached the middle of town.",
+      "surge": "The whole valley saw it: the surge you beat at the Frost Vigil pays double.",
+      "blossom": {
+        "when": "Held in the middle of spring.",
+        "what": "Hang six blossom garlands around the square. Each one takes Blossoms from the Bloom.",
+        "act": "Hang a garland",
+        "count": "%d of %d garlands hung.",
+        "done": "The square is dressed for Blossom Day. It comes around again next spring.",
+        "lines": [
+          {
+            "who": "marrow",
+            "text": "My mother hung the first garland on that lamp post every spring, and she always took a cutting home in her apron. Take one, then. It's the custom.",
+            "if": "marrow"
+          },
+          {
+            "who": "bink",
+            "text": "Every doorway smells like the Bloom today! I've sneezed four times and I regret nothing."
+          }
+        ]
+      },
+      "lantern": {
+        "when": "Held in the evening at the end of summer.",
+        "what": "Light five paper lanterns and set them on the mill race. Each one takes Oil, and each one carries somebody's wish.",
+        "act": "Float a lantern",
+        "count": "%d of %d lanterns floated.",
+        "done": "The lanterns have all gone down the race. Lantern Night comes around again next summer.",
+        "lines": [
+          {
+            "who": "marrow",
+            "text": "You write the wish on the inside, so only the candle can read it. No, I won't tell you mine.",
+            "if": "marrow"
+          },
+          {
+            "who": "bink",
+            "text": "I'll read the wishes as they go by, {name}. It isn't snooping if they float right past me."
+          }
+        ],
+        "wishes": [
+          "This one says, \"Let the mill wheel turn again.\" The writing is very neat.",
+          "\"Please let the bread rise this year.\" That's the baker's wish. I'd bet a Penny on it.",
+          "\"Let Ottilie find what she is looking for.\" It isn't signed.",
+          "\"I wish the cat would stop reading my wishes.\" That could be about any cat.",
+          "\"A good harvest, a warm winter and no more gray.\" That's three wishes. Is that allowed?",
+          "\"I wish for nothing. I have it all tonight.\" That one made my whiskers feel funny.",
+          "\"I wish my brother would come home from over the hills.\" Oh. I hope he does.",
+          "\"I wish I had said goodbye properly.\" I'm going to let that one go quietly."
+        ]
+      },
+      "fair": {
+        "when": "Held all autumn on the Fair green.",
+        "what": "Enter one Marked Fruit on the Market page, and the judges score its Marks when autumn ends.",
+        "lines": [
+          {
+            "who": "marrow",
+            "text": "They've put the judging table back on the green, where it belongs. Bring me your best Fruit and I'll see that it gets there.",
+            "if": "marrow"
+          },
+          {
+            "who": "bink",
+            "text": "The Fair is back on the green! There's bunting and a table, and I've been told not to sit on the table."
+          }
+        ]
+      },
+      "vigil": {
+        "when": "Held in the first half of winter.",
+        "what": "Ring the tower bell six times. Every pull drives the frost back a little on every branch, and a Stillness surge beaten during the Vigil pays double.",
+        "act": "Ring the bell",
+        "rope": "The rope is cold and the bell is heavy. Give it a moment between pulls.",
+        "count": "%d of %d pulls on the bell.",
+        "done": "The Vigil is kept. You can go on ringing the bell until it ends, and the frost will still draw back.",
+        "lines": [
+          {
+            "who": "marrow",
+            "text": "Before the long summers, we stood out here every winter with lanterns, just for show. Nobody thought the frost was listening. Ring it anyway.",
+            "if": "marrow"
+          },
+          {
+            "who": "bink",
+            "text": "Every time the bell rings, the frost on the branches backs off a little. I can feel it in my whiskers. Ring it again!"
+          }
+        ]
+      }
+    }
   }
 }

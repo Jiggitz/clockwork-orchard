@@ -141,6 +141,10 @@ The grammar comes from three places: **clockmaking** (springs, jewels, movements
 | Restoration cost list | **Mending List** | What a building asks for, written the day the Thaw reaches it. Each line is **given** once and stays given. |
 | World collectible | **Stilled Moment** | A small scene the Stillness caught halfway. Clicking it lets it finish; it is then **returned**. |
 | Collection album | **Moments Returned** | The album page of Stilled Moments, in three rows: The Lanes, The Square and The Water's Edge. |
+| Lamp upgrade track | **Lamplit Road** | Nine lamps from the gate to the well. A lamp is **filled** once and stays **lit**; the road is **lit by hand** each evening. |
+| Challenge site | **Still Hollow** | A place the Thaw goes around (Sedge Pond, Hazel Dell, Old Dovecote). Its challenge has three **tiers**; the first **melts** it. |
+| Wildlife | **The Returning** | Animals that come back once a **home** is made. One **visits**, is **greeted**, and after three greetings is **home for good**. |
+| Seasonal event | **Valley Day** | Blossom Day, Lantern Night, the Harvest Fair and the Frost Vigil. A Day done in full is **kept**. |
 | Trophy shelf | **The Keepsake Shelf** | By the workbench. A **keepsake** arrives by itself from something the Keeper has done. |
 | Region unlock cutscene | **The Thaw Ring sweep** | The camera looks out while colour runs across the valley. |
 

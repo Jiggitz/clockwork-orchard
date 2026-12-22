@@ -172,6 +172,8 @@ func note_brush() -> void:
 func marks_now() -> Array:
 	var m: Array = []
 	var sky_mark: String = kind(k.sky).get("mark", "") if k.sky != "clear" else ""
+	if sky_mark == "" and sim.valley and sim.valley.way.frog_mark():
+		sky_mark = "rain"      # the frogs at the Sedge Pond
 	if sky_mark != "":
 		m.append(sky_mark)
 	if sim.season() == "autumn" and int(k.frost_year) == int(sim.s.seasons_seen) / 4:
