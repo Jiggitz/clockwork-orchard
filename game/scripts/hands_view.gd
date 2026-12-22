@@ -112,6 +112,8 @@ func _build_props() -> void:
 		_blooms.append(_prop(_sphere(0.075), _glow(PINK, 1.8)))
 		_bloom_at.append(Vector3.ZERO)
 	var torus := TorusMesh.new()
+	torus.rings = 24   # the default is 64 by 32
+	torus.ring_segments = 8
 	torus.inner_radius = 0.06
 	torus.outer_radius = 0.13
 	_joint = _prop(torus, _glow(Color(0.95, 0.85, 0.5), 0.9))

@@ -53,6 +53,8 @@ func _build_spyglass() -> void:
 		var a := TAU * k / 3.0
 		var leg := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
+		cm.radial_segments = 8   # the default is 64
+		cm.rings = 1
 		cm.top_radius = 0.025
 		cm.bottom_radius = 0.03
 		cm.height = 1.5
@@ -63,6 +65,8 @@ func _build_spyglass() -> void:
 		_spy.add_child(leg)
 	var tube := MeshInstance3D.new()
 	var tm := CylinderMesh.new()
+	tm.radial_segments = 12   # the default is 64
+	tm.rings = 1
 	tm.top_radius = 0.06
 	tm.bottom_radius = 0.1
 	tm.height = 1.1
@@ -73,6 +77,8 @@ func _build_spyglass() -> void:
 	_spy.add_child(tube)
 	var lens := MeshInstance3D.new()
 	var lm := SphereMesh.new()
+	lm.radial_segments = 16   # sized to how small it is on screen (the default is 64 by 32)
+	lm.rings = 8
 	lm.radius = 0.08
 	lm.height = 0.1
 	lens.mesh = lm

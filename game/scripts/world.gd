@@ -357,6 +357,8 @@ func _build_planter() -> void:
 	core_mat.emission_energy_multiplier = 2.4
 	var at := Vector3(0.80, 1.2, 0.12)
 	var seed_m := SphereMesh.new()
+	seed_m.radial_segments = 20   # sized to how small it is on screen (the default is 64 by 32)
+	seed_m.rings = 10
 	seed_m.radius = 0.13
 	seed_m.height = 0.34
 	_mesh(seed_m, core_mat, at, false)
@@ -998,6 +1000,8 @@ func apply_options(o: Settings) -> void:
 	sun.shadow_enabled = g.shadows != "off"
 	var tier: int = {"off": 0, "low": 0, "medium": 1, "high": 2, "ultra": 3}[g.shadows]
 	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096, 8192][tier], true)
+	# Every split draws the scene's shadows again, so the Low setting uses two of them.
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if g.shadows == "low" else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA][tier])
 	vp.msaa_3d = {"msaa2": Viewport.MSAA_2X, "msaa4": Viewport.MSAA_4X}.get(g.aa, Viewport.MSAA_DISABLED)
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if g.aa == "fxaa" else Viewport.SCREEN_SPACE_AA_DISABLED

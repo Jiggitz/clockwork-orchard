@@ -217,6 +217,8 @@ func _rebuild() -> void:
 		_heart_core.emission_energy_multiplier = 1.6
 		var core := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
+		cm.radial_segments = 24   # the default is 64
+		cm.rings = 1
 		cm.top_radius = hr * 0.55
 		cm.bottom_radius = hr * 0.55
 		cm.height = 0.04
@@ -383,6 +385,8 @@ static func _ease(t: float) -> float:
 
 func _bud_make() -> void:
 	var sm := SphereMesh.new()
+	sm.radial_segments = 20   # sized to how small it is on screen (the default is 64 by 32)
+	sm.rings = 10
 	sm.radius = 0.13
 	sm.height = 0.3
 	bud = MeshInstance3D.new()

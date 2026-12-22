@@ -30,6 +30,7 @@ var _m: Dictionary = {}            ## moment id -> {"node", "mat", "anim": Calla
 var _spin: Array = []              ## [node, axis, speed]: things that turn once their building is mended
 var _smokes: Array = []            ## [particles, world position, building id or ""]
 var _birds: MultiMeshInstance3D
+var _lamp_lights: Array[OmniLight3D] = []   ## found once, the first time the town is seen close
 var _walkers: Array = []
 var _race: ShaderMaterial
 var _hands: Node3D                 ## the tower clock's hands, on all four faces
@@ -1316,6 +1317,11 @@ func advance(dt: float, close: bool) -> void:
 		node.rotation.y = lerp_angle(node.rotation.y, atan2(b.x - a.x, b.y - a.y), minf(1.0, dt * 4.0))
 		(w.lantern as Node3D).visible = _lamp > 0.5
 	wayside.advance(dt)
-	for c in detail.get_children():
-		if c is OmniLight3D:
-			(c as OmniLight3D).light_energy = 2.2 * _lamp if alive else 0.0
+	# The street lamps' lights live in the close-up detail, so they only matter while it shows.
+	if close:
+		if _lamp_lights.is_empty():
+			for c in detail.get_children():
+				if c is OmniLight3D:
+					_lamp_lights.append(c)
+		for o: OmniLight3D in _lamp_lights:
+			o.light_energy = 2.2 * _lamp if alive else 0.0

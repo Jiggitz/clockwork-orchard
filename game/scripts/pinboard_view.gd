@@ -309,6 +309,8 @@ func _build_sightings() -> void:
 	_put(bs, _dark(), bird)
 	var eye := MeshInstance3D.new()
 	var em := SphereMesh.new()
+	em.radial_segments = 10   # sized to how small it is on screen (the default is 64 by 32)
+	em.rings = 5
 	em.radius = 0.035
 	em.height = 0.07
 	eye.mesh = em
@@ -325,6 +327,8 @@ func _lantern(parent: Node3D, at: Vector3) -> Node3D:
 	parent.add_child(n)
 	var g := MeshInstance3D.new()
 	var sm := SphereMesh.new()
+	sm.radial_segments = 20   # sized to how small it is on screen (the default is 64 by 32)
+	sm.rings = 10
 	sm.radius = 0.16
 	sm.height = 0.36
 	g.mesh = sm
