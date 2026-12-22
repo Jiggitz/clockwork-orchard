@@ -296,6 +296,38 @@ func _build_wall() -> void:
 			var c := mid + along * (k - 1) * 1.9 + inw * 0.1 + Vector3(0, 0.64, 0)
 			Meshes.box_into(wall, Vector3(1.6, 0.8, 0.06), Transform3D(xf.basis, c))
 	_add(wall.commit(), ClockTree.metal(Color(0.30, 0.22, 0.15), 0.45, 0.6), true)
+	# Inside, the low wall is panelled in oak under a brass rail.
+	var panel := Meshes.begin()
+	var rail := Meshes.begin()
+	for i in RIBS:
+		var a0 := TAU * (i + 0.5) / RIBS
+		var a1 := TAU * (i + 1.5) / RIBS
+		var p0 := dir(a0) * (R - 0.16)
+		var p1 := dir(a1) * (R - 0.16)
+		var mid := (p0 + p1) * 0.5
+		var along := (p1 - p0).normalized()
+		var basis := Basis(along, Vector3.UP, along.cross(Vector3.UP))
+		var wide := p0.distance_to(p1)
+		Meshes.box_into(panel, Vector3(wide, 1.1, 0.04), Transform3D(basis, mid + Vector3(0, 0.6, 0)))
+		Meshes.box_into(panel, Vector3(wide, 0.16, 0.07), Transform3D(basis, mid + Vector3(0, 0.08, 0)))
+		for k in 4:
+			Meshes.box_into(panel, Vector3(0.1, 0.9, 0.07), Transform3D(basis, mid + along * (k - 1.5) * wide / 4.0 + Vector3(0, 0.66, 0)))
+		Meshes.box_into(rail, Vector3(wide, 0.05, 0.1), Transform3D(basis, mid + Vector3(0, 1.17, 0)))
+	_wall_mat = ShaderMaterial.new()
+	_wall_mat.shader = preload("res://shaders/oak.gdshader")
+	_wall_mat.set_shader_parameter("base", Color(0.30, 0.17, 0.09))
+	_wall_mat.set_shader_parameter("board", 0.3)
+	_wall_mat.set_shader_parameter("polish", 0.55)
+	_add(panel.commit(), _wall_mat, true)
+	_add(rail.commit(), ClockTree.metal(Color(0.80, 0.60, 0.26), 0.3, 0.9), true)
+
+
+var _wall_mat: ShaderMaterial
+
+## How fine the panelling's wood is drawn (World.room_quality).
+func wall_detail(to: int) -> void:
+	if _wall_mat:
+		_wall_mat.set_shader_parameter("detail", to)
 
 
 # --- Glass ---------------------------------------------------------------------------

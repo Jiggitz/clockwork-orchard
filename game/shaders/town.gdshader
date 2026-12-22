@@ -14,7 +14,7 @@ uniform float glow = 0.0;         // windows and lamps: how brightly they burn
 uniform vec3 glow_col : source_color = vec3(1.0, 0.66, 0.28);
 uniform float sway = 0.0;         // cloth and leaves: how far they move in the wind
 uniform float wind_t = 0.0;
-uniform int detail = 2;           // 0 plain paint, 1 tiles, plaster, timber, stone and boards, 2 those with wear and relief
+uniform int detail = 0;           // (Hollowmere sets it) 0 plain paint, 1 tiles, plaster, timber, stone and boards, 2 those with wear and relief
 uniform vec3 lamps[9];            // x, z, reach: a lit lamp on the Lamplit Road holds the gray back
 uniform vec3 hollows[3];          // x, z, radius: a Still Hollow stays gray inside green land
 

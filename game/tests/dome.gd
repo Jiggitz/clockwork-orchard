@@ -112,6 +112,17 @@ func _ready() -> void:
 			_season("summer"); _dusk(0.0); _photo(Vector3(0.0, 14.0, 0.0), 30.0, 0.57, 1.15),
 		"top-night": func() -> void:
 			_season("summer"); _dusk(1.0); _photo(Vector3(0.0, 14.0, 0.0), 30.0, 0.57, 1.15),
+		# The room itself: the keeper's things.
+		"room-bench": func() -> void:
+			_season("summer"); _dusk(0.0); _photo(Vector3(-9.2, 1.9, -5.6), 6.5, 0.75 + 0.5, 0.28),
+		"room-clock": func() -> void:
+			_season("summer"); _dusk(0.0); _photo(Vector3(7.6, 2.6, -9.2), 7.0, -0.6 + 0.35, 0.10),
+		"room-pots": func() -> void:
+			_season("summer"); _dusk(0.0); _photo(Vector3(-10.5, 0.9, -8.2), 5.0, 2.3, 0.30),
+		"room-barrels": func() -> void:
+			_season("summer"); _dusk(0.0); _photo(Vector3(-12.2, 0.8, 1.9), 4.5, 1.2, 0.28),
+		"room-evening": func() -> void:
+			_season("autumn"); _dusk(0.8); _inside(4.4, 0.16, 1.1),
 		# Hollowmere, mended and awake.
 		"town-wide": func() -> void:
 			_season("summer"); _dusk(0.0); _town(); _photo(Hollowmere.center() + Vector3(0, 2.0, 0), 26.0, 0.9, 0.42),
