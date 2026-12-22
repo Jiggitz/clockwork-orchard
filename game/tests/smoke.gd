@@ -1219,8 +1219,12 @@ func check_dev() -> void:
 	hud._check_lessons()
 	check("no end-of-demo message before the Turning Point talk after the Visitor", not hud.story_done() and not sim.s.demo_end)
 	sim.s.lessons.append("tp1")
-	# The arrival and its first lesson are still going here, so finish them.
+	# The arrival and its first lesson are still going here, so finish them. The Ledger was
+	# signed without its page, so leave the desk, and skip the teaching lessons as the page
+	# would: by the end of the story they are long past, and each one waits to be done.
 	hud._arriving = false
+	main.world.at_desk = false
+	sim.s.lessons_mode = "skip"
 	if hud.lesson.visible:
 		hud._end_talk()
 	var tries := 0
@@ -1348,6 +1352,27 @@ func check_scrambled(when: String) -> void:
 	check(when + ": keys apply", InputMap.action_get_events("key_tend")[0].physical_keycode == o.controls.key_tend and o.controls.key_tend != KEY_SPACE)
 
 
+## The real window: its modes, its size and VSync. A headless run has no window to try them
+## on, so it says so; run it on a desktop (or under Xvfb with a window manager) for these.
+func check_window() -> void:
+	if DisplayServer.get_name() == "headless":
+		print("n/a   no window here: display modes, window size and VSync were not tried")
+		return
+	# It goes back to the size the checks use at the end.
+	Game.hold_window = false
+	for m: Array in [["borderless", Window.MODE_FULLSCREEN], ["fullscreen", Window.MODE_EXCLUSIVE_FULLSCREEN], ["windowed", Window.MODE_MAXIMIZED]]:
+		Game.opts.change("video", "mode", m[0])
+		await wait(0.7)
+		check("display mode: " + m[0], get_window().mode == m[1])
+	Game.opts.change("video", "resolution", "1280x720")
+	await wait(0.7)
+	check("window size %s" % get_window().size, get_window().size == Vector2i(1280, 720))
+	Game.opts.change("video", "vsync", false)
+	check("VSync switches off", DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED)
+	Game.opts.change("video", "resolution", "1600x900")
+	await wait(0.5)
+
+
 func check_settings() -> void:
 	var menu: Menu = main.menu
 	await press(in_menu("Settings"))
@@ -1411,19 +1436,7 @@ func check_settings() -> void:
 	check("muted in the background only if asked", hushed and not AudioServer.is_bus_mute(0))
 	Game._notification(NOTIFICATION_APPLICATION_FOCUS_IN)
 	Game.opts.reset("audio")
-	# The real window, then back to the size the checks use.
-	Game.hold_window = false
-	for m: Array in [["borderless", Window.MODE_FULLSCREEN], ["fullscreen", Window.MODE_EXCLUSIVE_FULLSCREEN], ["windowed", Window.MODE_MAXIMIZED]]:
-		Game.opts.change("video", "mode", m[0])
-		await wait(0.7)
-		check("display mode: " + m[0], get_window().mode == m[1])
-	Game.opts.change("video", "resolution", "1280x720")
-	await wait(0.7)
-	check("window size %s" % get_window().size, get_window().size == Vector2i(1280, 720))
-	Game.opts.change("video", "vsync", false)
-	check("VSync switches off", DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED)
-	Game.opts.change("video", "resolution", "1600x900")
-	await wait(0.5)
+	await check_window()
 	Game.opts.reset("gameplay")
 	Game.hold_window = true
 	Game.opts.reset("video")
@@ -1842,7 +1855,10 @@ func _run() -> void:
 		if (Time.get_ticks_msec() - t0) % 400 < 12:
 			hud._set_face(hud.face("marrow", ["happy", "annoyed", "neutral"].pick_random()))
 	var fps := (Engine.get_frames_drawn() - f0) * 1000.0 / (Time.get_ticks_msec() - t0)
-	check("holds 60 frames per second (%.0f uncapped, slowest frame %.1f ms)" % [fps, worst], fps >= 60.0)
+	if DisplayServer.get_name() == "headless":
+		print("n/a   nothing is drawn here: the frame rate was not measured")
+	else:
+		check("holds 60 frames per second (%.0f uncapped, slowest frame %.1f ms)" % [fps, worst], fps >= 60.0)
 	done()
 
 
