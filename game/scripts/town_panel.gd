@@ -115,6 +115,7 @@ static func fill(hud: Hud) -> void:
 			fair += "\nRibbons: " + ", ".join(tw.t.ribbons)
 		hud.panel_body.add_child(hud.para(fair, 420, 15))
 	hud.panel_body.add_child(hud.para("Fruit Almanac: %d of %d kinds of Marked Fruit found." % [tw.t.almanac.size(), tw.almanac_size()], 420, 14))
+	WaysidePanel.almanac(hud)
 
 
 static func _draw_prices(c: Control, prices: Array) -> void:

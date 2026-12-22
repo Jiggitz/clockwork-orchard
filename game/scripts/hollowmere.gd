@@ -40,6 +40,7 @@ var _rng := RandomNumberGenerator.new()
 var _y := 0.0
 var _glint_mat: StandardMaterial3D
 var rings := 0                     ## Thaw Rings so far: the river and the race run from the second
+var wayside: WaysideView           ## the Lamplit Road, the Still Hollows, the animals and the Valley Days
 
 
 static func center() -> Vector3:
@@ -73,6 +74,9 @@ func build(w: World) -> void:
 	_build_trees()
 	_build_moments()
 	_build_life()
+	wayside = WaysideView.new()
+	add_child(wayside)
+	wayside.build(self)
 	for id: String in _b:
 		set_stage(id, 0, true)
 
@@ -1230,6 +1234,14 @@ func show_glints(buildings: Dictionary) -> void:
 		(_b[id].glint as Node3D).visible = bool(buildings.get(id, false))
 
 
+## Where the lit lamps of the road hold the gray back, and where the Still Hollows keep it:
+## each entry is x, z and a radius.
+func set_patches(lamps: PackedVector3Array, hollows: PackedVector3Array) -> void:
+	for m in _mats:
+		m.set_shader_parameter("lamps", lamps)
+		m.set_shader_parameter("hollows", hollows)
+
+
 func set_look(thaw: float, snow: float, lamp: float) -> void:
 	_thaw = thaw
 	_lamp = lamp
@@ -1301,6 +1313,7 @@ func advance(dt: float, close: bool) -> void:
 		node.position = at(pos.x, pos.y, 0.05 + absf(sin(_t * 6.0 + float(w.speed) * 10.0)) * 0.04)
 		node.rotation.y = lerp_angle(node.rotation.y, atan2(b.x - a.x, b.y - a.y), minf(1.0, dt * 4.0))
 		(w.lantern as Node3D).visible = _lamp > 0.5
+	wayside.advance(dt)
 	for c in detail.get_children():
 		if c is OmniLight3D:
 			(c as OmniLight3D).light_energy = 2.2 * _lamp if alive else 0.0

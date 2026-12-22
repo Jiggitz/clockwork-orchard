@@ -25,6 +25,7 @@ func setup(s: Sim, w: World, h: Hud) -> void:
 	hud = h
 	_build_shelf()
 	sync(true)
+	sim.event.connect(_on_event)
 
 
 func _exit_tree() -> void:
@@ -49,6 +50,7 @@ func sync(at_once := false) -> void:
 	town.show_glints(glints)
 	for m: Dictionary in vl.cfg.moments:
 		town.set_moment(m.id, 3 if vl.moment_released(m.id) else (1 if vl.moment_reached(m.id) else 0))
+	town.wayside.sync(sim, at_once)
 	for id: String in _keeps:
 		(_keeps[id] as Node3D).visible = vl.has_keep(id)
 	if int(sim.s.prunes) != _ring_n:
@@ -80,13 +82,13 @@ func pick(mouse: Vector2) -> String:
 		var best := ""
 		var near := INF
 		for id: String in world.town.spots:
-			if id.begins_with("m:") and not sim.valley.moment_ready(id.trim_prefix("m:")):
+			if not _pickable(id):
 				continue
 			var sp: Dictionary = world.town.spots[id]
 			if _near(sp.at, sp.r, mouse) == INF:
 				continue
 			# A glinting moment in front of a building takes the click; otherwise the nearest.
-			var d := world.cam.global_position.distance_to(sp.at) - (4.0 if id.begins_with("m:") else 0.0)
+			var d := world.cam.global_position.distance_to(sp.at) - (0.0 if id.begins_with("b:") or id.begins_with("h:") else 4.0)
 			if d < near:
 				near = d
 				best = id
@@ -102,9 +104,145 @@ func pick(mouse: Vector2) -> String:
 	return ""
 
 
+## Whether a spot in the town can be clicked just now.
+func _pickable(id: String) -> bool:
+	var w := sim.valley.way
+	if id.begins_with("m:"):
+		return sim.valley.moment_ready(id.trim_prefix("m:"))
+	if id.begins_with("c:"):
+		return w.here(id.trim_prefix("c:"))
+	if id.begins_with("lamp:"):
+		var i := int(id.trim_prefix("lamp:"))
+		return w.road_open() and ((i == w.lamps() and w.can_light()) or (i < w.lamps() and w.can_kindle()))
+	if id.begins_with("h:"):
+		return w.road_open()
+	if id == "fair" or id.begins_with("day:"):
+		if not w.day_open():
+			return false
+		var day := String(w.day_def().id)
+		if id == "fair":
+			return day == "fair"
+		if id == "day:bell":
+			return day == "vigil"
+		if id == "day:lantern":
+			return day == "lantern" and not w.day_state().done
+		return day == "blossom" and not w.day_state().done
+	return true
+
+
+func _open_tab(tab: String) -> void:
+	ValleyPanel.tab = tab
+	Game.sfx.note(14, 0.12)
+	if hud.panel_open == "town":
+		hud._fill_panel()
+	else:
+		hud.toggle_panel("town")
+
+
+func _click_wayside(id: String) -> bool:
+	var w := sim.valley.way
+	var tv: Dictionary = hud.txt.valley
+	var at: Vector3 = world.town.spots[id].at if world.town.spots.has(id) else Vector3.ZERO
+	if id.begins_with("lamp:"):
+		if w.can_kindle():
+			w.kindle()
+			world.sparks(at, GLINT)
+			Game.sfx.tune([0, 4, 7, 12], 0.08, 0.3)
+		elif w.can_light() and not w.light().is_empty():
+			world.sparks(at, GLINT)
+			Game.sfx.tune([0, 7, 12], 0.08, 0.3)
+		else:
+			_open_tab("road")
+	elif id.begins_with("c:"):
+		var cid := id.trim_prefix("c:")
+		var got := w.greet(cid)
+		if got.is_empty():
+			return true
+		world.sparks(at, GLINT)
+		hud.float_text(at + Vector3(0, 0.8, 0), "+%s %s" % [Sim.fmt(float(got.n)), hud.txt.yield.get(got["yield"], String(got["yield"]).capitalize())], GLINT)
+		Game.sfx.tune([7, 12, 16], 0.08, 0.3)
+		var lines: Array = tv.returning[cid].bink
+		speak({"who": "bink", "text": lines[(int(got.greets) - 1) % lines.size()]})
+	elif id.begins_with("h:"):
+		_open_tab("hollows")
+	elif id.begins_with("day:"):
+		if w.can_act():
+			w.act()
+			world.sparks(at, GLINT)
+		else:
+			_open_tab("days")
+	elif id == "fair":
+		_open_tab("market")
+	else:
+		return false
+	return true
+
+
+## What the valley has to say about the road, the Hollows, the animals and the Days.
+func _on_event(kind: String, d: Dictionary) -> void:
+	var tv: Dictionary = hud.txt.valley
+	var w := sim.valley.way
+	var refill := true
+	match kind:
+		"lamp":
+			hud.toast("Lamp %d of %d is lit on the Lamplit Road." % [d.n, d.of], Hud.TEAL)
+			if tv.road.gifts.has(str(int(d.n))):
+				var l: Dictionary = tv.road.gifts[str(int(d.n))]
+				if String(l.who) == "marrow" and not "marrow" in sim.s.lessons:
+					l = l.alt
+				speak(l)
+		"kindled":
+			hud.toast(String(tv.road.lit) % roundi((float(d.mul) - 1.0) * 100.0) if d.by_hand else "The Lamp Clock has lit the road for the evening.", Hud.TEAL)
+		"hollow":
+			if int(d.tier) == 1:
+				hud.toast("%s has melted for good." % d.name, Hud.TEAL)
+				speak(tv.hollows[d.id].scene)
+				Game.sfx.tune([0, 4, 7, 12, 16], 0.12, 0.4)
+			else:
+				hud.toast("%s: tier %d is beaten." % [d.name, d.tier], Hud.TEAL)
+			if String(d.trinket) != "":
+				hud.toast("A new Trinket: %s" % d.trinket, Hud.TEAL)
+		"home_made":
+			hud.toast(String(tv.returning[d.id].made), Hud.TEAL)
+		"creature":
+			hud.toast("%s %s" % [tv.returning[d.id].here, tv.returning.greet], Hud.SOFT)
+		"came_home":
+			hud.toast("%s %s" % [tv.returning[d.id].settled, d.perk], Hud.TEAL)
+			Game.sfx.tune([0, 4, 7, 12], 0.1, 0.35)
+		"hedgehog":
+			hud.toast("The hedgehog brought in %s Fruit at dusk." % Sim.fmt(float(d.n)), Hud.SOFT)
+			refill = false
+		"wren_pick":
+			hud.toast("A wren picked a Rust Mite off the %s." % sim.bal.branches[d.branch].name, Hud.SOFT)
+			refill = false
+		"day_open":
+			hud.toast("%s has begun %s. Open Hollowmere to join in." % [d.name, "on the Fair green" if d.day == "fair" else "in the square"], Hud.TEAL)
+		"day_act":
+			match String(d.day):
+				"lantern":
+					var wishes: Array = tv.days.lantern.wishes
+					speak({"who": "bink", "text": wishes[int(d.wish) % wishes.size()]})
+					Game.sfx.tune([12, 16, 19], 0.1, 0.25)
+				"vigil":
+					Game.sfx.tune([-12, -5, -12], 0.3, 0.5)
+				_:
+					Game.sfx.tune([7, 11, 14], 0.08, 0.25)
+			refill = false
+		"day_done":
+			hud.toast("You kept %s. The valley thanks you with a %s." % [d.name, sim.bal.boxes[d.box].name], Hud.TEAL)
+		"vigil_surge":
+			hud.toast(String(tv.days.surge), Hud.TEAL)
+		_:
+			return
+	if refill and hud.panel_open == "town" and ValleyPanel.tab in ["road", "hollows", "returning", "days"]:
+		hud._fill_panel.call_deferred()
+
+
 func click(id: String) -> void:
 	var vl := sim.valley
 	var tv: Dictionary = hud.txt.valley
+	if _click_wayside(id):
+		return
 	if id.begins_with("m:"):
 		var mid := id.trim_prefix("m:")
 		var at: Vector3 = world.town.spots[id].at

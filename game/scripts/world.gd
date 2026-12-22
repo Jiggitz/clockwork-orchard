@@ -966,6 +966,15 @@ func set_season(id: String, at_once := false) -> void:
 	_snow_near.emitting = id == "winter"
 
 
+## The lit lamps of the Lamplit Road and the Still Hollows, for the valley's own ground.
+func set_patches(lamps: PackedVector3Array, hollows: PackedVector3Array) -> void:
+	for m in _valley:
+		m.set_shader_parameter("lamps", lamps)
+		m.set_shader_parameter("hollows", hollows)
+	if town:
+		town.set_patches(lamps, hollows)
+
+
 func set_thaw(r: float, at_once := false) -> void:
 	_thaw_goal = r
 	if at_once:

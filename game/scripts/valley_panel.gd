@@ -12,23 +12,33 @@ static func head(hud: Hud) -> bool:
 	var vl := hud.sim.valley
 	var note := hud.para(String(hud.txt.valley.view_note), 420, 14, Hud.SOFT)
 	hud.panel_body.add_child(note)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	var ready := vl.ready_count()
+	var ready := vl.ready_count() - vl.way.ready_count()
 	var unseen := vl.keeps_unseen()
-	for t: Array in [["market", "Market"], ["mending", "Mending" + (" (%d)" % ready if ready > 0 else "")], ["moments", "Moments"], ["shelf", "Shelf" + (" (%d)" % unseen if unseen > 0 else "")]]:
-		var id: String = t[0]
-		var b := hud.button(t[1], func() -> void:
-			tab = id
-			hud._fill_panel())
-		if id != tab:
-			hud.ghost(b)
-		row.add_child(b)
-	hud.panel_body.add_child(row)
+	var rows: Array = [[["market", "Market"], ["mending", "Mending" + (" (%d)" % ready if ready > 0 else "")], ["moments", "Moments"], ["shelf", "Shelf" + (" (%d)" % unseen if unseen > 0 else "")]]]
+	# The second row: the Lamplit Road, Still Hollows, The Returning and Valley Days.
+	if vl.way.road_open():
+		rows.append([])
+		for t: Array in [["road", "Road"], ["hollows", "Hollows"], ["returning", "Returning"], ["days", "Days"]]:
+			rows[1].append([t[0], t[1] + WaysidePanel.badge(hud, t[0])])
+	elif tab in ["road", "hollows", "returning", "days"]:
+		tab = "market"
+	for line: Array in rows:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		for t: Array in line:
+			var id: String = t[0]
+			var b := hud.button(t[1], func() -> void:
+				tab = id
+				hud._fill_panel())
+			if id != tab:
+				hud.ghost(b)
+			row.add_child(b)
+		hud.panel_body.add_child(row)
 	match tab:
 		"mending": _mending(hud)
 		"moments": _moments(hud)
 		"shelf": _shelf(hud)
+		"road", "hollows", "returning", "days": WaysidePanel.page(hud, tab)
 		_: return true
 	return false
 

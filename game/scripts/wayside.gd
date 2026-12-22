@@ -599,7 +599,7 @@ func ready_count() -> int:
 
 func stat(k: String) -> float:
 	match k:
-		"road_ready": return 1.0 if road_open() else 0.0
+		"road_ready": return 1.0 if lamps() > 0 or (can_light() and not v.moments.is_empty()) else 0.0
 		"lamps": return lamps()
 		"hollows_open": return 1.0 if road_open() and hollow_open("dell") else 0.0
 		"hollows_melted": return hollows_melted()

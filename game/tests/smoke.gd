@@ -2210,12 +2210,12 @@ func check_wayside_rules() -> void:
 	# winter
 	sim.s.season = 3; sim.s.season_t = 0.0; sim.skies.k.sky = "clear"
 	sim.tick(0.1)
-	sim.s.frost.bloom = 0.5
+	sim.s.frost.bloom = 0.4
 	sim.tick(0.1)
 	sim.s.frost.bloom = 0.0
 	sim.s.season_t = sim.season_len() - 0.05
 	sim.tick(0.1)
-	check("winter with worst frost 0.5: two tiers", sim.season() == "spring" and w.hollow_tier("cote") == 2)
+	check("a winter whose worst frost is 40% wins two tiers", sim.season() == "spring" and w.hollow_tier("cote") == 2)
 	# homes
 	check("frogs came by themselves", w.home_made("frogs") and not w.home_made("bats") and not w.home_made("wrens"))
 	var hl := w.home_list("wrens")
