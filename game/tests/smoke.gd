@@ -1887,6 +1887,10 @@ func _run() -> void:
 	# The Graft Sapling takes root at the first Prune; plant it here so its medallion shows.
 	if not sim.orchard.planted():
 		sim.orchard.on_prune()
+	# Keeper Level 2 opens the Movement; hand work alone takes longer to reach it now.
+	while int(sim.s.level) < 2:
+		sim.add_craft(40.0)
+	await wait(0.3)
 	for id: String in hud.medals:
 		check("medallion shows: " + id, hud.medals[id].b.visible)
 		await finish_guiding()
@@ -1906,9 +1910,18 @@ func _run() -> void:
 		await shot("3-" + id)
 		if id == "workbench":
 			# Bink's Workbench lesson may already have had the first one drawn up.
-			if find("25 Blossoms", hud.panel):
-				await press(find("25 Blossoms", hud.panel))
-			check("Schematic drawn", "self_winder" in sim.s.schematics)
+			if not sim.bench_busy() and sim.s.schematics.is_empty():
+				for y: String in Sim.YIELDS:
+					sim.gain(y, 8000.0)
+				for f: Dictionary in sim.bal.schematics:
+					if sim.can_draw(f):
+						await press(find(hud.cost_text(sim.schematic_cost(f)), hud.panel))
+						break
+			check("Schematic drawn up, and on the Workbench", sim.bench_busy() or not sim.s.schematics.is_empty())
+			# The rest of the walk-through expects the Self-Winder at work, as it used to be by now.
+			if not "self_winder" in sim.s.schematics:
+				sim.s.schematics.append("self_winder")
+				sim.recalc()
 		if id == "orchard":
 			await check_orchard(sim, hud)
 		if id == "hillside":
@@ -1963,6 +1976,11 @@ func _run() -> void:
 			await clear_popups()
 			if hud.panel_open != "satchel":
 				hud.toggle_panel("satchel")
+				await wait(0.3)
+			# A lesson on the way may have wound the only box.
+			if find("Wind", hud.panel) == null:
+				sim.give_box("tin", false)
+				hud._fill_panel()
 				await wait(0.3)
 			var wb: Button = find("Wind", hud.panel)
 			await press(wb)

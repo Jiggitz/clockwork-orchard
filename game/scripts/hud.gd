@@ -2217,6 +2217,10 @@ func _resolve(at: String) -> Dictionary:
 			var b := p[1]
 			if not sim.bud_open(b):
 				return {"gone": true}
+			# The lesson needs the tree: come back up from the Spyglass View.
+			if world.town_view:
+				toggle_panel("")
+				return {}
 			var pos := world.tree.gear_pos(b)
 			if world.cam.is_position_behind(pos):
 				return {}
@@ -2227,6 +2231,9 @@ func _resolve(at: String) -> Dictionary:
 				return {"gone": true}
 			if panel_open == "workbench" and targets.has("benchjob"):
 				return _ctl(targets["benchjob"])
+			if world.town_view:
+				toggle_panel("")
+				return {}
 			if world.cam.is_position_behind(BenchView.AT):
 				return {}
 			return {"shape": {"c": world.cam.unproject_position(BenchView.AT + Vector3(0, 0.15, 0)), "r": maxf(30.0, _pixel_radius(BenchView.AT, 0.4) + 8.0)}}
