@@ -250,7 +250,7 @@ PART 5: THE FIRST THAW RING
         
         If the valley greens, then it is working, and I was right to go down to the Works.
         
-        (In the bottom corner she has written a 1 and underlined it.)
+        (In the corner that is left she has written a 1 and underlined it.)
 
 --- Hollowmere ---
 [L0114] BINK (happy): The road to Hollowmere is clear! There's a market. Sell crates of Fruit for Pennies, and watch the price. It drifts every season.
