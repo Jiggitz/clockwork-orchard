@@ -17,6 +17,7 @@ var dial: Control
 var gauge: Control
 var puzzle: Control
 var night: Control
+const NIGHT_WORDS := "Keep it ticking: wind the mainspring"
 var _gears: Control
 
 var winding := false
@@ -826,11 +827,23 @@ func _draw_night(c: Control) -> void:
 	c.draw_line(Vector2(x + 12, y + 160), Vector2(x + 18, y + 260), sh, 3.0)
 	c.draw_circle(Vector2(x + 45, y + 31), 3.0, Color(0.85, 0.92, 1.0, 0.8 * (1.0 - lvl)))
 	# The ticking meter.
-	var mw := 320.0
-	var r := Rect2(sz.x * 0.5 - mw * 0.5, sz.y - 150.0, mw, 14.0)
+	var r := night_meter_rect()
+	var mw := r.size.x
 	c.draw_rect(r.grow(3.0), Color(0.1, 0.06, 0.03, 0.85))
 	c.draw_rect(Rect2(r.position, Vector2(mw * lvl, r.size.y)), GOLD)
-	c.draw_string(hud.bold_font, r.position + Vector2(0, -8), "Keep it ticking: wind the mainspring", HORIZONTAL_ALIGNMENT_CENTER, mw, 16, UiKit.CREAM)
+	c.draw_string(hud.bold_font, r.position + Vector2(0, -8), NIGHT_WORDS, HORIZONTAL_ALIGNMENT_CENTER, mw, 16, UiKit.CREAM)
+
+
+## Where the Night Visitor's ticking meter sits: bottom centre, as wide as its words. When
+## the medallions have moved up from beside the Yield ribbon it sits a row higher, and
+## beside an open panel rather than under it, so its bar and words can always be read.
+func night_meter_rect() -> Rect2:
+	var mw := maxf(320.0, hud.bold_font.get_string_size(NIGHT_WORDS, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 12.0)
+	var raised := hud.medal_strip != null and hud.medal_strip.offset_bottom < -30.0
+	var x := night.size.x * 0.5 - mw * 0.5
+	if raised and hud.panel != null:
+		x = minf(x, hud.panel.position.x - mw - 12.0)
+	return Rect2(x, night.size.y - 150.0 - (52.0 if raised else 0.0), mw, 14.0)
 
 
 ## Props live in the world, not under this node: take them with us when the orchard closes.
