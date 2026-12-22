@@ -444,6 +444,10 @@ func check_keeping(sim: Sim, hud: Hud) -> void:
 	orc.o.hybrids.append(extra)
 	sim.event.emit("grafted", {"kind": "hybrid", "id": extra, "name": orc.hybrid(extra).name, "text": orc.hybrid(extra).text})
 	check("with all three places full, the next one waits on the Sapling", not extra in kp.k.bound and kp.k.bound.size() == 3)
+	var waits := hud.hybrid_note({"kind": "hybrid", "id": extra, "name": orc.hybrid(extra).name, "text": orc.hybrid(extra).text})
+	check("and its notice says it waits, not what it would do", waits.contains("waits on the Sapling") and waits.contains("after the next Prune") and not waits.contains(String(orc.hybrid(extra).text)))
+	var took := hud.hybrid_note({"kind": "hybrid", "id": "pitch_pine", "name": "Pitch Pine", "text": orc.hybrid("pitch_pine").text})
+	check("a bound hybrid's notice still says what it does", took.contains(String(orc.hybrid("pitch_pine").text)))
 	orc.o.hybrids = ["brass_sap", "forge_heart", "gilt_petal", "cold_iron"]
 	kp.k.bound = ["forge_heart", "gilt_petal"]
 	kp.on_prune()
@@ -3195,6 +3199,11 @@ func check_strays_page(sim: Sim, hud: Hud) -> void:
 	await wait(0.5)
 	var held := hold_lessons()
 	check("the Almanac's button shows a Knot is waiting", hud.medals["almanac"].badge.visible)
+	hud.toggle_panel("shears")
+	await wait(0.5)
+	check("the Pruning page says what a Prune does to Strays", find_text(hud.panel_body, "stays in the Stray Book"))
+	hud.toggle_panel("shears")
+	await wait(0.3)
 	AlmanacPanel.tab = "lessons"
 	await press(hud.medals["almanac"].b)
 	await wait(0.6)
