@@ -4,7 +4,8 @@ extends Node
 
 const SLOTS := 3
 const STORY_SLOT := 9               ## the dev code 2026storyonly saves here, apart from the real slots
-const DEV_CODES := {"2026storyonly": "Story check: the story, beat by beat, with no gameplay. It has its own save."}
+const DEV_CODES := {"2026storyonly": "Story check: the story, beat by beat, with no gameplay. It has its own save.",
+	"2026cast": "Cast viewer: the eight 3D models, one at a time."}
 ## The build name shown everywhere (window title, menus, saves, the Ledger). Only the
 ## number changes from build to build, and it lives in one place: project.godot,
 ## application/config/version. export_presets.cfg carries the same number for Windows.

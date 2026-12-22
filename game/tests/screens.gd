@@ -52,6 +52,10 @@ func _ready() -> void:
 		await _hilltree(dir, sim, hud)
 		get_tree().quit()
 		return
+	if Game.args.get("only", "") == "cast":
+		await _cast(dir)
+		get_tree().quit()
+		return
 	if Game.args.get("only", "") == "bink":
 		await _bink(dir, hud)
 		get_tree().quit()
@@ -204,6 +208,38 @@ func _dev(dir: String, sim: Sim, hud: Hud) -> void:
 		await get_tree().create_timer(0.3).timeout
 	await get_tree().create_timer(1.0).timeout
 	await _shot(dir, "9-story-check")
+
+
+## The developer menu's cast viewer (0.0.1.13): each of the eight models on the stand, then
+## one turned and one zoomed in on, as a drag and the wheel leave them.
+func _cast(dir: String) -> void:
+	main._to_menu()
+	await get_tree().create_timer(1.0).timeout
+	var menu: Menu = main.menu
+	menu._open_dev_box()
+	var line: LineEdit = menu.dev_box.find_children("*", "LineEdit", true, false)[0]
+	line.text = "2026cast"
+	line.text_submitted.emit(line.text)
+	await get_tree().create_timer(0.5).timeout
+	await _shot(dir, "cast-0-button")
+	for b: Button in menu.root.find_children("*", "Button", true, false):
+		if b.text.begins_with("Cast viewer"):
+			b.pressed.emit()
+			break
+	await get_tree().create_timer(1.0).timeout
+	var v: CastViewer = menu.cast
+	for c: Array in CastViewer.CAST:
+		v.show_model(c[0])
+		await get_tree().create_timer(1.0).timeout
+		print("cast %s: %d triangles" % [c[0], v.triangles()])
+		await _shot(dir, "cast-%s" % String(c[0]).to_lower().replace(" ", "-"))
+	v.show_model("Wren")
+	v._yaw = 2.6
+	v._dist = 0.75
+	v._mid = 0.9
+	v._aim()
+	await get_tree().create_timer(1.0).timeout
+	await _shot(dir, "cast-wren-turned-close")
 
 
 ## Bink's full 3D model (0.0.1.13): from the game's own camera, then close up in every pose
