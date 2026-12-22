@@ -66,3 +66,5 @@ Ottilie never drew. Never have Bink say a Knot is "tied" (Hesk's rope knot is a 
 
 Four more Strays for later acts (twelve in all), gifting Stray fruit and entering it at the
 Harvest Fair, and Marks on Stray fruit.
+
+- A Knot waiting on the Keeper's choice does not count down while the game is closed, and "Cut back" asks once before it cuts.

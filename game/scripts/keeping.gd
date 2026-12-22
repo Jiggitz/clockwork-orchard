@@ -27,6 +27,7 @@ static func fresh() -> Dictionary:
 		"cards": [], "card_t": {},
 		"seed_found": false, "seed_season": -1, "seed_parts": [], "seed_paid": {}, "seed_ask": {}, "heartseed": false,
 		"bound": [], "bind_open": false, "bind_free": false,
+		"bind_turns": 0, "lean_turns": 0,   # season turns since each choice came free
 		"winter_clean": true,
 		"leans": 0, "year_picks": 0, "card_sets": 0, "feeds": 0, "bind_keeps": 0,
 	}
@@ -193,8 +194,36 @@ func year_sky() -> String:
 	return String(year_def().get("sky", ""))
 
 
+## A free choice is the Keeper's for the rest of the season it came in and all of the next.
+const FREE_TURNS := 2
+
+
+## Season turns left before a free choice closes (1: when this season ends).
+func bind_turns_left() -> int:
+	return maxi(1, FREE_TURNS - int(k.bind_turns))
+
+
+func lean_turns_left() -> int:
+	return maxi(1, FREE_TURNS - int(k.lean_turns))
+
+
+func _close_free_choices() -> void:
+	if binding() and bool(k.bind_free):
+		k.bind_turns = int(k.bind_turns) + 1
+		if int(k.bind_turns) >= FREE_TURNS:
+			keep_binding()
+			sim.event.emit("free_closed", {"what": "binding"})
+	# The first Leaning waits as long as it takes. A change after a Prune does not.
+	if bool(k.lean_open) and k.leaning != "":
+		k.lean_turns = int(k.lean_turns) + 1
+		if int(k.lean_turns) >= FREE_TURNS:
+			k.lean_open = false
+			sim.event.emit("free_closed", {"what": "leaning"})
+
+
 func on_season() -> void:
 	k.hold_extra = 0.0
+	_close_free_choices()
 	match sim.season():
 		"winter":
 			k.winter_clean = true
@@ -202,6 +231,11 @@ func on_season() -> void:
 				_roll_years()
 		"spring":
 			_winter_over()
+			# No Year is ever chosen for a Keeper who is away: the one in hand runs on, and
+			# pays its Music Box once, when it ends at last.
+			if sim.away and k.year != "" and k.year_pick == "":
+				k.year_offer = []
+				return
 			# The Year that has just ended pays its Music Box.
 			if k.year != "":
 				k.years_kept = int(k.years_kept) + 1
@@ -352,6 +386,7 @@ func _check_seed(_dt: float) -> void:
 	if seed_half() and not k.bind_open:
 		k.bind_open = true
 		k.bind_free = true
+		k.bind_turns = 0
 		_first_binding()
 		sim.recalc()
 		sim.event.emit("bind_open", {})
@@ -447,6 +482,8 @@ func toggle_bound(id: String) -> bool:
 
 
 func keep_binding() -> void:
+	if not bool(k.bind_free):
+		return
 	k.bind_free = false
 	k.bind_keeps = int(k.bind_keeps) + 1
 	sim.event.emit("bound", {"kept": true})
@@ -462,5 +499,7 @@ func hybrid_share(id: String) -> float:
 func on_prune() -> void:
 	if leaning_known() and k.leaning != "":
 		k.lean_open = true
+		k.lean_turns = 0
 	if binding():
 		k.bind_free = true
+		k.bind_turns = 0

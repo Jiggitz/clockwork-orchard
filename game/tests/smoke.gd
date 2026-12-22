@@ -424,6 +424,16 @@ func check_keeping(sim: Sim, hud: Hud) -> void:
 	await wait(0.3)
 	check("and Aldous's pages close when the snow melts, so no card is left that cannot be chosen", not hud.veil.visible)
 	hud.close_modal()
+	# No Year is chosen for a Keeper who is away: the one in hand runs on, unpaid until it ends.
+	var kept0 := int(kp.k.years_kept)
+	var brass0 := int(sim.s.boxes.get("brass", 0))
+	sim.away = true
+	for q: int in [3, 0, 3, 0]:
+		sim.s.season = q
+		kp.on_season()
+	sim.away = false
+	check("two springs away leave the chosen Year running, with no Music Box yet", kp.k.year == "frost" and kp.k.year_offer.is_empty() and int(kp.k.years_kept) == kept0 and int(sim.s.boxes.get("brass", 0)) == brass0)
+	sim.s.season = 0
 
 	# The seed-works.
 	check("the seed-works stays hidden until the Night Visitor has been and gone", not kp.k.seed_found and kp.card_slots() == 0)
@@ -498,6 +508,24 @@ func check_keeping(sim: Sim, hud: Hud) -> void:
 	kp.k.bound = ["forge_heart", "gilt_petal"]
 	kp.on_prune()
 	sim.recalc()
+	# A free choice closes by itself, so it cannot be saved up.
+	var keeps0 := int(kp.k.bind_keeps)
+	kp.k.leaning = "Warmth"
+	kp.k.lean_open = true
+	kp.k.lean_turns = 0
+	check("after a Prune the binding and the Leaning are free", kp.can_rebind() and kp.can_lean("Industry") and kp.bind_turns_left() == 2)
+	kp._close_free_choices()
+	check("they stay free through the first turn of the season", kp.can_rebind() and kp.can_lean("Industry") and kp.bind_turns_left() == 1 and kp.lean_turns_left() == 1)
+	kp._close_free_choices()
+	check("and are kept by themselves at the second", not kp.can_rebind() and not kp.can_lean("Industry") and int(kp.k.bind_keeps) == keeps0 + 1)
+	kp.k.leaning = ""
+	kp.k.lean_open = true
+	for n in 5:
+		kp._close_free_choices()
+	check("the first Leaning waits as long as it takes", kp.can_lean("Industry"))
+	kp.k.leaning = "Warmth"
+	kp.on_prune()
+	check("a Prune frees both again", kp.can_rebind() and kp.can_lean("Seasons") and kp.bind_turns_left() == 2)
 	hud.toggle_panel("orchard")
 	await wait(0.5)
 	check("the Graft Sapling panel shows the seed-works and Binding", find_text(hud.panel_body, "The Seed-Works") and find_text(hud.panel_body, "Binding"))
@@ -3301,6 +3329,14 @@ func check_strays_rules() -> void:
 	sim.tick(float(cfg.choose_wait) + float(cfg.wild_wait) + 2.0)
 	sim.tick(0.1)
 	check("left alone long enough, the tree chooses", sy.st.knots[0].id != "")
+	# The tree never chooses for a Keeper who is away.
+	sy.cut(0)
+	check("a cut Knot waits on the Keeper", sy.ready_count() == 1)
+	sim.long_tick(3.0 * 3600.0)
+	check("and still waits after three hours away", sy.ready_count() == 1 and sy.st.knots[0].id == "" and float(sy.st.knots[0].asked) == 0.0)
+	sim.tick(float(cfg.choose_wait) + float(cfg.wild_wait) + 2.0)
+	sim.tick(0.1)
+	check("back at the tree, the wait runs again", sy.st.knots[0].id != "")
 	var old := Sim.new(Game.balance, {"time": 50.0, "thaw": 1, "rings": {"trunk": 44, "sap_tap": 20, "refinery": 10, "bloom": 5}})
 	old.tick(0.1)
 	check("an older save picks up its Knots", old.strays.st.knots.size() == 2)
@@ -3341,6 +3377,16 @@ func check_strays_page(sim: Sim, hud: Hud) -> void:
 	if cut_b:
 		await press(cut_b)
 		await wait(0.4)
+	check("the first click on Cut back only asks", sy.st.knots[0].id == "lantern_plum" and find("Yes, cut it back", hud.panel_body) != null)
+	AlmanacPanel.open(hud, "lessons")
+	AlmanacPanel.open(hud, "strays")
+	await wait(0.3)
+	check("and looking away takes the question back", find("Yes, cut it back", hud.panel_body) == null and sy.st.knots[0].id == "lantern_plum")
+	for n in 2:
+		cut_b = find("Yes, cut it back" if n == 1 else "Cut back", hud.panel_body)
+		if cut_b:
+			await press(cut_b)
+			await wait(0.4)
 	check("cutting the Lantern Plum back pays a Tin Music Box", sy.st.knots[0].id == "" and int(sim.s.boxes.get("tin", 0)) == tin + 1)
 	hud.toggle_panel("satchel")
 	await wait(0.6)

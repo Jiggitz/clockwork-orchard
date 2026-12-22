@@ -182,8 +182,10 @@ func tick(dt: float) -> void:
 			continue
 		if bool(k.ask):
 			# The keeper has a while to choose. After that the tree chooses for itself.
-			k.asked = float(k.asked) + dt
-			if float(k.asked) < float(cfg.choose_wait) and not spare().is_empty():
+			# The wait runs only while the Keeper is there to choose.
+			if not sim.away:
+				k.asked = float(k.asked) + dt
+			if (sim.away or float(k.asked) < float(cfg.choose_wait)) and not spare().is_empty():
 				continue
 			k.ask = false
 		if not st.ready.is_empty():
