@@ -15,6 +15,7 @@ static var chapter := ""        ## the collection that is open, on the Collectio
 static func open(hud: Hud, to: String, collection := "") -> void:
 	tab = to
 	chapter = collection
+	StraysPanel.asking = -1
 	if hud.panel_open == "almanac":
 		hud._fill_panel()
 	else:

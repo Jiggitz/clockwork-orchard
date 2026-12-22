@@ -1768,6 +1768,11 @@ func _on_event(kind: String, d: Dictionary) -> void:
 		"heartseed":
 			toast("The first Heartseed has grown", KeepingPanel.GOLD)
 			Game.sfx.tune([12, 16, 19, 24, 28], 0.14, 0.5)
+		"free_closed":
+			if not sim.away:
+				toast("The season turns, and your binding is kept." if d.what == "binding" else "The season turns, and the tree keeps its Leaning.", KeepingPanel.GOLD)
+			if panel_open in ["orchard", "shears"]:
+				_fill_panel.call_deferred()
 		"card_set", "bind_open", "seed_found", "lean_open":
 			if panel_open in ["workbench", "orchard", "shears"]:
 				_fill_panel()

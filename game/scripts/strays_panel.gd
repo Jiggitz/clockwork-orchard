@@ -5,6 +5,9 @@ class_name StraysPanel
 const TINTS := {"sweet": Color(1.0, 0.86, 0.95), "sharp": Color(1.0, 0.84, 0.66), "bitter": Color(0.80, 0.88, 1.0)}
 
 
+static var asking: int = -1     ## the Knot whose "Cut back" is waiting for a second click
+
+
 static func _sig(sy: Strays) -> String:
 	var s := "%d|%d|%s" % [sy.knots_due(), sy.st.book.size(), sy.sim.season()]
 	for k: Dictionary in sy.st.knots:
@@ -19,6 +22,8 @@ static func fill(hud: Hud) -> void:
 	hud.panel_body.add_child(hud.para("Limbs that sprout by themselves from the Knots in the Trunk. Nobody grafted them, and they are on none of Ottilie's drawings. Every Stray you find is kept here through a Prune.", 420))
 	hud.panel_body.add_child(hud.label("Knots in the Trunk, %d of %d open" % [sy.st.knots.size(), cfg.knots.size()], 19, Hud.TEAL, true))
 	var waiting := -1
+	if asking >= sy.st.knots.size() or (asking >= 0 and sy.st.knots[asking].id == ""):
+		asking = -1
 	for i in cfg.knots.size():
 		var head := "Knot %d" % (i + 1)
 		if i >= sy.st.knots.size():
@@ -42,9 +47,17 @@ static func fill(hud: Hud) -> void:
 		var d := sy.kind(k.id)
 		var id: String = k.id
 		var box := sy.cut_box(id)
-		var cut := hud.ghost(hud.button("Cut back", func() -> void:
-			if not sy.cut(i).is_empty():
-				hud._fill_panel()))
+		# One slip should not cost a Stray: the first click asks, the second cuts.
+		var sure: bool = asking == i
+		var cut := hud.button("Yes, cut it back" if sure else "Cut back", func() -> void:
+			if asking != i:
+				asking = i
+				hud._fill_panel()
+			elif not sy.cut(i).is_empty():
+				asking = -1
+				hud._fill_panel())
+		if not sure:
+			hud.ghost(cut)
 		cut.tooltip_text = ("Cutting it back pays a %s. " % hud.sim.bal.boxes[box].name if box != "" else "") + "The Stray stays in the Book, and the Knot stays open."
 		var text := String(d.text)
 		if float(k.grown) < 1.0:

@@ -7,6 +7,11 @@ const GOLD := Color(1.0, 0.82, 0.42)
 const TINTS := {"Industry": Color(0.95, 0.72, 0.36), "Seasons": Color(0.56, 0.86, 0.52), "Warmth": Color(1.0, 0.62, 0.36)}
 
 
+## When a free choice closes, in words.
+static func free_until(turns: int) -> String:
+	return "the end of this season" if turns <= 1 else "the end of the next season"
+
+
 # --- The Leaning (Pruning panel) -----------------------------------------------------
 
 static func lean_section(hud: Hud) -> void:
@@ -17,7 +22,12 @@ static func lean_section(hud: Hud) -> void:
 	var now := kp.leaning_def()
 	var open := bool(kp.k.lean_open)
 	var intro := "The tree leans toward %s. " % now.name if not now.is_empty() else "The tree has not chosen a way to lean. "
-	intro += "Choose a Leaning now. It costs nothing, and you may change it after any Prune." if open else "You may change it after the next Prune."
+	if open and now.is_empty():
+		intro += "Choose a Leaning now. It costs nothing, and you may change it after any Prune."
+	elif open:
+		intro += "You may lean another way for free until %s." % free_until(kp.lean_turns_left())
+	else:
+		intro += "You may change it after the next Prune."
 	hud.panel_body.add_child(hud.para(intro + " Graft traits of the other two styles cost %d times as many Grafts." % int(kp.cfg.lean_other_cost), 420, 15))
 	for d: Dictionary in kp.leanings():
 		var id: String = d.id
@@ -179,7 +189,7 @@ static func bind_section(hud: Hud) -> void:
 		return
 	hud.panel_body.add_child(hud.label("Binding", 19, Hud.TEAL, true))
 	var free := kp.can_rebind()
-	hud.panel_body.add_child(hud.para("The Seed-Works draws on your hybrids, so the Brass Apple can carry only %d hybrids at a time. A bound hybrid gives %s× its gift. The others wait on the Sapling, which still grows with every hybrid you have found. %s" % [kp.bind_slots(), Sim.fmt(float(kp.cfg.bind_mul)), "Bind and unbind as you like, then keep your choice." if free else "You may bind again after the next Prune."], 420, 15))
+	hud.panel_body.add_child(hud.para("The Seed-Works draws on your hybrids, so the Brass Apple can carry only %d hybrids at a time. A bound hybrid gives %s× its gift. The others wait on the Sapling, which still grows with every hybrid you have found. %s" % [kp.bind_slots(), Sim.fmt(float(kp.cfg.bind_mul)), "Bind and unbind as you like, then keep your choice. If you don't, it is kept for you at %s." % free_until(kp.bind_turns_left()) if free else "You may bind again after the next Prune."], 420, 15))
 	for id: String in sim.orchard.o.hybrids:
 		var hid := id
 		var d := sim.orchard.hybrid(id)
