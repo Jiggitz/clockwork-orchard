@@ -82,7 +82,7 @@ static func fill(hud: Hud) -> void:
 	var sl := orc.slots()
 	hud.panel_body.add_child(hud.label("Tending slots  %d of %d" % [sl.size(), orc.slot_count()], 19, Hud.TEAL, true))
 	for d: Dictionary in sl:
-		hud._row(d.name, "Tended: wants your hands." if d.id == "brass_apple" else "Tended: always keeps its slot. A Graft Bud every 15 minutes.")
+		hud._row(d.name, "Tended: it wants your hands." if d.id == "brass_apple" else "Tended: it always keeps its slot, and a Graft Bud swells every 15 minutes.")
 
 	# Plain pushes so far.
 	if not orc.o.plain.is_empty():

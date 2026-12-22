@@ -370,7 +370,7 @@ ANY TIME: CURIOS YOU CAN CLICK IN THE WORKSHOP
 [L0195] BINK: There's a draft coming out of the case. Clocks don't have drafts, do they?
 [L0196] (after the first Thaw ring) BINK: Put your ear to it. No ticking. But something behind it is breathing out cold.
 [L0197] (after meeting Marrow) MARROW: Aldous built that case. He always built a hiding place into things. Habit.
-[L0198] (after the Night Visitor) BINK: Its hands moved last night. Only a little. Backwards.
+[L0198] (after the Night Visitor) BINK: Its hands moved last night. Only a little. Backward.
 [L0199] (after the second Thaw ring) BINK: I dreamed the pendulum was swinging under the floor instead. Silly. I don't dream.
 
 --- The barrels ---
