@@ -32,6 +32,7 @@ var dev_codes: Array[String] = []   ## on until the game closes, never saved
 var paused := false
 var rescued := false            ## the last load came from the backup
 
+var sill := false               ## Windowsill mode is on: the small window keeps its own shape and pace
 var hold_window := false        ## checks keep the window they were given
 
 var _save_t := 0.0
@@ -356,7 +357,7 @@ func _cap() -> void:
 	if args.has("shot"):
 		return
 	# The same cap in front and behind: the game never slows down in the background.
-	Engine.max_fps = int(opts.read("video", "fps"))
+	Engine.max_fps = Windowsill.FPS if sill else int(opts.read("video", "fps"))
 
 
 func screens() -> Array:
@@ -370,6 +371,8 @@ func screens() -> Array:
 func _apply_window() -> void:
 	var v: Dictionary = opts.all.video
 	var w := get_window()
+	if sill:
+		return   # the small window is shaped by Windowsill until it is left
 	w.content_scale_factor = v.ui_scale / 100.0
 	if hold_window or args.has("shot") or DisplayServer.get_name() == "headless":
 		return

@@ -114,10 +114,12 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			await check_almanac(sim, hud)
 		"hearth":
 			check_hearth_rules()
+		"sill":
+			await check_windowsill(sim, world, hud)
 		"pacing":
 			await check_pacing(sim, world, hud)
 		_:
-			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, almanac, hearth, pacing)" % part, false)
+			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, almanac, hearth, sill, pacing)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -2716,6 +2718,76 @@ func check_almanac(sim: Sim, hud: Hud) -> void:
 
 
 # --- Ottilie's Pinboard, Night Sightings, the workshop's secrets (--only=pinboard) -------------
+
+# --- Windowsill mode (--only=sill) ------------------------------------------------------------
+
+func check_windowsill(sim: Sim, world: World, hud: Hud) -> void:
+	var held := hold_lessons()
+	await finish_guiding()
+	await clear_popups()
+	var sill := hud.sill
+	check("the small window is off to begin with", sill != null and not sill.on and not sill.layer.visible and hud.root.visible)
+	hud.toggle_panel("settings")
+	await wait(0.3)
+	check("the Ledger offers Windowsill mode", _has_button(hud.panel_body, String(Game.text.windowsill.go)))
+	var fps := Engine.max_fps
+	var scale := get_window().content_scale_factor
+	var dial_home: Node = main.hands_view.overlay.get_parent()
+	var dial_at: int = main.hands_view.overlay.get_index()
+	var bark_at := hud.bark.get_index()
+	check("the game goes small", sill.enter() and sill.on and Game.sill)
+	await wait(0.5)
+	check("the HUD is put away and the small layer shows", not hud.root.visible and sill.layer.visible and hud.panel_open == "")
+	check("the winding dial and Bink's bubble come along", main.hands_view.overlay.get_parent() == sill.layer and hud.bark.get_parent() == sill.layer)
+	check("it runs light", Engine.max_fps == Windowsill.FPS)
+	check("it can't go small twice", not sill.enter())
+	hud.toggle_panel("town")
+	check("no panel opens in the small window", hud.panel_open == "")
+	hud.toast("A test toast.")
+	await wait(0.2)
+	check("news is told on the small window's own line", sill.note.text == "A test toast." and hud.toasts.get_child_count() == 0)
+	for i in Windowsill.SIZES.size():
+		sill.set_size(i)
+		await wait(0.2)
+		check("size %s lays the HUD out %d wide" % [Windowsill.SIZE_NAMES[i], int(Windowsill.CANVAS_W)], is_equal_approx(get_window().content_scale_factor * minf(Windowsill.SIZES[i].x / 1600.0, Windowsill.SIZES[i].y / 900.0) * Windowsill.CANVAS_W, float(Windowsill.SIZES[i].x)))
+	# Winding still works.
+	var tends := int(sim.s.tends)
+	main.hands_view.begin_wind("trunk")
+	await wait(0.4)
+	main._release_wind()
+	await wait(0.3)
+	check("the mainspring can be wound in the small window", int(sim.s.tends) > tends)
+	# A talk that comes due waits, and the small window says so.
+	release_lessons(held)
+	sim.s.lessons.erase("windowsill")
+	hud._seen.erase("windowsill")
+	sim.s.prunes = maxi(1, int(sim.s.prunes))
+	sim.s.lessons_mode = "teach"
+	await wait(1.0)
+	check("a talk that comes due waits while the game is small", not hud.lesson.visible and sill.wants() == String(Game.text.windowsill.talk))
+	sill._news_t = 0.0
+	await wait(0.2)
+	check("and the small window says Bink wants you", sill.note.text == String(Game.text.windowsill.talk))
+	sill.leave()
+	await wait(1.5)
+	check("Full size brings the HUD back", not sill.on and not Game.sill and hud.root.visible and not sill.layer.visible)
+	check("the dial and the bubble go home", main.hands_view.overlay.get_parent() == dial_home and hud.bark.get_parent() == hud.root and main.hands_view.overlay.get_index() == dial_at and hud.bark.get_index() == bark_at)
+	check("the pace and the scale are as they were", Engine.max_fps == fps and is_equal_approx(get_window().content_scale_factor, scale))
+	await wait(1.5)
+	check("and the waiting talk is told", hud.lesson.visible or "windowsill" in sim.s.lessons or hud._seen.has("windowsill"))
+	if hud.lesson.visible:
+		hud._end_talk()
+	await clear_popups()
+
+
+func _has_button(n: Node, text: String) -> bool:
+	if n is Button and (n as Button).text == text:
+		return true
+	for c in n.get_children():
+		if _has_button(c, text):
+			return true
+	return false
+
 
 func check_hearth_rules() -> void:
 	var sim := Sim.new(Game.balance)

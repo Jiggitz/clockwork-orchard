@@ -119,6 +119,9 @@ func _enter() -> void:
 	hands_view = HandsView.new()
 	add_child(hands_view)
 	hands_view.setup(sim, world, hud)
+	hud.sill = Windowsill.new()
+	hud.add_child(hud.sill)
+	hud.sill.setup(hud)
 	skies_view = SkiesView.new()
 	add_child(skies_view)
 	skies_view.setup(sim, world, hud)
@@ -321,6 +324,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e.is_action_pressed("key_pause"):
 		get_viewport().set_input_as_handled()
+		if hud.sill != null and hud.sill.on:
+			hud.sill.leave()
+			return
 		_open_menu("pause")
 		return
 	if _busy():

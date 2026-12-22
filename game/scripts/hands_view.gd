@@ -369,6 +369,9 @@ func streak_box() -> Rect2:
 	var p := world.cam.unproject_position(at)
 	var size := Vector2(132, 58)
 	var down := maxf(hud._pixel_radius(at, world.tree.gear_radius("trunk")), 68.0) + 8.0
+	# In the small Windowsill window the ribbon sits where the plate would, so it goes above the dial.
+	if hud.sill != null and hud.sill.on and p.y + down + size.y > overlay.size.y - 56.0:
+		return Rect2(p + Vector2(-size.x * 0.5 - 46.0, -down - size.y), size)
 	return Rect2(p + Vector2(-size.x * 0.5, down), size)
 
 
