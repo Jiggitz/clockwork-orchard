@@ -109,11 +109,21 @@ func quit() -> void:
 # --- Orchards --------------------------------------------------------------------
 
 ## The grown tree behind the main menu. It is never saved.
+var showing := 0                ## the slot whose orchard stands behind the main menu, or 0 for the showcase
+
+
+## The orchard behind the main menu. A first-time player, with no saves at all, gets the
+## showcase in full glory. After that it is the orchard saved last, as it was left: a copy
+## to look at, in no slot, so it is never played and never saved.
 func showcase() -> void:
-	sim = Sim.new(balance)
-	sim.s.rings = {"trunk": 34, "sap_tap": 26, "refinery": 19, "bloom": 13}
-	sim.s.warmth = 9500.0
-	sim.s.season = ["spring", "summer", "autumn"].find(args.season) if args.get("season", "") in ["spring", "summer", "autumn"] else randi() % 3
+	showing = 0 if args.has("showcase") else latest_slot()
+	if showing > 0:
+		sim = Sim.new(balance, (read_slot(showing).state as Dictionary).duplicate(true))
+	else:
+		sim = Sim.new(balance)
+		sim.s.rings = {"trunk": 34, "sap_tap": 26, "refinery": 19, "bloom": 13}
+		sim.s.warmth = 9500.0
+		sim.s.season = ["spring", "summer", "autumn"].find(args.season) if args.get("season", "") in ["spring", "summer", "autumn"] else randi() % 3
 	slot = 0
 	playing = false
 	paused = false

@@ -804,7 +804,8 @@ func _draw_night(c: Control) -> void:
 	var mw := r.size.x
 	# A dark plate behind it all, so the words read against snow.
 	c.draw_style_box(_night_plate, night_plate_rect())
-	c.draw_rect(r.grow(3.0), Color(0.1, 0.06, 0.03, 0.85))
+	c.draw_rect(r.grow(2.0), UiKit.BRASS)
+	c.draw_rect(r, Color(0.24, 0.17, 0.09))
 	c.draw_rect(Rect2(r.position, Vector2(mw * lvl, r.size.y)), GOLD)
 	c.draw_string(hud.bold_font, r.position + Vector2(0, -8), NIGHT_WORDS, HORIZONTAL_ALIGNMENT_CENTER, mw, 16, UiKit.CREAM)
 

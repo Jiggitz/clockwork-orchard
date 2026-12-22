@@ -1218,7 +1218,13 @@ func set_moment(id: String, state: int) -> void:
 	var m: Dictionary = _m[id]
 	if int(m.state) == state or (int(m.state) == 2 and state == 3):
 		return
+	var back := int(m.state) >= 2 and state < 2
 	m.state = state
+	if back:
+		# Another orchard, where this Moment is still held: wound back to how it stood.
+		m.t = 0.0
+		(m.anim as Callable).call(0.0)
+		(m.mat as ShaderMaterial).set_shader_parameter("frost", 1.0)
 	if state == 2:
 		m.t = 0.0
 	if state == 3:

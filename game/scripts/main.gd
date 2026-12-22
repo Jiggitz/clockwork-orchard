@@ -100,6 +100,7 @@ func _to_menu() -> void:
 	Game.showcase()
 	sim = Game.sim
 	world.drifting = true
+	world.menu_showcase = Game.showing == 0
 	_set_the_stage()
 	menu_view = MenuView.new()
 	add_child(menu_view)
@@ -321,7 +322,7 @@ func _process(dt: float) -> void:
 			_frost_shown[id] = fr
 			world.tree.set_frost(id, fr)
 		world.tree.set_bud(id, sim.bud_open(id) and int(sim.s.rings[id]) == 0)
-	if not world.drifting:
+	if not world.drifting or not world.menu_showcase:
 		world.set_thaw(sim.thaw_radius())
 	# Bink is out while an errand runs. Opening the game mid-errand, she is already gone.
 	var out: bool = not sim.town.t.errand.is_empty()
