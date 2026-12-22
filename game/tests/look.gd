@@ -295,6 +295,30 @@ func _ready() -> void:
 		print("LOOK-DONE fails=", fails)
 		get_tree().quit()
 		return
+	if only == "hint":
+		# Bink's pointer when clicked: her longest line, in her bubble at the tree.
+		await get_tree().create_timer(6.0).timeout
+		var longest := ""
+		for id: String in hud.txt.bink_hints:
+			for l: String in hud.txt.bink_hints[id]:
+				if l.length() > longest.length():
+					longest = l
+		hud._say_now(hud.tx(longest.format({"chime": "Grow the Sap Tap to Ring 5", "pct": "62%"}, "[_]")), 12.0)
+		await get_tree().create_timer(1.5).timeout
+		await _shot("%s-hint-long" % tag)
+		sim.s.jewels = 3
+		hud._last_hint = ""
+		var line := ""
+		for i in 200:
+			line = hud.bink_line(true)
+			if hud._last_hint == "chime" or hud._last_hint == "chime_close":
+				break
+		hud._say_now(line, 12.0)
+		await get_tree().create_timer(1.5).timeout
+		await _shot("%s-hint-chime" % tag)
+		print("LOOK-DONE fails=", fails)
+		get_tree().quit()
+		return
 	if only == "tree":
 		# One picture at the tree with a menu open, for a quick look after a merge.
 		await get_tree().create_timer(6.0).timeout

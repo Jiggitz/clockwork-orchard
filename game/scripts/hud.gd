@@ -1439,9 +1439,21 @@ func _build_bark() -> void:
 	root.add_child(bark)
 
 
+var _last_hint := ""            ## the pointer Bink gave last, so she does not repeat herself
+
+
 ## One of Bink's idle lines, from those whose moment in the story has come. Now and
 ## then it is a hint toward a Hallmark not yet found.
-func bink_line() -> String:
+func bink_line(asked := false) -> String:
+	if asked:
+		# Clicked (Rob, 0.0.1.14): about half of what she says is a pointer, and something
+		# that needs the Keeper this minute always is. Left to herself she only chatters.
+		var hint := {}
+		if BinkHints.urgent(sim) or randf() < 0.5:
+			hint = BinkHints.pick(sim, txt.get("bink_hints", {}), _last_hint)
+		_last_hint = String(hint.get("id", ""))
+		if not hint.is_empty():
+			return tx(String(hint.text))
 	if randf() < 0.18:
 		var hint := sim.hands.random_hint()
 		if hint != "":

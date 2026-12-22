@@ -127,13 +127,15 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			await check_almanac(sim, hud)
 		"hearth":
 			check_hearth_rules()
+		"hints":
+			check_bink_hints(sim, hud)
 		"sill":
 			await check_windowsill(sim, world, hud)
 			await check_windowsill_saves(sim, world, hud)
 		"pacing":
 			await check_pacing(sim, world, hud)
 		_:
-			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, strays, sill, pacing)" % part, false)
+			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, sill, pacing)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -3511,6 +3513,77 @@ func check_pinboard_rules() -> void:
 
 
 # --- Strays (--only=strays): Knots, sprouting, cutting, the Stray Book, their fruit -------------
+
+## Clicking Bink (Rob, 0.0.1.14): about half of what she says is a pointer drawn from the
+## orchard as it stands, and something that needs the Keeper this minute always is.
+func check_bink_hints(sim: Sim, hud: Hud) -> void:
+	var lines: Dictionary = hud.txt.get("bink_hints", {})
+	var ids := func() -> Array: return BinkHints.due(sim).map(func(d: Dictionary) -> String: return d.id)
+	var bad: Array = []
+	for d: Dictionary in BinkHints.due(sim):
+		if not lines.has(d.id):
+			bad.append(d.id)
+	check("a fresh orchard's pointers all have words (%s)" % ", ".join(bad), bad.is_empty())
+	check("the Next Chime is always among them", "chime" in ids.call() or "chime_close" in ids.call())
+	check("nothing needs the Keeper this minute", not BinkHints.urgent(sim))
+	var blanks := RegEx.new()
+	blanks.compile("\\[(\\w+)\\]")
+	var odd: Array = []
+	for id: String in lines:
+		for l: String in lines[id]:
+			for m in blanks.search_all(l):
+				if not m.get_string(1) in ["n", "pct", "chime", "branch", "part", "who", "favor", "ask"]:
+					odd.append(id)
+	check("every blank in her pointers is one the game fills (%s)" % ", ".join(odd), odd.is_empty())
+	sim.s.jewels = 2
+	check("unset Jewels are pointed out", "jewels" in ids.call())
+	var said := {}
+	for i in 60:
+		said[BinkHints.pick(sim, lines).text] = true
+	check("and counted in her words", said.keys().any(func(t: String) -> bool: return t.contains("2 Jewels")))
+	check("no blank is left unfilled", not said.keys().any(func(t: String) -> bool: return blanks.search(t) != null))
+	sim.s.jewels = 1
+	check("one Jewel is one Jewel", BinkHints.due(sim).any(func(d: Dictionary) -> bool: return d.id == "jewels" and d.with.n == "1 Jewel"))
+	sim.s.jewels = 0
+	check("and none are not mentioned", not "jewels" in ids.call())
+	sim.s.boxes.tin = 3
+	check("unwound Music Boxes are pointed out", "boxes" in ids.call())
+	sim.s.boxes.tin = 0
+	# Something in the air comes before everything else, every time she is asked.
+	sim.hands.mites = [{"branch": "trunk", "left": 30.0}]
+	check("Rust Mites need the Keeper this minute", BinkHints.urgent(sim))
+	var always := true
+	for i in 20:
+		hud._last_hint = ""
+		always = always and hud.bink_line(true).contains("Rust Mites")
+	check("so she always says so when clicked", always)
+	sim.hands.jam = 5.0
+	var twice := false
+	var before := ""
+	for i in 30:
+		var now := hud.bink_line(true)
+		twice = twice or now == before
+		before = now
+	check("she does not say the same pointer twice running", not twice)
+	sim.hands.mites = []
+	sim.hands.jam = 0.0
+	var hints := 0
+	seed(7)
+	for i in 400:
+		hud.bink_line(true)
+		if hud._last_hint != "":
+			hints += 1
+	check("about half of what she says when clicked is a pointer (%d of 400)" % hints, hints > 150 and hints < 250)
+	hud._last_hint = ""
+	var idle_hint := false
+	for i in 100:
+		hud.bink_line()
+		idle_hint = idle_hint or hud._last_hint != ""
+	check("left to herself she only chatters", not idle_hint)
+	var name_left := false
+	for i in 100:
+		name_left = name_left or hud.bink_line(true).contains("{")
+	check("the Keeper's name is filled in", not name_left)
 
 ## The Almanac's Story chapter: hints are found by what has happened, quoted from the line
 ## they came from, and never shown early.

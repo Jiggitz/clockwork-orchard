@@ -559,7 +559,8 @@ func _click(mouse: Vector2) -> void:
 			hud.select("trunk")
 	elif hit == "bink":
 		world.bink.play.recall()
-		hud.say(hud.bink_line(), 4.0)
+		var line := hud.bink_line(true)
+		hud.say(line, clampf(line.length() * 0.06, 4.0, 9.0))
 		Game.sfx.note(24, 0.2)
 	elif hit == "hatch":
 		sim.click_hatch()
