@@ -1978,7 +1978,8 @@ func _run() -> void:
 				hud.toggle_panel("satchel")
 				await wait(0.3)
 			# A lesson on the way may have wound the only box.
-			if find("Wind", hud.panel) == null:
+			# (By count: the lesson "Winding the mainspring" has a button here that begins the same way.)
+			if sim.s.boxes.values().all(func(n: float) -> bool: return n < 1.0):
 				sim.give_box("tin", false)
 				hud._fill_panel()
 				await wait(0.3)
@@ -1986,6 +1987,7 @@ func _run() -> void:
 			await press(wb)
 			await wait(1.4)
 			await shot("4-box")
+			check("Music Box opens", hud.veil.visible and find("Lovely", hud.modal) != null)
 			await press(find("Lovely", hud.modal))
 			check("Music Box closes", not hud.veil.visible)
 	hud.toggle_panel("")
