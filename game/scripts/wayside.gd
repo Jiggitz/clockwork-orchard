@@ -431,14 +431,20 @@ func greet(id: String) -> Dictionary:
 	var st := home_state(id)
 	var h := home(id)
 	var r: Dictionary = cfg.homes_rules
+	# A gift is what the animal gathered since its last one. A visit hurried on by setting
+	# out food comes sooner and carries less: a full gift every 15 seconds was worth four
+	# times the branch's own work, and its Craft a Keeper Level every few minutes.
+	var usual := float(r.settled_every if settled(id) else r.visit_every)
+	var share := clampf(float(st.get("away", usual)) / usual, 0.0, 1.0)
+	st.away = 0.0
 	st.here = 0.0
 	st.fed = false
 	st.greets = int(st.greets) + 1
 	st.wait = float(r.settled_every if settled(id) else r.visit_every)
 	var y: String = sim.bal.branches[h.gift].makes
-	var n := maxf(float(r.gift_least), sim.potential(h.gift) * float(r.gift_ticks))
+	var n := maxf(float(r.gift_least), sim.potential(h.gift) * float(r.gift_ticks)) * share
 	sim.gain(y, n)
-	sim.add_craft(float(r.gift_craft))
+	sim.add_craft(float(r.gift_craft) * share)
 	var home_now := int(st.greets) == int(r.settle_visits)
 	if home_now:
 		sim.recalc()
@@ -463,6 +469,7 @@ func _tick_homes(dt: float) -> void:
 				st.wait = float(r.settled_every if settled(id) else r.visit_every)
 		else:
 			st.wait = float(st.wait) - dt
+			st.away = float(st.get("away", 0.0)) + dt
 			if float(st.wait) <= 0.0:
 				st.here = float(r.visit_len)
 				sim.event.emit("creature", {"id": id, "name": h.name})
@@ -480,9 +487,18 @@ func _tick_homes(dt: float) -> void:
 		var st := home_state("hedgehog")
 		if int(st.get("eve", -1)) != int(sim.s.seasons_seen):
 			st.eve = int(sim.s.seasons_seen)
-			var n := sim.fruit_worth() * float(r.hedgehog_fruit)
+			var n := hedgehog_brings()
 			sim.gain("fruit", n)
 			sim.event.emit("hedgehog", {"n": n})
+
+
+## What the hedgehog carries in at dusk: a few caught Fruit's worth, but never more than
+## the Bloom could ripen in that time. A caught Fruit is sized by the Blossoms on hand,
+## and outside autumn nothing ripens, so a summer's whole store of Blossoms once came
+## back as Fruit every evening (a Thaw Ring's worth of Warmth in one delivery).
+func hedgehog_brings() -> float:
+	var steady := sim.potential("bloom") * sim.stat("fruit") * float(sim.bal.falling_fruit.ticks_worth)
+	return minf(sim.fruit_worth(), maxf(1.0, steady)) * float(cfg.homes_rules.hedgehog_fruit)
 
 
 ## Once the frogs are home, a Fruit caught under a clear sky may come up Rain-kissed.
