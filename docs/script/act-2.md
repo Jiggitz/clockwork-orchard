@@ -222,7 +222,7 @@ BINK (happy): I signed them. Paw print, bottom left.
 
 MARROW (annoyed): Well. There's only one thing in this valley that walks about with a key in its back.
 BINK (worried): I didn't. I wouldn't. {name}, I don't even know what I'd have done!
-MARROW (neutral): I'm not saying she means harm. I'm saying Ottilie wrote that, and Ottilie built her. Take the key out. Just till we know. She'll keep.
+MARROW (neutral): I'm not saying she means harm. I'm saying Ottilie wrote that, and Ottilie raised her. Take the key out. Just till we know. She'll keep.
 WREN (worried): Marrow, she'd run down. She'd stop.
 MARROW (annoyed): She'd keep.
 

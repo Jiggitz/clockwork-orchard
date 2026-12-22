@@ -36,7 +36,7 @@ PART 1: ARRIVING AT THE ORCHARD
         (The bottom of the page is torn away.)
 
 --- Bink says hello ---
-[L0003] BINK (happy): Oh! You came. I'm Bink. Ottilie built me, and you must be her apprentice.
+[L0003] BINK (happy): Oh! You came. I'm Bink. Ottilie raised me, and you must be her apprentice.
 [L0004] BINK (worried): She did tell me your name. I had it right here, and then... I didn't. There's frost in my memory.
 [L0005] BINK (happy): Would you write it in the Apprentice's Ledger? It's on her workbench.
 

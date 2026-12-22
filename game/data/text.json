@@ -341,7 +341,7 @@
   ],
   "arrival": {
     "greet": { "id": "greet", "who": "bink", "lines": [
-      { "mood": "happy", "text": "Oh! You came. I'm Bink. Ottilie built me, and you must be her apprentice." },
+      { "mood": "happy", "text": "Oh! You came. I'm Bink. Ottilie raised me, and you must be her apprentice." },
       { "mood": "worried", "text": "She did tell me your name. I had it right here, and then... I didn't. There's frost in my memory." },
       { "mood": "happy", "text": "Would you write it in the Apprentice's Ledger? It's on her workbench." }] },
     "again": { "id": "again", "who": "bink", "lines": [
