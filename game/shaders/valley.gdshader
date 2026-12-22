@@ -9,6 +9,8 @@ uniform float snow = 0.0;
 uniform float thaw = 24.0;
 uniform float flow = 0.0;
 uniform bool is_tree = false;
+uniform vec3 lamps[9];      // x, z, reach: a lit lamp on the Lamplit Road holds the gray back
+uniform vec3 hollows[3];    // x, z, radius: a Still Hollow stays gray inside green land
 
 varying vec3 wp;
 varying vec3 wn;
@@ -53,6 +55,13 @@ void fragment() {
 	c = mix(c, vec3(0.80, 0.86, 0.94), cover * (1.0 - still_water * 0.6));
 	float edge = thaw + (n - 0.5) * 10.0 + (noise(wp.xz * 0.08) - 0.5) * 14.0;
 	float grey = smoothstep(edge - 3.0, edge + 4.0, d);
+	float wob = (n - 0.5) * 1.8;
+	for (int i = 0; i < 9; i++) {
+		if (lamps[i].z > 0.0) grey = min(grey, smoothstep(lamps[i].z - 2.5, lamps[i].z + 0.5, distance(wp.xz, lamps[i].xy) + wob));
+	}
+	for (int i = 0; i < 3; i++) {
+		if (hollows[i].z > 0.0) grey = max(grey, 1.0 - smoothstep(hollows[i].z - 1.4, hollows[i].z + 0.4, distance(wp.xz, hollows[i].xy) + wob));
+	}
 	float lum = dot(c, vec3(0.3, 0.55, 0.15));
 	vec3 stilled = mix(vec3(lum) * vec3(0.72, 0.8, 0.92), vec3(0.56, 0.62, 0.70), 0.45 + m * 0.2);
 	float seam = smoothstep(5.0, 0.0, abs(d - edge)) * 0.35;

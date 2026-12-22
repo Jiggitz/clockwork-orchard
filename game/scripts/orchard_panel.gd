@@ -26,6 +26,8 @@ static func fill(hud: Hud) -> void:
 		pick.disabled = not orc.o.bud_ready
 		bud_l.text = "Ready: pick it for %d Graft%s. Every third bud brings a cutting too." % [int(orc.cfg.bud_grafts), "" if int(orc.cfg.bud_grafts) == 1 else "s"] if orc.o.bud_ready else "Swelling. Ready in %s." % Sim.clock(orc.bud_left()))
 
+	KeepingPanel.seed_section(hud)
+
 	# The Grafting Bench.
 	hud.panel_body.add_child(hud.label("The Grafting Bench", 19, Hud.TEAL, true))
 	var tries := int(orc.o.tries)
@@ -43,7 +45,7 @@ static func fill(hud: Hud) -> void:
 				continue
 			var id: String = d.id
 			var picked := chosen.count(id)
-			var b := hud.button("%s x%d%s" % [d.name, n, "  ✓" if picked == 1 else ("  ✓✓" if picked == 2 else "")], func() -> void:
+			var b := hud.button("%s ×%d%s" % [d.name, n, "  ✓" if picked == 1 else ("  ✓✓" if picked == 2 else "")], func() -> void:
 				if chosen.count(id) > 0 and (chosen.size() >= 2 or chosen.count(id) >= n):
 					chosen.erase(id)
 				elif chosen.size() < 2:
@@ -90,14 +92,10 @@ static func fill(hud: Hud) -> void:
 				bits.append("%s %s×" % [d.name, str(snappedf(float(orc.o.plain[d.stat]), 0.01))])
 		hud.panel_body.add_child(hud.para("Strengthened: " + ", ".join(bits) + " (each up to 1.2×).", 420, 14))
 
-	# Hybrids found.
-	var found: Array = orc.o.hybrids
-	hud.panel_body.add_child(hud.label("Hybrids  %d of %d" % [found.size(), orc.cfg.hybrids.size()], 19, Hud.TEAL, true))
-	for h: Dictionary in orc.cfg.hybrids:
-		if h.id in found:
-			hud._row(h.name, "%s + %s. %s" % [orc.kind(h.pair[0]).name, orc.kind(h.pair[1]).name, h.text]).modulate = Color(0.8, 1.0, 0.86)
-		else:
-			hud._row("Not yet found", "Two cuttings that take to each other.").modulate = Color(1, 1, 1, 0.55)
+	KeepingPanel.bind_section(hud)
+
+	# Hybrids found: the list itself is in the Almanac.
+	hud.panel_body.add_child(hud.para(hud.txt.almanac.sapling_hybrids % [orc.o.hybrids.size(), orc.cfg.hybrids.size()], 420, 15, Hud.SOFT))
 
 
 ## Badge on the medallion: a bud to pick, or a join ready with cuttings to spend.

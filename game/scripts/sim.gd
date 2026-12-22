@@ -21,7 +21,14 @@ var hands: Hands               ## active play: Clean Strikes, branch actions, ev
 var skies: Skies               ## the sky, Marks, Golden Hour, Pocket Tools
 var town: Town                 ## Pennies, market, Honey Cart, Errands, Trials, the Fair
 var orchard: Orchard           ## the Graft Sapling, the Grafting Bench, Branch Forks
+var keeping: Keeping           ## the Leaning, the Year Ahead, punch cards, Binding, the seed-works
+var valley: Valley             ## Mending Hollowmere, Stilled Moments, the Keepsake Shelf
+var strays: Strays             ## limbs that sprout by themselves from Knots in the Trunk
 var _share := 1.0              ## how much of the tick rate holds while away
+
+var bench_job := ""            ## the small job waiting on the Workbench now, or ""
+var _job_t := 0.0
+var _chime_t := 0.0
 
 var _drop_t := 0.0
 var _auto_t := 0.0
@@ -42,6 +49,9 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 	skies = Skies.new(self)
 	town = Town.new(self)
 	orchard = Orchard.new(self)
+	keeping = Keeping.new(self)
+	valley = Valley.new(self)
+	strays = Strays.new(self)
 	for y in YIELDS:
 		net[y] = 0.0
 	for b: String in bal.branch_order:
@@ -52,21 +62,28 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 
 func fresh_state() -> Dictionary:
 	var st := {
-		"v": 3, "time": 0.0, "played": 0.0, "act": 1, "build": "", "yield": {}, "made": {}, "total": {}, "rings": {},
+		"v": 4, "time": 0.0, "played": 0.0, "act": 1, "build": "", "yield": {}, "made": {}, "total": {}, "rings": {},
 		"fittings": [], "schematics": [], "traits": [], "offer": [],
 		"grafts": 0, "prunes": 0, "season": 0, "season_t": 0.0, "seasons_seen": 0,
 		"frost": {}, "ward": 0, "boosts": [], "items": {}, "boxes": {"tin": 0, "copper": 0},
 		"craft": 0.0, "level": 1, "jewels": 0, "skills": {}, "chime": 0, "endless": 0,
 		"tends": 0, "oilings": 0, "boxes_got": 0, "boxes_wound": 0, "brushes": 0, "golden_miss": 0, "frost_max": 0.0,
-		"hatch_clicks": 0, "lessons": [], "pages": ["note"], "warmth": 0.0, "thaw": 0,
+		"hatch_clicks": 0, "lessons": [], "pages": ["note"], "warmth": 0.0, "thaw": 0, "thaw_scale": 1.0,
 		"season_oil": 0.0, "season_blossoms": 0.0, "favors": [], "saved_at": 0.0,
 		"roots": {}, "answers": {}, "read": {"note": 1},
 		"ledger": Ledger.blank(), "tempo": "true_seasons", "fresh_cut": false,
-		"lessons_mode": "", "learned": [], "trinkets": [], "gifted": [],
+		"lessons_mode": "", "learned": [], "lesson_gifts": [], "trinkets": [], "gifted": [],
 		"free_ring": 0, "extra_choice": 0,
-		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "story_beat": 0, "demo_end": false,
+		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story_beat": 0, "demo_end": false,
 		# Hidden for now (Act I Turning Point 1, 0.0.1.12); the endings read them later.
 		"overwind": 0, "bink_trust": 0,
+		# Kept by other scripts: a lit Pocket Lantern or Lantern Plum, and what the curios have said.
+		"lantern": 0.0, "curios": {}, "curio_touches": 0,
+		# Pacing (0.0.1.13): the Workbench builds one Schematic at a time, a Prune needs a
+		# winter to heal, owned Fittings refit themselves, Favors count from when they're asked.
+		"bench": {"id": "", "left": 0.0, "total": 0.0}, "bench_helps": 0, "bench_jobs_seen": 0, "sets_seen": 1,
+		"healing": false, "heal_at": 0, "fitted": [], "refits": 0, "fit_bought": 0, "rings_grown": 0,
+		"favor_from": {}, "peak": {},
 	}
 	for y in YIELDS:
 		st["yield"][y] = 0.0
@@ -101,7 +118,13 @@ func _bring_up_to_date() -> void:
 		s.lessons_mode = "teach"
 		if not "note" in s.pages:
 			s.pages.push_front("note")
-	s.v = 3
+	if int(s.v) < 4:
+		# Fittings on the tree now are remembered, so they come back after the next Prune.
+		for id: String in s.fittings:
+			if not id in s.fitted:
+				s.fitted.append(id)
+		s.sets_seen = sets_open()
+	s.v = 4
 
 
 # --- Stats -----------------------------------------------------------------
@@ -130,6 +153,12 @@ func recalc() -> void:
 	if orchard:
 		_apply(orchard.fx())
 		_apply(orchard.fork_fx())
+	if keeping:
+		_apply(keeping.fx())
+	if valley:
+		_apply(valley.fx())
+	if strays:
+		_apply(strays.fx())
 
 
 func _apply(d: Dictionary) -> void:
@@ -158,7 +187,8 @@ func season() -> String:
 func season_len(name := "") -> float:
 	if name == "":
 		name = season()
-	return float(bal.season_seconds) * stat("len_" + name)
+	var extra := keeping.season_extra() if keeping and name == season() else 0.0
+	return float(bal.season_seconds) * stat("len_" + name) + extra
 
 
 func _season_fx(k: String) -> float:
@@ -172,7 +202,12 @@ func frozen(b: String) -> bool:
 ## What a branch would make per tick if it never ran short.
 ## The last part of every season, when the evening draws in (the Lantern Wick works then).
 func evening() -> bool:
-	return float(s.season_t) >= season_len() * 0.8 or float(s.get("lantern", 0.0)) > 0.0
+	return float(s.season_t) >= dusk_at() or float(s.get("lantern", 0.0)) > 0.0
+
+
+## When this season's evening begins, in seconds. The bats in the belfry draw it out.
+func dusk_at() -> float:
+	return season_len() * (1.0 - 0.2 * stat("dusk"))
 
 
 func potential(b: String) -> float:
@@ -233,9 +268,14 @@ func tick(dt: float) -> void:
 	for y in YIELDS:
 		net[y] = lerpf(net[y], (s["yield"][y] - before[y]) / maxf(dt, 0.0001), k)
 	_auto(dt)
+	_tick_bench(dt)
+	_chime_t = maxf(0.0, _chime_t - dt)
 	skies.tick(dt)
 	town.tick(dt)
 	orchard.tick(dt)
+	keeping.tick(dt)
+	valley.tick(dt)
+	strays.tick(dt)
 	if not away:
 		_tick_frost(dt)
 		_tick_drops(dt)
@@ -260,10 +300,26 @@ func _produce(b: String, dt: float) -> void:
 			starved[b] = u
 	for u: String in d.uses:
 		s["yield"][u] = maxf(0.0, s["yield"][u] - want * share * float(d.uses[u]) * use_mul(b))
+	if b == "refinery":
+		want *= _sluice(want, share, dt)
 	gain(d.makes, want * share)
 	if b == "sap_tap" and orchard and orchard.wellspring() > 0.0:
 		gain("gears", want * share * orchard.wellspring())
 	out_rate[b] = want * share / dt
+
+
+## The Sap Sluice runs only on what the Refinery has to spare once its own Sap is drawn,
+## so it can never cost an orchard Oil. Takes the extra Sap and gives back how many times
+## the Oil it makes.
+func _sluice(want: float, share: float, dt: float) -> float:
+	if share < 1.0 or not "sap_sluice" in s.fittings:
+		return 1.0
+	var d: Dictionary = bal.sluice
+	var need := want * float(bal.branches.refinery.uses.sap) * use_mul("refinery")
+	var spare := _made_now("sap") * dt * float(bal.feed_share.sap) - need
+	var open := clampf(spare / maxf(need * (float(d.use) - 1.0), 0.000001), 0.0, 1.0)
+	s["yield"].sap = maxf(0.0, s["yield"].sap - need * (float(d.use) - 1.0) * open)
+	return 1.0 + (float(d.oil) - 1.0) * open
 
 
 func _made_now(y: String) -> float:
@@ -307,10 +363,17 @@ func _tick_season(dt: float) -> void:
 func _next_season() -> void:
 	if season() == "winter" and int(s.ward) > 0:
 		s.ward = int(s.ward) - 1
+	for b: String in bal.branch_order:
+		s.peak[b] = maxf(float(s.peak.get(b, 0.0)), out_rate.get(b, 0.0))
 	s.season = (int(s.season) + 1) % 4
 	s.seasons_seen = int(s.seasons_seen) + 1
 	s.season_oil = 0.0
 	s.season_blossoms = 0.0
+	keeping.on_season()
+	# A Prune takes a Year to heal: the cut closes when its season comes round again.
+	if s.healing and int(s.seasons_seen) >= int(s.heal_at):
+		s.healing = false
+		event.emit("healed", {})
 	event.emit("season", {"season": season()})
 
 
@@ -328,7 +391,7 @@ func _tick_frost(dt: float) -> void:
 		if int(s.rings[b]) <= 0:
 			s.frost[b] = 0.0
 			continue
-		if w and int(s.ward) <= 0:
+		if w and int(s.ward) <= 0 and not strays.holds_frost():
 			# Outer branches take turns: each starts a little later than the last.
 			if s.season_t > (8.0 + 14.0 * ((i + int(s.seasons_seen) / 4) % 3)) * float(bal.season_seconds) / 180.0:
 				var was := frozen(b)
@@ -373,6 +436,8 @@ func tend_worth() -> float:
 func tend() -> float:
 	var n := tend_worth()
 	s.tends = int(s.tends) + 1
+	if keeping:
+		keeping.note_wind()
 	gain("gears", n)
 	return n
 
@@ -399,7 +464,7 @@ func ring_cost(b: String, n := 1) -> Dictionary:
 	var sum := pow(g, from) * (pow(g, n) - 1.0) / (g - 1.0)
 	var c := {}
 	for y: String in d.cost:
-		c[y] = ceilf(float(d.cost[y]) * sum * stat("branch_cost") * float(tp.cost))
+		c[y] = ceilf(float(d.cost[y]) * sum * stat("branch_cost") * _season_fx("branch_cost") * float(tp.cost))
 	return c
 
 
@@ -432,6 +497,8 @@ func grow(b: String, n := 1) -> bool:
 	s.fresh_cut = false
 	var was := int(s.rings[b])
 	s.rings[b] = was + n
+	s.rings_grown = int(s.rings_grown) + n
+	_refit()
 	var e := int(bal.ring_bonus_every)
 	event.emit("grow", {"branch": b, "first": was == 0, "bonus": (was + n) / e > was / e})
 	return true
@@ -457,6 +524,9 @@ func add_fitting(b: String) -> bool:
 		return false
 	pay(fitting_cost(f))
 	s.fittings.append(f.id)
+	if not f.id in s.fitted:
+		s.fitted.append(f.id)
+	s.fit_bought = int(s.fit_bought) + 1
 	recalc()
 	event.emit("fitting", {"branch": b, "name": f.name})
 	return true
@@ -469,22 +539,132 @@ func schematic_cost(f: Dictionary) -> Dictionary:
 	return c
 
 
-func draw_schematic(id: String) -> bool:
+## A Fitting the Keeper has owned before comes back by itself once its branch has
+## regrown to the right Ring. First-time Fittings are still bought.
+func _refit() -> void:
+	var any := false
+	for f: Dictionary in bal.fittings:
+		if f.id in s.fitted and not f.id in s.fittings and int(s.rings[f.branch]) >= int(f.ring):
+			s.fittings.append(f.id)
+			s.refits = int(s.refits) + 1
+			any = true
+			event.emit("refit", {"branch": f.branch, "name": f.name})
+	if any:
+		recalc()
+
+
+# --- The Workbench -----------------------------------------------------------
+
+func schematic_by(id: String) -> Dictionary:
 	for f: Dictionary in bal.schematics:
-		if f.id == id and not id in s.schematics and schematic_known(f) and can_pay(schematic_cost(f)):
-			pay(schematic_cost(f))
-			s.schematics.append(id)
-			recalc()
-			event.emit("schematic", {"name": f.name})
-			return true
-	return false
+		if f.id == id:
+			return f
+	return {}
 
 
-## Some Schematics are only shared by people who know you well.
+## Schematics come in sets, the pages of Ottilie's workbook. Each page turns up at a milestone.
+func set_open(n: int) -> bool:
+	var sets: Array = bal.bench.sets
+	if n <= 1 or n > sets.size():
+		return n <= 1
+	var d: Dictionary = sets[n - 1]
+	return stat_of(d.stat) >= float(d.target)
+
+
+func sets_open() -> int:
+	var n := 0
+	for i in bal.bench.sets.size():
+		if set_open(i + 1):
+			n += 1
+	return n
+
+
+## A contraption that does a job for you is earned by doing that job by hand first.
+func schematic_earned(f: Dictionary) -> bool:
+	return not f.has("earn") or stat_of(f.earn.stat) >= float(f.earn.target)
+
+
+func bench_busy() -> bool:
+	return String(s.bench.id) != ""
+
+
+func can_draw(f: Dictionary) -> bool:
+	return not f.id in s.schematics and not bench_busy() and schematic_known(f) and schematic_earned(f) and can_pay(schematic_cost(f))
+
+
+## Drawing a Schematic pays for it and puts it on the Workbench, where Bink builds it.
+## Only one can be on the bench at a time.
+func draw_schematic(id: String) -> bool:
+	var f := schematic_by(id)
+	if f.is_empty() or not can_draw(f):
+		return false
+	pay(schematic_cost(f))
+	var secs := float(f.get("build", bal.bench.build))
+	s.bench = {"id": id, "left": secs, "total": secs}
+	_job_t = float(bal.bench.job_first)
+	bench_job = ""
+	event.emit("bench_start", {"name": f.name})
+	return true
+
+
+func bench_progress() -> float:
+	return clampf(1.0 - float(s.bench.left) / maxf(float(s.bench.total), 0.001), 0.0, 1.0) if bench_busy() else 0.0
+
+
+func _tick_bench(dt: float) -> void:
+	if not bench_busy():
+		return
+	s.bench.left = float(s.bench.left) - dt
+	if float(s.bench.left) <= 0.0:
+		_finish_bench()
+		return
+	if away or bench_job != "":
+		return
+	# Summer is the Workbench's season: jobs come twice as often.
+	_job_t -= dt * _season_fx("bench_jobs")
+	if _job_t <= 0.0:
+		var kinds: Array = bal.bench.jobs
+		bench_job = kinds[rng.randi() % kinds.size()].id
+		s.bench_jobs_seen = int(s.bench_jobs_seen) + 1
+		event.emit("bench_job", {"job": bench_job})
+
+
+## Lending a hand: doing the small job that waits on the bench takes time off the build.
+func help_bench() -> bool:
+	if not bench_busy() or bench_job == "":
+		return false
+	bench_job = ""
+	_job_t = float(bal.bench.job_every)
+	s.bench_helps = int(s.bench_helps) + 1
+	add_craft(float(bal.keeper.hand_craft.job))
+	event.emit("bench_help", {})
+	s.bench.left = float(s.bench.left) - float(bal.bench.job_seconds)
+	if float(s.bench.left) <= 0.0:
+		_finish_bench()
+	return true
+
+
+func _finish_bench() -> void:
+	var f := schematic_by(s.bench.id)
+	s.bench = {"id": "", "left": 0.0, "total": 0.0}
+	bench_job = ""
+	if f.is_empty() or f.id in s.schematics:
+		return
+	s.schematics.append(f.id)
+	recalc()
+	event.emit("schematic", {"name": f.name})
+
+
+## Whether a Schematic shows at the Workbench yet: its page has turned up, and anything
+## it follows from is built.
 func schematic_known(f: Dictionary) -> bool:
+	if not set_open(int(f.get("set", 1))):
+		return false
 	if int(s.thaw) < int(f.get("need_thaw", 0)) or int(s.prunes) < int(f.get("need_prunes", 0)):
 		return false
 	if f.has("need_schematic") and not f.need_schematic in s.schematics:
+		return false
+	if int(s.valley.get("lamps", 0)) < int(f.get("need_lamps", 0)):
 		return false
 	for b: String in f.get("need_ring", {}):
 		if int(s.rings.get(b, 0)) < int(f.need_ring[b]):
@@ -547,28 +727,53 @@ func click_hatch() -> void:
 
 # --- Pruning ---------------------------------------------------------------
 
+## Grafts this tree would bring now. Past the first eighty they come more slowly (the square
+## root of the rest), so a late Prune pays about a hundred and not thousands.
 func grafts_pending() -> int:
-	return int(floorf(pow(s.made.fruit / float(bal.graft.fruit_per_graft), float(bal.graft.power))))
+	var g := pow(s.made.fruit / float(bal.graft.fruit_per_graft), float(bal.graft.power))
+	var soft := float(bal.graft.soft_from)
+	if g > soft:
+		g = soft + sqrt(g - soft)
+	return int(floorf(g))
 
 
 func fruit_for_grafts(n: int) -> float:
-	return float(bal.graft.fruit_per_graft) * pow(n, 1.0 / float(bal.graft.power))
+	var g := float(n)
+	var soft := float(bal.graft.soft_from)
+	if g > soft:
+		g = soft + (g - soft) * (g - soft)
+	return float(bal.graft.fruit_per_graft) * pow(g, 1.0 / float(bal.graft.power))
 
 
 func prune_min() -> int:
 	return int(bal.graft.min_first) if int(s.prunes) == 0 else int(bal.graft.min_later) + int(s.prunes)
 
 
+## A Prune takes a Year to heal, so each tree is Pruned once a Year at most.
 func can_prune() -> bool:
-	return grafts_pending() >= prune_min()
+	return grafts_pending() >= prune_min() and not s.healing
+
+
+## Seasons left until the cut has healed.
+func heal_seasons() -> int:
+	return maxi(0, int(s.heal_at) - int(s.seasons_seen)) if s.healing else 0
+
+
+## What a Prune would pay now. After the first, a tree that had its Year to heal
+## pays more for the wait (graft.healed_mul).
+func prune_grafts() -> int:
+	var g := grafts_pending()
+	return g if int(s.prunes) == 0 else roundi(g * float(bal.graft.healed_mul))
 
 
 func prune() -> bool:
 	if not can_prune():
 		return false
-	var g := grafts_pending()
+	var g := prune_grafts()
 	s.grafts = int(s.grafts) + g
 	s.prunes = int(s.prunes) + 1
+	s.healing = true
+	s.heal_at = int(s.seasons_seen) + 4
 	for y in YIELDS:
 		s["yield"][y] = 0.0
 		s.made[y] = 0.0
@@ -579,13 +784,16 @@ func prune() -> bool:
 		out_rate[b] = 0.0
 	s.fittings = []
 	_apply_start_rings()
+	_refit()
 	s.fresh_cut = true
 	_check_learned()
-	s.offer = _roll_offer(3 + int(s.extra_choice))
+	s.offer = _roll_offer(3 + int(s.extra_choice) + (1 if "aldous_knife" in s.trinkets else 0))
 	s.extra_choice = 0
 	skies.on_prune()
 	town.on_prune()
 	orchard.on_prune()
+	keeping.on_prune()
+	strays.on_prune()
 	recalc()
 	add_craft(float(bal.keeper.prune_craft))
 	event.emit("pruned", {"grafts": g})
@@ -603,9 +811,19 @@ func _roll_offer(n: int) -> Array:
 		if not t.id in s.traits:
 			left.append(t.id)
 	var pick: Array = []
+	# A leaning tree is always offered one of its own style, while any are left.
+	var own: Array = left.filter(func(id: String) -> bool: return keeping != null and trait_by(id).style == keeping.k.leaning)
+	if not own.is_empty():
+		pick.append(own[rng.randi() % own.size()])
+		left.erase(pick[0])
 	while pick.size() < n and not left.is_empty():
 		pick.append(left.pop_at(rng.randi() % left.size()))
 	return pick
+
+
+## What a trait costs in Grafts: more for a style the tree does not lean toward.
+func trait_cost(t: Dictionary) -> int:
+	return keeping.trait_cost(t) if keeping else int(t.cost)
 
 
 func trait_by(id: String) -> Dictionary:
@@ -617,13 +835,14 @@ func trait_by(id: String) -> Dictionary:
 
 func take_trait(id: String) -> bool:
 	var t := trait_by(id)
-	if t.is_empty() or not id in s.offer or int(s.grafts) < int(t.cost):
+	if t.is_empty() or not id in s.offer or int(s.grafts) < trait_cost(t):
 		return false
-	s.grafts = int(s.grafts) - int(t.cost)
+	s.grafts = int(s.grafts) - trait_cost(t)
 	s.traits.append(id)
 	s.offer.erase(id)
 	recalc()
 	_apply_start_rings()
+	_refit()
 	event.emit("trait", {"name": t.name})
 	return true
 
@@ -877,14 +1096,36 @@ func stat_of(k: String) -> float:
 	if k.begins_with("afford_fit:"):
 		var f := next_fitting(k.trim_prefix("afford_fit:"))
 		return 1.0 if not f.is_empty() and int(s.rings[f.branch]) >= int(f.ring) and can_pay(fitting_cost(f)) else 0.0
+	if k.begins_with("meeting:"):
+		return valley.hearth.stat(k)
 	match k:
 		"afford_oil": return 1.0 if oiled_left() <= 0.0 and can_pay({"oil": oiling_cost()}) else 0.0
 		"afford_schematic":
 			for f: Dictionary in bal.schematics:
-				if not f.id in s.schematics and schematic_known(f) and can_pay(schematic_cost(f)):
+				if can_draw(f):
+					return 1.0
+			return 0.0
+		"healing_told": return 1.0 if s.healing and heal_seasons() <= 3 else 0.0
+		"earn_seen":
+			for f: Dictionary in bal.schematics:
+				if f.has("earn") and not f.id in s.schematics and schematic_known(f):
 					return 1.0
 			return 0.0
 		"sapling": return 1.0 if orchard.planted() else 0.0
+		"lean_open": return 1.0 if keeping.k.lean_open else 0.0
+		"year_offer": return 1.0 if keeping.year_choice_waits() else 0.0
+		"seed_found": return 1.0 if keeping.k.seed_found else 0.0
+		"cards_ready": return 1.0 if keeping.card_slots() > 0 else 0.0
+		"seed_parts": return keeping.k.seed_parts.size()
+		"bind_open": return 1.0 if keeping.k.bind_open else 0.0
+		"heartseed": return 1.0 if keeping.k.heartseed else 0.0
+		"spyglass_ready": return 1.0 if valley.view_open() else 0.0
+		"mending_ready": return s.valley.lists.size()
+		"moments_returned": return s.valley.moments.size()
+		"keepsakes": return s.valley.keeps.size()
+		"clues", "threads", "sightings", "sighting_out", "secrets": return valley.pin.stat(k)
+		"kitchen_open", "goods_made", "recipes", "gifts", "valley_look": return valley.hearth.stat(k)
+		"road_ready", "lamps", "hollows_open", "hollows_melted", "homes_ready", "homes_made", "creatures", "day_open", "days_kept": return valley.way.stat(k)
 		"fair_open": return 1.0 if town.fair_open() else 0.0
 		"forks_ready": return orchard.forks_waiting()
 		"hillside_ready": return 1.0 if orchard.hillside_open() and int(town.t.pennies) >= 20 else 0.0
@@ -901,7 +1142,8 @@ func stat_of(k: String) -> float:
 	match k:
 		"always": return 1.0
 		"fittings": return s.fittings.size()
-		"schematics": return s.schematics.size() - s.gifted.size()
+		"schematics": return s.schematics.size() - s.gifted.size() + (1 if bench_busy() else 0)
+		"built": return s.schematics.size() - s.gifted.size()
 		"pages_new": return s.read.size() - (1 if s.read.has("note") else 0)
 		"first_frost": return 1.0 if int(s.seasons_seen) >= 4 and float(s.frost_max) >= 0.25 else 0.0
 		"gold_star": return 1.0 if "gold_star" in s.trinkets else 0.0
@@ -930,19 +1172,43 @@ func thaw_radius() -> float:
 	var lo_w := 0.0
 	var lo_r := float(t.start_radius)
 	for i in t.rings.size():
-		if s.warmth < float(t.rings[i]):
-			return lerpf(lo_r, float(t.ring_radius[i]), clampf((s.warmth - lo_w) / (float(t.rings[i]) - lo_w), 0.0, 1.0))
-		lo_w = float(t.rings[i])
+		# A Ring held back by its time floor holds the color back with it.
+		if s.warmth < thaw_ask(i) or i >= int(s.thaw):
+			return lerpf(lo_r, float(t.ring_radius[i]), clampf((s.warmth - lo_w) / (thaw_ask(i) - lo_w), 0.0, 1.0))
+		lo_w = thaw_ask(i)
 		lo_r = float(t.ring_radius[i])
 	return lo_r
 
 
+## The Warmth a Thaw Ring asks for. The second Ring is sized when the first one opens: an
+## orchard that reached Ring 1 quickly is asked for more, up to thaw.fast_most times as much.
+func thaw_ask(i: int) -> float:
+	var ask := float(bal.thaw.rings[i])
+	return ask * float(s.thaw_scale) if i >= 1 else ask
+
+
+## A Tempo may hold a Thaw Ring back until the orchard has been kept a while (Sunday Garden),
+## so the story has room to be told.
+func thaw_floor(i: int) -> float:
+	var f: Array = tp.get("thaw_floor", [])
+	return float(f[i]) if i < f.size() else 0.0
+
+
 func _check_progress() -> void:
-	while int(s.thaw) < bal.thaw.rings.size() and s.warmth >= float(bal.thaw.rings[int(s.thaw)]):
+	while int(s.thaw) < bal.thaw.rings.size() and s.warmth >= thaw_ask(int(s.thaw)) and float(s.time) >= thaw_floor(int(s.thaw)):
+		if int(s.thaw) == 0:
+			# Sunday Garden is held by its time floor instead, so its Ring 2 stays plain.
+			if thaw_floor(1) <= 0.0:
+				s.thaw_scale = clampf(pow(float(bal.thaw.fast_ref) / maxf(1.0, float(s.time)), float(bal.thaw.fast_power)), 1.0, float(bal.thaw.fast_most))
 		s.thaw = int(s.thaw) + 1
 		event.emit("thaw", {"ring": s.thaw})
+	var open_now := sets_open()
+	if open_now > int(s.sets_seen):
+		for i in range(int(s.sets_seen), open_now):
+			event.emit("set_open", {"name": bal.bench.sets[i].name})
+		s.sets_seen = open_now
 	for f: Dictionary in bal.favors:
-		if not f.id in s.favors and favor_open(f) and stat_of(f.stat) >= float(f.target):
+		if not f.id in s.favors and favor_open(f) and favor_made(f) >= favor_target(f):
 			s.favors.append(f.id)
 			add_craft(float(bal.keeper.favor_craft))
 			give_box(f.box)
@@ -950,8 +1216,10 @@ func _check_progress() -> void:
 			event.emit("favor", {"name": f.name})
 	_check_learned()
 	var guard := 0
-	while chime_progress() >= 1.0 and guard < 4:
+	# One Chime at a time, with a breath between them, so each one is heard.
+	while chime_progress() >= 1.0 and guard < 1 and _chime_t <= 0.0:
 		guard += 1
+		_chime_t = float(bal.chime_gap)
 		var c := chime()
 		if int(s.chime) < bal.chimes.size():
 			s.chime = int(s.chime) + 1
@@ -965,6 +1233,29 @@ func _check_progress() -> void:
 			give_item(c.item)
 		if c.has("page"):
 			find_page(c.page)
+
+
+## A Favor counts only what is made after it is asked, and is sized to the tree as it
+## was then: "ticks" seconds of what the branch makes at its best, never under "least".
+func _favor_asked(f: Dictionary) -> Dictionary:
+	if not s.favor_from.has(f.id):
+		var target := float(f.get("target", 0.0))
+		if f.has("ticks"):
+			var b: String = f.branch
+			target = maxf(float(f.least), float(f.ticks) * maxf(float(s.peak.get(b, 0.0)), out_rate.get(b, 0.0)))
+			# Round to two figures so it reads well.
+			var mag := pow(10.0, maxf(0.0, floorf(log(target) / log(10.0)) - 1.0))
+			target = ceilf(target / mag) * mag
+		s.favor_from[f.id] = {"base": stat_of(f.stat), "target": target}
+	return s.favor_from[f.id]
+
+
+func favor_target(f: Dictionary) -> float:
+	return float(_favor_asked(f).target)
+
+
+func favor_made(f: Dictionary) -> float:
+	return stat_of(f.stat) - float(_favor_asked(f).base)
 
 
 func favor_open(f: Dictionary) -> bool:
@@ -1072,6 +1363,7 @@ func answer(talk: String, reply: Dictionary) -> void:
 		s[k] = int(s.get(k, 0)) + int(reply.add[k])
 	for who: String in reply.get("roots", {}):
 		grow_roots(who, int(reply.roots[who]))
+	valley.hearth.answered(reply)
 
 
 ## Roots only ever grow.

@@ -108,6 +108,8 @@ func setup(body: BinkBody, w: Node3D, brass: Material, copper: Material, apple: 
 	lantern.add_child(glass)
 	_flame = MeshInstance3D.new()
 	var fm := SphereMesh.new()
+	fm.radial_segments = 10   # sized to how small it is on screen (the default is 64 by 32)
+	fm.rings = 5
 	fm.radius = 0.035
 	fm.height = 0.11
 	_flame.mesh = fm

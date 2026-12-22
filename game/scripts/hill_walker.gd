@@ -72,7 +72,7 @@ func _build() -> void:
 	# The figure itself: scripts/villager_body.gd.
 	var fig := VillagerBody.new()
 	add_child(fig)
-	fig.build_marrow()
+	fig.build_marrow_model()
 	_fig = fig
 	_body = fig
 	_mats = fig.mats
@@ -123,7 +123,7 @@ func line(key: String) -> String:
 
 
 func say(s: String) -> void:
-	if s == "":
+	if s == "" or hud == null:     # no talking behind the main menu
 		return
 	_say.text = s
 	_say.visible = true

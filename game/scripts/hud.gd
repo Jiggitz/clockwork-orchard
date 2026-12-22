@@ -28,10 +28,12 @@ var res: Dictionary = {}
 var medals: Dictionary = {}
 var medal_strip: HBoxContainer
 var ribbon: Control             ## the Yield ribbon at the bottom
+var tools_lift := 0.0           ## how far the Pocket Tools sit above their usual place, when the ribbon needs the room
 var card: PanelContainer
 var card_w: Dictionary = {}     ## the branch card's buttons, for Bink's guiding ring
 var targets: Dictionary = {}    ## buttons in the open panel that a lesson can point at
 var guide: GuideLayer
+var sill: Windowsill             ## Windowsill mode: the small always-on-top window
 var hands_view: HandsView        ## set by HandsView, for the guiding ring
 var skies_view: SkiesView        ## set by SkiesView
 var orchard_view: OrchardView    ## set by OrchardView
@@ -60,6 +62,8 @@ const TOAST_MAX := 3
 var _toast_wait: Array = []      ## toasts waiting for room: [text, colour]
 var watch_panel: PanelContainer
 var year_panel: PanelContainer
+var year_pick: Button            ## opens the three Years on offer, in winter
+var years_open := false          ## the Year Ahead's cards are the page that is open
 var veil: ColorRect
 var modal: PanelContainer
 var modal_mid: CenterContainer
@@ -220,6 +224,9 @@ func _build_year() -> void:
 	season_key = button("Turn the Season Key", func() -> void: sim.use_item("season_key"))
 	season_key.tooltip_text = "Winds the calendar on to the next season."
 	v.add_child(season_key)
+	year_pick = button("The Year Ahead", func() -> void: KeepingPanel.open_years(self))
+	year_pick.tooltip_text = "Choose the Year that follows this winter."
+	v.add_child(year_pick)
 	year = Dial.new()
 	year.mode = "year"
 	year.custom_minimum_size = Vector2(132, 138)
@@ -266,10 +273,14 @@ func _build_ribbon() -> void:
 	_dock(p, BoxContainer.ALIGNMENT_CENTER)
 
 
+const STRAY := Color(0.93, 0.62, 1.0)
+var strays_view: StraysView   ## set by main: where the Knots are, for Bink's guiding ring
+
+
 func _build_medals() -> void:
 	var h := HBoxContainer.new()
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for m: Array in [["shears", "Prune the tree"], ["hillside", "The Hillside"], ["orchard", "The Graft Sapling"], ["workbench", "The Workbench"], ["board", "The Commission Board"], ["town", "Hollowmere"], ["movement", "The Movement"], ["satchel", "Bink's Satchel"], ["archive", "Wren's Archive"], ["settings", "The Apprentice's Ledger"]]:
+	for m: Array in [["shears", "Prune the tree"], ["hillside", "The Hillside"], ["orchard", "The Graft Sapling"], ["workbench", "The Workbench"], ["board", "The Commission Board"], ["town", "Hollowmere"], ["movement", "The Movement"], ["satchel", "Bink's Satchel"], ["almanac", "The Almanac"], ["settings", "The Apprentice's Ledger"]]:
 		var id: String = m[0]
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
@@ -302,6 +313,7 @@ func _build_card() -> void:
 	root.add_child(card)
 
 
+var card_scroll: ScrollContainer
 const CARD_W := 500.0          ## the right side bar, shared by the branch cards and the menus
 
 
@@ -329,7 +341,11 @@ func _rebuild_card() -> void:
 	var d: Dictionary = sim.bal.branches[id]
 	var v := VBoxContainer.new()
 	v.custom_minimum_size.x = CARD_W - 40.0
-	card.add_child(v)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card_scroll = ScrollContainer.new()
+	card_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	card_scroll.add_child(v)
+	card.add_child(card_scroll)
 	var top := HBoxContainer.new()
 	v.add_child(top)
 	var name_l := title(d.name, 24)
@@ -482,6 +498,17 @@ func _grow(id: String) -> void:
 func _refresh_card() -> void:
 	for f in _live_card:
 		f.call()
+	_fit_card()
+
+
+## A card is as tall as what it holds. Where a small window or a large UI scale leaves too
+## little room above the medallions, it scrolls instead of running off the screen.
+func _fit_card() -> void:
+	if card_scroll == null or not card.visible:
+		return
+	var raised := medal_strip != null and medal_strip.offset_bottom < -30.0
+	var room := root.size.y - side_top() - (112.0 if raised else 42.0) - 56.0 - card.get_theme_stylebox("panel").get_minimum_size().y
+	card_scroll.custom_minimum_size.y = maxf(120.0, minf(card_scroll.get_child(0).get_combined_minimum_size().y, room))
 	card.reset_size()
 
 
@@ -493,6 +520,10 @@ func cost_text(c: Dictionary) -> String:
 
 
 # --- Sliding panels ----------------------------------------------------------------------
+
+var panel_tabs: GridContainer     ## a menu's own tabs, above the part that scrolls (the Almanac)
+var panel_scroll: ScrollContainer
+
 
 func _build_panel() -> void:
 	panel = PanelContainer.new()
@@ -507,10 +538,16 @@ func _build_panel() -> void:
 	panel_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(panel_title)
 	top.add_child(ghost(button("Close", func() -> void: toggle_panel(""))))
+	panel_tabs = GridContainer.new()
+	panel_tabs.columns = 3
+	panel_tabs.add_theme_constant_override("h_separation", 6)
+	panel_tabs.add_theme_constant_override("v_separation", 6)
+	v.add_child(panel_tabs)
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(sc)
+	panel_scroll = sc
 	panel_body = VBoxContainer.new()
 	panel_body.add_theme_constant_override("separation", 10)
 	panel_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -518,6 +555,8 @@ func _build_panel() -> void:
 
 
 func toggle_panel(id: String) -> void:
+	if sill != null and sill.on and id != "":
+		return   # no panels in the small window
 	if id == panel_open:
 		id = ""
 	# ...and a menu closes the branch's card.
@@ -527,11 +566,14 @@ func toggle_panel(id: String) -> void:
 		panel.position.x = root.size.x + 20.0
 	panel_open = id
 	world.hill_view = id == "hillside"
+	world.town_view = id == "town"
 	if id != "hillside":
 		HillsidePanel.spot = -1
 	if id != "":
 		Game.sfx.play("wind", 0.5)
 		_fill_panel()
+		# Every menu opens at its top, not where the last one was left.
+		panel_scroll.scroll_vertical = 0
 	_place_panel()
 
 
@@ -559,6 +601,9 @@ func _fill_panel() -> void:
 	for c in panel_body.get_children():
 		panel_body.remove_child(c)
 		c.queue_free()
+	for c in panel_tabs.get_children():
+		panel_tabs.remove_child(c)
+		c.queue_free()
 	_live.clear()
 	targets.clear()
 	match panel_open:
@@ -569,9 +614,10 @@ func _fill_panel() -> void:
 		"hillside": HillsidePanel.fill(self)
 		"movement": _panel_movement()
 		"satchel": _panel_satchel()
-		"archive": _panel_archive()
+		"almanac": AlmanacPanel.fill(self)
 		"shears": _panel_prune()
 		"settings": _panel_settings()
+	panel_tabs.visible = panel_tabs.get_child_count() > 0
 	for f in _live:
 		f.call()
 
@@ -596,34 +642,82 @@ func _row(heading: String, text: String, b: Button = null) -> PanelContainer:
 
 func _panel_workbench() -> void:
 	panel_title.text = "The Workbench"
-	panel_body.add_child(para("Schematics for contraptions and comforts, paid for with what the tree makes. They stay when you Prune.", 420))
-	var drawn: Array = []
-	var later: Array = []
-	for f: Dictionary in sim.bal.schematics:
-		var id: String = f.id
-		if id in sim.s.schematics:
-			drawn.append(f)
-			continue
-		if not sim.schematic_known(f):
-			later.append(f)
-			continue
-		var b := button(cost_text(sim.schematic_cost(f)), func() -> void: sim.draw_schematic(id))
-		_row(f.name, f.text, b)
-		if not targets.has("schematic") and sim.can_pay(sim.schematic_cost(f)):
-			targets["schematic"] = b
-		_live.append(func() -> void: b.disabled = not sim.can_pay(sim.schematic_cost(f)))
-	# A glimpse of what's coming, so there is always something to work toward.
-	var shown := 0
-	for f: Dictionary in later:
-		var need := schematic_need(f)
-		if need == "" or shown >= 3:
-			continue
-		shown += 1
-		_row(f.name, "%s\n%s" % [f.text, need]).modulate = Color(1, 1, 1, 0.55)
-	if not drawn.is_empty():
-		panel_body.add_child(label("Drawn up  %d of %d" % [drawn.size(), sim.bal.schematics.size()], 19, TEAL, true))
-		for f: Dictionary in drawn:
-			_row(f.name, f.text).modulate = Color(0.8, 1.0, 0.92)
+	panel_body.add_child(para("Schematics for contraptions and comforts, paid for with what the tree makes. Bink builds one at a time on the Workbench. They stay when you Prune.", 420))
+	# What stands on the bench now, and the small job that waits on it.
+	if sim.bench_busy():
+		var on: Dictionary = sim.schematic_by(sim.s.bench.id)
+		var help := button("Lend a hand", func() -> void:
+			if sim.help_bench():
+				Game.sfx.tune([7, 12], 0.07, 0.3))
+		var row := _row("On the Workbench: %s" % on.name, "", help)
+		row.modulate = Color(1.0, 0.96, 0.82)
+		var note: Label = row.get_child(0).get_child(0).get_child(1)
+		targets["benchjob"] = help
+		_live.append(func() -> void:
+			if not sim.bench_busy():
+				return
+			help.disabled = sim.bench_job == ""
+			note.text = "%s left. %s" % [Sim.clock(float(sim.s.bench.left)), bench_job_text()])
+	var built: Array = []
+	var shown_later := 0
+	var sets: Array = sim.bal.bench.sets
+	for i in sets.size():
+		var n := i + 1
+		if not sim.set_open(n):
+			# The next page still to turn up, so there is always something to work toward.
+			panel_body.add_child(label("Next page: %s" % sets[i].name, 18, TEAL, true))
+			panel_body.add_child(para(sets[i].need, 420, 15))
+			break
+		var head := false
+		for f: Dictionary in sim.bal.schematics:
+			if int(f.get("set", 1)) != n:
+				continue
+			var id: String = f.id
+			if id in sim.s.schematics:
+				built.append(f)
+				continue
+			if id == String(sim.s.bench.id):
+				continue
+			var known := sim.schematic_known(f)
+			if not known and (schematic_need(f) == "" or shown_later >= 3):
+				continue
+			if not head:
+				head = true
+				panel_body.add_child(label(sets[i].name, 18, TEAL, true))
+			if not known:
+				shown_later += 1
+				_row(f.name, "%s\n%s" % [f.text, schematic_need(f)]).modulate = Color(1, 1, 1, 0.55)
+				continue
+			var b := button(cost_text(sim.schematic_cost(f)), func() -> void: sim.draw_schematic(id))
+			var r := _row(f.name, f.text, b)
+			if f.has("earn"):
+				var el: Label = r.get_child(0).get_child(0).get_child(1)
+				_live.append(func() -> void: el.text = "%s\n%s" % [f.text, earn_text(f)])
+			if not targets.has("schematic") and sim.can_draw(f):
+				targets["schematic"] = b
+			_live.append(func() -> void: b.disabled = not sim.can_draw(f))
+	KeepingPanel.cards_section(self)
+	if not built.is_empty():
+		panel_body.add_child(para(txt.almanac.workbench_built % [built.size(), sim.bal.schematics.size()], 420, 15, SOFT))
+
+
+## The job waiting on the bench, or what Bink is doing if there is none.
+func bench_job_text() -> String:
+	for j: Dictionary in sim.bal.bench.jobs:
+		if j.id == sim.bench_job:
+			return "%s to finish sooner." % j.text
+	return "Bink is at work on it."
+
+
+## How far along the Keeper is toward earning a contraption by doing its job by hand.
+func earn_text(f: Dictionary) -> String:
+	var e: Dictionary = f.earn
+	if sim.schematic_earned(f):
+		return "Earned: you have done this job by hand."
+	var have := sim.stat_of(e.stat)
+	if e.get("minutes", false):
+		return "To earn it: %s. %d of %d minutes so far." % [e.text, int(have / 60.0), int(float(e.target) / 60.0)]
+	return "To earn it: %s. %d of %d so far." % [e.text, int(have), int(e.target)]
 
 
 ## Why a schematic isn't ready yet, in a few words ("" if it's hidden for the story).
@@ -699,7 +793,7 @@ func _panel_satchel() -> void:
 		if n > 0:
 			any = true
 			var wb := button("Wind", func() -> void: open_box(tier))
-			_row("%s x%d" % [sim.bal.boxes[tier].name, n], "Wind the key, hear its tune and see what's inside.", wb)
+			_row("%s ×%d" % [sim.bal.boxes[tier].name, n], "Wind the key, hear its tune and see what's inside.", wb)
 			if not targets.has("wind"):
 				targets["wind"] = wb
 	for id: String in sim.bal.items:
@@ -707,23 +801,13 @@ func _panel_satchel() -> void:
 		if n > 0:
 			any = true
 			var d: Dictionary = sim.bal.items[id]
-			_row("%s x%d" % [d.name, n], d.text, null if id in ["wax_seal", "graft_cutting"] else button("Use", func() -> void: sim.use_item(id)))
+			_row("%s ×%d" % [d.name, n], d.text, null if id in ["wax_seal", "graft_cutting"] else button("Use", func() -> void: sim.use_item(id)))
 	any = any or not sim.town.t.fruit.is_empty() or sim.skies.tools_open()
 	TownPanel.fruit_section(self)
+	any = StraysPanel.fruit_section(self) or any
 	TownPanel.tools_section(self)
 	if not any:
 		panel_body.add_child(para("Empty for now. Chimes, Favors and golden Fruit bring Music Boxes.", 420))
-	panel_body.add_child(label("Bink's Lessons, %d of %d learned" % [sim.s.learned.size(), sim.bal.lesson_rewards.size()], 18, TEAL, true))
-	for l: Dictionary in sim.bal.lesson_rewards:
-		var done: bool = l.id in sim.s.learned
-		var p := _row(l.name, ("Learned: " if done else "Brings: ") + l.text)
-		p.modulate = Color(0.8, 1.0, 0.92) if done else Color.WHITE
-	panel_body.add_child(para("Hear a lesson again:", 420, 16, CREAM))
-	var flow := HFlowContainer.new()
-	for l: Dictionary in txt.lessons:
-		if l.has("title") and l.id != "star" and l.id in sim.s.lessons:
-			flow.add_child(ghost(button(l.title, func() -> void: hear_again(l))))
-	panel_body.add_child(flow)
 
 
 func hear_again(l: Dictionary) -> void:
@@ -731,52 +815,19 @@ func hear_again(l: Dictionary) -> void:
 		start_talk(l, Callable(), true)
 
 
-func _panel_archive() -> void:
-	panel_title.text = "Wren's Archive"
-	var known := false
+## The Favors asked for and not yet done, for Hollowmere's market.
+func favors_section() -> void:
+	var headed := false
 	for f: Dictionary in sim.bal.favors:
-		if sim.favor_open(f):
-			if not known:
-				panel_body.add_child(label("Favors", 18, TEAL, true))
-			known = true
-			var done: bool = f.id in sim.s.favors
-			var p := _row("%s: %s" % [txt.people[f.who], f.name], f.text)
-			var l := label("Done" if done else "", 15, TEAL)
-			p.get_child(0).get_child(0).add_child(l)
-			if not done:
-				_live.append(func() -> void: l.text = "%s so far this season" % Sim.fmt(sim.stat_of(f.stat)))
-	if not sim.s.roots.is_empty():
-		panel_body.add_child(label("Roots", 18, TEAL, true))
-	for who: String in sim.s.roots:
-		var h := HBoxContainer.new()
-		h.add_child(_portrait(who, 84, "happy" if sim.roots_tier(who) > 1 else "neutral"))
-		var v := VBoxContainer.new()
-		v.alignment = BoxContainer.ALIGNMENT_CENTER
-		v.add_child(label(txt.people[who], 18, CREAM, true))
-		v.add_child(para(roots_text(who), 320, 15))
-		h.add_child(v)
-		panel_body.add_child(h)
-	panel_body.add_child(label("Journal pages, %d of %d" % [sim.s.pages.size(), txt.pages.size()], 18, TEAL, true))
-	if not sim.s.pages.is_empty():
-		var h := HBoxContainer.new()
-		h.add_child(_portrait("ottilie", 120))
-		h.add_child(para("Ottilie Vane, clockmaker of Hollowmere. Nobody has seen her since the tree was wound.", 290))
-		panel_body.add_child(h)
-	for id: String in txt.pages:
-		if id in sim.s.pages:
-			panel_body.add_child(_page(id, 420))
-		else:
-			_row("A missing page", "Keep tending. Pages turn up in odd places.").modulate.a = 0.55
-	if not sim.s.trinkets.is_empty():
-		panel_body.add_child(label("Trinkets", 18, TEAL, true))
-		for d: Dictionary in sim.bal.trinkets:
-			if d.id in sim.s.trinkets:
-				_row(d.name, d.text)
-	if not sim.s.traits.is_empty():
-		panel_body.add_child(label("Graft traits this tree remembers", 18, TEAL, true))
-		for id: String in sim.s.traits:
-			var t := sim.trait_by(id)
-			_row("%s (%s)" % [t.name, t.style], t.text)
+		if not sim.favor_open(f) or f.id in sim.s.favors:
+			continue
+		if not headed:
+			headed = true
+			panel_body.add_child(label(txt.almanac.favors_head, 19, TEAL, true))
+		var p := _row("%s: %s" % [txt.people[f.who], f.name], f.text % Sim.fmt(sim.favor_target(f)) if String(f.text).contains("%s") else f.text)
+		var l := label("", 15, TEAL)
+		p.get_child(0).get_child(0).add_child(l)
+		_live.append(func() -> void: l.text = "%s of %s so far" % [Sim.fmt(minf(sim.favor_made(f), sim.favor_target(f))), Sim.fmt(sim.favor_target(f))])
 
 
 func roots_text(who: String) -> String:
@@ -808,27 +859,34 @@ func _panel_prune() -> void:
 		_live.append(func() -> void: g.text = "%d Graft%s to spend" % [sim.s.grafts, "" if sim.s.grafts == 1 else "s"])
 		for id: String in sim.s.offer:
 			var t := sim.trait_by(id)
-			var b := button("%d Grafts" % int(t.cost), func() -> void: sim.take_trait(id))
+			var b := button("%d Grafts" % sim.trait_cost(t), func() -> void: sim.take_trait(id))
 			_row("%s (%s)" % [t.name, t.style], t.text, b)
-			_live.append(func() -> void: b.disabled = int(sim.s.grafts) < int(t.cost))
+			_live.append(func() -> void: b.disabled = int(sim.s.grafts) < sim.trait_cost(t))
+	KeepingPanel.lean_section(self)
 	var head := label("Cut the tree back", 18, TEAL, true)
 	panel_body.add_child(head)
 	panel_body.add_child(para("You lose your Yield, Rings and Fittings. You keep Grafts, Graft traits, Schematics, the Movement, the Satchel and the Thaw.", 420))
+	if sim.strays.open():
+		panel_body.add_child(para(PRUNE_STRAYS, 420))
 	var l := para("", 420, 17, CREAM)
 	panel_body.add_child(l)
 	var go := button("Prune the tree", func() -> void: _confirm_prune())
 	panel_body.add_child(go)
 	targets["prune"] = go
 	_live.append(func() -> void:
-		var n := sim.grafts_pending()
+		var n := sim.prune_grafts()
 		go.disabled = not sim.can_prune()
+		if sim.s.healing:
+			var left := sim.heal_seasons()
+			l.text = "The last cut is still healing. A Prune takes a Year to heal, so this tree can be Pruned again in %d season%s. It will give more Grafts for the wait." % [left, "" if left == 1 else "s"]
+			return
 		var next := "Next Graft at %s Fruit. This tree has made %s." % [Sim.fmt(sim.fruit_for_grafts(n + 1)), Sim.fmt(sim.s.made.fruit)]
 		l.text = "Pruning now brings %d Grafts. %s" % [n, next] if sim.can_prune() else "Needs %d Grafts' worth of Fruit: %s of %s." % [sim.prune_min(), Sim.fmt(sim.s.made.fruit), Sim.fmt(sim.fruit_for_grafts(sim.prune_min()))])
 
 
 func _confirm_prune() -> void:
 	var v := _open_modal("Prune the tree?", 460)
-	v.add_child(para("The tree goes back to a stump and you gain %d Grafts. Your Yield, Rings and Fittings are lost." % sim.grafts_pending(), 460, 17))
+	v.add_child(para("The tree goes back to a stump and you gain %d Grafts. Your Yield, Rings and Fittings are lost." % sim.prune_grafts(), 460, 17))
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_END
 	h.add_child(ghost(button("Not yet", close_modal)))
@@ -841,7 +899,7 @@ func _confirm_prune() -> void:
 func _panel_settings() -> void:
 	panel_title.text = "The Apprentice's Ledger"
 	var led: Dictionary = sim.s.ledger
-	_row(Ledger.called(led), "I identify as: %s%s" % [led.identity, ", " + led.pronoun if led.identity == "Other" else ""], button("Change", func() -> void: _ledger_name()))
+	_row(Ledger.called(led), "I identify as: %s%s" % [Ledger.shown(led.identity), ", " + led.pronoun if led.identity == "Other" else ""], button("Change", func() -> void: _ledger_name()))
 	panel_body.add_child(label("Tempo", 18, TEAL, true))
 	for d: Dictionary in sim.bal.tempos:
 		var id: String = d.id
@@ -858,6 +916,9 @@ func _panel_settings() -> void:
 			p.modulate = Color(0.8, 1.0, 0.92)
 			p.tooltip_text = tempo_levers(d)
 	panel_body.add_child(para("A Tempo can only be eased, never hastened. You can lower it whenever you like, but it can never be raised again.", 420, 15))
+	panel_body.add_child(label(String(txt.windowsill.title), 18, TEAL, true))
+	panel_body.add_child(para(String(txt.windowsill.note), 420, 15))
+	panel_body.add_child(button(String(txt.windowsill.go), func() -> void: sill.enter()))
 	panel_body.add_child(button("Settings", func() -> void: menu_wanted.emit("settings")))
 	panel_body.add_child(ghost(button("Main menu, saves and quitting", func() -> void: menu_wanted.emit("pause"))))
 	panel_body.add_child(para("%s. Character portraits were made with AI tools." % Game.BUILD, 420, 14))
@@ -982,7 +1043,7 @@ func _ledger_name() -> void:
 		trouble.text = wrong if Ledger.tidy(field.text).length() >= Ledger.SHORTEST else ""
 		other.visible = _draft.identity == "Other"
 		go.disabled = wrong != "" or _draft.identity == ""
-	page.add_child(_choices(Ledger.IDENTITIES.map(func(i: String) -> Array: return [i, i]), "identity", look))
+	page.add_child(_choices(Ledger.IDENTITIES.map(func(i: String) -> Array: return [Ledger.shown(i), i]), "identity", look))
 	other.add_child(para("When people talk about you, they should say", 540, 17, dark))
 	other.add_child(_choices([["he / him", "he"], ["she / her", "she"], ["they / them", "they"]], "pronoun", look))
 	page.add_child(other)
@@ -1157,22 +1218,53 @@ func _build_lesson() -> void:
 	_pin(lesson, Control.PRESET_BOTTOM_LEFT, Vector2(20, -100))
 
 
+func lesson_by(id: String) -> Dictionary:
+	for l: Dictionary in txt.lessons:
+		if l.id == id:
+			return l
+	return {}
+
+
+## A talk's time has come: its gift is given and it joins the queue (or is marked learned,
+## if Lessons are skipped).
+func _come_due(l: Dictionary) -> void:
+	_seen[l.id] = true
+	# A Lesson's gift is given once, even if the orchard is closed before Bink gets to it.
+	if not l.id in sim.s.lesson_gifts:
+		sim.s.lesson_gifts.append(l.id)
+		sim.hands.lesson_gift(l.id)
+	if sim.fits(l):
+		_queue.append(l)
+	else:
+		sim.s.lessons.append(l.id)
+
+
+const LESSON_GAP_FROM := 600.0   ## seconds played before taught Lessons are spaced out
+var lesson_gap := 60.0           ## seconds between one talk ending and the next taught Lesson
+var _talk_ended := -1000000      ## when the last talk ended, in ticks
+
+
 func _check_lessons() -> void:
-	if _arriving:
+	if _arriving or (sill != null and sill.on):
 		return
 	for l: Dictionary in txt.lessons:
 		if l.id in sim.s.lessons or _seen.has(l.id):
 			continue
 		if sim.stat_of(l.stat) >= float(l.target):
-			_seen[l.id] = true
-			sim.hands.lesson_gift(l.id)
-			if sim.fits(l):
-				_queue.append(l)
-			else:
-				sim.s.lessons.append(l.id)
+			# "first": a Lesson that must be heard before this one comes due with it, ahead of it.
+			var first := lesson_by(String(l.get("first", "")))
+			if not first.is_empty() and not first.id in sim.s.lessons and not _seen.has(first.id):
+				_come_due(first)
+			_come_due(l)
 	if not lesson.visible and not veil.visible and not _queue.is_empty():
 		# While Bink is out on an errand, her talks wait for her to come home.
+		# After the first ten minutes, taught Lessons come one at a time with a breath between
+		# them, so a Prune or a Thaw Ring does not bury the player in talk. Story talks never wait.
+		var resting: bool = float(sim.s.time) > LESSON_GAP_FROM and Time.get_ticks_msec() - _talk_ended < lesson_gap * 1000.0
 		for i in _queue.size():
+			# ("now": a Lesson about something already happening on screen, such as Rust Mites.)
+			if resting and bool(_queue[i].get("teach", false)) and not bool(_queue[i].get("now", false)):
+				continue
 			if world.bink.is_home() or not needs_bink(_queue[i]):
 				start_talk(_queue.pop_at(i))
 				break
@@ -1329,6 +1421,8 @@ func _end_talk() -> void:
 	guide.clear()
 	if not _replay and not _talk.id in sim.s.lessons:
 		sim.s.lessons.append(_talk.id)
+	if not _replay:
+		_talk_ended = Time.get_ticks_msec()
 	lesson.visible = false
 	lesson_text.text = ""
 	if _then.is_valid():
@@ -1370,6 +1464,8 @@ func line_allowed(l: Dictionary) -> bool:
 		return sim.stat_of(p[0]) >= float(p[1])
 	if need == "sapling":
 		return sim.stat_of("sapling") >= 1.0
+	if need.begins_with("mended:"):
+		return sim.valley.mended(need.trim_prefix("mended:"))
 	return need in sim.s.lessons
 
 
@@ -1413,6 +1509,9 @@ func _build_toasts() -> void:
 ## Toasts stack down the top centre, between the Chime and Season panels, three at
 ## a time; more wait their turn. If the gap is too narrow they drop below the panels.
 func toast(s: String, col := CREAM) -> void:
+	if sill != null and sill.on:
+		sill.tell(s)
+		return
 	if toasts.get_child_count() >= TOAST_MAX:
 		_toast_wait.append([s, col])
 		return
@@ -1477,6 +1576,8 @@ func _build_modal() -> void:
 	root.add_child(veil)
 	modal_mid = CenterContainer.new()
 	modal_mid.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# A page taller than the window spills evenly, so shrinking it (advance) keeps it centered.
+	modal_mid.grow_vertical = Control.GROW_DIRECTION_BOTH
 	veil.add_child(modal_mid)
 	modal = PanelContainer.new()
 	modal.add_theme_stylebox_override("panel", plate(28, 18))
@@ -1487,6 +1588,7 @@ func _open_modal(head: String, w: float) -> VBoxContainer:
 	for c in modal.get_children():
 		modal.remove_child(c)
 		c.queue_free()
+	years_open = false
 	var v := VBoxContainer.new()
 	v.custom_minimum_size.x = w
 	v.add_theme_constant_override("separation", 14)
@@ -1501,6 +1603,7 @@ func _open_modal(head: String, w: float) -> VBoxContainer:
 
 func close_modal() -> void:
 	veil.visible = false
+	years_open = false
 
 
 func open_box(tier: String) -> void:
@@ -1573,9 +1676,9 @@ func open_all_boxes() -> void:
 		v.add_child(label("%s %s" % [Sim.fmt(yields[y]), txt.yield.get(y, y.capitalize())], 20, Color(1.0, 0.86, 0.5), true))
 	for id: String in items:
 		var d: Dictionary = sim.bal.items[id]
-		v.add_child(label("%s%s" % [d.name, "" if int(items[id]) == 1 else " x%d" % int(items[id])], 18, TEAL, true))
+		v.add_child(label("%s%s" % [d.name, "" if int(items[id]) == 1 else " ×%d" % int(items[id])], 18, TEAL, true))
 	if not items.is_empty():
-		v.add_child(para("The trinkets are in the Satchel.", 460, 15))
+		v.add_child(para("They are in the Satchel.", 460, 15))
 	v.add_child(button("Lovely", close_modal))
 	if panel_open == "satchel":
 		_fill_panel()
@@ -1614,7 +1717,7 @@ func show_page(id: String, then := Callable()) -> void:
 	h.add_child(_portrait("ottilie", 130, txt.pages[id].mood))
 	h.add_child(_page(id, 400))
 	v.add_child(h)
-	v.add_child(button("Keep it in the Archive", func() -> void:
+	v.add_child(button(txt.almanac.keep_page, func() -> void:
 		sim.s.read[id] = 1
 		close_modal()
 		if then.is_valid():
@@ -1642,6 +1745,45 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			say(season_word(d.season, "bark"))
 		"frozen":
 			say("The %s has stopped! Quick, brush it." % sim.bal.branches[d.branch].name)
+		"leaned":
+			toast("The tree leans toward %s" % d.name, KeepingPanel.TINTS[d.id])
+		"streak_held":
+			toast("A slip, but the Wind Streak holds", KeepingPanel.TINTS["Industry"])
+		"season_held":
+			toast("You hold the %s a while longer" % d.season, KeepingPanel.TINTS["Seasons"])
+		"year_offer":
+			toast("Aldous's pages are open: choose the Year Ahead", KeepingPanel.GOLD)
+		"year_picked":
+			toast("Next Year: %s" % d.name, KeepingPanel.GOLD)
+		"year_began":
+			toast("%s begins. %s" % [d.name, d.text], KeepingPanel.GOLD)
+		"year_paid":
+			toast("%s is over. It pays a %s." % [d.name, sim.bal.boxes[d.box].name], KeepingPanel.GOLD)
+		"card_ran":
+			toast("Punch Card: %s" % d.name, SOFT)
+		"seed_part":
+			toast("The Seed-Works: %s mended, %d of 4" % [d.name, d.n], KeepingPanel.GOLD)
+			if panel_open == "orchard":
+				_fill_panel()
+		"lean_rank":
+			toast("The Leaning toward %s deepens: rank %d" % [d.name, d.rank], KeepingPanel.TINTS.get(String(sim.keeping.k.leaning), CREAM))
+			if panel_open == "shears":
+				_fill_panel()
+		"ripening":
+			toast("A Heartseed has set in the Cradle. It ripens in a Year.", KeepingPanel.GOLD)
+			if panel_open == "orchard":
+				_fill_panel()
+		"heartseed":
+			toast("The first Heartseed has grown", KeepingPanel.GOLD)
+			Game.sfx.tune([12, 16, 19, 24, 28], 0.14, 0.5)
+		"free_closed":
+			if not sim.away:
+				toast("The season turns, and your binding is kept." if d.what == "binding" else "The season turns, and the tree keeps its Leaning.", KeepingPanel.GOLD)
+			if panel_open in ["orchard", "shears"]:
+				_fill_panel.call_deferred()
+		"card_set", "bind_open", "seed_found", "lean_open":
+			if panel_open in ["workbench", "orchard", "shears"]:
+				_fill_panel()
 		"grow", "fitting", "brushed", "oiled":
 			_refresh_card()
 		"schematic", "jewel", "trait", "used", "favor":
@@ -1649,7 +1791,25 @@ func _on_event(kind: String, d: Dictionary) -> void:
 				# Let the button that was clicked finish before it is replaced.
 				_fill_panel.call_deferred()
 			if d.has("name"):
-				toast({"schematic": "Schematic drawn up: ", "jewel": "Jewel set: ", "trait": "Graft trait taken: ", "used": "Used: ", "favor": "Favor done: "}[kind] + d.name, TEAL)
+				toast({"schematic": "Built at the Workbench: ", "jewel": "Jewel set: ", "trait": "Graft trait taken: ", "used": "Used: ", "favor": "Favor done: "}[kind] + d.name, TEAL)
+		"bench_start":
+			toast("On the Workbench: " + d.name, TEAL)
+			if panel_open != "":
+				_fill_panel.call_deferred()
+		"bench_help":
+			if panel_open == "workbench":
+				_fill_panel.call_deferred()
+		"bench_job":
+			Game.sfx.note(19, 0.1)
+		"set_open":
+			toast("A page of Ottilie's workbook turns up: " + d.name, TEAL)
+			if panel_open == "workbench":
+				_fill_panel.call_deferred()
+		"refit":
+			toast("The tree remembers: %s refitted" % d.name, SOFT)
+			_refresh_card()
+		"healed":
+			toast("The cut has healed. The tree can be Pruned again.", TEAL)
 		"learned":
 			toast("Lesson learned: " + d.text, TEAL)
 			if panel_open == "satchel":
@@ -1676,6 +1836,31 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			toggle_panel.call_deferred("shears")
 		"thaw":
 			toast("The Thaw spreads: Ring %d" % d.ring, TEAL)
+		"spyglass":
+			toast("The Thaw has reached a Stilled Moment. Open Hollowmere to look down into the town.", TEAL)
+		"mending_open":
+			toast("The Thaw has reached %s. Its Mending List is waiting in Hollowmere." % _lower_the(d.name), TEAL)
+		"mending_given":
+			if int(d.left) > 0:
+				toast("%s: %d more to give" % [d.name, d.left], SOFT)
+		"mended":
+			toast("Mended: %s. %s" % [d.name, d.perk], TEAL)
+			var done: Dictionary = txt.valley.buildings[d.id].done
+			toast("%s: %s" % [txt.people.get(done.who, String(done.who).capitalize()), tx(String(done.text))], SOFT)
+			Game.sfx.tune([0, 4, 7, 12, 16], 0.12, 0.4)
+			if d.id == "tower" and not "tower_mended" in sim.s.lessons:
+				sim.s.lessons.append("tower_mended")
+				start_talk(txt.valley.tower_talk)
+			if panel_open == "town":
+				_fill_panel.call_deferred()
+		"moment":
+			toast("A Stilled Moment has returned: %s" % d.name, TEAL)
+			if panel_open == "town":
+				_fill_panel.call_deferred()
+		"album_row":
+			toast("%s is complete. %s" % [d.name, d.perk], TEAL)
+		"keepsake":
+			toast("A new keepsake is on the shelf by the Workbench: %s" % d.name, SOFT)
 		"sapling":
 			toast("Bink's cutting takes root: the Graft Sapling", OrchardView.GREEN)
 		"graft_bud":
@@ -1685,7 +1870,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			say("Look out past the glass! %s" % d.text, 7.0)
 		"grafted":
 			if d.kind == "hybrid":
-				toast("A hybrid takes: %s! %s" % [d.name, d.text], OrchardView.BUD)
+				toast(hybrid_note(d), OrchardView.BUD)
 			else:
 				toast("The join holds: %s a little stronger" % " and ".join(d.names), OrchardView.GREEN)
 		"dressed", "decorated":
@@ -1695,6 +1880,32 @@ func _on_event(kind: String, d: Dictionary) -> void:
 				toast("Set down on the hillside: " + d.name, TEAL)
 		"windfall":
 			toast("A windfall basket waits under the Brass Apple", SOFT)
+		"knot":
+			toast("A Knot has opened in the Trunk. Choose a Stray for it in the Almanac, under Strays." if d.ask else "A Knot has opened in the Trunk.", STRAY)
+		"stray":
+			toast("A Stray has sprouted from the Trunk: the %s" % d.name if d.new else "The %s sprouts from its Knot again" % d.name, STRAY)
+		"stray_grown":
+			toast("The %s is fully grown." % d.name, STRAY)
+		"stray_fruit":
+			toast("The Strays have borne fruit. It is in Bink's Satchel.", STRAY)
+			if panel_open == "satchel":
+				_fill_panel.call_deferred()
+		"stray_cut":
+			if d.has("gears"):
+				toast("The Magpie Thorn gives up its hoard: %s Gears" % sim.fmt(d.gears), STRAY)
+			if d.first:
+				say("Look at the cut, %s. There's a growth ring in it, but no dark line for the winter. It grew a whole Year with no winter in it." % Ledger.called(sim.s.ledger), 9.0)
+		"stray_gear":
+			toast("The Pinwheel Lime throws a Gilded Gear!", STRAY)
+		"stray_cracked":
+			toast("You crack open the %s." % d.name, STRAY)
+		"stray_sold":
+			toast("Bink sells it for %s Gears." % sim.fmt(d.gears), SOFT)
+		"stray_rung":
+			if d.tune:
+				toast("The Chime Fig has rung in the evening of all four seasons. A Copper Music Box drops out of its leaves.", STRAY)
+			elif int(d.note) > 0:
+				toast("The Chime Fig rings. %d of 4 seasons have heard it this Year." % int(d.note), STRAY)
 		"forked":
 			toast("The %s forks: the %s" % [sim.bal.branches[d.branch].name, d.name], TEAL)
 			_rebuild_card()
@@ -1705,7 +1916,9 @@ var _pages_waiting := 0
 
 func _queue_page(id: String) -> void:
 	_pages_waiting += 1
-	while veil.visible or lesson.visible or _arriving:
+	# In Windowsill mode the HUD is put away, so a page would open unseen and hold the
+	# tree still: it waits for full size, and the small window says something is waiting.
+	while veil.visible or lesson.visible or _arriving or (sill != null and sill.on):
 		await _beat(0.5)
 	_pages_waiting -= 1
 	show_page(id)
@@ -1726,7 +1939,11 @@ func advance(dt: float) -> void:
 	year.season = int(sim.s.season)
 	year.a = sim.s.season_t / sim.season_len()
 	for y: String in res:
-		res[y].n.text = Sim.fmt(floorf(sim.s["yield"][y]))
+		# The words are only rebuilt when the whole number has changed.
+		var whole := floorf(sim.s["yield"][y])
+		if whole != float(res[y].get("was", -1.0)):
+			res[y].was = whole
+			res[y].n.text = Sim.fmt(whole)
 	if lesson.visible and lesson_text.visible_ratio < 1.0:
 		_type += dt
 		lesson_text.visible_ratio = minf(1.0, _type * Game.opts.text_speed() / maxf(1.0, lesson_text.text.length()))
@@ -1736,7 +1953,7 @@ func advance(dt: float) -> void:
 	_guide_tick(dt)
 	if lesson.visible:
 		lesson.size = lesson.get_combined_minimum_size()
-		lesson.position = Vector2(20.0, root.size.y - 100.0 - lesson.size.y)
+		lesson.position = Vector2(20.0, root.size.y - 100.0 - tools_lift - lesson.size.y)
 	_slow += dt
 	if _slow >= 0.2:
 		_slow = 0.0
@@ -1751,7 +1968,9 @@ func advance(dt: float) -> void:
 	bark_t -= dt
 	if bark.visible:
 		var p := world.cam.unproject_position(world.bink.global_position + Vector3(0, 0.75, 0))
-		bark.position = Vector2(p.x - bark.size.x * 0.8, p.y - bark.size.y - 12.0)
+		# Always whole on the screen, even while the camera is down in town or over the hillside.
+		var room := root.size - bark.size - Vector2(12, 12)
+		bark.position = Vector2(clampf(p.x - bark.size.x * 0.8, 12.0, maxf(12.0, room.x)), clampf(p.y - bark.size.y - 12.0, 12.0, maxf(12.0, room.y)))
 		bark.modulate.a = clampf(bark_t * 2.0, 0.0, 1.0)
 		bark.visible = bark_t > 0.0 and not lesson.visible
 	var goal := root.size.x - panel.size.x - 20.0 if panel_open != "" else root.size.x + 30.0
@@ -1863,7 +2082,13 @@ func refresh() -> void:
 	var se := sim.season()
 	season_l.text = txt.seasons[se].name
 	season_note.text = "%s %s left" % [season_word(se, "note"), Sim.clock(sim.season_len() - sim.s.season_t)]
+	if KeepingPanel.year_note(self) != "":
+		season_note.text += "\n" + KeepingPanel.year_note(self)
 	season_key.visible = int(sim.s.items.get("season_key", 0)) > 0
+	year_pick.visible = not sim.keeping.k.year_offer.is_empty()
+	if years_open and veil.visible and sim.keeping.k.year_offer.is_empty():
+		close_modal()   # spring has come: the cards can no longer be chosen
+	year_pick.text = "The Year Ahead" if sim.keeping.year_choice_waits() else "Year chosen  ✓"
 	for y: String in res:
 		res[y].cell.visible = y == "gears" or sim.s.total[y] > 0.0
 		var n: float = sim.net[y]
@@ -1883,20 +2108,22 @@ func refresh() -> void:
 	_medal("shears", sim.can_prune() or int(sim.s.prunes) > 0 or not sim.s.offer.is_empty(), 1 if sim.can_prune() else 0, true)
 	var ready_n := 0
 	for f: Dictionary in sim.bal.schematics:
-		if not f.id in sim.s.schematics and sim.schematic_known(f) and sim.can_pay(sim.schematic_cost(f)):
+		if sim.can_draw(f):
 			ready_n += 1
+	if sim.bench_busy() and sim.bench_job != "":
+		ready_n += 1
 	_medal("hillside", sim.orchard.hillside_open(), 0)
 	_medal("orchard", sim.orchard.planted(), OrchardPanel.ready_count(sim))
 	harvest.refresh()
 	_medal("workbench", sim.s.total.blossoms > 0.0, ready_n)
 	_medal("board", sim.hands.board_open(), Board.ready_count(sim))
-	_medal("town", sim.town.market_open(), 0)
+	_medal("town", sim.town.market_open() or sim.valley.view_open(), sim.valley.ready_count())
 	_medal("movement", int(sim.s.level) > 1, int(sim.s.jewels))
 	var boxes := 0
 	for t: String in sim.s.boxes:
 		boxes += int(sim.s.boxes[t])
 	_medal("satchel", int(sim.s.boxes_got) > 0 or not sim.s.items.is_empty() or sim.begun(), boxes)
-	_medal("archive", sim.begun(), 0)
+	_medal("almanac", sim.begun(), sim.valley.keeps_unseen() + sim.strays.ready_count())
 	_medal("settings", not _arriving, 0)
 	if card.visible:
 		_refresh_card()
@@ -1911,6 +2138,25 @@ func _shade(l: Label) -> Label:
 	l.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.85))
 	l.add_theme_constant_override("outline_size", 5)
 	return l
+
+
+## What a Prune does to Strays (Strays.on_prune): shown on the Pruning page once a Knot has opened.
+const PRUNE_STRAYS := "Strays on the tree are cut back with it, and a Magpie Thorn's hoard is paid out. Their Knots open again as the Trunk regrows. Every Stray you have found stays in the Stray Book."
+
+
+## The notice for a new hybrid. With every Binding place full, it does nothing yet, so say so.
+func hybrid_note(d: Dictionary) -> String:
+	var kp := sim.keeping
+	var id := String(d.get("id", ""))
+	if kp.binding() and not id in kp.k.bound and kp.k.bound.size() >= kp.bind_slots():
+		var when := "You can bind it at the Graft Sapling now." if kp.can_rebind() else "You may bind it after the next Prune."
+		return "A hybrid takes: %s! The Brass Apple already carries %d bound hybrids, so this one waits on the Sapling. %s" % [d.name, kp.bind_slots(), when]
+	return "A hybrid takes: %s! %s" % [d.name, d.text]
+
+
+## "The Mill" inside a sentence is "the Mill"; "Marrow's Apiary" stays as it is.
+static func _lower_the(name: String) -> String:
+	return "the " + name.substr(4) if name.begins_with("The ") else name
 
 
 func _medal(id: String, on: bool, n: int, mark := false) -> void:
@@ -1961,6 +2207,10 @@ func _next_step() -> void:
 				select("")
 			if panel_open != "":
 				toggle_panel(panel_open)
+		# Down in the Spyglass View nothing of the glasshouse can be reached, so a step
+		# that rings anything but the town comes back up first.
+		elif world.town_view and not str(_step.get("at", "")) in ["moment", "medal:town"]:
+			toggle_panel("town")
 
 
 func _stat_now(st: Dictionary) -> float:
@@ -1974,6 +2224,8 @@ func _step_done(st: Dictionary, base: float) -> bool:
 			return selected == u.trim_prefix("selected:")
 		if u.begins_with("panel:"):
 			return panel_open == u.trim_prefix("panel:")
+		if u.begins_with("tab:"):
+			return panel_open == "almanac" and AlmanacPanel.tab == u.trim_prefix("tab:")
 	if st.has("reach"):
 		return sim.stat_of(st.stat) >= float(st.reach)
 	if st.has("more"):
@@ -2051,10 +2303,26 @@ func _resolve(at: String) -> Dictionary:
 			var b := p[1]
 			if not sim.bud_open(b):
 				return {"gone": true}
+			# The lesson needs the tree: come back up from the Spyglass View.
+			if world.town_view:
+				toggle_panel("")
+				return {}
 			var pos := world.tree.gear_pos(b)
 			if world.cam.is_position_behind(pos):
 				return {}
 			return {"shape": {"c": world.cam.unproject_position(pos), "r": maxf(26.0, _pixel_radius(pos, world.tree.gear_radius(b)) + 8.0)}}
+		"benchjob":
+			# The job glinting on Ottilie's workbench, or its button if the panel is open.
+			if not sim.bench_busy():
+				return {"gone": true}
+			if panel_open == "workbench" and targets.has("benchjob"):
+				return _ctl(targets["benchjob"])
+			if world.town_view:
+				toggle_panel("")
+				return {}
+			if world.cam.is_position_behind(BenchView.AT):
+				return {}
+			return {"shape": {"c": world.cam.unproject_position(BenchView.AT + Vector3(0, 0.15, 0)), "r": maxf(30.0, _pixel_radius(BenchView.AT, 0.4) + 8.0)}}
 		"frosted":
 			var worst := ""
 			for b: String in sim.bal.branch_order:
@@ -2068,10 +2336,25 @@ func _resolve(at: String) -> Dictionary:
 			if selected != b or not card_w.has(p[0]):
 				return _resolve("limb:" + b)
 			return _ctl(card_w[p[0]])
+		"stray":
+			# A Knot or the Stray in it, out on the Trunk.
+			if strays_view == null or int(p[1]) >= sim.strays.st.knots.size():
+				return {"gone": true}
+			if world.town_view or world.hill_view:
+				toggle_panel("")
+				return {}
+			var sp: Vector3 = strays_view.spot(int(p[1]))
+			if world.cam.is_position_behind(sp):
+				return {}
+			return {"shape": {"c": world.cam.unproject_position(sp), "r": maxf(30.0, _pixel_radius(sp, 0.5) + 8.0)}}
 		"medal":
 			return _ctl(medals[p[1]].b) if medals[p[1]].b.visible else {"gone": true}
-		"wind", "schematic", "dial", "prune", "join":
-			var home: String = {"wind": "satchel", "schematic": "workbench", "dial": "movement", "prune": "shears", "join": "orchard"}[p[0]]
+		"year_pick":
+			return _ctl(year_pick) if year_pick.visible else {"gone": true}
+		"year_card":
+			return _ctl(targets["year_card"]) if veil.visible and targets.has("year_card") and is_instance_valid(targets["year_card"]) else _resolve("year_pick")
+		"wind", "schematic", "dial", "prune", "join", "lean", "card", "cradle", "bind":
+			var home: String = {"wind": "satchel", "schematic": "workbench", "dial": "movement", "prune": "shears", "join": "orchard", "lean": "shears", "card": "workbench", "cradle": "orchard", "bind": "orchard"}[p[0]]
 			if p[0] == "dial" and int(sim.s.jewels) <= 0:
 				return {"gone": true}
 			if p[0] == "join":
@@ -2105,6 +2388,13 @@ func _resolve(at: String) -> Dictionary:
 			return _ctl(c)
 		"watch":
 			return _ctl(watch_panel)
+		"stray_book":
+			# The Stray Book: the Almanac's button first, then its Strays tab.
+			if panel_open != "almanac":
+				return _resolve("medal:almanac")
+			return _ctl(targets["tab_strays"]) if targets.has("tab_strays") and is_instance_valid(targets["tab_strays"]) else {"gone": true}
+		"almanac_tabs":
+			return _ctl(panel_tabs) if panel_open == "almanac" else _resolve("medal:almanac")
 		"year":
 			return _ctl(year_panel)
 		"ribbon":
@@ -2120,6 +2410,33 @@ func _resolve(at: String) -> Dictionary:
 			if world.cam.is_position_behind(spot):
 				return {}
 			return {"shape": {"c": world.cam.unproject_position(spot), "r": maxf(28.0, _pixel_radius(spot, 0.18 if p[0] == "bud" else 0.6) + 8.0)}}
+		"moment":
+			# A Stilled Moment the Thaw has reached, down in the Spyglass View.
+			if not world.town_view:
+				return _resolve("medal:town")
+			for id: String in world.town.spots:
+				if not id.begins_with("m:") or not sim.valley.moment_ready(id.trim_prefix("m:")):
+					continue
+				var m_at: Vector3 = world.town.spots[id].at
+				if world.cam.is_position_behind(m_at):
+					continue
+				var c := world.cam.unproject_position(m_at)
+				if get_viewport().get_visible_rect().grow(-40.0).has_point(c) and c.x < panel.position.x - 30.0:
+					return {"shape": {"c": c, "r": maxf(30.0, _pixel_radius(m_at, float(world.town.spots[id].r)) + 8.0)}}
+			return {}
+		"pinboard":
+			var vv: ValleyView = get_tree().get_first_node_in_group("valley_view")
+			if vv == null or world.town_view or world.hill_view:
+				return {}
+			var p_at: Vector3 = vv.pins.spots.pin.at
+			if world.cam.is_position_behind(p_at):
+				return {}
+			return {"shape": {"c": world.cam.unproject_position(p_at), "r": maxf(40.0, _pixel_radius(p_at, 0.9))}}
+		"shelf":
+			var s_at := ValleyView.SHELF_AT + Vector3(0, 1.4, 0)
+			if world.town_view or world.hill_view or world.cam.is_position_behind(s_at):
+				return {}
+			return {"shape": {"c": world.cam.unproject_position(s_at), "r": maxf(40.0, _pixel_radius(s_at, 1.1))}}
 		"spot":
 			# A free spot on the walks, once the Hillside is open.
 			if not world.hill_view:

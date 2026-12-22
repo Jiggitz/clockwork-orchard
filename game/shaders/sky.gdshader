@@ -9,6 +9,7 @@ uniform vec3 sun_col : source_color = vec3(1.0, 0.8, 0.55);
 uniform vec3 sun_dir = vec3(-0.5, 0.45, -0.7);
 uniform float clouds = 0.5;
 uniform float studio = 1.0;
+uniform float stars = 0.0;      // the main menu's evening
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -32,6 +33,14 @@ void sky() {
 		float f = fbm(vec2(uv.x * 1.2, uv.y * 2.6));
 		float cl = smoothstep(0.45, 0.85, f) * clouds * smoothstep(0.02, 0.2, d.y);
 		c = mix(c, mix(mid * 1.12, sun_col, 0.35 + 0.4 * s), cl * 0.75);
+	}
+	if (stars > 0.0 && d.y > 0.0 && !AT_CUBEMAP_PASS) {
+		vec2 g = vec2(atan(d.z, d.x) * 60.0 * cos(asin(clamp(floor(d.y * 45.0) / 45.0, 0.0, 0.98))), d.y * 45.0);
+		vec2 id = floor(g), q = fract(g) - 0.5 - 0.6 * (vec2(hash(id), hash(id + 9.0)) - 0.5);
+		float lit = step(0.72, hash(id + 31.0));
+		float r = mix(0.035, 0.085, pow(hash(id + 5.0), 6.0));
+		float tw = 0.75 + 0.25 * sin(TIME * (0.6 + 1.8 * hash(id + 2.0)) + 6.3 * hash(id + 4.0));
+		c += vec3(1.0, 0.93, 0.82) * lit * smoothstep(r, r * 0.3, length(q)) * tw * stars * smoothstep(0.12, 0.4, d.y);
 	}
 	if (AT_CUBEMAP_PASS) {
 		float a = atan(d.z, d.x);

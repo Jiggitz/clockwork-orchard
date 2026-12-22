@@ -12,6 +12,7 @@ var tab := "audio"
 var in_orchard := false         ## opened over a running orchard
 var _f1: Array[int] = []        ## when F1 was last pressed on the main menu, for the dev menu
 var dev_box: Control            ## the developer code box, while it is open
+var cast: CastViewer            ## the dev cast viewer, while it is open
 var root: Control
 var _refresh: Array[Callable] = []
 var _catching := ""             ## the action waiting for its new key
@@ -135,6 +136,11 @@ func show_main() -> void:
 		sc.add_theme_color_override("font_color", Color(1.0, 0.6, 0.5))
 		sc.tooltip_text = "The story beat by beat, in its own save. Off again when the game closes."
 		list.append(sc)
+	if "2026cast" in Game.dev_codes:
+		var cv := _big("Cast viewer (dev)", show_cast)
+		cv.add_theme_color_override("font_color", Color(1.0, 0.6, 0.5))
+		cv.tooltip_text = "The eight 3D models, one at a time. It turns off again when the game closes."
+		list.append(cv)
 	list.append(_big("Quit", func() -> void: chosen.emit("quit", 0)))
 	for b: Button in list:
 		v.add_child(b)
@@ -524,7 +530,7 @@ func _tab_gameplay(b: VBoxContainer) -> void:
 	if in_orchard and Game.sim.s.ledger.signed and Game.sim.begun():
 		var led: Dictionary = Game.sim.s.ledger
 		_line(b, "Name", _pair(Ledger.called(led), "ledger_name"))
-		_line(b, "I identify as", _pair(led.identity, "ledger_name"))
+		_line(b, "I identify as", _pair(Ledger.shown(led.identity), "ledger_name"))
 		_line(b, "Tempo", _pair("%s (%s)" % [Game.sim.tp.name, Game.sim.tp.plain], "ledger_tempo"), "A Tempo can only be eased, never hastened.")
 		_line(b, "Bink's Lessons", _pair("Hear any lesson again", "lessons", "Open"))
 	else:
@@ -602,6 +608,15 @@ func _unhandled_input(e: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	if _back.is_valid():
 		_back.call()
+
+
+## Dev code 2026cast: the eight 3D models on a stand (scripts/cast_viewer.gd).
+func show_cast() -> void:
+	_clear("cast")
+	_back = show_main
+	cast = CastViewer.new(self, show_main)
+	root.add_child(cast)
+	cast.show_model("Ottilie")
 
 
 # --- The developer menu ------------------------------------------------------------------

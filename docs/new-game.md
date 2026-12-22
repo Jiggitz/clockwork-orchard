@@ -18,13 +18,13 @@ Before the player arrives, a 30-second prologue shows Ottilie's last night: the 
 
 ## 2. "I identify as" (identity)
 
-On the same ledger page: **I identify as: Male, Female, Non-binary, Other.**
+On the same ledger page: **I identify as: Male, Female, Non-Binary, Other.**
 
 | Choice | Pronouns used in dialogue | Terms of address |
 |---|---|---|
 | Male | he / him / his | "lad", "young man", "Mister {name}" |
 | Female | she / her / hers | "lass", "young woman", "Miss {name}" |
-| Non-binary | they / them / their | "friend", "young one", "{name}" |
+| Non-Binary | they / them / their | "friend", "young one", "{name}" |
 | Other | the player picks: he, she or they (default they) | as for the pronouns picked, or neutral terms |
 
 - **Dialogue tokens:** every line that refers to the player uses tokens (`{they}`, `{them}`, `{their}`, `{theyre}`, `{lad}`, `{title}`) and the game fills them in. Writers never hard-code a gender. Verb agreement ("they are" / "she is") is handled with paired tokens.
@@ -46,7 +46,7 @@ Bink asks: **"Have you tended a clockwork tree before?"**
 | Survive your first frost | Frost Brush Schematic, early |
 | Your first Prune | +1 trait choice at that first Prune |
 | Read a journal page | 1 Music Box (common) |
-| **All lessons done** | **Bink's Gold Star**: a permanent +5% Torque Trinket and a Wren's Archive entry |
+| **All lessons done** | **Bink's Gold Star**: a permanent +5% Torque Trinket and an Almanac entry |
 
 **Lessons for later systems.** Systems that open after the opening lessons each get one short lesson the first time they appear, using the same gold-ring lock: a gold ring circles the thing to use, and the rest of the screen waits until the player uses it. Each pays a small reward; skippers get the reward when the system opens.
 

@@ -49,6 +49,7 @@ static func fresh() -> Dictionary:
 		"hallmarks": [], "bink_pokes": 0, "errands_tried": [], "curios_touched": [], "golden_caught": 0,
 		"autumn_catch": 0, "autumn_of": -1, "jam_at": -1,
 		"visitor_done": false, "visitor_year": -1, "visitors": 0,
+		"caught": 0, "green_time": 0.0,
 	}
 
 
@@ -67,6 +68,8 @@ func tick(dt: float) -> void:
 	# The Valve Regulator: nudges the valve back into the green whenever it drops out.
 	if sim.has_fx("auto_valve") and int(sim.s.rings.refinery) > 0 and valve_left() <= 0.0:
 		nudge_valve(valve_at + float(cfg.valve_green) * 0.25)
+	elif valve_left() > 0.0 and not sim.has_fx("auto_valve"):
+		h.green_time = float(h.green_time) + dt
 	jam = maxf(0.0, jam - dt)
 	_tick_drop(dt)
 	_tick_bloom(dt)
@@ -239,7 +242,7 @@ func _tick_winter() -> void:
 
 ## The gold zone as a share of the dial, near its top.
 func zone() -> float:
-	return float(cfg.zone) * (1.0 + float(sim.tp.get("zone_wide", 0.0)))
+	return float(cfg.zone) * (1.0 + float(sim.tp.get("zone_wide", 0.0))) * sim.stat("zone")
 
 
 ## frac is how far the dial was wound when released (above 1.0 means overwound).
@@ -258,7 +261,8 @@ func strike(frac: float, beat := 0, quick := false) -> Dictionary:
 		return {"kind": "jam", "n": 0.0}
 	var clean := easy() or frac >= 1.0 - zone()
 	if not clean:
-		h.run = 0
+		if not sim.keeping.forgive_miss():
+			h.run = 0
 		return {"kind": "plain", "n": sim.tend()}
 	var run := 0 if easy() else int(h.run)
 	var mul := streak_mul(run)
@@ -285,8 +289,10 @@ func strike(frac: float, beat := 0, quick := false) -> Dictionary:
 		h.run = int(h.run) + 1
 		h.best_run = maxi(int(h.best_run), int(h.run))
 		run_marks()
+		sim.keeping.note_clean_strike()
 	h.strikes = int(h.strikes) + 1
-	sim.event.emit("strike", {"run": int(h.run), "mul": mul})
+	sim.add_craft(float(sim.bal.keeper.hand_craft.strike))
+	sim.event.emit("strike", {"run": int(h.run), "mul": mul, "beat": beat != 0 or not sim.s.get("beat_on", true) or easy()})
 	return {"kind": "clean", "n": n, "run": int(h.run), "mul": mul, "spread": spread}
 
 
@@ -355,13 +361,21 @@ func wind_share() -> float:
 
 # --- Branch actions ------------------------------------------------------------
 
+## How many ticks of Sap a full drop holds. It grows with the Keeper Level, so a drop is
+## still worth a click late on, when a couple of ticks would be lost in the Sap you hold.
+func drop_ticks() -> float:
+	var k := clampf(float(int(sim.s.level) - 1) / float(int(cfg.share_full_level) - 1), 0.0, 1.0)
+	return lerpf(float(cfg.drop_ticks), float(cfg.drop_ticks_full), k)
+
+
 func pump_tap() -> float:
 	if drop < 1.0:
 		return 0.0
 	drop = 0.0
-	var n := sim.potential("sap_tap") * float(cfg.drop_ticks) * sim.stat("drop")
+	var n := sim.potential("sap_tap") * drop_ticks() * sim.stat("drop")
 	sim.gain("sap", n)
 	h.drops = int(h.drops) + 1
+	sim.add_craft(float(sim.bal.keeper.hand_craft.drop))
 	return n
 
 
@@ -414,6 +428,7 @@ func pick_blossom() -> float:
 	var n := sim.potential("bloom") * float(cfg.pick_ticks) * sim.stat("pick")
 	sim.gain("blossoms", n)
 	h.picks = int(h.picks) + 1
+	sim.add_craft(float(sim.bal.keeper.hand_craft.pick))
 	return n
 
 
@@ -556,12 +571,27 @@ func _tick_orders() -> void:
 			continue
 		if h.orders.any(func(o: Dictionary) -> bool: return o.id == d.id):
 			continue
+		# Orders that belong to a season are only pinned up in that season, and the Board
+		# keeps two that suit the season it is.
+		if d.has("season") and d.season != sim.season():
+			continue
+		if not d.has("season") and _seasonal_waiting() and h.orders.filter(func(o: Dictionary) -> bool: return order_def(o).get("season", "") == sim.season()).size() < 2:
+			continue
 		var lap := (int(h.order_next) - 1) / pool.size()
 		var target := float(d.target)
 		if d.get("scale", true):
 			target = ceilf(target * pow(float(cfg.order_lap_mul), lap))
 		h.orders.append({"id": d.id, "start": sim.stat_of(d.stat), "target": target})
 		sim.event.emit("order_new", {"text": order_text(h.orders[-1])})
+
+
+## Whether an order for this season is still to be pinned up.
+func _seasonal_waiting() -> bool:
+	for d: Dictionary in cfg.orders:
+		if d.get("season", "") == sim.season() and not h.orders.any(func(o: Dictionary) -> bool: return o.id == d.id) \
+				and int(sim.s.thaw) >= int(d.get("need_thaw", 0)) and int(sim.s.prunes) >= int(d.get("need_prunes", 0)):
+			return true
+	return false
 
 
 func order_def(o: Dictionary) -> Dictionary:
@@ -658,6 +688,7 @@ func note_catch(golden: bool, by_hand: bool, wiggling := false) -> void:
 		if wiggling and by_hand:
 			hallmark("wiggle_gold")
 	if by_hand:
+		h.caught = int(h.caught) + 1
 		if int(h.autumn_of) != int(sim.s.seasons_seen):
 			h.autumn_of = int(sim.s.seasons_seen)
 			h.autumn_catch = 0
@@ -804,6 +835,17 @@ func lesson_gift(id: String) -> void:
 			OrchardPanel.chosen = sim.orchard.cfg.first_pair.duplicate()
 		"fork":
 			sim.s.grafts = int(sim.s.grafts) + 1
+		"lean":
+			sim.s.grafts = int(sim.s.grafts) + 2
+		"year", "almanac":
+			sim.give_box("tin", false)
+		"seedworks":
+			# A tenth of what the Cradle asks for, carried up by Bink.
+			sim.gain("gears", float(sim.keeping.k.seed_ask.get("gears", 0.0)) * 0.1)
+		"cards":
+			sim.skies.k.swaps = int(sim.skies.k.swaps) + 1
+		"binding":
+			sim.orchard.add_cutting(sim.orchard._random_kind())
 		"hillside":
 			# Pennies back for the first thing set down, and the basket ready to gather.
 			sim.town.add_pennies(20)

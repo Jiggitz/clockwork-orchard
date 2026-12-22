@@ -30,6 +30,19 @@ var ring: MeshInstance3D
 var hatch_pos := Vector3(3.2, 0.1, 4.6)
 var hillside: Hillside           ## the terraced plots below the glasshouse (0.0.1.07)
 var hill_view := false          ## the Orchard view: the camera out over the hillside
+var town: Hollowmere             ## the town in the valley (0.0.1.13)
+var town_view := false          ## the Spyglass View: the camera down in Hollowmere
+var town_yaw := 0.0             ## its own turn, tilt and distance, by drag and wheel
+var town_pitch := 0.52
+var town_dist := 30.0
+var _town_yaw_goal := 0.0
+var _town_pitch_goal := 0.52
+var _town_dist_goal := 30.0
+var _town := 0.0
+var _sweep := 0.0               ## seconds left of the look out over the valley as a Thaw Ring opens
+var _sweep_k := 0.0
+var _sweep_rate := 0.0
+const TOWN_Y := -8.7            ## Hollowmere stands on level ground
 var follow: Node3D = null       ## screenshots: who the close-up camera follows
 var hill_yaw := 0.0             ## the Orchard view's own turn, tilt and distance, by drag and wheel
 var hill_pitch := 0.733
@@ -61,7 +74,12 @@ var photo_pitch := 0.2
 var photo_dist := 12.0
 var turn_speed := 1.0
 var invert := false
-var drifting := false           ## the slow camera behind the main menu
+var drifting := false           ## the camera circling the glasshouse from outside, behind the main menu
+var orbit := ORBIT_FROM         ## how far round the glasshouse it has come, in radians
+const ORBIT_FROM := 0.12        ## first sight: Hollowmere and the low sun behind the glass
+const ORBIT_SECONDS := 210.0    ## once round
+const ORBIT_FAR := 41.0
+const MENU_THAW := 420.0        ## the whole valley in colour, hills and all
 var _drift := 0.0
 var _petal_share := 1.0
 var close_up := Vector3.ZERO      ## screenshots: a camera offset from Bink, or zero
@@ -115,6 +133,9 @@ func _ready() -> void:
 	hillside = Hillside.new()
 	add_child(hillside)
 	hillside.build(self)
+	town = Hollowmere.new()
+	add_child(town)
+	town.build(self)
 	tree = ClockTree.new()
 	add_child(tree)
 	bink = BinkBody.new()
@@ -341,6 +362,8 @@ func _build_planter() -> void:
 	core_mat.emission_energy_multiplier = 2.4
 	var at := Vector3(0.80, 1.2, 0.12)
 	var seed_m := SphereMesh.new()
+	seed_m.radial_segments = 20   # sized to how small it is on screen (the default is 64 by 32)
+	seed_m.rings = 10
 	seed_m.radius = 0.13
 	seed_m.height = 0.34
 	_mesh(seed_m, core_mat, at, false)
@@ -533,11 +556,23 @@ func height(x: float, z: float) -> float:
 	var calm := smoothstep(3.0, 16.0, w)
 	y += hills * lerpf(0.0, 1.0, calm) - (1.0 - smoothstep(1.5, 5.0, w)) * 0.8 * smoothstep(22.0, 34.0, d)
 	var m := smoothstep(105.0, 215.0, d)
-	y += m * (16.0 + absf(_noise.get_noise_2d(x * 0.7 + 90.0, z * 0.7)) * 70.0)
+	# The last hills fall away again, so no peak is cut flat at the edge of the world.
+	y += m * (16.0 + absf(_noise.get_noise_2d(x * 0.7 + 90.0, z * 0.7)) * 70.0) * (1.0 - 0.75 * smoothstep(205.0, 248.0, d))
+	y = lerpf(TOWN_Y, y, smoothstep(21.0, 29.0, Vector2(x + 13.0, z + 42.0).length()))
 	var t := terrace_at(x, z)
 	if t.x >= 0.0:
 		y = lerpf(y, _slope_y(HILL_ROWS[int(t.x)]), t.y)
 	return y
+
+
+## Ground kept clear for the Still Hollows and the homes of The Returning.
+func _wayside_near(p: Vector3, r: float) -> bool:
+	var v: Dictionary = Game.balance.valley
+	for list: Array in [v.hollows, v.homes]:
+		for h: Dictionary in list:
+			if Vector2(p.x - float(h.at[0]), p.z - float(h.at[1])).length() < r:
+				return true
+	return false
 
 
 func _valley_mat(grass: Variant = null) -> ShaderMaterial:
@@ -595,7 +630,7 @@ func _build_valley() -> void:
 		var a := _rng.randf() * TAU
 		var d := _rng.randf_range(21.0, 135.0)
 		var p := Vector3(cos(a) * d, 0, sin(a) * d)
-		if _noise.get_noise_2d(p.x * 2.2 + 300.0, p.z * 2.2) < (0.04 if d > 45.0 else 0.2) or absf(p.x - _river_x(p.z)) < 6.0 or p.distance_to(Vector3(-13, 0, -42)) < 13.0 or _near_hill(p):
+		if _noise.get_noise_2d(p.x * 2.2 + 300.0, p.z * 2.2) < (0.04 if d > 45.0 else 0.2) or absf(p.x - _river_x(p.z)) < 6.0 or p.distance_to(Vector3(-13, 0, -42)) < 25.0 or _near_hill(p) or _wayside_near(p, 4.5):
 			continue
 		p.y = height(p.x, p.z)
 		var s := _rng.randf_range(0.8, 1.6)
@@ -625,9 +660,13 @@ func _build_valley() -> void:
 		if i >= 17:
 			var a := _rng.randf() * TAU
 			p = Vector3(cos(a), 0, sin(a)) * _rng.randf_range(34.0, 70.0)
+		# The middle of town is built house by house (Hollowmere); these stand round its edge.
+		var off := p - Vector3(-13, 0, -42)
+		if off.length() < 24.0:
+			p = Vector3(-13, 0, -42) + off.normalized() * _rng.randf_range(24.0, 33.0)
 		if absf(p.x - _river_x(p.z)) < 6.5:
 			p.x += 14.0
-		if _near_hill(p):
+		if _near_hill(p) or _wayside_near(p, 7.5):
 			continue
 		var ok := true
 		for h: Transform3D in homes:
@@ -642,15 +681,6 @@ func _build_valley() -> void:
 	_windows.emission_enabled = true
 	_windows.emission = Color(1.0, 0.65, 0.25)
 	_scatter(win.commit(), homes, _windows)
-	# The clock tower that stopped.
-	var tower := Meshes.begin()
-	Meshes.box_into(tower, Vector3(2.4, 9.0, 2.4), Transform3D(Basis.IDENTITY, Vector3(0, 3.5, 0)))
-	Meshes.box_into(tower, Vector3(2.9, 2.6, 2.9), Transform3D(Basis.IDENTITY, Vector3(0, 8.8, 0)))
-	var tp := Vector3(-12, height(-12, -41), -41)
-	_mesh(tower.commit(), _valley_mat(Color(0.70, 0.62, 0.50)), tp, false)
-	_mesh(Meshes.lathe([Vector2(2.2, 10.0), Vector2(0.9, 12.0), Vector2(0.0, 15.5)], 8, false), _valley_mat(Color(0.26, 0.42, 0.38)), tp, false)
-	var face := _mesh(Meshes.lathe([Vector2(1.05, 0.0), Vector2(1.0, 0.06), Vector2(0, 0.06)], 28), _flat(Color(0.95, 0.88, 0.70)), tp + Vector3(0, 8.8, 1.46), false)
-	face.rotation.x = PI / 2
 
 
 func set_glass_tint(c: Color) -> void:
@@ -954,6 +984,15 @@ func set_season(id: String, at_once := false) -> void:
 	_snow_near.emitting = id == "winter"
 
 
+## The lit lamps of the Lamplit Road and the Still Hollows, for the valley's own ground.
+func set_patches(lamps: PackedVector3Array, hollows: PackedVector3Array) -> void:
+	for m in _valley:
+		m.set_shader_parameter("lamps", lamps)
+		m.set_shader_parameter("hollows", hollows)
+	if town:
+		town.set_patches(lamps, hollows)
+
+
 func set_thaw(r: float, at_once := false) -> void:
 	_thaw_goal = r
 	if at_once:
@@ -967,6 +1006,8 @@ func apply_options(o: Settings) -> void:
 	sun.shadow_enabled = g.shadows != "off"
 	var tier: int = {"off": 0, "low": 0, "medium": 1, "high": 2, "ultra": 3}[g.shadows]
 	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096, 8192][tier], true)
+	# Every split draws the scene's shadows again, so the Low setting uses two of them.
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if g.shadows == "low" else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA][tier])
 	vp.msaa_3d = {"msaa2": Viewport.MSAA_2X, "msaa4": Viewport.MSAA_4X}.get(g.aa, Viewport.MSAA_DISABLED)
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if g.aa == "fxaa" else Viewport.SCREEN_SPACE_AA_DISABLED
@@ -998,7 +1039,10 @@ func settle(s: Sim) -> void:
 	show_ring("")
 	at_desk = false
 	hill_view = false
-	dusk = 0.0
+	town_view = false
+	_sweep = 0.0
+	if not drifting and _drift <= 0.0:
+		dusk = 0.0
 	dusk_goal = 0.0
 	yaw = 0.57
 	_yaw_v = 0.0
@@ -1006,7 +1050,7 @@ func settle(s: Sim) -> void:
 	_zoom_goal = 1.0
 	tree.set_rings(s.s.rings, true)
 	set_season(s.season(), true)
-	set_thaw(s.thaw_radius(), true)
+	set_thaw(MENU_THAW if drifting else s.thaw_radius(), true)
 
 
 func _apply_look() -> void:
@@ -1037,6 +1081,8 @@ func _apply_look() -> void:
 	tree.set_leaf_look(l.lit, l.mix)
 	if hillside:
 		hillside.set_lamp(float(l.lamp), dusk)
+	if town:
+		town.set_look(_thaw, float(l.snow), float(l.lamp))
 	((_motes.process_material) as ParticleProcessMaterial).color = l.mote
 
 
@@ -1064,7 +1110,12 @@ func _dusked(l: Dictionary) -> Dictionary:
 
 func advance(dt: float) -> void:
 	_t += dt
-	dusk = move_toward(dusk, dusk_goal if photo else maxf(dusk_goal, dusk_season), dt * 0.25)
+	if drifting:
+		# Sunset at first sight, lantern-lit evening on the far side, and round again.
+		orbit = wrapf(orbit + dt * TAU / ORBIT_SECONDS, 0.0, TAU)
+		dusk = 0.58 - 0.24 * cos(orbit - ORBIT_FROM)
+	else:
+		dusk = move_toward(dusk, dusk_goal if photo else maxf(dusk_goal, dusk_season), dt * 0.25)
 	if absf(dusk - _dusk_shown) > 0.004 and not look.is_empty():
 		_dusk_shown = dusk
 		_apply_look()
@@ -1078,7 +1129,15 @@ func advance(dt: float) -> void:
 		if done:
 			look = goal.duplicate()
 		_apply_look()
-	_thaw = move_toward(_thaw, _thaw_goal, dt * maxf(0.4, absf(_thaw_goal - _thaw) * 0.5))
+	if _sweep > 0.0:
+		# A Thaw Ring opening: the colour runs out across the valley while the camera watches.
+		_sweep -= dt
+		if _sweep < 6.4:
+			_thaw = move_toward(_thaw, _thaw_goal, dt * _sweep_rate)
+	else:
+		_thaw = move_toward(_thaw, _thaw_goal, dt * maxf(0.4, absf(_thaw_goal - _thaw) * 0.5))
+	town.set_look(_thaw, look.get("snow", 0.0), _dusked(look).get("lamp", 1.0) if not look.is_empty() else 1.0)
+	town.advance(dt, _town > 0.01 or photo or _sweep > 0.0 or drifting)
 	_flow += dt * (1.0 - look.get("snow", 0.0) * 0.7)
 	if hillside:
 		hillside.garden.set_thaw(_thaw)
@@ -1101,7 +1160,24 @@ func advance(dt: float) -> void:
 	bink.advance(dt, cam.global_position)
 
 
+## Looks out over the valley for a few seconds while a Thaw Ring opens from `from`.
+func sweep(from: float) -> void:
+	if photo or drifting:
+		return
+	_thaw = minf(_thaw, from)
+	_sweep = 8.0
+	_sweep_rate = maxf(1.0, absf(_thaw_goal - _thaw) / 5.0)
+
+
+func sweeping() -> bool:
+	return _sweep > 0.0
+
+
 func drag(rel: Vector2) -> void:
+	if town_view:
+		_town_yaw_goal -= rel.x * 0.004 * turn_speed
+		_town_pitch_goal = clampf(_town_pitch_goal + rel.y * 0.003 * turn_speed * (-1.0 if invert else 1.0), 0.34, 1.2)
+		return
 	if hill_view:
 		# Out over the hillside: turn round the terraces and tilt, within the view of them.
 		_hill_yaw_goal = clampf(_hill_yaw_goal - rel.x * 0.004 * turn_speed, -1.25, 1.25)
@@ -1113,10 +1189,23 @@ func drag(rel: Vector2) -> void:
 
 
 func zoom_by(f: float) -> void:
+	if town_view:
+		_town_dist_goal = clampf(_town_dist_goal * f, 13.0, 46.0)
+		return
 	if hill_view:
 		_hill_dist_goal = clampf(_hill_dist_goal * f, 8.0, 34.0)
 		return
 	_zoom_goal = clampf(_zoom_goal * f, 0.55, 1.45)
+
+
+## How far the camera has left the tree, for the hillside, the desk, the Spyglass View or a Thaw Ring sweep: 0 at the tree, 1 away.
+func away() -> float:
+	return maxf(maxf(_hill, _desk), maxf(_town, _sweep_k))
+
+
+## Straight across the glasshouse from Hollowmere, as an angle for the camera.
+static func menu_side() -> float:
+	return atan2(13.0, 42.0)
 
 
 func _advance_cam(dt: float) -> void:
@@ -1134,15 +1223,27 @@ func _advance_cam(dt: float) -> void:
 	pos.y = maxf(pos.y, 0.7)
 	_drift = move_toward(_drift, 1.0 if drifting else 0.0, dt * 0.7)
 	if _drift > 0.0:
-		# A slow look around the glasshouse, with the tree off to the right of the menu.
+		# Round the glasshouse from outside, the dome off to the right of the menu. Going in
+		# and out it swings on the same circle, so it never passes through the tree.
 		var k := smoothstep(0.0, 1.0, _drift)
-		var a := y + sin(_t * 0.045) * 0.55 * k
-		var far := lerpf(dist, 13.6 + sin(_t * 0.06) * 0.9, k)
-		var lift := p + (0.05 + sin(_t * 0.05) * 0.06) * k
-		pos = target + Vector3(sin(a) * cos(lift), sin(lift), cos(a) * cos(lift)) * far
-		pos.y = maxf(pos.y, 0.7)
-		cam.h_offset = -2.6 * k
+		var a := orbit + World.menu_side()
+		var far := ORBIT_FAR + 2.0 * sin(orbit * 2.0)
+		var up := 10.5 + 4.5 * cos(orbit - ORBIT_FROM)   # high enough at first to see the town past the floor
+		# Up and over the Great Tree on the hillside, so it stands below the glass, not across it.
+		var hill := wrapf(a - atan2(cos(HILL_A), sin(HILL_A)), -PI, PI)
+		up += 9.0 * exp(-hill * hill / 0.32)
+		var ground := height(sin(a) * far, cos(a) * far) + 9.0
+		up = 0.5 * (up + ground + sqrt((up - ground) * (up - ground) + 4.0))   # over the treetops, with no jolt
+		var az := lerp_angle(y, a, k)
+		var out := lerpf(Vector2(pos.x, pos.z).length(), far, k)
+		pos = Vector3(sin(az) * out, lerpf(pos.y, up, k), cos(az) * out)
+		target = target.lerp(Vector3(0, 5.6, 0), k)
+		cam.h_offset = -7.6 * k
+		_glass.set_shader_parameter("outside", k)
+		_sky.set_shader_parameter("stars", smoothstep(0.50, 0.80, dusk) * k)
 	elif cam.h_offset != 0.0:
+		_glass.set_shader_parameter("outside", 0.0)
+		_sky.set_shader_parameter("stars", 0.0)
 		cam.h_offset = 0.0
 	_desk = move_toward(_desk, 1.0 if at_desk else 0.0, dt * 0.8)
 	var d := smoothstep(0.0, 1.0, _desk)
@@ -1165,6 +1266,27 @@ func _advance_cam(dt: float) -> void:
 		from.y = maxf(from.y, height(from.x, from.z) + 1.2)
 		pos = pos.lerp(from, hk)
 		target = target.lerp(look_at, hk)
+	_town = move_toward(_town, 1.0 if town_view else 0.0, dt * 0.5)
+	var tk := smoothstep(0.0, 1.0, _town)
+	var tc := Hollowmere.center() + Vector3(0, TOWN_Y + 2.2, 0)
+	var home := Vector3(13, 0, 42).normalized()
+	if tk > 0.0:
+		# The Spyglass View: down in Hollowmere, turning all the way round the square.
+		town_yaw = lerpf(town_yaw, _town_yaw_goal, 1.0 - exp(-dt * 8.0))
+		town_pitch = lerpf(town_pitch, _town_pitch_goal, 1.0 - exp(-dt * 8.0))
+		town_dist = lerpf(town_dist, _town_dist_goal, 1.0 - exp(-dt * 6.0))
+		var way := home.rotated(Vector3.UP, town_yaw)
+		var from := tc + (way * cos(town_pitch) + Vector3(0, sin(town_pitch), 0)) * town_dist
+		from.y = maxf(from.y, height(from.x, from.z) + 1.2)
+		# Rise over the glass on the way out rather than through it.
+		var arc := sin(tk * PI) * 9.0
+		pos = pos.lerp(from, tk) + Vector3(0, arc, 0)
+		target = target.lerp(tc, tk)
+	_sweep_k = move_toward(_sweep_k, 1.0 if _sweep > 0.8 else 0.0, dt * 0.8)
+	if _sweep_k > 0.0 and tk < 1.0:
+		var sk := smoothstep(0.0, 1.0, _sweep_k)
+		pos = pos.lerp(home * 20.0 + Vector3(0, 27.0, 0), sk)
+		target = target.lerp(tc * Vector3(0.6, 1.0, 0.6), sk)
 	if photo:
 		target = photo_target
 		pos = target + Vector3(sin(photo_yaw) * cos(photo_pitch), sin(photo_pitch), cos(photo_yaw) * cos(photo_pitch)) * photo_dist

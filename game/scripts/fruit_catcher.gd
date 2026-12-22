@@ -54,6 +54,8 @@ func build(brass: Material, copper: Material, apple: Mesh, apple_mat: Material) 
 	_arm2 = _rod(L2, 0.04, brass)
 	_elbow = MeshInstance3D.new()
 	var ball := SphereMesh.new()
+	ball.radial_segments = 16   # sized to how small it is on screen (the default is 64 by 32)
+	ball.rings = 8
 	ball.radius = 0.075
 	ball.height = 0.15
 	_elbow.mesh = ball
@@ -64,6 +66,8 @@ func build(brass: Material, copper: Material, apple: Mesh, apple_mat: Material) 
 	add_child(_hoop)
 	var ring := MeshInstance3D.new()
 	var tor := TorusMesh.new()
+	tor.rings = 24   # the default is 64 by 32
+	tor.ring_segments = 8
 	tor.inner_radius = 0.17
 	tor.outer_radius = 0.2
 	ring.mesh = tor

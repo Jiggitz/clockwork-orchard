@@ -290,6 +290,6 @@ BINK: I'll just... keep the page... open.
 
 *The player returns to the start of scene 5.3 with every earlier choice intact. overwind is unchanged, so "One more turn" is still offered. The player is free not to take it.*
 
-*Rewards for having seen the failure: the hidden Hallmark "Nobody Asked How" ("You gave her one more turn."), a black-edged page in the Archive titled "The summer that stayed", and one new line from Bink at the door:*
+*Rewards for having seen the failure: the hidden Hallmark "Nobody Asked How" ("You gave her one more turn."), a black-edged page in the Almanac's Journal titled "The summer that stayed", and one new line from Bink at the door:*
 
 BINK (worried): I had the strangest dream while Hesk was carrying me. Everybody stopped. I was the only one left. Don't wind it, {name}. Whatever she says to you. Don't wind it.

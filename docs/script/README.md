@@ -25,7 +25,7 @@ Not in these files yet: everyday lines for the three Second Spring valleys (thei
 - `> A.` `> B.` `> C.` are the player's replies. Text in [square brackets] after a reply is what the game saves.
 - `{name}`, `{lad}`, `{they}` and the other curly-bracket words are filled in by the game, exactly as in Act I.
 - *Italic lines* are stage directions: what the player sees or does. They are never shown as text.
-- **PAGE** is a journal page. Pages go to the Archive.
+- **PAGE** is a journal page. Pages are kept in the Almanac, under Journal. (The Almanac is Bink's book and the bottom-right menu. "The Archive" in this script always means Wren's real archive building in Hollowmere, never a menu.)
 
 ## What the game saves
 

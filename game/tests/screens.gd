@@ -36,8 +36,32 @@ func _ready() -> void:
 		await _dev(dir, sim, hud)
 		get_tree().quit()
 		return
+	if Game.args.get("only", "") == "pacing":
+		await _pacing(dir, sim, hud)
+		get_tree().quit()
+		return
+	if Game.args.get("only", "") == "almanac":
+		await _almanac(dir, sim, hud)
+		get_tree().quit()
+		return
+	if Game.args.get("only", "") == "town":
+		await _town(dir, sim, hud)
+		get_tree().quit()
+		return
 	if Game.args.get("only", "") == "hilltree":
 		await _hilltree(dir, sim, hud)
+		get_tree().quit()
+		return
+	if Game.args.get("only", "") == "cast":
+		await _cast(dir)
+		get_tree().quit()
+		return
+	if Game.args.get("only", "") == "bink":
+		await _bink(dir, hud)
+		get_tree().quit()
+		return
+	if Game.args.get("only", "") == "marrow":
+		await _marrow(dir, sim, hud)
 		get_tree().quit()
 		return
 	if Game.args.get("only", "") == "hill":
@@ -186,6 +210,200 @@ func _dev(dir: String, sim: Sim, hud: Hud) -> void:
 	await _shot(dir, "9-story-check")
 
 
+## The developer menu's cast viewer (0.0.1.13): each of the eight models on the stand, then
+## one turned and one zoomed in on, as a drag and the wheel leave them.
+func _cast(dir: String) -> void:
+	main._to_menu()
+	await get_tree().create_timer(1.0).timeout
+	var menu: Menu = main.menu
+	menu._open_dev_box()
+	var line: LineEdit = menu.dev_box.find_children("*", "LineEdit", true, false)[0]
+	line.text = "2026cast"
+	line.text_submitted.emit(line.text)
+	await get_tree().create_timer(0.5).timeout
+	await _shot(dir, "cast-0-button")
+	for b: Button in menu.root.find_children("*", "Button", true, false):
+		if b.text.begins_with("Cast viewer"):
+			b.pressed.emit()
+			break
+	await get_tree().create_timer(1.0).timeout
+	var v: CastViewer = menu.cast
+	for c: Array in CastViewer.CAST:
+		v.show_model(c[0])
+		await get_tree().create_timer(1.0).timeout
+		print("cast %s: %d triangles" % [c[0], v.triangles()])
+		await _shot(dir, "cast-%s" % String(c[0]).to_lower().replace(" ", "-"))
+	v.show_model("Wren")
+	v._yaw = 2.6
+	v._dist = 0.75
+	v._mid = 0.9
+	v._aim()
+	await get_tree().create_timer(1.0).timeout
+	await _shot(dir, "cast-wren-turned-close")
+
+
+## Bink's full 3D model (0.0.1.13): from the game's own camera, then close up in every pose
+## she has: standing, sitting, mid-hop, trotting, talking, and each moment of her play.
+## --poses=a,b picks some of them.
+func _bink(dir: String, hud: Hud) -> void:
+	var w: World = main.world
+	var b: BinkBody = w.bink
+	var play: BinkPlay = b.play
+	play.quiet = true
+	hud.root.visible = false
+	b.hold(false, 0)
+	await get_tree().create_timer(1.5).timeout
+	await _shot(dir, "bink-0-game-view")
+	for mi: MeshInstance3D in b._skel.find_children("*", "MeshInstance3D", false, false):
+		var surf: Dictionary = RenderingServer.mesh_get_surface(mi.mesh.get_rid(), 0)
+		print("bink lods: %d" % (surf.get("lods", []) as Array).size())
+	# A blink, as the game's own camera sees it.
+	get_tree().paused = true
+	for l: Node3D in b._lids:
+		l.rotation.x = 1.35
+	await _shot(dir, "bink-0-game-view-blink")
+	get_tree().paused = false
+	var cam := Camera3D.new()
+	cam.fov = 26.0
+	w.add_child(cam)
+	cam.make_current()
+	# name, pose (or ""), sitting, seconds to settle, extra
+	var all := [["stand", "", 0.0, 1.2, ""], ["blink", "", 0.0, 1.2, "blink"], ["sit", "", 1.0, 1.6, ""], ["hop", "", 0.0, 0.2, "hop"], ["trot-a", "", 0.0, 0.6, "trot0"], ["trot-b", "", 0.0, 0.6, "trot1"],
+		["talk", "", 1.0, 1.2, "talk"], ["sniff", "sniff", 0.0, 1.4, ""], ["look-back", "look_back", 0.0, 1.4, ""], ["crouch", "crouch", 0.0, 1.4, ""],
+		["bat", "bat", 0.0, 0.5, ""], ["watch-up", "watch_up", 1.0, 1.5, ""], ["swat-up", "swat_up", 1.0, 1.35, ""], ["sit-tuck", "sit_tuck", 1.0, 1.6, ""],
+		["knead", "knead", 1.0, 1.5, ""], ["stretch", "stretch", 0.0, 1.4, ""], ["yawn", "yawn", 1.0, 1.0, ""], ["wash", "wash", 1.0, 1.8, ""],
+		["wipe", "wipe", 1.0, 1.8, ""], ["loaf", "loaf", 0.0, 2.0, ""], ["curl", "curl", 0.0, 3.6, ""], ["greet", "greet", 1.0, 1.5, ""]]
+	var pick: PackedStringArray = str(Game.args.get("poses", "")).split(",", false)
+	for q: Array in all:
+		if not pick.is_empty() and not str(q[0]) in pick:
+			continue
+		get_tree().paused = false
+		play.stop()
+		play.extra = {}
+		b.talking = q[4] == "talk"
+		b.hold(q[2] > 0.5, 0)
+		b._walk = 0.0
+		if q[1] != "":
+			play.running = "shot"
+			play.feet = b.position + Vector3(0, BinkBody.STAND, 0)
+			play._steps = [{"k": "pose", "p": q[1], "t": 2.8 if q[1] in ["stretch", "yawn", "bat"] else 1.0e6, "sit": q[2]}]
+			play._st = 0.0
+			if q[1] == "bat":
+				play._steps[0].t = 1.0
+		await get_tree().create_timer(float(q[3])).timeout
+		get_tree().paused = true
+		if q[4] == "hop":
+			b._hop = 0.5
+			b._place(b.angle, 0.13)
+			b._mood_and_parts(0.001, 0.0, 1.0)
+		elif str(q[4]).begins_with("trot"):
+			b._walk = 1.0
+			b._stride = PI * (0.0 if q[4] == "trot0" else 0.5)
+			b._mood_and_parts(0.001, 0.0, 0.0)
+		elif q[4] == "talk":
+			b._jaw(1.0)
+		elif q[4] == "blink":
+			for l: Node3D in b._lids:
+				l.rotation.x = 1.35
+		for v: Array in [["front", 0.45], ["side", -0.9], ["back", 0.45 + PI * 1.15]]:
+			var yaw: float = b.rotation.y + float(v[1])
+			var at: Vector3 = b.global_position + Vector3(0, 0.08, 0)
+			cam.look_at_from_position(at + Vector3(sin(yaw) * 3.0, 0.5, cos(yaw) * 3.0), at)
+			await _shot(dir, "bink-%s-%s" % [q[0], v[0]])
+		# Her face, close.
+		var head: Vector3 = b._skel.global_transform * b._skel.get_bone_global_pose(b._bones.head).origin + Vector3(0, 0.06, 0)
+		var to_cam := (w.cam.global_position - head).normalized()
+		cam.look_at_from_position(head + to_cam * 1.2, head)
+		await _shot(dir, "bink-%s-face" % q[0])
+	get_tree().paused = false
+	play.stop()
+	b.talking = false
+	if pick.is_empty() or "trip" in pick:
+		await _bink_trip(dir, b, cam, w)
+	cam.queue_free()
+	w.cam.make_current()
+
+
+## Her errand trip, stepped by hand so each moment can be looked at: the leap off the
+## planter, the trot away, the trot back and the leap up again.
+func _bink_trip(dir: String, b: BinkBody, cam: Camera3D, w: World) -> void:
+	b.come_home_now()
+	b.hold(false, 0)
+	await get_tree().create_timer(1.0).timeout
+	get_tree().paused = true
+	var c := w.cam.global_position
+	var you := atan2(c.x, c.z)
+	var t := 0.0
+	b.away = true
+	var marks := [[0.35, "1-leap-down"], [1.2, "2-trot-out-a"], [1.5, "3-trot-out-b"]]
+	for m: Array in marks:
+		while t < float(m[0]):
+			b._advance_trip(0.05, you)
+			t += 0.05
+		var at: Vector3 = b.global_position + Vector3(0, -0.2, 0)
+		cam.look_at_from_position(at + (c - at).normalized() * 3.2, at)
+		await _shot(dir, "bink-trip-%s" % m[1])
+	b._trip = "gone"
+	b.away = false
+	var walk_s := (b._trip_down.distance_to(b._trip_dir * BinkBody.GONE_AT)) / BinkBody.TROT
+	t = 0.0
+	marks = [[walk_s - 0.6, "4-trot-back"], [walk_s + 0.4, "5-leap-up"], [walk_s + 1.2, "6-home"]]
+	for m: Array in marks:
+		while t < float(m[0]):
+			b._advance_trip(0.05, you)
+			t += 0.05
+		var at: Vector3 = b.global_position + Vector3(0, -0.2, 0)
+		cam.look_at_from_position(at + (c - at).normalized() * 3.2, at)
+		await _shot(dir, "bink-trip-%s" % m[1])
+	print("bink trip: home again = %s" % b.is_home())
+	b.come_home_now()
+	get_tree().paused = false
+
+
+## Marrow's full 3D model (0.0.1.13) on his walk: from the Orchard view's own camera, then
+## from close by, mid-stride and with a hand up to talk, front, side and back.
+func _marrow(dir: String, sim: Sim, hud: Hud) -> void:
+	var w: World = main.world
+	if not sim.orchard.planted():
+		sim.orchard._plant()
+	hud.root.visible = false
+	sim.s.season = 1
+	w.set_season("summer", true)
+	hud.toggle_panel("hillside")
+	await get_tree().create_timer(3.5).timeout
+	hud.root.visible = false
+	var wk: HillWalker = main.orchard_view.walker
+	wk.start()
+	wk._row = 1
+	wk._a = World.HILL_A + 0.25
+	await get_tree().create_timer(2.6).timeout
+	await _shot(dir, "marrow-1-view-walking")
+	var cam := Camera3D.new()
+	cam.fov = 30.0
+	w.add_child(cam)
+	cam.make_current()
+	# Held still at each end of the stride, then with a hand up to talk.
+	get_tree().paused = true
+	var views := [["front", 0.0, 6.0, 1.1], ["side", -90.0, 6.0, 1.1], ["back", 180.0, 6.0, 1.1]]
+	for pose_now: Array in [["2-stride-a", PI * 0.5, 1.0, 0.0], ["3-stride-b", PI * 1.5, 1.0, 0.0], ["4-talk", 0.0, 0.0, 1.0], ["5-idle", 0.0, 0.0, 0.0]]:
+		wk._fig.pose(0.0, pose_now[1], pose_now[2], pose_now[3])
+		for v: Array in views:
+			var yaw: float = wk._body.rotation.y + deg_to_rad(v[1])
+			var at: Vector3 = wk.global_position + Vector3(0, v[3], 0)
+			cam.look_at_from_position(at + Vector3(sin(yaw), 0.05, cos(yaw)) * float(v[2]), at)
+			await _shot(dir, "marrow-%s-%s" % [pose_now[0], v[0]])
+	var face_yaw: float = wk._body.rotation.y + 0.17
+	var face_at: Vector3 = wk.global_position + Vector3(0, 1.85, 0)
+	cam.look_at_from_position(face_at + Vector3(sin(face_yaw), 0.05, cos(face_yaw)) * 2.2, face_at)
+	await _shot(dir, "marrow-6-face")
+	wk._fig.pose(0.0, PI * 0.5, 1.0, 0.0)
+	cam.queue_free()
+	w.cam.make_current()
+	await _shot(dir, "marrow-7-view-stride")
+	get_tree().paused = false
+	print("MARROW bones=", wk._fig._sk.get_bone_count(), " mats=", wk._mats.size())
+
+
 ## The hillside (0.0.1.07): the Orchard view by day and at dusk, dressed the real way.
 func _hill(dir: String, sim: Sim, hud: Hud) -> void:
 	var w: World = main.world
@@ -331,3 +549,332 @@ func _hilltree(dir: String, sim: Sim, hud: Hud) -> void:
 	w.set_season("autumn", true)
 	await get_tree().create_timer(2.5).timeout
 	await _shot(dir, "t12-autumn-back")
+
+
+## Hollowmere through the spyglass. --stage=frost|ring1|ring2|awake|dusk|panel|shelf  --cut=wide|square|mill|east
+func _town(dir: String, sim: Sim, hud: Hud) -> void:
+	var w: World = main.world
+	var vl := sim.valley
+	var stage: String = Game.args.get("stage", "awake")
+	if stage == "sill":
+		# Windowsill mode at each of its sizes, and the full game after coming back.
+		for y: String in Sim.YIELDS:
+			sim.gain(y, 5.0e6)
+		for mid: Dictionary in Game.text.lessons:
+			if not mid.id in sim.s.lessons:
+				sim.s.lessons.append(mid.id)
+		await get_tree().create_timer(1.5).timeout
+		if hud.lesson.visible:
+			hud._end_talk()
+		await get_tree().create_timer(6.0).timeout
+		print("enter ", hud.sill.enter())
+		for i in Windowsill.SIZES.size():
+			hud.sill.set_size(i)
+			await get_tree().create_timer(1.5).timeout
+			await _shot(dir, "sill-%s" % Windowsill.SIZE_NAMES[i].to_lower())
+		main.hands_view.begin_wind("trunk")
+		sim.hands.h.streak = 12
+		await get_tree().create_timer(0.6).timeout
+		await _shot(dir, "sill-winding")
+		main.hands_view.end_wind() if main.hands_view.has_method("end_wind") else main._release_wind()
+		hud.sill.leave()
+		await get_tree().create_timer(1.5).timeout
+		await _shot(dir, "sill-back")
+		return
+	var cuts: Array = [["wide", 0.0, 0.62, 34.0], ["square", 0.5, 0.5, 19.0], ["mill", -1.2, 0.55, 22.0], ["east", 1.9, 0.5, 22.0]]
+	var want: String = Game.args.get("cut", "")
+	sim.s.season = 1
+	sim.s.season_t = 5.0
+	w.set_season(sim.season(), true)
+	sim.s.prunes = 5
+	for y: String in Sim.YIELDS:
+		sim.gain(y, 5.0e6)
+	sim.town.add_pennies(500)
+	for k in 3:
+		sim.town.t.fruit.append({"marks": ["frost", "gold"], "sealed": false})
+	# Pictures of the town skip the Bell Meetings unless a cut asks for one.
+	vl.v.meets = {"1": "old", "2": "old"}
+	for mid: String in ["meeting1", "meeting2", "kitchen"]:
+		if not mid in sim.s.lessons:
+			sim.s.lessons.append(mid)
+	sim.s.thaw = {"frost": 0, "ring1": 1}.get(stage, 2)
+	sim.s.warmth = 0.0 if stage == "frost" else sim.thaw_ask(int(sim.s.thaw) - 1) + 1.0
+	await get_tree().create_timer(1.5).timeout
+	var give := func(id: String, n: int) -> void:
+		for i in mini(n, vl.list_of(id).size()):
+			vl.give(id, i)
+	match stage:
+		"ring1":
+			give.call("apiary", 1)
+			vl.release("kite")
+		"ring2", "panel":
+			give.call("apiary", 9)
+			give.call("well", 9)
+			give.call("mill", 2)
+			for id: String in ["kite", "pail", "hoop", "washing", "dog"]:
+				vl.release(id)
+		"awake", "dusk", "shelf", "way":
+			for id: String in ["apiary", "well", "mill", "bakehouse"]:
+				give.call(id, 9)
+			await get_tree().create_timer(1.5).timeout
+			give.call("tower", 9)
+			for m: Dictionary in vl.cfg.moments:
+				vl.release(m.id)
+			vl.v.keeps = ["twig", "stake", "honey", "bee", "stone", "ribbon", "medal", "tail", "trowel", "feather"]
+	if stage == "way":
+		await _way(dir, sim, hud)
+		return
+	w.set_thaw(sim.thaw_radius(), true)
+	await get_tree().create_timer(1.0).timeout
+	if hud.lesson.visible:
+		hud._end_talk()
+	if stage == "shelf":
+		hud.root.visible = false
+		w.photo = true
+		w.photo_target = ValleyView.SHELF_AT + Vector3(0, 1.4, 0)
+		w.photo_dist = 3.6
+		w.photo_yaw = atan2(-ValleyView.SHELF_AT.x, -ValleyView.SHELF_AT.z)
+		w.photo_pitch = 0.12
+		await get_tree().create_timer(1.5).timeout
+		await _shot(dir, "town-shelf")
+		w.photo_dist = 1.7
+		w.photo_target = ValleyView.SHELF_AT + Vector3(0, 1.5, 0)
+		await get_tree().create_timer(1.0).timeout
+		await _shot(dir, "town-shelf-close")
+		return
+	if stage == "panel":
+		for t: String in ["mending", "market"]:
+			ValleyPanel.tab = t
+			if hud.panel_open != "town":
+				hud.toggle_panel("town")
+			else:
+				hud._fill_panel()
+			await get_tree().create_timer(3.0 if t == "mending" else 1.0).timeout
+			await _shot(dir, "town-panel-" + t)
+		return
+	hud.root.visible = false
+	w.town_view = true
+	if stage == "dusk":
+		w.dusk_goal = 1.0
+	var first := true
+	for c: Array in cuts:
+		if want != "" and want != c[0]:
+			continue
+		w._town_yaw_goal = c[1]
+		w._town_pitch_goal = c[2]
+		w._town_dist_goal = c[3]
+		await get_tree().create_timer(4.0 if first else 1.5).timeout
+		first = false
+		await _shot(dir, "town-%s-%s" % [stage, c[0]])
+
+
+
+## The Lamplit Road, the Still Hollows, the animals and the Valley Days, from close by.
+## --way=frozen shows them before the player has done anything; --day=spring|summer|autumn|winter.
+func _way(dir: String, sim: Sim, hud: Hud) -> void:
+	var w: World = main.world
+	var wy := sim.valley.way
+	var alive: bool = Game.args.get("way", "alive") == "alive"
+	var day: String = Game.args.get("day", "summer")
+	sim.s.season = ["spring", "summer", "autumn", "winter"].find(day)
+	sim.s.season_t = sim.season_len() * (0.9 if day == "summer" else 0.4)
+	w.set_season(sim.season(), true)
+	if not "marrow" in sim.s.lessons:
+		sim.s.lessons.append("marrow")
+	sim.s.lessons_mode = "skip"
+	wy.v.lamps = 9 if alive else 3
+	if alive:
+		for h: Dictionary in wy.cfg.hollows:
+			wy.hollow_state(h.id).tier = 1
+		for h: Dictionary in wy.cfg.homes:
+			var st := wy.home_state(h.id)
+			st.made = true
+			st.greets = 3
+			st.here = 300.0
+		await get_tree().create_timer(0.5).timeout
+		wy.day_state().n = int(wy.day_def().acts)
+		wy.kindle()
+	if Game.args.has("pin"):
+		var pin := sim.valley.pin
+		for cl: Dictionary in pin.cfg.clues:
+			if cl.id != "window":
+				pin.v.clues.append(cl.id)
+		pin.v.threads = ["tick", "walker", "listener"]
+		pin.v.secrets = ["drawer"]
+		sim.s.hatch_clicks = 1
+		pin.v.tonight = String(Game.args.get("sight", ""))
+		pin._was_evening = true
+	w.set_thaw(sim.thaw_radius(), true)
+	main.valley_view.sync(true)
+	await get_tree().create_timer(1.5).timeout
+	if hud.lesson.visible:
+		hud._end_talk()
+	# The valley answering back: look=Industry|Seasons|Warmth, goods=1, meet=1.
+	if Game.args.has("look") or Game.args.has("goods") or Game.args.has("meet"):
+		var h := sim.valley.hearth
+		var want_look := String(Game.args.get("look", ""))
+		for t: Dictionary in sim.bal.traits:
+			if String(t.style) == want_look and not t.id in sim.s.traits:
+				sim.s.traits.append(t.id)
+		sim.town.t.ribbons = ["Gold", "Silver", "Bronze", "Gold"]
+		if want_look != "":
+			sim.keeping.k.leaning = want_look
+		if Game.args.has("goods"):
+			h.v.recipes = ["apple_butter", "frosted_preserves", "rain_cider", "ice_cider"]
+			h.v.goods = {"jam": 1, "apple_butter": 2, "frosted_preserves": 2, "rain_cider": 2, "ice_cider": 1, "juice": 1}
+			h.v.favs = ["marrow"]
+			HearthPanel.chosen = "apple_butter"
+			HearthPanel.picks = {"kitchen": "fruit"}
+		if Game.args.has("meet"):
+			h.v.meets = {"1": "old"}
+			sim.valley.v.lists.erase("mill")
+			sim.valley.v.lists.erase("bakehouse")
+			sim.valley.v.mended.erase("mill")
+			sim.valley.v.mended.erase("bakehouse")
+			sim.valley.v.mended.erase("tower")
+			sim.valley.v.lists.erase("tower")
+		await get_tree().create_timer(1.0).timeout
+	if Game.args.get("cut", "") == "panel":
+		for t: String in (["kitchen", "mending"] if Game.args.has("goods") or Game.args.has("meet") or Game.args.has("look") else (["pinboard"] if Game.args.has("pin") else ["road", "hollows", "returning", "days"])):
+			ValleyPanel.tab = t
+			if hud.panel_open != "town":
+				hud.toggle_panel("town")
+			else:
+				hud._fill_panel()
+			await get_tree().create_timer(3.0 if t == "road" else 1.0).timeout
+			await _shot(dir, "way-panel-" + t)
+		return
+	hud.root.visible = false
+	w.photo = true
+	await get_tree().create_timer(0.5).timeout
+	if Game.args.has("dusk"):
+		w.dusk_goal = 1.0
+	var c := Hollowmere.center()
+	var cuts: Array = [
+		["map", Vector3(-12, 0, -29), 44.0, 0.0, 1.5], ["road", Vector3(-10, -6.5, -27), 17.0, -1.2, 0.5], ["roadlow", Vector3(-10.8, -5.5, -26.5), 8.0, 2.9, 0.25],
+		["pond", Vector3(-27.5, -8.2, -23), 7.5, 0.6, 0.42], ["dell", Vector3(-25, -3.6, -14.5), 10.0, 3.7, 0.4],
+		["cote", Vector3(-19.5, -5.8, -20.5), 11.0, 3.4, 0.45], ["top", Vector3(-12.5, -3.2, -17), 8.5, 3.5, 0.5],
+		["bees", Vector3(3.5, -8.0, -47.5), 4.5, 2.6, 0.3], ["square", c + Vector3(0, -6.5, 0), 21.0, 0.3, 0.5],
+		["tower", c + Vector3(0, 1.5, -9), 17.0, 0.2, 0.1], ["race", c + Vector3(-20, -8.3, 4.6), 15.0, 0.3, 0.85], ["green", c + Vector3(12.6, -7.8, 5.2), 11.0, 0.3, 0.8]]
+	var hv: HearthView = main.valley_view.hearth
+	cuts.append_array([["h_bell", hv.spots.bell.at, 7.0, 0.5, 0.25], ["h_jars", hv.spots["larder:kitchen"].at, 5.0, 0.2, 0.3], ["h_casks", hv.spots["larder:press"].at, 5.5, 0.9, 0.3],
+		["h_sq", c + Vector3(0, 0, 0), 15.0, 0.25, 0.45], ["h_sq2", c + Vector3(0, 0, 0), 14.0, 2.6, 0.4], ["h_lane", c + Vector3(4.0, 0, 11.0), 9.0, 0.5, 0.25], ["h_home", c + Vector3(10.2, 0, 9.6), 8.5, 0.9, 0.35], ["h_frontA", c + Vector3(5.0, 1.2, -7.6), 7.0, -0.55, 0.2], ["h_frontB", c + Vector3(5.0, 1.2, -7.6), 7.0, 0.55, 0.2], ["h_vane", hv._looks.Industry[0][0].at, 4.0, -0.5, 0.15], ["h_orrery", c + Vector3(-3.4, 0.5, -3.8), 5.0, 0.3, 0.25],
+		["h_home2", c + Vector3(-9.0, 0, 11.5), 9.0, 2.4, 0.3], ["h_fav", hv._fav_at, 4.5, 0.9, 0.3], ["h_top", c + Vector3(-3, 0, 0), 30.0, 0.0, 1.45], ["h_roofs", c + Vector3(2, 4, 0), 24.0, 0.6, 0.6]])
+	var pv: PinboardView = main.valley_view.pins
+	var sp: Dictionary = w.town.spots
+	cuts.append_array([["p_board", pv.spots.pin.at, 3.6, 1.376, 0.12], ["p_cab", pv.spots["sec:drawer"].at, 5.0, -0.95, 0.25], ["p_floor", pv.spots["sec:floorboard"].at, 3.2, 0.8, 0.6],
+		["p_ferry", sp["s:ferry"].at, 11.0, 0.9, 0.45], ["p_farbank", sp["s:farbank"].at, 18.0, PI / 2, 0.25], ["p_window", sp["s:window"].at, 14.0, PI / 2, 0.35], ["p_roof", sp["s:roof"].at, 45.0, PI / 2, 0.12]])
+	var want: String = Game.args.get("cut", "")
+	var first := true
+	for cut: Array in cuts:
+		if want != "" and not cut[0] in want.split(","):
+			continue
+		var t: Vector3 = cut[1]
+		if not String(cut[0]).begins_with("p_") and not String(cut[0]) in ["h_bell", "h_jars", "h_casks", "h_fav", "h_vane"]:
+			t.y = w.height(t.x, t.z) + (1.0 if cut[0] != "tower" else 10.0)
+		w.photo_target = t
+		w.photo_dist = cut[2]
+		w.photo_yaw = cut[3]
+		w.photo_pitch = cut[4]
+		await get_tree().create_timer(3.0 if first else 1.2).timeout
+		first = false
+		await _shot(dir, "way-%s-%s-%s" % [day, "alive" if alive else "frozen", cut[0]])
+
+
+## Pacing (0.0.1.13): the build on the workbench, its job glint, the Workbench pages, the
+## healing cut and a Favor counted from when it was asked.
+func _pacing(dir: String, sim: Sim, hud: Hud) -> void:
+	var w: World = main.world
+	sim.s.thaw = 1
+	sim.s.prunes = 1
+	sim.s.rings.sap_tap = 12
+	sim.s.rings.bloom = 9
+	sim.hands.h.strikes = 96
+	sim.s.schematics = ["escapement_polish"]
+	sim.recalc()
+	sim.draw_schematic("sap_siphon")
+	for stage: Array in [[0.2, "bench-early"], [0.6, "bench-mid"], [0.95, "bench-late"]]:
+		sim.s.bench.left = float(sim.s.bench.total) * (1.0 - float(stage[0]))
+		sim.bench_job = "gear" if stage[1] == "bench-mid" else ""
+		sim._job_t = 999.0
+		w.photo = true
+		w.photo_target = BenchView.AT + Vector3(0, 0.2, 0)
+		w.photo_yaw = 1.9
+		w.photo_pitch = 0.42
+		w.photo_dist = 2.6
+		await get_tree().create_timer(1.5).timeout
+		await _shot(dir, stage[1])
+	w.photo_dist = 7.5
+	w.photo_pitch = 0.3
+	sim.bench_job = "screw"
+	await get_tree().create_timer(1.5).timeout
+	await _shot(dir, "bench-wide")
+	w.photo = false
+	await get_tree().create_timer(2.5).timeout
+	await _shot(dir, "glasshouse")
+	hud.toggle_panel("workbench")
+	await get_tree().create_timer(0.8).timeout
+	await _shot(dir, "workbench-panel")
+	hud.toggle_panel("workbench")
+	sim.s.made.fruit = 9000.0
+	sim.s.healing = true
+	sim.s.heal_at = int(sim.s.seasons_seen) + 3
+	hud.toggle_panel("shears")
+	await get_tree().create_timer(0.8).timeout
+	await _shot(dir, "shears-healing")
+	hud.toggle_panel("shears")
+	sim.s.favors = []
+	sim.grow_roots("marrow", 4)
+	sim._check_progress()
+	sim.gain("oil", sim.favor_target(sim.bal.favors[0]) * 0.4)
+	hud.toggle_panel("town")
+	await get_tree().create_timer(0.8).timeout
+	await _shot(dir, "favor")
+	hud.toggle_panel("town")
+	hud.toggle_panel("board")
+	await get_tree().create_timer(0.8).timeout
+	await _shot(dir, "board")
+
+
+## The Almanac's six tabs, two of its collections and Bink's Lesson about it.
+func _almanac(dir: String, sim: Sim, hud: Hud) -> void:
+	if hud.lesson.visible:
+		hud._end_talk()
+	for l: Dictionary in Game.text.lessons:
+		if not l.id in sim.s.lessons:
+			sim.s.lessons.append(l.id)
+	if not sim.orchard.planted():
+		sim.orchard.on_prune()
+	sim.orchard.o.hybrids = ["brass_sap", "forge_heart"]
+	sim.s.learned = ["wind", "grow", "season", "page"]
+	sim.s.favors = [sim.bal.favors[0].id]
+	sim.s.trinkets = [sim.bal.trinkets[0].id, sim.bal.trinkets[1].id]
+	sim.s.traits = sim.bal.traits.slice(0, 3).map(func(d: Dictionary) -> String: return d.id)
+	sim.s.schematics = sim.bal.schematics.slice(0, 6).map(func(d: Dictionary) -> String: return d.id)
+	sim.town.t.almanac = ["rain", "frost+rain"]
+	sim.hands.h.hallmarks = sim.hands.cfg.hallmarks.slice(0, 3).map(func(d: Dictionary) -> String: return d.id)
+	sim.valley.v.keeps = ["twig", "stake", "honey"]
+	sim.valley.v.keeps_seen = ["twig"]
+	sim.valley.pin.v.sightings = ["roof"]
+	for t: String in AlmanacPanel.tabs(hud):
+		AlmanacPanel.open(hud, t)
+		await get_tree().create_timer(1.2).timeout
+		await _shot(dir, "almanac-" + t)
+	for c: String in ["keepsakes", "fruit"]:
+		AlmanacPanel.open(hud, "collections", c)
+		await get_tree().create_timer(1.2).timeout
+		await _shot(dir, "almanac-collections-" + c)
+	hud.toggle_panel("")
+	for id: String in ["workbench", "board", "satchel", "orchard"]:
+		hud.toggle_panel(id)
+		await get_tree().create_timer(1.0).timeout
+		await _shot(dir, "menu-" + id)
+		hud.toggle_panel("")
+	for l: Dictionary in Game.text.lessons:
+		if l.id == "almanac":
+			hud.start_talk(l)
+	await get_tree().create_timer(3.0).timeout
+	await _shot(dir, "lesson-1")
+	hud.toggle_panel("almanac")
+	await get_tree().create_timer(4.0).timeout
+	await _shot(dir, "lesson-2")

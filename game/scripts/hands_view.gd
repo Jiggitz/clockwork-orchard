@@ -14,9 +14,10 @@ var world: World
 var hud: Hud
 var overlay: Control
 var dial: Control
-var gauge: Control
+var gauge: RefineryGauge
 var puzzle: Control
 var night: Control
+const NIGHT_WORDS := "Keep it ticking: wind the mainspring"
 var _gears: Control
 
 var winding := false
@@ -54,11 +55,6 @@ func setup(s: Sim, w: World, h: Hud) -> void:
 	dial.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dial.draw.connect(_draw_dial.bind(dial))
 	overlay.add_child(dial)
-	gauge = Control.new()
-	gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	gauge.set_anchors_preset(Control.PRESET_FULL_RECT)
-	gauge.draw.connect(_draw_gauge.bind(gauge))
-	overlay.add_child(gauge)
 	_build_props()
 	_build_puzzle()
 	_build_night()
@@ -102,6 +98,11 @@ func _sphere(r: float) -> SphereMesh:
 
 func _build_props() -> void:
 	_build_spout()
+	gauge = RefineryGauge.new()
+	gauge.visible = false
+	world.add_child(gauge)
+	gauge.setup(world, float(sim.hands.cfg.valve_green))
+	_owned.append(gauge)
 	_drop = _prop(_sphere(0.17), _glow(AMBER, 1.5, 0.85))
 	_drop_light = OmniLight3D.new()
 	_drop_light.light_color = AMBER
@@ -112,6 +113,8 @@ func _build_props() -> void:
 		_blooms.append(_prop(_sphere(0.075), _glow(PINK, 1.8)))
 		_bloom_at.append(Vector3.ZERO)
 	var torus := TorusMesh.new()
+	torus.rings = 24   # the default is 64 by 32
+	torus.ring_segments = 8
 	torus.inner_radius = 0.06
 	torus.outer_radius = 0.13
 	_joint = _prop(torus, _glow(Color(0.95, 0.85, 0.5), 0.9))
@@ -243,8 +246,13 @@ func advance(dt: float) -> void:
 		var k: float = 1.0 - clampf(float(hd.surge.warn) / float(hd.cfg.surge_warn), 0.0, 1.0)
 		_surge.global_position = world.tree.gear_pos(hd.surge.branch)
 		_surge.scale = Vector3.ONE * (0.4 + 0.9 * k)
+	_advance_gauge(dt)
+	# The dial and the Wind Streak are drawn flat over the tree, so they fade out as the
+	# camera sets off for the hillside and come back once it is nearly home.
+	var near := 1.0 - clampf(world.away() / 0.15, 0.0, 1.0)
+	dial.modulate.a = near
+	dial.visible = near > 0.0
 	dial.queue_redraw()
-	gauge.queue_redraw()
 	_advance_night(dt)
 
 
@@ -364,6 +372,9 @@ func streak_box() -> Rect2:
 	var p := world.cam.unproject_position(at)
 	var size := Vector2(132, 58)
 	var down := maxf(hud._pixel_radius(at, world.tree.gear_radius("trunk")), 68.0) + 8.0
+	# In the small Windowsill window the ribbon sits where the plate would, so it goes above the dial.
+	if hud.sill != null and hud.sill.on and p.y + down + size.y > overlay.size.y - 56.0:
+		return Rect2(p + Vector2(-size.x * 0.5 - 46.0, -down - size.y), size)
 	return Rect2(p + Vector2(-size.x * 0.5, down), size)
 
 
@@ -387,10 +398,9 @@ func _draw_streak(c: Control) -> void:
 			c.draw_circle(at, 3.5, GOLD if k < run % every else Color(0.42, 0.31, 0.16))
 
 
-## The Refinery's pressure gauge, beside its gear: a brass bezel with a knurled rim, a
-## cream face under glass, a scale of ticks, red at both ends and a lit green band, and a
-## filigree needle with a counterweight. The needle never stops: free, it swings across
-## the scale; held by a nudge, it trembles in the green and eases out as the hold wears.
+## The Refinery's pressure gauge (scripts/refinery_gauge.gd). The needle never stops: free,
+## it swings across the scale; held by a nudge, it trembles in the green and eases out as
+## the hold wears.
 var _nd := 0.5                   ## where the needle is drawn, eased so it never jumps
 
 
@@ -408,70 +418,25 @@ func _needle_goal() -> float:
 	return clampf(hd.valve_at + drift + tremble, 0.0, 1.0)
 
 
-func _draw_gauge(c: Control) -> void:
-	if int(sim.s.rings.refinery) <= 0:
-		return
-	var at := world.tree.gear_pos("refinery")
-	if world.cam.is_position_behind(at):
-		return
-	var p := gauge_point()
-	var r := 30.0
-	var hd := sim.hands
-	var a0 := PI * 0.75
-	var span := PI * 1.5
-	var dt := get_process_delta_time()
+func _advance_gauge(dt: float) -> void:
+	gauge.visible = int(sim.s.rings.refinery) > 0 and world.tree.limbs["refinery"].shown > 0.06
 	_nd = lerpf(_nd, _needle_goal(), 1.0 - exp(-dt * 14.0))
-	# Shadow, knurled brass rim, bezel.
-	c.draw_circle(p + Vector2(0, 3), r + 8.0, Color(0, 0, 0, 0.35))
-	c.draw_circle(p, r + 7.0, Color(0.45, 0.32, 0.12))
-	for i in 36:
-		var a := TAU * i / 36.0
-		c.draw_line(p + Vector2.from_angle(a) * (r + 4.5), p + Vector2.from_angle(a) * (r + 7.0), Color(0.95, 0.80, 0.45, 0.7), 1.2, true)
-	c.draw_arc(p, r + 7.0, 0.0, TAU, 48, UiKit.BRASS, 1.5, true)
-	c.draw_circle(p, r + 3.0, Color(0.62, 0.47, 0.20))
-	# The face.
-	c.draw_circle(p, r, Color(0.95, 0.90, 0.77))
-	c.draw_circle(p, r * 0.62, Color(0.92, 0.86, 0.72))
-	# Red at both ends of the scale.
-	c.draw_arc(p, r - 5.0, a0, a0 + span * 0.1, 10, Color(0.75, 0.18, 0.12, 0.9), 5.0, true)
-	c.draw_arc(p, r - 5.0, a0 + span * 0.9, a0 + span, 10, Color(0.75, 0.18, 0.12, 0.9), 5.0, true)
-	# The green band, lit when the needle is in it.
-	var g := float(hd.cfg.valve_green)
-	var g0 := clampf(hd.valve_at - g * 0.5, 0.0, 1.0)
-	var g1 := clampf(hd.valve_at + g * 0.5, 0.0, 1.0)
-	var good := hd.in_green(_nd)
-	var lit := 0.75 + (0.25 * sin(_t * 6.0) if good else 0.0)
-	c.draw_arc(p, r - 5.0, a0 + span * g0, a0 + span * g1, 16, Color(0.30, 0.78, 0.40, 0.35), 9.0, true)
-	c.draw_arc(p, r - 5.0, a0 + span * g0, a0 + span * g1, 16, Color(0.40, 0.95, 0.50, lit), 5.0, true)
-	# The scale: long and short ticks.
-	for i in 21:
-		var a := a0 + span * i / 20.0
-		var long := i % 5 == 0
-		c.draw_line(p + Vector2.from_angle(a) * (r - (11.0 if long else 8.5)), p + Vector2.from_angle(a) * (r - 2.0), Color(0.22, 0.13, 0.05), 1.6 if long else 0.9, true)
-	c.draw_string(hud.title_font, p + Vector2(-12, r * 0.55), "PSI", HORIZONTAL_ALIGNMENT_CENTER, 24, 8, Color(0.35, 0.22, 0.08))
-	# The filigree needle: tapered, with a little open ring along it and a counterweight.
-	var ang := a0 + span * _nd
-	var d := Vector2.from_angle(ang)
-	var sd := Vector2(-d.y, d.x)
-	var ink := Color(0.16, 0.09, 0.04)
-	c.draw_colored_polygon(PackedVector2Array([p + sd * 2.2, p + d * (r - 4.0), p - sd * 2.2, p - d * 9.0]), ink)
-	c.draw_arc(p + d * (r * 0.42), 3.2, 0.0, TAU, 12, ink, 1.4, true)
-	c.draw_circle(p - d * 9.0, 3.4, ink)
-	c.draw_line(p + d * (r * 0.7), p + d * (r - 4.0), Color(0.75, 0.15, 0.10), 1.6, true)
-	c.draw_circle(p, 4.2, UiKit.BRASS)
-	c.draw_circle(p, 1.8, Color(0.98, 0.88, 0.55))
-	# Glass: a soft highlight across the top.
-	c.draw_arc(p, r - 3.0, PI * 1.12, PI * 1.55, 16, Color(1, 1, 1, 0.45), 2.5, true)
-	c.draw_arc(p, r - 7.5, PI * 1.2, PI * 1.38, 10, Color(1, 1, 1, 0.3), 1.5, true)
-	# A ring round it when a nudge would count.
-	if hd.valve_left() <= 0.0:
-		c.draw_arc(p, r + 11.0, 0.0, TAU, 40, Color(Color(0.5, 1.0, 0.6) if good else GOLD, (0.75 if good else 0.4) + 0.2 * sin(_t * 5.0)), 2.5 if good else 2.0, true)
+	if gauge.visible:
+		gauge.advance(dt, _t, _nd, sim.hands.valve_at, sim.hands.in_green(_nd), sim.hands.valve_left() <= 0.0)
 
 
 func gauge_point() -> Vector2:
-	var at := world.tree.gear_pos("refinery")
-	var px := hud._pixel_radius(at, world.tree.gear_radius("refinery"))
-	return world.cam.unproject_position(at) + Vector2(px + 34.0, -px * 0.4)
+	return world.cam.unproject_position(gauge.global_position)
+
+
+## Its size on screen, rim and all.
+func gauge_px() -> float:
+	return hud._pixel_radius(gauge.global_position, gauge.scale.x * 1.36)
+
+
+## It can be clicked from the tree, and only while its face is in view.
+func gauge_near() -> bool:
+	return gauge.visible and world.away() < 0.15 and gauge.faces_camera()
 
 
 # --- Picking and clicking ------------------------------------------------------------------
@@ -502,7 +467,9 @@ func guide_target(id: String) -> Dictionary:
 		"valve":
 			if int(sim.s.rings.refinery) <= 0:
 				return {"gone": true}
-			return {"shape": {"c": gauge_point(), "r": 38.0}}
+			if not gauge_near():
+				return {}
+			return {"shape": {"c": gauge_point(), "r": gauge_px() + 6.0}}
 		"joint":
 			if hd.squeak == "":
 				return {"gone": true}
@@ -549,7 +516,7 @@ func pick(mouse: Vector2) -> String:
 			return "bloom"
 	if hd.squeak != "" and _near(_joint_pos(), 0.13, mouse, 12.0):
 		return "joint"
-	if int(sim.s.rings.refinery) > 0 and gauge_point().distance_to(mouse) < 32.0:
+	if gauge_near() and gauge_point().distance_to(mouse) < maxf(gauge_px(), 30.0):
 		return "valve"
 	return ""
 
@@ -814,11 +781,23 @@ func _draw_night(c: Control) -> void:
 	c.draw_line(Vector2(x + 12, y + 160), Vector2(x + 18, y + 260), sh, 3.0)
 	c.draw_circle(Vector2(x + 45, y + 31), 3.0, Color(0.85, 0.92, 1.0, 0.8 * (1.0 - lvl)))
 	# The ticking meter.
-	var mw := 320.0
-	var r := Rect2(sz.x * 0.5 - mw * 0.5, sz.y - 150.0, mw, 14.0)
+	var r := night_meter_rect()
+	var mw := r.size.x
 	c.draw_rect(r.grow(3.0), Color(0.1, 0.06, 0.03, 0.85))
 	c.draw_rect(Rect2(r.position, Vector2(mw * lvl, r.size.y)), GOLD)
-	c.draw_string(hud.bold_font, r.position + Vector2(0, -8), "Keep it ticking: wind the mainspring", HORIZONTAL_ALIGNMENT_CENTER, mw, 16, UiKit.CREAM)
+	c.draw_string(hud.bold_font, r.position + Vector2(0, -8), NIGHT_WORDS, HORIZONTAL_ALIGNMENT_CENTER, mw, 16, UiKit.CREAM)
+
+
+## Where the Night Visitor's ticking meter sits: bottom centre, as wide as its words. When
+## the medallions have moved up from beside the Yield ribbon it sits a row higher, and
+## beside an open panel rather than under it, so its bar and words can always be read.
+func night_meter_rect() -> Rect2:
+	var mw := maxf(320.0, hud.bold_font.get_string_size(NIGHT_WORDS, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 12.0)
+	var raised := hud.medal_strip != null and hud.medal_strip.offset_bottom < -30.0
+	var x := night.size.x * 0.5 - mw * 0.5
+	if raised and hud.panel != null:
+		x = minf(x, hud.panel.position.x - mw - 12.0)
+	return Rect2(x, night.size.y - 150.0 - (52.0 if raised else 0.0), mw, 14.0)
 
 
 ## Props live in the world, not under this node: take them with us when the orchard closes.

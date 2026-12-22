@@ -7,8 +7,13 @@ var hands_view: HandsView       ## active play's props and dials; null with hud
 var skies_view: SkiesView       ## the sky, petals, Golden Hour, Pocket Tools bar
 var photo: PhotoMode            ## the Camera Obscura, while it is open
 var curios: Curios              ## the clockwork curios around the glasshouse
+var bench_view: BenchView        ## the Schematic being built on Ottilie's workbench
+var valley_view: ValleyView      ## Hollowmere through the spyglass, and the Keepsake Shelf
 var orchard_view: OrchardView   ## the Graft Sapling in its pot
+var strays_view: StraysView     ## Knots in the Trunk and the Strays that grow from them
+var keeping_view: KeepingView   ## the seed-works in the crown, the Leaning's emblem
 var menu: Menu
+var menu_view: MenuView          ## the orchard in full glory behind the main menu
 var sim: Sim
 var _down := Vector2.ZERO
 var _dragging := false
@@ -30,7 +35,7 @@ func _ready() -> void:
 	menu = Menu.new()
 	add_child(menu)
 	menu.chosen.connect(_on_chosen)
-	for k: String in ["perf", "loudness", "screens"]:
+	for k: String in ["perf", "loudness", "screens", "look"]:
 		if Game.args.has(k) and ResourceLoader.exists("res://tests/%s.gd" % k):
 			Game.start({})
 			_stage()
@@ -48,6 +53,9 @@ func _ready() -> void:
 		_shoot()
 		return
 	_to_menu()
+	if Game.args.has("orbit") and ResourceLoader.exists("res://tests/orbit.gd"):
+		add_child(load("res://tests/orbit.gd").new())
+		return
 	if Game.args.has("test") and ResourceLoader.exists("res://tests/smoke.gd"):
 		add_child(load("res://tests/smoke.gd").new())
 
@@ -55,6 +63,7 @@ func _ready() -> void:
 # --- Menus -------------------------------------------------------------------------
 
 func _to_menu() -> void:
+	_drop_menu_view()
 	if hud:
 		hud.queue_free()
 		hud = null
@@ -65,21 +74,44 @@ func _to_menu() -> void:
 		skies_view.queue_free()
 		skies_view = null
 	if orchard_view:
+		remove_child(orchard_view)  # it clears the hillside as it goes, before the menu dresses it
 		orchard_view.queue_free()
 		orchard_view = null
+	if keeping_view:
+		keeping_view.queue_free()
+		keeping_view = null
+	if strays_view:
+		strays_view.queue_free()
+		strays_view = null
 	if curios:
 		curios.queue_free()
 		curios = null
+	if valley_view:
+		valley_view.queue_free()
+		valley_view = null
+	if bench_view:
+		bench_view.queue_free()
+		bench_view = null
 	Game.showcase()
 	sim = Game.sim
 	world.drifting = true
 	_set_the_stage()
+	menu_view = MenuView.new()
+	add_child(menu_view)
+	menu_view.setup(sim, world)
 	menu.show_main()
+
+
+func _drop_menu_view() -> void:
+	if menu_view:
+		menu_view.free()            # at once, before the next orchard dresses the same hillside
+		menu_view = null
 
 
 ## Opens the orchard that Game is holding.
 func _enter() -> void:
 	menu.shut()
+	_drop_menu_view()
 	if hud:
 		hud.queue_free()
 	if hands_view:
@@ -88,8 +120,18 @@ func _enter() -> void:
 		skies_view.queue_free()
 	if orchard_view:
 		orchard_view.queue_free()
+	if keeping_view:
+		keeping_view.queue_free()
+		keeping_view = null
+	if strays_view:
+		strays_view.queue_free()
+		strays_view = null
 	if curios:
 		curios.queue_free()
+	if valley_view:
+		valley_view.queue_free()
+	if bench_view:
+		bench_view.queue_free()
 	sim = Game.sim
 	world.drifting = false
 	_set_the_stage()
@@ -100,15 +142,31 @@ func _enter() -> void:
 	hands_view = HandsView.new()
 	add_child(hands_view)
 	hands_view.setup(sim, world, hud)
+	hud.sill = Windowsill.new()
+	hud.add_child(hud.sill)
+	hud.sill.setup(hud)
 	skies_view = SkiesView.new()
 	add_child(skies_view)
 	skies_view.setup(sim, world, hud)
 	orchard_view = OrchardView.new()
 	add_child(orchard_view)
 	orchard_view.setup(sim, world, hud)
+	keeping_view = KeepingView.new()
+	add_child(keeping_view)
+	keeping_view.setup(sim, world)
+	strays_view = StraysView.new()
+	add_child(strays_view)
+	strays_view.setup(sim, world, hud)
+	hud.strays_view = strays_view
 	curios = Curios.new()
 	add_child(curios)
 	curios.setup(sim, world, hud)
+	valley_view = ValleyView.new()
+	add_child(valley_view)
+	valley_view.setup(sim, world, hud)
+	bench_view = BenchView.new()
+	add_child(bench_view)
+	bench_view.setup(sim, world, hud)
 	_hands_options()
 	if Game.slot == Game.STORY_SLOT:
 		var sc := StoryCheck.new()
@@ -197,8 +255,7 @@ func _on_chosen(what: String, slot: int) -> void:
 				hud.toggle_panel("settings")
 		"lessons":
 			_resume()
-			if hud.panel_open != "satchel":
-				hud.toggle_panel("satchel")
+			AlmanacPanel.open(hud, "lessons")
 
 
 ## Nothing in the orchard can be touched just now.
@@ -209,12 +266,26 @@ var _bink_seen := false
 var _bink_home := true
 
 
+var _frost_shown: Dictionary = {}   ## limb -> the frost last sent to the tree
+var _frost_t := 0.0
+
+
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.25)
+	_frost_t -= dt
+	if _frost_t <= 0.0:
+		# Sent afresh twice a second, in case the tree was rebuilt in between.
+		_frost_t = 0.5
+		_frost_shown.clear()
 	for id in Sim.LIMBS:
-		world.tree.set_frost(id, float(sim.s.frost[id]))
+		# Frost moves slowly: the tree is only told when it has changed.
+		var fr := float(sim.s.frost[id])
+		if not is_equal_approx(fr, float(_frost_shown.get(id, -1.0))):
+			_frost_shown[id] = fr
+			world.tree.set_frost(id, fr)
 		world.tree.set_bud(id, sim.bud_open(id) and int(sim.s.rings[id]) == 0)
-	world.set_thaw(sim.thaw_radius())
+	if not world.drifting:
+		world.set_thaw(sim.thaw_radius())
 	# Bink is out while an errand runs. Opening the game mid-errand, she is already gone.
 	var out: bool = not sim.town.t.errand.is_empty()
 	if out and not _bink_seen and not world.bink.away:
@@ -244,6 +315,8 @@ func _process(dt: float) -> void:
 	_bink_home = home
 	world.tree.spin = 2.2 if sim.oiled_left() > 0.0 else (1.6 if sim.speed() > 1.0 else 1.0)
 	world.advance(dt)
+	if menu_view:
+		menu_view.advance(dt)
 	_tick += dt
 	if _tick >= 1.0:
 		_tick = fmod(_tick, 1.0)
@@ -258,7 +331,10 @@ func _process(dt: float) -> void:
 	hands_view.advance(dt)
 	skies_view.advance(dt)
 	orchard_view.advance(dt)
+	strays_view.advance(dt)
 	curios.advance(dt)
+	valley_view.advance(dt)
+	bench_view.advance(dt)
 	if not _busy():
 		_steer(dt)
 	elif hands_view.winding:
@@ -292,6 +368,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e.is_action_pressed("key_pause"):
 		get_viewport().set_input_as_handled()
+		if hud.sill != null and hud.sill.on:
+			hud.sill.leave()
+			return
 		_open_menu("pause")
 		return
 	if _busy():
@@ -345,6 +424,12 @@ func _hits(at: Vector3, r: float, mouse: Vector2, slack := 8.0) -> float:
 
 
 func _pick(mouse: Vector2) -> String:
+	if world.sweeping():
+		return ""
+	if world.town_view:
+		# Down in Hollowmere nothing of the glasshouse is in reach.
+		var t := valley_view.pick(mouse) if valley_view else ""
+		return "v:" + t if t != "" else ""
 	var h := hands_view.pick(mouse) if hands_view else ""
 	if h != "":
 		return "h:" + h
@@ -363,6 +448,13 @@ func _pick(mouse: Vector2) -> String:
 	var cam_at := world.cam.global_position
 	var near := INF
 	var found := ""
+	if bench_view:
+		var bj := bench_view.pick(mouse)
+		if bj == "job":
+			return "w:job"
+		if bj != "":
+			near = cam_at.distance_to(BenchView.AT)
+			found = "w:" + bj
 	if curios and not world.hill_view:
 		var c := curios.pick(mouse)
 		if c != "":
@@ -383,8 +475,16 @@ func _pick(mouse: Vector2) -> String:
 		if _hits(b, 0.24, mouse, 2.0) < INF and cam_at.distance_to(b) < near:
 			near = cam_at.distance_to(b)
 			found = "bink"
+	if found == "" and strays_view:
+		var sy := strays_view.pick(mouse)
+		if sy != "":
+			return "y:" + sy
 	if found == "" and _hits(world.hatch_pos, 0.8, mouse, 0.0) < INF:
 		return "hatch"
+	if found == "" and valley_view:
+		var keep := valley_view.pick(mouse)
+		if keep != "":
+			return "v:" + keep
 	return found
 
 
@@ -394,14 +494,23 @@ func _click(mouse: Vector2) -> void:
 		sim.hands.poke_bink()
 	elif hit != "":
 		sim.hands.not_bink()
-	if hit.begins_with("c:"):
+	if hit.begins_with("v:"):
+		valley_view.click(hit.trim_prefix("v:"))
+	elif hit.begins_with("w:"):
+		bench_view.click(hit.trim_prefix("w:"))
+	elif hit.begins_with("c:"):
 		curios.click(hit.trim_prefix("c:"))
+		if hit == "c:spyglass" and hud.panel_open != "town":
+			# Ottilie's spyglass looks down into Hollowmere.
+			hud.toggle_panel("town")
 	elif hit.begins_with("h:"):
 		hands_view.click(hit.trim_prefix("h:"))
 	elif hit.begins_with("s:"):
 		skies_view.click(hit.trim_prefix("s:"))
 	elif hit.begins_with("o:"):
 		orchard_view.click(hit.trim_prefix("o:"))
+	elif hit.begins_with("y:"):
+		strays_view.click(hit.trim_prefix("y:"))
 	elif hit.begins_with("fruit:"):
 		world.catch_at(int(hit.trim_prefix("fruit:")))
 	elif hit == "trunk":
@@ -491,6 +600,14 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			world.bink.cheer()
 		"thaw":
 			Game.sfx.tune([0, 4, 7, 12, 16, 19, 24], 0.16, 0.35)
+			# The camera looks out while the colour runs across the valley.
+			var rr: Array = sim.bal.thaw.ring_radius
+			var ring := int(d.ring)
+			if not Game.args.has("test"):
+				if hud.panel_open != "":
+					hud.toggle_panel(hud.panel_open)
+				var start := float(sim.bal.thaw.start_radius)
+				world.sweep(float(rr[ring - 2]) if ring >= 2 else start + (float(rr[0]) - start) * 0.75)
 
 
 # --- Screenshots for checking the look -------------------------------------------------
@@ -528,6 +645,38 @@ func _stage() -> void:
 	if a.has("frost"):
 		for i in 3:
 			sim.s.frost[Sim.LIMBS[i]] = float(str(a.frost).split(",")[i])
+	if a.has("strays"):
+		# --strays=lantern_plum,rainglass_pear[,...][:0.5]: these Strays in the Knots, at this growth.
+		var sv: PackedStringArray = str(a.strays).split(":")
+		var ids: PackedStringArray = sv[0].split(",")
+		for i in ids.size():
+			sim.strays.st.knots.append({"id": ids[i], "grown": float(sv[1]) if sv.size() > 1 else 1.0, "wait": 0.0, "ask": ids[i] == "ask", "asked": 0.0})
+			if ids[i] in ["", "ask"]:
+				sim.strays.st.knots[i].id = ""
+			elif not ids[i] in sim.strays.st.book:
+				sim.strays.st.book.append(ids[i])
+		sim.strays.st.found = sim.strays.st.book.size()
+		sim.strays.st.fruit = {"lantern_plum": 2, "cinder_quince": 1}
+	if a.has("keeping"):
+		# --keeping=Industry,2[,heart]: a Leaning, how many seed-works parts are mended, the Heartseed.
+		var kv: PackedStringArray = str(a.keeping).split(",")
+		var kp := sim.keeping
+		sim.s.prunes = 3
+		sim.s.grafts = 14
+		if not sim.orchard.planted():
+			sim.orchard.on_prune()
+		sim.orchard.o.hybrids = ["brass_sap", "forge_heart", "gilt_petal", "cold_iron", "dew_graft"]
+		kp.k.leaning = kv[0]
+		kp.k.lean_open = a.has("lean_open")
+		kp.k.seed_found = true
+		kp.k.seed_ask = {"gears": 240000.0, "oil": 36000.0}
+		kp.k.seed_paid = {"gears": 91000.0}
+		kp.k.seed_parts = ["cradle", "spring", "warmth", "pip"].slice(0, int(kv[1]) if kv.size() > 1 else 0)
+		kp.k.heartseed = kv.size() > 2
+		kp.k.cards = ["bellows"]
+		kp.k.year = "wet"
+		kp.k.year_offer = ["wet", "summer", "frost"]
+		sim.s.offer = sim._roll_offer(3)
 	if a.has("fresh"):
 		sim.s = sim.fresh_state()
 	if not a.has("arrive"):
@@ -555,6 +704,14 @@ func _shoot() -> void:
 		world.bink.hold(a.has("sit"), int(a.get("spot", "0")))
 	if a.has("nohud"):
 		hud.visible = false
+	if a.has("look"):
+		# --look=x,y,z,dist[,yaw,pitch]: the camera looks at a point by the tree, from close by.
+		var lv: PackedStringArray = str(a.look).split(",")
+		world.photo = true
+		world.photo_target = Vector3(float(lv[0]), float(lv[1]), float(lv[2]))
+		world.photo_dist = float(lv[3])
+		world.photo_yaw = float(lv[4]) if lv.size() > 4 else 0.47
+		world.photo_pitch = float(lv[5]) if lv.size() > 5 else 0.1
 	if a.has("ui"):
 		Game.opts.change("video", "ui_scale", int(a.ui))
 	if a.has("quality"):
@@ -570,6 +727,9 @@ func _shoot() -> void:
 			menu.show_settings(a.menu.get_slice("-", 1))
 	if a.has("card"):
 		hud.select(a.card)
+	if a.has("tab"):
+		# --panel=almanac --tab=strays: the Almanac open at one of its tabs.
+		AlmanacPanel.tab = a.tab
 	if a.has("panel"):
 		hud.toggle_panel(a.panel)
 	if a.has("page"):

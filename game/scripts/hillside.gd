@@ -147,6 +147,8 @@ func _build_plots() -> void:
 	disc.height = 0.14
 	disc.radial_segments = 28
 	var edge := SphereMesh.new()
+	edge.radial_segments = 14   # sized to how small it is on screen (the default is 64 by 32)
+	edge.rings = 7
 	edge.radius = 0.16
 	edge.height = 0.2
 	var rocks: Array = []
@@ -215,6 +217,8 @@ func _build_walks() -> void:
 	mark_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var ring := TorusMesh.new()
+	ring.rings = 40   # the default is 64 by 32
+	ring.ring_segments = 10
 	ring.inner_radius = 0.42
 	ring.outer_radius = 0.5
 	for r in World.HILL_ROWS.size():
@@ -315,6 +319,8 @@ func add_pipe(path: Array, parent: Node3D, beads := 1.0) -> void:
 	pm.material_override = _iron
 	parent.add_child(pm)
 	var bead := SphereMesh.new()
+	bead.radial_segments = 16   # sized to how small it is on screen (the default is 64 by 32)
+	bead.rings = 8
 	bead.radius = 0.085
 	bead.height = 0.17
 	var gm := StandardMaterial3D.new()
@@ -501,6 +507,8 @@ func _make(kind: String, p: Vector3) -> Node3D:
 			var hedge := _mat(Color(0.24, 0.42, 0.20), 0.9)
 			for x in 4:
 				var b := SphereMesh.new()
+				b.radial_segments = 28   # sized to how small it is on screen (the default is 64 by 32)
+				b.rings = 14
 				b.radius = 0.42
 				b.height = 0.7
 				_part(root, b, hedge).position = Vector3(-0.75 + x * 0.5, 0.35, -0.3)
@@ -534,6 +542,8 @@ func _make(kind: String, p: Vector3) -> Node3D:
 			pm.turbulence_noise_strength = 2.0
 			bees.process_material = pm
 			var bm := SphereMesh.new()
+			bm.radial_segments = 10   # sized to how small it is on screen (the default is 64 by 32)
+			bm.rings = 5
 			bm.radius = 0.035
 			bm.height = 0.06
 			bm.material = _mat(Color(0.95, 0.75, 0.2), 0.5)
@@ -550,6 +560,8 @@ func _make(kind: String, p: Vector3) -> Node3D:
 			root.add_child(hang)
 			for k in 5:
 				var tube := CylinderMesh.new()
+				tube.radial_segments = 8   # the default is 64
+				tube.rings = 1
 				tube.top_radius = 0.025
 				tube.bottom_radius = 0.025
 				tube.height = 0.35 + 0.09 * k

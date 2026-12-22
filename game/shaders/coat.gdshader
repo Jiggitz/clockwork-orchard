@@ -4,23 +4,34 @@ shader_type spatial;
 
 uniform sampler2D coat : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D shine : hint_default_white, filter_linear_mipmap;
+uniform sampler2D grain : hint_normal, filter_linear_mipmap;
 uniform float fluff = 0.0;
 uniform float keep_grey = 0.72;
+uniform float soften = 0.9;     // how far the fur melts together at a distance
 
 varying float brass;
 
 void vertex() {
-	VERTEX += NORMAL * fluff;
+	// The shine map's red is 0 on her whiskers, which stay thin when the coat fluffs up.
+	VERTEX += NORMAL * fluff * textureLod(shine, UV, 0.0).r;
 }
 
 void fragment() {
 	vec3 orm = texture(shine, UV).rgb;
 	ALBEDO = texture(coat, UV).rgb;
+	NORMAL_MAP = texture(grain, UV).rgb;
 	ROUGHNESS = orm.g;
 	METALLIC = orm.b;
 	brass = orm.b;
+	// From across the room a tuft of fur is smaller than a pixel, and shading each one by
+	// itself turns her to speckles. There the coat is shaded as one soft shape. It goes by
+	// how much of her a pixel covers, so any zoom, field of view and screen is right.
+	float grit = -VERTEX.z * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
+	float far = smoothstep(0.003, 0.0075, grit);
+	NORMAL_MAP_DEPTH = 1.0 - far;
+	NORMAL = normalize(mix(NORMAL, VIEW, far * mix(soften, 0.35, brass)));
 	// A touch of cool fill keeps her readable against the dark pot.
-	EMISSION = ALBEDO * vec3(0.8, 0.9, 1.1) * 0.22 * (1.0 - brass);
+	EMISSION = ALBEDO * vec3(0.8, 0.9, 1.1) * 0.10 * (1.0 - brass);
 }
 
 void light() {

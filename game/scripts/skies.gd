@@ -78,9 +78,12 @@ func _tick_sky(dt: float) -> void:
 	if k.sky != "clear" or sim.season() == "winter":
 		return
 	var pool := open_kinds()
-	if pool.is_empty() or sim.rng.randf() >= float(cfg.spell_chance):
+	# The Year in hand may favor one sky (Keeping): it comes more often, and first.
+	var fav := kind(sim.keeping.year_sky())
+	var favored: bool = not fav.is_empty() and fav in pool
+	if pool.is_empty() or sim.rng.randf() >= (float(cfg.year_sky_chance) if favored else float(cfg.spell_chance)):
 		return
-	var d: Dictionary = pool[sim.rng.randi() % pool.size()]
+	var d: Dictionary = fav if favored else pool[sim.rng.randi() % pool.size()]
 	start_sky(d.id, sim.season_len() * sim.rng.randf_range(float(cfg.spell_len[0]), float(cfg.spell_len[1])))
 
 
@@ -89,7 +92,7 @@ func start_sky(id: String, seconds: float) -> void:
 	if first:
 		k.seen.append(id)
 	k.sky = id
-	k.sky_left = seconds
+	k.sky_left = seconds * (sim.strays.rain_mul() if id == "rain" and sim.strays else 1.0)
 	sim.event.emit("sky", {"sky": id, "first": first})
 
 
@@ -169,6 +172,8 @@ func note_brush() -> void:
 func marks_now() -> Array:
 	var m: Array = []
 	var sky_mark: String = kind(k.sky).get("mark", "") if k.sky != "clear" else ""
+	if sky_mark == "" and sim.valley and sim.valley.way.frog_mark():
+		sky_mark = "rain"      # the frogs at the Sedge Pond
 	if sky_mark != "":
 		m.append(sky_mark)
 	if sim.season() == "autumn" and int(k.frost_year) == int(sim.s.seasons_seen) / 4:

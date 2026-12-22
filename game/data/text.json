@@ -19,8 +19,8 @@
     "bloom": "At Ring {ring}, the Bloom opens {mul}× the Blossoms."
   },
   "seasons": {
-    "spring": { "name": "Spring", "note": "Branches work 25% faster.", "bark": "Spring! Every branch works faster for a while." },
-    "summer": { "name": "Summer", "note": "The Bloom opens more Blossoms.", "bark": "Summer! Look at all those Blossoms.", "note_bare": "Long, warm days. The Bloom loves summer.", "bark_bare": "Summer! Warm glass, long days. The Bloom would love this, once it grows." },
+    "spring": { "name": "Spring", "note": "Branches work 25% faster, and Rings cost 10% less.", "bark": "Spring! Every branch works faster for a while." },
+    "summer": { "name": "Summer", "note": "The Bloom opens more Blossoms, and Workbench jobs come twice as often.", "bark": "Summer! Look at all those Blossoms.", "note_bare": "Long, warm days. The Bloom loves summer.", "bark_bare": "Summer! Warm glass, long days. The Bloom would love this, once it grows." },
     "autumn": { "name": "Autumn", "note": "Blossoms ripen into Fruit.", "bark": "The Fruit is ripening! Catch the falling ones.", "note_bare": "The leaves turn. Fruit comes once the Bloom grows.", "bark_bare": "Autumn already. The leaves go copper. Once the Bloom grows, this is when the Fruit comes." },
     "winter": { "name": "Winter", "note": "Slow ticking, but Fittings cost 30% less.", "bark": "The Stillness is creeping in. Brush the frost off the branches." }
   },
@@ -33,6 +33,24 @@
     "title": "Congratulations!",
     "text": ["You have reached the end of %s.", "Feel free to continue playing, building, exploring and unlocking achievements.", "The story ends here for now. We hope you'll join us in the full version to see what happens next.", "Thank you!"],
     "button": "Keep playing"
+  },
+  "almanac": {
+    "name": "The Almanac",
+    "tabs": {"lessons": "Lessons", "hallmarks": "Hallmarks", "journal": "Journal", "people": "People", "collections": "Collections", "tree": "The Tree", "strays": "Strays"},
+    "lessons": {"note": "Everything Bink has taught you. Each lesson brought a small gift the first time you learned it.", "count": "Bink's Lessons, %d of %d learned", "again": "Hear a lesson again", "none": "Bink hasn't taught you anything yet."},
+    "hallmarks": {"note": "Little secrets of the tree. Each one is stamped in brass when you find it. The next three to find are hinted at here. Bink has hunches about the rest.", "count": "%d of %d found"},
+    "journal": {"note": "Pages from Ottilie's journal turn up in odd places. Every one you find is kept here.", "count": "%d of %d pages found"},
+    "people": {"note": "Everyone you have met, how deep your Roots with them go, and the Favors you have done for them.", "none": "You haven't met anyone from the valley yet. The first Thaw Ring opens the road.", "favors": "Favors done: %s.", "no_favors": "No Favors done yet."},
+    "collections": {"note": "Everything you have gathered so far. Choose a chapter to open it.", "none": "There is nothing here yet. Trinkets, Marked Fruit, keepsakes and more will fill this chapter.", "open": "Open", "close": "Close", "found": "%d of %d found"},
+    "fruit": {"name": "Marked Fruit", "note": "Every mix of Marks you have caught on a single Fruit.", "more": "%d more kinds are still out there.", "last": "One more kind is still out there."},
+    "keepsakes": {"look": "Look", "craft": "+%d Craft for a first look"},
+    "tree": {"note": "What this tree has become, and what Bink has built for it.", "none": "There is nothing here yet. Graft traits from your Prunes and the Schematics Bink builds are listed here.", "traits": "Graft traits this tree remembers", "built": "Schematics built, %d of %d"},
+    "workbench_built": "%d of %d Schematics built. They are listed in the Almanac, under The Tree.",
+    "sapling_hybrids": "%d of %d hybrids found. They are listed in the Almanac, under Collections.",
+    "favors_head": "Favors",
+    "moment_out": "The Thaw has reached a Stilled Moment. Look for its glint and click it.",
+    "moments_out": "The Thaw has reached %d Stilled Moments. Look for their glints and click them.",
+    "keep_page": "Keep it in the Almanac"
   },
   "lessons": [
     { "id": "hello",     "title": "Winding the mainspring", "who": "bink", "stat": "always", "target": 0, "lines": [
@@ -63,14 +81,31 @@
     { "id": "box",       "title": "Music Boxes", "teach": true, "who": "bink", "stat": "boxes_got", "target": 1, "lines": [
       { "mood": "happy", "text": "A Music Box! I've put it in my Satchel, bottom right. Wind the key and see what's inside.",
         "do": [{ "at": "wind", "stat": "boxes_wound", "more": 1, "hint": "Open Bink's Satchel and wind the Music Box" }] }] },
+    { "id": "almanac",   "title": "The Almanac", "teach": true, "who": "bink", "stat": "pages_new", "target": 1, "lines": [
+      { "mood": "happy", "text": "That page needs somewhere safe to live, {name}. I've stitched us a book for everything we find out. I call it the Almanac!",
+        "do": [{ "at": "medal:almanac", "until": "panel:almanac", "hint": "Open the Almanac at the bottom right" }] },
+      { "mood": "neutral", "text": "The tabs along the top are its chapters: my lessons, Hallmarks, Ottilie's journal, the people we meet, our collections, and the tree itself.", "look": "almanac_tabs" },
+      { "mood": "happy", "text": "If you ever forget something I taught you, look under Lessons and I'll tell you again. The rest fills itself in as we go. I've put a Tin Music Box in the Satchel to celebrate!" }] },
     { "id": "bloom",     "title": "The Bloom", "teach": true, "who": "bink", "stat": "afford:bloom", "target": 1, "lines": [
       { "mood": "determined", "text": "One more bud, up at the back. That's the Bloom. It takes Oil and Gears and opens real glass Blossoms.",
         "do": [{ "at": "grow:bloom", "stat": "rings:bloom", "reach": 1, "hint": "Click the Bloom's bud, then press Grow" }] }] },
     { "id": "workbench", "title": "The Workbench", "teach": true, "who": "bink", "stat": "afford_schematic", "target": 1, "lines": [
-      { "mood": "happy", "text": "Blossoms pay for Schematics at the Workbench. Draw one up and I'll have a contraption doing your chores.",
-        "do": [{ "at": "schematic", "stat": "schematics", "more": 1, "hint": "Open the Workbench and draw up a Schematic" }] }] },
+      {"mood": "happy", "text": "Blossoms pay for Schematics at the Workbench. Draw one up and I'll build it on Ottilie's bench.", "do": [{"at": "schematic", "stat": "schematics", "more": 1, "hint": "Open the Workbench and draw up a Schematic"}]},
+      {"mood": "neutral", "text": "I build one at a time, and each takes me a few minutes. The pages of her workbook are scattered, so more Schematics turn up as the tree and the valley wake."}] },
+    { "id": "bench", "first": "workbench", "title": "Lending a hand", "teach": true, "who": "bink", "stat": "bench_jobs_seen", "target": 1, "lines": [
+      {"mood": "determined", "text": "I've reached a tricky part! Do you see the glint on the Workbench? Click it and lend me a hand.", "do": [{"at": "benchjob", "stat": "bench_helps", "more": 1, "hint": "Click the glint on the Workbench to lend a hand"}]},
+      {"mood": "happy", "text": "Every job you do takes ten seconds off the build. I can manage without you, but more slowly."}] },
+    { "id": "earned", "title": "Earned contraptions", "teach": true, "who": "bink", "stat": "earn_seen", "target": 1, "lines": [
+      {"mood": "neutral", "text": "Some contraptions do a job for you. I can only build one of those once I've watched you do the job by hand."},
+      {"mood": "happy", "text": "The Workbench keeps count. Wind enough Clean Strikes yourself, and the Self-Winder is yours to draw up."}] },
+    { "id": "healing", "title": "A Year to heal", "teach": true, "who": "bink", "stat": "healing_told", "target": 1, "lines": [
+      {"mood": "neutral", "text": "Look at the cut where we Pruned. It's closing, but slowly."},
+      {"mood": "determined", "text": "A Prune takes a Year to heal, so each tree can be Pruned only once a Year. When this season comes around again you can cut, and a healed tree gives more Grafts for the wait."}] },
+    { "id": "refit", "title": "The tree remembers", "teach": true, "who": "bink", "stat": "refits", "target": 1, "lines": [
+      {"mood": "happy", "text": "Did you see that? The Fitting went back on by itself! The tree remembers every Fitting you've given it, so you only ever buy a Fitting once."}] },
     { "id": "season",    "title": "The Year", "teach": true, "who": "bink", "stat": "seasons_seen", "target": 1, "lines": [
-      { "mood": "happy", "text": "The Year turned! That's four seasons, about ten minutes each, so forty minutes all told. Each one changes what's worth doing.", "look": "year" }] },
+      { "mood": "happy", "text": "The Year turned! That's four seasons, about ten minutes each, so forty minutes all told. Each one changes what's worth doing.", "look": "year" },
+      {"mood": "neutral", "text": "Spring is for growing, when Rings cost less. Summer is for the Workbench. Autumn is for Fruit, and winter is for Fittings and frost."}] },
     { "id": "autumn",    "title": "Ripening Fruit", "teach": true, "who": "bink", "stat": "fruit_lesson", "target": 1, "lines": [
       { "mood": "happy", "text": "In autumn your Blossoms ripen into Fruit. Some of it drops. Click it before it rolls away!" },
       { "mood": "neutral", "text": "Spend Blossoms before autumn if you need them. Whatever is left will ripen." }] },
@@ -103,7 +138,7 @@
         { "flag": "tp1_order", "tone": "firm", "add": {"overwind": 1}, "text": "Stay off the glass at night. I'll deal with it.", "answer": [
           { "mood": "sad", "text": "Yes, {name}. ...Ottilie used to say that. \"I'll deal with it.\"" }] }] },
     { "id": "fair",      "who": "bink", "stat": "fair_open", "target": 1, "lines": [
-      { "mood": "happy", "text": "It's the Harvest Fair! Well. It's Marrow, a trestle table and a ribbon he found in a drawer. But it's the first one in twelve years, and that makes it the biggest." }] },
+      { "mood": "happy", "text": "It's the Harvest Fair! Well. It's Marrow, a trestle table and a ribbon he found in a drawer. But it's the first real one in twelve years, and that makes it the biggest." }] },
     { "id": "fair_marrow", "who": "marrow", "stat": "fair_open", "target": 1, "lines": [
       { "mood": "neutral", "text": "I've judged this Fair for thirty years. Aldous won it in nineteen of them. In the other eleven, he'd lent his best tree to whoever won." },
       { "mood": "sad", "text": "Then there were the summer years. Fruit the size of your head, every stall the same, and nothing to choose between them. They were the worst Fairs we ever had. I gave everyone gold and went home." }],
@@ -115,14 +150,14 @@
     { "id": "hatch",     "who": "bink", "stat": "hatch_clicks", "target": 1, "lines": [
       { "mood": "worried", "text": "That? That's just a hatch. It's locked. It has always been locked." },
       { "mood": "happy", "text": "...Anyway! The tree. Let's look at the tree." }] },
-    { "id": "prune",     "title": "Pruning", "teach": true, "who": "bink", "stat": "prune_ready", "target": 1, "lines": [
+    { "id": "prune",     "now": true, "title": "Pruning", "teach": true, "who": "bink", "stat": "prune_ready", "target": 1, "lines": [
       { "mood": "determined", "text": "Deep breath. The tree's as big as it will get this way, so it's time to Prune." },
       { "mood": "sad", "text": "We cut it back to a stump. You lose your Yield and branches, but the Fruit it made becomes Grafts, and Grafts are for good." },
       { "mood": "happy", "text": "Open the shears and have a look. Prune when you're ready. It'll grow back faster, I promise.",
         "do": [{ "at": "medal:shears", "until": "panel:shears", "hint": "Open the shears" }] }] },
     { "id": "pruned",    "who": "bink", "stat": "prunes", "target": 1, "lines": [
       { "mood": "sad", "text": "There. Small again, but it remembers. Watch how quickly it comes back." },
-      { "mood": "happy", "text": "And there was a page tucked in the bark! I've put it in the Archive." }] },
+      { "mood": "happy", "text": "And there was a page tucked in the bark! I've put it in the Almanac." }] },
     { "id": "thaw",      "who": "bink", "stat": "thaw", "target": 1, "lines": [
       { "mood": "happy", "text": "Look outside! The gray is gone from the near fields. That's the first Thaw Ring." },
       { "mood": "worried", "text": "And there's somebody on the path." }] },
@@ -138,7 +173,7 @@
         { "flag": "marrow_busy", "tone": "guarded", "roots": { "marrow": 2 }, "text": "The tree keeps me busy.", "answer": [
           { "mood": "neutral", "text": "Aye. It kept her busy too." }] }],
       "after": [
-        { "mood": "neutral", "text": "Do me a Favor, {name}, and I'll make it worth your while. It's written up in the Archive." }] },
+        { "mood": "neutral", "text": "Do me a Favor, {name}, and I'll make it worth your while. It's pinned up in Hollowmere, at the market." }] },
     { "id": "marrow2",   "who": "marrow", "stat": "favors", "target": 1, "lines": [
       { "mood": "happy", "text": "Hm. That is good Oil. The first hive's humming already." },
       { "if": "marrow_help", "mood": "happy", "text": "You said you'd help, {lad}, and you did. That's rarer than honey." },
@@ -153,7 +188,7 @@
         { "flag": "honey_later", "tone": "guarded", "roots": { "marrow": 2 }, "text": "I should get back to the tree.", "answer": [
           { "mood": "neutral", "text": "Go on, then, {lad}. The bees and I will be here." }] }],
       "after": [
-        { "mood": "neutral", "text": "There's a second hive, if you can spare the Blossoms. I've left another Favor in the Archive." }] },
+        { "mood": "neutral", "text": "There's a second hive, if you can spare the Blossoms. I've left another Favor at the market." }] },
     { "id": "marrow3",   "who": "marrow", "stat": "roots:marrow", "target": 10, "lines": [
       { "mood": "neutral", "text": "Here, {name}. I don't show these to just anybody." },
       { "mood": "neutral", "text": "Brass bees. I built the first one when I couldn't face losing another hive." },
@@ -177,19 +212,19 @@
       { "mood": "happy", "text": "Folk down in the valley have heard the tree ticking. They've started pinning requests to the Commission Board." },
       { "mood": "neutral", "text": "Finish one and hand it in for a Music Box. I half-did the first one for you. Don't tell anyone.",
         "do": [{ "at": "medal:board", "until": "panel:board", "hint": "Open the Commission Board" }] }] },
-    { "id": "gilded",    "title": "Gilded Gears", "who": "bink", "teach": true, "stat": "hands:gilded_seen", "target": 1, "lines": [
+    { "id": "gilded",    "now": true, "title": "Gilded Gears", "who": "bink", "teach": true, "stat": "hands:gilded_seen", "target": 1, "lines": [
       { "mood": "happy", "text": "A Gilded Gear! The tree shakes one loose when it's running sweetly. Catch it before it hits the grass.", "look": "hand:gilded" }] },
-    { "id": "squeak",    "title": "Squeaky joints", "who": "bink", "teach": true, "stat": "hands:squeaks_seen", "target": 1, "lines": [
+    { "id": "squeak",    "now": true, "title": "Squeaky joints", "who": "bink", "teach": true, "stat": "hands:squeaks_seen", "target": 1, "lines": [
       { "mood": "worried", "text": "Hear that squeak? A joint between two branches is running dry. Click it to oil it, and both branches pick up.", "look": "hand:joint" }] },
-    { "id": "mites",     "title": "Rust Mites", "who": "bink", "teach": true, "stat": "hands:mites_seen", "target": 1, "lines": [
+    { "id": "mites",     "now": true, "title": "Rust Mites", "who": "bink", "teach": true, "stat": "hands:mites_seen", "target": 1, "lines": [
       { "mood": "worried", "text": "Rust Mites! They chew on a branch and slow it right down. Flick them off. They never used to come this high...",
         "do": [{ "at": "hand:mite", "stat": "hands:mites", "more": 1, "hint": "Click a Rust Mite to flick it off" }] },
       { "mood": "determined", "text": "Somebody let them in. Mites don't climb this high on their own." }] },
-    { "id": "surge",     "title": "The Stillness surges", "who": "bink", "teach": true, "stat": "hands:surges_seen", "target": 1, "lines": [
+    { "id": "surge",     "now": true, "title": "The Stillness surges", "who": "bink", "teach": true, "stat": "hands:surges_seen", "target": 1, "lines": [
       { "mood": "worried", "text": "The cold is gathering on one branch. It wants back what the Thaw took." },
       { "mood": "determined", "text": "Click that branch before the cold lands and you'll drive it off. There's always something left behind when it goes.",
         "do": [{ "at": "hand:surge", "stat": "hands:surges", "more": 1, "hint": "Click the branch the cold is gathering on" }] }] },
-    { "id": "skies",     "title": "Skies and Marks", "who": "bink", "teach": true, "stat": "skies_seen", "target": 1, "lines": [
+    { "id": "skies",     "now": true, "title": "Skies and Marks", "who": "bink", "teach": true, "stat": "skies_seen", "target": 1, "lines": [
       { "mood": "happy", "text": "The sky's changing! Weather hasn't come over the glass since the Stillness. Each spell changes one thing for a while." },
       { "mood": "neutral", "text": "Fruit caught under a special sky gets a Mark, and Marks make it worth far more. Marked Fruit goes in my Satchel. Here's one to start you off." }] },
     { "id": "seeds",     "title": "Seed Packets", "who": "bink", "teach": true, "stat": "items:seed_packet", "target": 1, "lines": [
@@ -234,8 +269,73 @@
         { "mood": "neutral", "text": "And at the end of every season the evening draws in. That's when the lanterns are loveliest. Here, have your Pennies back for your first piece, and I've filled the basket." }
       ]
     },
-    { "id": "golden",    "title": "Golden Hour", "who": "bink", "teach": true, "stat": "skies:golden_seen", "target": 1, "lines": [
-      { "mood": "happy", "text": "Golden Hour! It comes when any three of these overlap: autumn, a Tonic, a Time Dilation, the Tuning Fork, a Gilded boon or a storm. While they last, everything grows faster." }] }
+    {
+      "id": "lean", "title": "The Leaning", "who": "bink", "teach": true, "stat": "lean_open", "target": 1,
+      "lines": [
+        { "mood": "happy", "text": "Two Prunes, and the tree has started to lean! Ottilie wrote that it would. It can lean toward Industry, toward Seasons or toward Warmth." },
+        { "mood": "neutral", "text": "Each Leaning comes with a gift of its own. Graft traits of that style keep their price, and the other two styles cost three times as many Grafts.", "do": [ { "at": "lean", "stat": "keeping:leans", "more": 1, "hint": "Choose a Leaning" } ] },
+        { "mood": "happy", "text": "That is a good choice. It isn't forever: after any Prune you may lean another way, for free. Grafts can deepen a Leaning too, and every rank adds to its bonus. Here are two Grafts to start you off." }
+      ]
+    },
+    {
+      "id": "year", "title": "The Year Ahead", "who": "bink", "teach": true, "stat": "year_offer", "target": 1,
+      "lines": [
+        { "mood": "happy", "text": "I found some of Aldous's old pages under the Workbench, and they belong in our Almanac! He read them every winter to guess what kind of Year would come next. With the tree ticking, we can do more than guess.", "look": "year" },
+        { "mood": "neutral", "text": "There are three Years on offer. Two are gentle. One is hard, and a hard Year pays a better Music Box when it ends. Choose one before spring.", "do": [ { "at": "year_card", "stat": "keeping:year_picks", "more": 1, "hint": "Open the Year Ahead and choose a Year" } ] },
+        { "mood": "happy", "text": "Then that's the Year we'll have. You may change your mind until the snow melts. A new choice comes every winter, and I've tucked a Tin Music Box in the Satchel for luck." }
+      ]
+    },
+    {
+      "id": "seedworks", "title": "The Seed-Works", "who": "bink", "teach": true, "stat": "seed_found", "target": 1,
+      "lines": [
+        { "mood": "worried", "text": "After that visitor left, I climbed to the very top of the crown to be sure it was gone. There's something up there. It's brass, and old, and broken." },
+        { "mood": "happy", "text": "It's a cradle for a seed! Ottilie's notes call it the Seed-Works. A seed grown there could carry the Thaw to places the tree can't reach." },
+        { "mood": "neutral", "text": "Four parts need mending. I can reach two of them now: the Cradle and the Seed-Spring. I've carried up some Gears to begin. Give them to the Cradle.", "do": [ { "at": "medal:orchard", "until": "panel:orchard", "hint": "Open the Graft Sapling" }, { "at": "cradle", "stat": "keeping:feeds", "more": 1, "hint": "Give Gears or Oil to the Cradle" } ] },
+        { "mood": "determined", "text": "Nothing you give is ever lost. The Cradle can take only a quarter of what it needs in a season, so come back when the season turns. The Seed-Spring wants a Wind Streak of 30, or a great deal of patient winding." }
+      ]
+    },
+    {
+      "id": "cards", "title": "Punch Cards", "who": "bink", "teach": true, "stat": "cards_ready", "target": 1,
+      "lines": [
+        { "mood": "happy", "text": "There was a card reader bolted under the Cradle, and a tin of Punch Cards beside it. I've wired it to the Workbench." },
+        { "mood": "neutral", "text": "A Punch Card does one small job by itself, like pumping the Bellows when frost bites. It never does the job as well as you do, but it never forgets. Set one in the slot.", "do": [ { "at": "card", "stat": "keeping:card_sets", "more": 1, "hint": "Choose a Punch Card at the Workbench" } ] },
+        { "mood": "happy", "text": "Swap the card whenever you like. More slots open as we mend the Seed-Works, and here's a swap token so the right Pocket Tool is ready for it." }
+      ]
+    },
+    {
+      "id": "binding", "title": "Binding", "who": "bink", "teach": true, "stat": "bind_open", "target": 1,
+      "lines": [
+        { "mood": "worried", "text": "The Seed-Works is waking, and it draws on your hybrids. The Brass Apple can carry only three hybrids at a time now." },
+        { "mood": "neutral", "text": "The three you bind grow half again as strong, so choose the ones that suit how you keep the tree. The others wait safely on the Sapling.", "do": [ { "at": "medal:orchard", "until": "panel:orchard", "hint": "Open the Graft Sapling" }, { "at": "bind", "stat": "keeping:bind_keeps", "more": 1, "hint": "Bind up to three hybrids, then keep your choice" } ] },
+        { "mood": "happy", "text": "They're bound tight. You may bind them again after every Prune, and I saved a cutting for you while you worked." }
+      ]
+    },
+    {
+      "id": "heartseed", "who": "bink", "stat": "heartseed", "target": 1,
+      "lines": [
+        { "mood": "happy", "text": "Listen. Do you hear it? It's ticking. The first Heartseed, grown in Ottilie's own Cradle!" },
+        { "mood": "neutral", "text": "A seed like this could wake a whole orchard somewhere the frost still holds. I don't know where it belongs yet. I'll keep it warm until we do." },
+        { "mood": "happy", "text": "The Cradle left a Brass Music Box behind, and the card reader has a third slot now. You did this, Keeper." }
+      ]
+    },
+    { "id": "golden",    "now": true, "title": "Golden Hour", "who": "bink", "teach": true, "stat": "skies:golden_seen", "target": 1, "lines": [
+      { "mood": "happy", "text": "Golden Hour! It comes when any three of these overlap: autumn, a Tonic, a Time Dilation, the Tuning Fork, a Gilded boon or a storm. While they last, everything grows faster." }] },
+    {"id": "spyglass", "title": "The Spyglass View", "who": "bink", "teach": true, "stat": "spyglass_ready", "target": 1, "lines": [{"mood": "happy", "text": "Something moved down in Hollowmere, {name}! It was only for a blink, but I saw it. Look through Ottilie's spyglass and tell me I'm not imagining things.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "This is the Spyglass View. Drag to look around the town, and use the wheel to come closer. Everything down there stopped halfway through whatever it was doing."}, {"mood": "happy", "text": "Do you see that glint? The Thaw has reached a Stilled Moment. Click it and let it finish what it started.", "do": [{"at": "moment", "stat": "moments_returned", "more": 1, "hint": "Click the glinting Stilled Moment"}]}, {"mood": "happy", "text": "There it goes! Every Stilled Moment pays a burst of Yield and fills a page in Moments Returned. More of them will glint as the Thaw spreads."}]},
+    {"id": "mending", "title": "Mending Hollowmere", "who": "bink", "teach": true, "stat": "mending_ready", "target": 1, "lines": [{"mood": "worried", "text": "The Thaw has reached the first buildings in town, and they're in a sorry state. Each one has a Mending List. Open Hollowmere and click a building that glints.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "A Mending List asks for Yield, Pennies and sometimes a Marked Fruit. Give one line at a time, whenever you can spare it. What you give stays given, even through a Prune."}, {"mood": "happy", "text": "The first thing you give puts up the scaffolding, and the last one mends the building for good. Every mended building helps the tree a little, forever."}]},
+    {"id": "shelf", "title": "The Keepsake Shelf", "who": "bink", "teach": true, "stat": "keepsakes", "target": 2, "lines": [{"mood": "happy", "text": "I put up a shelf by the Workbench, {name}. Whenever you do something worth remembering, a keepsake turns up on it.", "look": "shelf"}, {"mood": "neutral", "text": "Click a keepsake and I'll tell you where it came from. The first look at each one is worth a little Craft."}]},
+    {"id": "road", "title": "The Lamplit Road", "who": "bink", "teach": true, "stat": "road_ready", "target": 1, "lines": [{"mood": "neutral", "text": "Do you see the lamp posts along the lane, {name}? That's the Lamplit Road. It runs from our gate all the way down to the square, and every lamp on it has gone dark.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "happy", "text": "Open the Road page. Fill a lamp with Oil and it burns for good, and the Thaw gathers around it ahead of the Thaw Rings. That can set a Stilled Moment free early."}, {"mood": "neutral", "text": "Every lamp costs more than the last, and every third one opens something. In the evening you can light the whole road by hand, and the tree makes a little more until dawn."}]},
+    {"id": "hollows", "title": "Still Hollows", "who": "bink", "teach": true, "stat": "hollows_open", "target": 1, "lines": [{"mood": "worried", "text": "Some places didn't wake when the Thaw came through. Look at the Hazel Dell, the Sedge Pond and the Old Dovecote: they're still gray, with green all around them.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "Those are Still Hollows. Each one sets a challenge in three tiers, and you'll find them on the Hollows page. There's no time limit, and you can try as often as you like."}, {"mood": "happy", "text": "The first tier melts the Hollow for good. The harder tiers pay the best rewards in the valley, because they're the hardest things in it."}]},
+    {"id": "returning", "title": "The Returning", "who": "bink", "teach": true, "stat": "homes_ready", "target": 1, "lines": [{"mood": "happy", "text": "I heard a bird, {name}! Only one, and it was a long way off. Most of the animals fled when time stopped, but I think they'd come back if they had somewhere to go.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "Open the Returning page. Make a home for an animal and it will come visiting. When it does, find it through the spyglass and click it for a small gift."}, {"mood": "happy", "text": "Greet an animal three times and it stays for good, and each one helps the orchard in its own way. Setting out food brings the next visit sooner. I'll only watch them. Mostly."}]},
+    {"id": "days", "now": true, "title": "Valley Days", "who": "bink", "teach": true, "stat": "day_open", "target": 1, "lines": [{"mood": "happy", "text": "There are people in the square, {name}, and they're putting things up! It's a Valley Day. One comes around every season, so you can never miss one for good.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "Open the Days page to join in. Spring has Blossom Day, summer has Lantern Night, autumn has the Harvest Fair and winter has the Frost Vigil."}, {"mood": "happy", "text": "Do everything a Day asks and the valley thanks you with a Music Box. Go on, they're waiting for us!"}]},
+    {"id": "pinboard", "title": "Ottilie's Pinboard", "who": "bink", "teach": true, "stat": "clues", "target": 2, "lines": [{"mood": "happy", "text": "I've been pinning things to Ottilie's old corkboard by the shelf, {name}. Everything odd we come across goes up there.", "look": "pinboard"}, {"mood": "neutral", "text": "Click the board to see the clues. Click one clue and then another to join them with red thread. If they belong together, I'll work out what they mean."}, {"mood": "happy", "text": "A wrong pair costs nothing, so guess all you like. I'm very good at this. I've solved almost one mystery already."}]},
+    {"id": "sightings", "now": true, "title": "Night Sightings", "who": "bink", "teach": true, "stat": "sighting_out", "target": 1, "lines": [{"mood": "worried", "text": "On some evenings the spyglass shows something it shouldn't, {name}. When I tell you something is out there, open Hollowmere and look for it before dawn.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "Click what you find to mark it, and it goes on the Pinboard as a clue. If dawn comes first, don't worry. It will be back on another evening."}]},
+    {"id": "meeting1", "title": "The Bell Meeting", "who": "bink", "stat": "meeting:1", "target": 1, "lines": [{"mood": "determined", "text": "Do you hear that, {name}? That's the meeting bell in the square. The Thaw has reached two places at once, and the valley wants to know which one we mend first."}, {"who": "marrow", "mood": "neutral", "text": "I'll say my piece and no more. Bees don't wait on carpenters. Mend the Apiary first and there will be blossoms all over your hill by the end of the week."}, {"mood": "happy", "text": "And I say the Well! A square with water in it is a square with people in it. Whichever you choose, the other one comes straight after. Only the order changes."}], "replies": [{"flag": "meet1_apiary", "tone": "kind", "meet": ["1", "apiary"], "text": "The Apiary first. The bees have waited long enough.", "answer": [{"who": "marrow", "mood": "happy", "text": "Well. I wasn't asking. But I'll remember that you didn't make me."}, {"mood": "neutral", "text": "The Well will keep, {name}. Wells are patient. It's the best thing about them."}]}, {"flag": "meet1_well", "tone": "firm", "meet": ["1", "well"], "text": "The Well first. The square needs its heart back.", "answer": [{"who": "marrow", "mood": "neutral", "text": "The Well. That's sensible, I suppose. The girls and I will be here when you're done."}, {"mood": "happy", "text": "It's only the order, Marrow! Yours is next."}]}]},
+    {"id": "meeting2", "title": "The Bell Meeting", "who": "bink", "stat": "meeting:2", "target": 1, "lines": [{"mood": "determined", "text": "There's the bell again, {name}! This time it's the Mill and the Bakehouse."}, {"mood": "neutral", "text": "I'd mend the Mill first. Ottilie cut its gears herself, and I want to hear them turn."}, {"who": "marrow", "mood": "sad", "text": "I'd mend the Bakehouse. There was bread in that oven when it all stopped. I'd like to see a loaf come out of it."}], "replies": [{"flag": "meet2_mill", "tone": "honest", "meet": ["2", "mill"], "text": "The Mill first. Let's hear Ottilie's gears.", "answer": [{"mood": "happy", "text": "Yes! Oh, yes. Marrow, your bread is next. I promise."}, {"who": "marrow", "mood": "neutral", "text": "Bread keeps. It has kept this long."}]}, {"flag": "meet2_bakehouse", "tone": "kind", "meet": ["2", "bakehouse"], "text": "The Bakehouse first. That bread has waited long enough.", "answer": [{"who": "marrow", "mood": "happy", "text": "Then I'll light the oven myself."}, {"mood": "neutral", "text": "The gears aren't going anywhere. That's the whole trouble with them."}]}]},
+    {"id": "kitchen", "title": "The Kitchen and the Press", "who": "bink", "teach": true, "stat": "kitchen_open", "target": 1, "lines": [{"mood": "happy", "text": "Now that Hollowmere is mending, {name}, we can make things from what the tree grows. The Bakehouse has a Preserving Kitchen, and the Mill has a Cider Press.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "Open the Kitchen page and put two things together to see what comes out. Try Fruit and a Honey Jar, say. That's only a guess. It's a very hopeful guess."}, {"mood": "happy", "text": "Whatever you make sells for Pennies, or you can give it away. Everybody has a favorite, and nobody will tell you what it is. You have to listen for it."}]},
+    {"id": "strays", "title": "The first Stray", "who": "bink", "teach": true, "stat": "strays:found", "target": 1, "lines": [{"mood": "worried", "text": "{name}. {name}! Come and look at the Trunk. That Knot was shut tight this morning, and now there is a whole limb growing out of it.", "look": "stray:0"}, {"mood": "neutral", "text": "I have been through every drawing Ottilie ever made of this tree. Twice. They show three branches and one Trunk, and not a single line about this."}, {"mood": "happy", "text": "And look at the color of it! Nothing in this glasshouse was ever that color. I don't know what it is, and I think I love it."}, {"mood": "worried", "text": "Nobody grafted it. Nobody wound it. It just came, as if it had been waiting in there the whole time. What was it waiting for?"}, {"mood": "determined", "text": "I'm calling it a Stray until somebody gives me a better name. I've started a Stray Book for it in the Almanac, in case more of them come.", "do": [{"at": "stray_book", "until": "tab:strays", "hint": "Open the Stray Book in the Almanac, under Strays"}]}, {"mood": "neutral", "text": "You can let a Stray grow, or cut it back for a Music Box. If you cut it, the Knot stays open, and I don't think it will stay empty for long."}]},
+    {"id": "strays_knot", "title": "Choose a Stray for a Knot", "who": "bink", "teach": true, "stat": "strays:asks", "target": 1, "lines": [{"mood": "neutral", "text": "There is an open Knot in the Trunk, {name}, and this time it is waiting for you.", "do": [{"at": "stray_book", "until": "tab:strays", "hint": "Open the Stray Book in the Almanac, under Strays"}]}, {"mood": "happy", "text": "Every Stray in the Book can grow again. Choose one for the Knot, or leave it to the tree and see what it sends. I never know which is braver."}]},
+    {"id": "strays_bitter", "title": "A Bitter Stray", "who": "bink", "teach": true, "stat": "strays:bitter", "target": 1, "lines": [{"mood": "worried", "text": "That one is not like the others, {name}. My fur stood up when it came out of the Knot. I think it is a Bitter one.", "look": "medal:almanac"}, {"mood": "determined", "text": "A Bitter Stray takes before it gives. But you can cut it back whenever you like. It pays you more for the trouble, and it can't take a thing while you're away."}]},
+    {"id": "windowsill", "title": "Windowsill mode", "who": "bink", "teach": true, "stat": "prunes", "target": 2, "lines": [{"mood": "happy", "text": "You don't have to watch the tree all day, {name}. If you have other work to do, you can set the orchard on the windowsill."}, {"mood": "neutral", "text": "Open the Apprentice's Ledger and choose \"Shrink to the windowsill\". The whole orchard moves into a small window that stays on top of everything else, and you can still wind the tree and pet me there."}, {"mood": "happy", "text": "If I need you, I'll say so at the top of the little window. One click on \"Full size\" brings everything back."}]}
   ],
   "arrival": {
     "greet": { "id": "greet", "who": "bink", "lines": [
@@ -265,25 +365,26 @@
     "hard_winter": "Slower growth and fierce frost. More Craft, and now and then a finer Music Box."
   },
   "roots": {
-    "marrow": ["Marrow has a Favor to ask. Look in the Archive.", "Marrow shares a Schematic. Look at the Workbench."]
+    "marrow": ["Marrow has a Favor to ask. Look at the market in Hollowmere.", "Marrow shares a Schematic. Look at the Workbench."]
   },
   "pages": {
     "note":   { "mood": "determined", "title": "The note on the bench", "body": "{name},\n\nKeep it growing. Whatever happens, keep it growing. One tree holds the frost back; an orchard could push it home. I'll explain when I can.\n\nBink knows where the Oil is.\n\nO.V.\n\n(The bottom of the page is torn away.)" },
     "summer": { "mood": "worried", "title": "A good year", "body": "Eleventh harvest without a frost. They rang the bells again. Marrow sent honey.\n\nNobody asks how. I wish someone would ask how." },
     "bark":   { "mood": "sad", "title": "Tucked in the bark", "body": "It will hurt to cut it back. Do it anyway.\n\nAldous used to say a tree that is never pruned is only a very slow way of falling over." },
     "hatch":  { "mood": "determined", "title": "Half a page, scorched", "body": "The ticking below is louder tonight. I have told Bink not to worry, and Bink has told me the same.\n\nIf the valley greens, then it is working, and I was right to go down to the Works." },
-    "frost_print": { "mood": "worried", "title": "Sketched from the frosted glass", "body": "(Not Ottilie's hand. Yours, the morning after: a three-toed print, longer than your forearm, pressed into the frost on the glasshouse roof.)\n\nBink won't look at it. When you ask what bird walks like that, Bink says, very quietly, \"Not one of ours.\"" }
+    "frost_print": { "mood": "worried", "title": "Sketched from the frosted glass", "body": "(Not Ottilie's hand. Yours, the morning after: a three-toed print, longer than your forearm, pressed into the frost on the glasshouse roof.)\n\nBink won't look at it. When you ask what bird walks like that, Bink says, very quietly, \"Not one of ours.\"" },
+    "stray_corner": {"mood": "worried", "title": "A torn corner, found in the Stillberry", "body": "(Ottilie's hand, the ink gone brown. Only a corner, torn from a larger page, and cold to the touch.)\n\n...and in all those summers I never once asked where a winter goes when it does not come.\n\nBink reads it twice, then looks up at the Trunk for a long time."}
   },
   "people": { "bink": "Bink", "marrow": "Marrow", "ottilie": "Ottilie Vane" },
-  "bink_idle": ["Tick, tick, tick. Nice.", "I like it when the leaves do that.", "You're good at this, you know.", "Did you hear something under the floor? No. Me neither.", "If you listen very closely, the tree hums in B flat. Ottilie said A. Ottilie was wrong.", "My whiskers are brass. Did you know? Don't tell anyone. It's a whole thing.", "I counted the panes in the glasshouse. Three hundred and twelve. Then I lost count and started again.", "Sun on the glass. Warm floor. This is the best spot in the valley.", "I tried to catch my own tail once. It's wound on a spring. It caught me.", "Ottilie hummed when she worked. You don't. That's all right. I'll hum for both of us.", "The little gears are my favorite. They have to turn twice as fast just to keep up. I know the feeling.", "Do you ever think the tree is listening? I do. I'm careful what I say near the roots.", "If you hear scratching at night, that's me. Probably.", "Someone has to keep an eye on things. I keep two. They glow, so it's easier.", "I'm not napping. I'm conserving my mainspring.", {"text": "Look how much it's grown, {name}. It was all bare wire when you came.", "if": "rings:sap_tap>=10"}, {"text": "Blossoms make my nose itch. Glass pollen. It tinkles when I sneeze.", "if": "rings:bloom>=1"}, {"text": "The gray stepped back a little today. I saw it. It doesn't like the ticking.", "if": "thaw>=1"}, {"text": "The valley smells different now. Like rain that remembers being rain.", "if": "thaw>=2"}, {"text": "Marrow's bees fly in figure eights around the Trunk. He says it's a dance. I say it's showing off.", "if": "marrow"}, {"text": "Something walked on the roof again. I stayed very still. Cats are good at that. Clockwork cats are better.", "if": "hands:visitors>=1"}, {"text": "Three toes. Why does it always have to be three toes?", "if": "hands:visitors>=2"}, {"text": "The hatch was warm this morning. Hatches shouldn't be warm.", "if": "thaw>=1"}, "Ottilie used to wind my key every morning. Now I do it myself. It's harder to reach than you'd think.", {"text": "The little tree on the hill waves at me. I wave back. Don't laugh.", "if": "sapling"}, {"text": "Pruning day makes me sad and happy at once. Like the end of a good song.", "if": "prunes>=1"}, {"text": "Hollowmere has a bakery. I can't eat. I go and smell it anyway.", "if": "town:pennies>=1"}, {"text": "I used to sit here and wait for Ottilie to come back. Now I sit here and wait for you to look up. You always do.", "if": "seasons_seen>=4"}],
+  "bink_idle": ["Tick, tick, tick. Nice.", "I can smell honey. Honey and warm apple. Nobody's cooking, are they? What a pity.", "I like it when the leaves do that.", "You're good at this, you know.", "Did you hear something under the floor? No. Me neither.", "If you listen very closely, the tree hums in B flat. Ottilie said A. Ottilie was wrong.", "My whiskers are brass. Did you know? Don't tell anyone. It's a whole thing.", "I counted the panes in the glasshouse. Three hundred and twelve. Then I lost count and started again.", "Sun on the glass. Warm floor. This is the best spot in the valley.", "I tried to catch my own tail once. It's wound on a spring. It caught me.", "Ottilie hummed when she worked. You don't. That's all right. I'll hum for both of us.", "The little gears are my favorite. They have to turn twice as fast just to keep up. I know the feeling.", "Do you ever think the tree is listening? I do. I'm careful what I say near the roots.", "If you hear scratching at night, that's me. Probably.", "Someone has to keep an eye on things. I keep two. They glow, so it's easier.", "I'm not napping. I'm conserving my mainspring.", {"text": "Look how much it's grown, {name}. It was all bare wire when you came.", "if": "rings:sap_tap>=10"}, {"text": "Blossoms make my nose itch. Glass pollen. It tinkles when I sneeze.", "if": "rings:bloom>=1"}, {"text": "The gray stepped back a little today. I saw it. It doesn't like the ticking.", "if": "thaw>=1"}, {"text": "The valley smells different now. Like rain that remembers being rain.", "if": "thaw>=2"}, {"text": "Marrow's bees fly in figure eights around the Trunk. He says it's a dance. I say it's showing off.", "if": "marrow"}, {"text": "Something walked on the roof again. I stayed very still. Cats are good at that. Clockwork cats are better.", "if": "hands:visitors>=1"}, {"text": "Three toes. Why does it always have to be three toes?", "if": "hands:visitors>=2"}, {"text": "The hatch was warm this morning. Hatches shouldn't be warm.", "if": "thaw>=1"}, "Ottilie used to wind my key every morning. Now I do it myself. It's harder to reach than you'd think.", {"text": "The little tree on the hill waves at me. I wave back. Don't laugh.", "if": "sapling"}, {"text": "Pruning day makes me sad and happy at once. Like the end of a good song.", "if": "prunes>=1"}, {"text": "Hollowmere has a bakery. I can't eat. I go and smell it anyway.", "if": "mended:bakehouse"}, {"text": "I used to sit here and wait for Ottilie to come back. Now I sit here and wait for you to look up. You always do.", "if": "seasons_seen>=4"}, {"text": "I counted the rings in the Stray's bark last night. Then I counted them again. I'm not going to tell you the number.", "if": "strays:found>=1"}, {"text": "The Strays don't tick. Everything else on this tree ticks. I keep listening anyway.", "if": "strays:found>=2"}, {"text": "Ottilie drew every bolt on this tree. So why does the Trunk have four Knots that she never drew?", "if": "strays:found>=1"}],
   "hill_walk": { "marrow": {
     "lantern": ["A lantern on the walk. My hives sleep easier with a light nearby.", "Good. Frost hates a warm lamp. And I hate frost.", "Aldous used to leave one burning down here. I'd forgotten."],
     "windbreak": ["Hedge-wattle. The petals will thank you when the wind comes.", "Smart. Wind steals blossoms faster than any thief."],
     "bee_box": ["Oh! A box for my girls. They'll find it by tomorrow.", "Listen. Hear that? They've already moved in.", "You have no idea how happy this makes me. Well. Maybe some idea."],
     "chime": ["A wind chime in tune with the tree. You have a good ear.", "Ting. Ting. Like the old valley clocks."],
     "bench": ["A bench! Mind if I sit a moment? My knees say yes.", "Ottilie used to sit with Aldous out here. On a bench just like this."],
-    "bare": ["Bare walks. Set something down, Keeper. A lantern, a bench. Make it yours.", "It's quiet out here. A bee box would liven it up, if you're asking."],
-    "hello": ["Evening, Keeper. Or morning. It's hard to tell with you folks.", "Ah, it's you. Have you come to check on me checking on you?", "Hello there. The hill's looking more lived-in."],
+    "bare": ["Bare walks. Set something down, Keeper. A lantern, a bench. Make it yours.", "It's quiet out here. A Bee Box would liven it up, if you're asking."],
+    "hello": ["Evening, Keeper. Or morning. It's hard to tell with you folks.", "I keep remembering things about frost. Aldous swore an apple wasn't worth putting in a jar until it had been bitten once.", "Ah, it's you. Have you come to check on me checking on you?", "Hello there. The hill's looking more lived-in."],
     "bink": ["Morning, Bink. Are you keeping the Keeper honest?", "Hello, little one. No, I have no honey for you.", "There she is. Mind the glass, Bink.", "Bink! You've been rolling in sawdust again."],
     "again": ["I'm still here! I'm just walking.", "You've said hello already. I like it, though.", "Mm? Oh, I was just thinking about honey."]
   } },
@@ -317,9 +418,571 @@
       {"who": "bink", "text": "Something tall was standing in the frost by the far wall. It's gone now. It was probably a post."},
       {"who": "bink", "text": "The gray stops right at the edge of the Thaw. It leans in, like it's listening.", "if": "thaw>=1"},
       {"who": "marrow", "text": "Ottilie used to watch the valley through that every night. I thought she was looking for something. Now I think she was keeping watch.", "if": "marrow"},
-      {"who": "bink", "text": "Footprints in the frost, three toes, going round and round the glasshouse. Never any closer.", "if": "hands:visitors>=1"},
+      {"who": "bink", "text": "Footprints in the frost, three toes, going around and around the glasshouse. Never any closer.", "if": "hands:visitors>=1"},
       {"who": "bink", "text": "A lantern out on the stilled river last night. Nobody rows the gray water. Nobody.", "if": "hands:visitors>=1"},
       {"who": "bink", "text": "The hill below the glass looks like it's waiting. As if the plots know trees are coming.", "if": "sapling"}
     ]
+  },
+  "windowsill": {"title": "Windowsill mode", "note": "Shrink the game to a small window that stays on top of your other programs. The tree keeps ticking, and you can still wind it, catch a Gilded Gear and pet Bink.", "go": "Shrink to the windowsill", "back": "Full size", "size": "Change the size of the small window.", "drag": "Drag here to move the window.", "entered": "The orchard is on the windowsill. Click \"Full size\" to come back.", "talk": "Bink has something to tell you.", "prune": "The tree is ready for a Prune."},
+  "valley": {
+    "view_note": "Hollowmere, seen through Ottilie's spyglass. Drag to look around and use the wheel to come closer. Click a building to see its Mending List, and click anything that glints.",
+    "frost_note": "The Thaw hasn't reached Hollowmere yet. Everything down there is waiting, exactly as it stopped.",
+    "kinds": { "marked": "A Marked Fruit", "marked2": "A Fruit with two Marks", "fruit": "Fruit", "pennies": "Pennies" },
+    "buildings": {
+      "apiary": {
+        "frost": "Marrow's hives stand white with frost under the old pear trees.",
+        "ask": { "who": "marrow", "mood": "neutral", "text": "The stands have rotted and the roof is in the nettles. I'm not asking. I'm only saying what it would take." },
+        "done": { "who": "marrow", "mood": "happy", "text": "New stands, a sound roof and a door that shuts. The girls won't recognize the place. To tell the truth, neither do I." }
+      },
+      "well": {
+        "frost": "The well stands in the square. Its bucket is halfway up and the rope is stiff as iron.",
+        "ask": { "who": "bink", "mood": "determined", "text": "The winch is seized and half the cobbles have lifted. A square needs a well, {name}. It's where everyone stops to talk." },
+        "done": { "who": "bink", "mood": "happy", "text": "Listen! The bucket went all the way down and came up full. People will come back for water, and they'll stay for the gossip." }
+      },
+      "mill": {
+        "frost": "The mill's wheel is locked in the frozen race.",
+        "ask": { "who": "bink", "mood": "neutral", "text": "The wheel has dropped off its axle and the race is choked with ice. Ottilie cut those gears herself. I'd know her gear teeth anywhere." },
+        "done": { "who": "bink", "mood": "happy", "text": "It's turning! Slowly, but it's turning. That's the first wheel in the valley to move that we didn't wind ourselves." }
+      },
+      "bakehouse": {
+        "frost": "There are loaves on the bakehouse cooling rack, gray and hard as slate.",
+        "ask": { "who": "marrow", "mood": "sad", "text": "The oven has cracked right across the crown. There was bread in it when it all stopped. I can still tell you what kind." },
+        "done": { "who": "marrow", "mood": "happy", "text": "Smell that. No, stand still and smell it. That's the first warm loaf out of this oven since the frost came, and the heel is mine." }
+      },
+      "tower": {
+        "frost": "The clock tower's hands stopped on the same minute as the clock in the glasshouse.",
+        "ask": { "who": "bink", "mood": "determined", "text": "Every wheel in there is furred with frost, and the weights have dropped off their lines. If the tower runs, the whole valley will know that time has come back." },
+        "done": { "who": "bink", "mood": "worried", "text": "We mended every wheel, and I watched you wind it. So why won't the hands move?" }
+      }
+    },
+    "tower_talk": {
+      "id": "tower_mended", "who": "bink", "title": "The clock that won't run",
+      "lines": [
+        { "mood": "worried", "text": "I went up and looked, {name}. The train is clean, the weights are hung and the escapement is free. There's nothing wrong with it." },
+        { "mood": "worried", "text": "A clock that is whole and wound and still won't run isn't broken. Ottilie taught me that. It means something is holding it." },
+        { "mood": "determined", "text": "And whatever is holding it is holding the clock in our glasshouse too. They stopped on the same minute, {name}, to the second." },
+        { "mood": "sad", "text": "I don't think it's up here with us. I think it's underneath." }
+      ]
+    },
+    "moments": {
+      "kite": {
+        "still": "A red kite hangs over the low field. There is no wind, and its string runs down to nobody.",
+        "line": { "who": "bink", "text": "It came down so gently! Somebody let go of that string and never saw it land. I'll keep the tail for them." },
+        "page": "A red kite, let go on the day everything stopped. It came down in the low field, and its tail is on the shelf."
+      },
+      "pail": {
+        "still": "A milk pail lies tipped on the lane, and the milk hangs in the air above it like a white ribbon.",
+        "line": { "who": "marrow", "text": "That will be the Pruitt girl's pail. She never could carry one level. Well, the cats will be glad to have it." },
+        "alt": { "who": "bink", "text": "Splash! All that milk, and it only just landed. I'm a cat, {name}. You can't expect me to stand here and do nothing about it." },
+        "page": "The milk finished falling. Marrow says the pail was always going to end up on its side."
+      },
+      "hoop": {
+        "still": "A child's hoop stands upright in the middle of the lane, balanced on nothing.",
+        "line": { "who": "bink", "text": "It rolled all the way to the corner before it fell over. That's a good run! Whoever was chasing it would have been proud." },
+        "page": "A hoop that waited upright in the lane, then rolled to the corner as if nothing had happened."
+      },
+      "washing": {
+        "still": "Shirts hang stiff on a clothesline, every sleeve lifted by a breeze that isn't blowing.",
+        "line": { "who": "bink", "text": "They're moving! Look at the sleeves. They've been waving at nobody all this time, and now they're waving at us." },
+        "page": "A line of laundry that had been caught mid-flap. It will be dry by evening, at last."
+      },
+      "dog": {
+        "still": "A brown dog hangs in the air above the green, all four paws off the ground, with a ball a nose ahead of it.",
+        "line": { "who": "bink", "text": "He caught it! He's been one jump away from that ball for longer than I can count. Don't tell him I said so, but that was well done." },
+        "page": "The dog finished his leap and caught the ball. He has not put it down since."
+      },
+      "apples": {
+        "still": "A basket has slipped from the market stall, and a dozen apples hang in the air on their way to the cobbles.",
+        "line": { "who": "marrow", "text": "Every one of them is bruised. Still, bruised apples make the best butter. Pick them up before the wasps remember they exist." },
+        "alt": { "who": "bink", "text": "Thump, thump, thump! Every one of them is bruised, but they smell like autumn. Somebody dropped that basket in a hurry." },
+        "page": "A basket of apples that finally reached the cobbles. Marrow made apple butter from them."
+      },
+      "coin": {
+        "still": "A Penny hangs over the mouth of the well, turning in no wind at all. Somebody was halfway through a wish.",
+        "line": { "who": "bink", "text": "Plink. Did you hear it? That wish has been waiting a very long time. I hope it was a good one, and I hope it comes true." },
+        "page": "A Penny tossed for a wish, which reached the water at last. Nobody knows whose wish it was."
+      },
+      "prints": {
+        "still": "There are prints in the frost on the footbridge. They have three toes, and they are a long stride apart.",
+        "line": { "who": "bink", "text": "These were made after the frost fell, {name}. Everything out here stopped. Everything except whatever walked across this bridge." },
+        "page": "Three-toed prints on the footbridge, pressed into the frost after it fell. They lead down to the river and do not come back."
+      },
+      "leaves": {
+        "still": "A swirl of dead leaves hangs around the churchyard yew, as if the wind stopped to think.",
+        "line": { "who": "marrow", "text": "Aldous is under that yew. He'd have hated all this stillness. He couldn't sit through a sermon, let alone a frost like this one." },
+        "alt": { "who": "bink", "text": "They all came down at once, like a sigh. There's a name on the stone under that yew. Ottilie used to bring it flowers." },
+        "page": "The leaves around the yew came down together. Marrow stood there for a while and did not say much."
+      },
+      "smoke": {
+        "still": "Smoke stands above the bakehouse chimney like a gray feather, and it does not drift.",
+        "line": { "who": "bink", "text": "It went up! All of it, in one puff. That was the last of a fire somebody lit to bake the morning bread." },
+        "page": "The last smoke of the bakehouse fire, which rose all at once when the Thaw reached it."
+      },
+      "swallow": {
+        "still": "A swallow is fixed in the air above the river, with its wings swept back in the middle of a turn.",
+        "line": { "who": "bink", "text": "Oh! She's off! Did you see her go? She didn't even stop to look around. I suppose she has a great deal of flying to catch up on." },
+        "page": "A swallow that finished her turn and flew off down the river without a backward look."
+      },
+      "stone": {
+        "still": "A flat stone hangs a hand's width above the frozen river. It is three skips out, with a fourth still to come.",
+        "line": { "who": "bink", "text": "Four, five, six! Six skips, {name}! Somebody on this bank had a very good arm. I wonder if they know that it counted." },
+        "page": "A skipping stone that was thrown before the frost and finished after it. It made six skips, and Bink counted them."
+      }
+    },
+    "keepsakes": {
+      "twig": { "who": "bink", "text": "That's the first twig you ever cut. I kept it. It was a brave thing to do, cutting back something you had only just grown." },
+      "stake": { "who": "bink", "text": "That's one of Aldous's label stakes. He wrote on every graft he made. This one says \"Wait and see,\" and nothing else." },
+      "honey": { "who": "marrow", "text": "That's the first jar from the brass hive. It isn't the best honey I ever made. It's the first in a long while, though, and that counts for more." },
+      "bee": { "who": "bink", "text": "It's a brass bee with a bent wing. Marrow said it couldn't fly straight, so he gave it to you. I think he meant it kindly." },
+      "stone": { "who": "bink", "text": "I found that by the river. It's perfectly round, and I carried it all the way back in my mouth. You're welcome." },
+      "ribbon": { "who": "bink", "text": "That's our ribbon from the Harvest Fair! I'd have hung it higher, but I'm a cat, and this is as high as I go." },
+      "medal": { "who": "bink", "text": "That's your first Trial medal. Ottilie never won one. She said the Trials were for people with time on their hands, and then she'd go quiet." },
+      "tail": { "who": "bink", "text": "That's the tail of the kite from the low field. If anyone ever comes back for it, I'll know them by how they look at this shelf." },
+      "trowel": { "who": "marrow", "text": "That's old Garrick's trowel. He laid half the walls in Hollowmere, and you've just mended one of them. He'd want it kept somewhere warm." },
+      "feather": { "who": "bink", "text": "I found it on the roof, after the night the tall thing came. It's a brass feather, {name}. Birds don't have brass feathers. I've decided not to think about it until morning." }
+    },
+    "album_note": "These are things the Stillness caught halfway, set free as the Thaw reaches them. Look for them through the spyglass.",
+    "shelf_note": "This is what you've done, kept where you can see it. Click a keepsake in the glasshouse to hear about it.",
+    "road": {
+      "note": "The Lamplit Road runs from the glasshouse gate down to the square. Fill a lamp with Oil and it burns for good. The Thaw gathers around every lit lamp, ahead of the Thaw Rings.",
+      "ordinals": [
+        "first",
+        "second",
+        "third",
+        "fourth",
+        "fifth",
+        "sixth",
+        "seventh",
+        "eighth",
+        "ninth"
+      ],
+      "next": "Every third lamp opens something on the road.",
+      "pennies_wait": "The lamps farther down need wicks and glass from the market, which opens with the first Thaw Ring.",
+      "done": "Every lamp on the road is lit, from the gate to the well.",
+      "evening": "It is evening. Light the road by hand and the tree makes %d%% more until dawn.",
+      "lit": "The road is lit for the evening. The tree makes %d%% more until dawn.",
+      "day": "Come back in the evening to light the whole road by hand. The tree makes %d%% more until dawn.",
+      "gifts": {
+        "3": {
+          "who": "bink",
+          "text": "Three lamps, {name}! Look what was sitting at the foot of the third one. Somebody left it for whoever lit the road again."
+        },
+        "6": {
+          "who": "marrow",
+          "text": "You've lit the road as far as my gate. I had forgotten what my own front door looked like. I left something on the step for you.",
+          "alt": {
+            "who": "bink",
+            "text": "The sixth lamp shines right on a front door, and there's a parcel on the step with no name on it. I think it's for us."
+          }
+        },
+        "9": {
+          "who": "bink",
+          "text": "That's the last lamp! The whole road is lit, from our gate to the well. Ottilie could find her way home by it now."
+        }
+      }
+    },
+    "hollows": {
+      "note": "A Still Hollow is a place the Thaw goes around. Each one sets a challenge in three tiers. There is no time limit, and you can try as often as you like.",
+      "shut": "Nothing will stir here until the Thaw opens its first Ring.",
+      "rewards": [
+        "First tier: the Hollow melts for good, and you get a Copper Music Box.",
+        "Second tier: a Brass Music Box.",
+        "Third tier: a Brass Music Box and a Trinket, %s."
+      ],
+      "all_done": "Every tier is beaten. %s is yours for good.",
+      "pond": {
+        "still": "The Sedge Pond lies gray under its ice, with the reeds standing stiff around it.",
+        "melted": "The ice is gone and the reeds are green. Now and then something in the water goes plop.",
+        "tiers": [
+          "Catch a Fruit that carries a Mark.",
+          "Catch a Fruit that carries two Marks.",
+          "Catch five Fruit that carry two Marks each."
+        ],
+        "progress": "%d of %d caught so far.",
+        "scene": {
+          "who": "bink",
+          "text": "The ice went all at once, like a held breath let go! The reeds are moving, and something just went plop. I didn't do it."
+        }
+      },
+      "dell": {
+        "still": "A ring of hazels stands gray and silent in a dip of the hill. A child's swing hangs between two of them, stopped at the top of its arc.",
+        "melted": "Rain drips through the hazels again, and the swing moves whenever the wind asks it to.",
+        "tiers": [
+          "Hold a Wind Streak of 15 while it rains.",
+          "Hold a Wind Streak of 30 while it rains.",
+          "Hold a Wind Streak of 50 while it rains."
+        ],
+        "progress": "Your Wind Streak in this rain: %d.",
+        "wait": "Wait for rain, then wind Clean Strikes in a row.",
+        "scene": {
+          "who": "bink",
+          "text": "Listen! The rain is dripping through the hazels again, and the swing finally came down. I'm going to sit on it. Don't tell Marrow."
+        }
+      },
+      "cote": {
+        "still": "The Old Dovecote stands gray on its mound, with every pigeonhole full of frost.",
+        "melted": "The doves are back in their holes, and they grumble at each other from morning until dusk.",
+        "tiers": [
+          "Bring the tree through a whole winter without a branch freezing solid.",
+          "Bring the tree through a whole winter with no branch more than half frosted.",
+          "Bring the tree through a whole winter with no branch more than a quarter frosted."
+        ],
+        "rule": "A winter under a Frost Ward doesn't count, and neither does one you spend away.",
+        "watch": "This winter's worst frost so far: %d%%.",
+        "void": "This winter doesn't count. Try again next winter.",
+        "wait": "It will be judged when winter ends.",
+        "scene": {
+          "who": "bink",
+          "text": "They came back! Six doves, and they went straight to their old holes as if they had only gone out for the morning."
+        }
+      }
+    },
+    "returning": {
+      "note": "Most of the animals fled when time stopped. Make a home for one and it will come visiting. Greet it three times and it stays for good.",
+      "chapter": "The Returning",
+      "greet": "Find it through the spyglass and click it.",
+      "visits": "Greeted %d of %d times.",
+      "wrens": {
+        "gone": "Small brown birds used to nest in the hedge by the gate. Nothing has sung there since the frost.",
+        "made": "The Birdbath is up by the top of the road. Watch for small brown birds.",
+        "make": "Set up a Birdbath",
+        "feed": "Set out seed",
+        "here": "The finches are at the Birdbath.",
+        "away": "The finches have found the Birdbath. They will be back.",
+        "settled": "The finches have come home for good.",
+        "bink": [
+          "They're so small! I'm only looking, {name}. I'm looking very closely, from very low down, and my tail is doing that by itself.",
+          "One of them landed on my head. I have decided to allow it."
+        ]
+      },
+      "bees": {
+        "gone": "The hillside used to hum all summer. The bees need somewhere of their own beside the Apiary.",
+        "made": "The Woven Hives are out beside the Apiary. Listen for the swarm.",
+        "need": "The swarm won't come until Marrow's Apiary is mended.",
+        "make": "Set out two Woven Hives",
+        "feed": "Set out sugar water",
+        "here": "The swarm is at the Woven Hives.",
+        "away": "The swarm has found the Woven Hives. It will be back.",
+        "settled": "The swarm has come home for good.",
+        "bink": [
+          "They sound like the Trunk when it's happy. I'm not going to touch one. I learned that already.",
+          "Marrow says they can tell who you are by your smell. I hope I smell like a friend."
+        ]
+      },
+      "frogs": {
+        "gone": "Nothing has stirred in the Sedge Pond since it froze.",
+        "made": "The Sedge Pond is open water again. Watch its banks.",
+        "need": "The frogs are waiting for the Sedge Pond to melt. It is one of the Still Hollows.",
+        "feed": "Set out water",
+        "here": "The frogs are out on the bank of the Sedge Pond.",
+        "away": "The frogs have found the pond again. They will be back.",
+        "settled": "The frogs have come home for good.",
+        "bink": [
+          "It looked at me, and then it jumped, and then it wasn't there. How does it do that?",
+          "I've been staring at the water all morning. Ottilie used to say there were brass fish in the deep part. I'll keep watching."
+        ]
+      },
+      "hedgehog": {
+        "gone": "Something small used to rustle along the bottom of the hedge at dusk.",
+        "made": "The Hedgerow is planted by the top of the road. Watch it at dusk.",
+        "make": "Plant a Hedgerow",
+        "feed": "Set out Fruit",
+        "here": "The hedgehog is out under the Hedgerow.",
+        "away": "The hedgehog has found the Hedgerow. It will be back.",
+        "settled": "The hedgehog has come home for good.",
+        "bink": [
+          "It's a ball of pins with a nose, {name}. I'm not afraid of it. I'm only standing over here because I like it over here.",
+          "It brought the Fruit right up to the gate and then looked at me. I looked away first."
+        ]
+      },
+      "bats": {
+        "gone": "The belfry has been empty since the clock stopped.",
+        "made": "The belfry is sound again. Watch the Clock Tower at dusk.",
+        "need": "The bats are waiting for the Clock Tower to be mended.",
+        "feed": "Set out Fruit",
+        "here": "The bats are out over the Clock Tower.",
+        "away": "The bats have found the belfry again. They will be back.",
+        "settled": "The bats have come home for good.",
+        "bink": [
+          "They hang upside down and they still look comfortable. I tried it. I don't want to talk about it.",
+          "They come out exactly when the lamps do. Somebody up there can still tell the time."
+        ]
+      }
+    },
+    "hearth": {"meeting": {"ring": "The meeting bell is ringing in the square. Choose which of these two is mended first. The other one opens as soon as the first is done.", "first": "Mend this first", "wait": "It is waiting its turn. Its Mending List opens when %s is mended.", "chose": "The valley will mend %s first. %s comes next.", "waited": {"apiary": {"who": "marrow", "mood": "neutral", "text": "The girls waited their turn behind a well. They've decided to forgive you. I'm still thinking it over."}, "well": {"who": "bink", "mood": "happy", "text": "The Well waited for the bees, and it never sulked once. I told you wells were patient."}, "mill": {"who": "bink", "mood": "happy", "text": "Ottilie's gears waited for a loaf of bread. She would have laughed. She never once ate before the work was done."}, "bakehouse": {"who": "marrow", "mood": "happy", "text": "The oven waited on a mill wheel. That's fair. You can't bake without flour, and I can't stay mad with a warm heel of bread in my hand."}}}, "kitchen": {"note": "Put two things from the orchard together and see what comes out. A pair that makes nothing special still makes something plain, so nothing is wasted.", "closed": {"kitchen": "The Preserving Kitchen opens when the Bakehouse is mended.", "press": "The Cider Press opens when the Mill is mended."}, "count": "Recipes found: %d of %d.", "pick": "Choose two different things.", "have": {"fruit": "It takes %s Fruit each time. You have %s.", "blossoms": "It takes %s Blossoms each time. You have %s.", "honey": "You have %d.", "marked": "You have one in the Satchel.", "none": "You have none in the Satchel yet."}, "new": "A new recipe: %s!", "made": "You made %s.", "plain": "That pair made nothing special, so it became %s.", "all": "That is every recipe in the valley. You get a %s.", "known": "Recipes you know", "unknown": "A recipe you have not found yet", "recipe": "%s and %s.", "larder": "The Larder", "empty": "The Larder is empty. Make something first.", "held": "You have %d. One sells for %s.", "sold": "You sold %s for %s.", "gifts": "Gifts", "gift_note": "Choose something in the Larder, then choose who gets it.", "give": "Give it to %s", "resting": "%s is still enjoying the last gift.", "fav_found": "%s's favorite is %s.", "fav_unknown": "You have not found %s's favorite yet. Listen to what %s says.", "fav_box": "You found %s's favorite. You get a %s.", "lines": {"marrow": {"thanks": [{"who": "marrow", "mood": "neutral", "text": "For me? I have nothing to give you back but honey, and you have that already. Thank you."}, {"who": "marrow", "mood": "happy", "text": "That'll go on the shelf by the door. I'll get to it by Sunday."}], "plain": {"who": "marrow", "mood": "neutral", "text": "It's plain, but it's honest. It'll do nicely for the morning."}, "first": {"who": "marrow", "mood": "happy", "text": "Frosted Preserves. Now who told you? Nobody has put these up since Aldous. He always left his apples on the branch for the first frost."}, "again": {"who": "marrow", "mood": "happy", "text": "More of the frosted ones. You'll ruin me for ordinary jam."}}, "bink": {"thanks": [{"who": "bink", "mood": "happy", "text": "For me? I'm a cat, {name}. I'll guard it with my life."}, {"who": "bink", "mood": "neutral", "text": "I'll put it with my other treasures. Don't ask where they are."}], "plain": {"who": "bink", "mood": "neutral", "text": "It's sticky and I love it, but I'm sure you can do better than plain."}, "first": {"who": "bink", "mood": "happy", "text": "Honeyed Apple Butter! Oh, it gums up the whiskers something awful. Don't you dare stop making it."}, "again": {"who": "bink", "mood": "happy", "text": "More! I'll wash my whiskers later. Much later."}}}}, "look": {"title": "The valley takes after you", "none": "Hollowmere has not taken after your tree yet. The Graft traits you choose and the tree's Leaning decide what it grows into.", "now": "Hollowmere is taking after a tree that leans toward %s.", "Industry": ["Brass weathervanes have gone up on the roofs of Hollowmere. The valley is taking after your tree.", "Whirligigs are spinning on the garden walls of Hollowmere.", "Somebody has set a brass orrery turning in the square, just to watch it go around."], "Seasons": ["Flower boxes have appeared on the garden walls of Hollowmere. The valley is taking after your tree.", "Young flowering trees have been planted around the square.", "A flowering arch has gone up over the lane into the square."], "Warmth": ["Lanterns are hanging by the doors of Hollowmere. The valley is taking after your tree.", "Strings of little lamps are hanging along the garden walls.", "Braziers are burning in the square."], "seen": {"Industry": ["There are brass weathervanes on the roofs.", "There are whirligigs on the garden walls.", "A brass orrery turns in the square."], "Seasons": ["There are flower boxes on the garden walls and roses by the doors.", "Young flowering trees stand around the square.", "A flowering arch stands over the lane into the square."], "Warmth": ["There are lanterns by the doors.", "Strings of little lamps hang along the garden walls.", "Braziers burn in the square."]}, "ribbons": "The Fair ribbons you have won hang across the square."}},
+    "pinboard": {
+      "note": "Every loose clue is pinned here by itself. Click one clue and then another to join them with red thread. If they belong together, Bink works something out. A wrong pair costs nothing.",
+      "empty": "Nothing is pinned here yet.",
+      "pick": "Now click the clue that belongs with it.",
+      "count": "%d of %d threads tied",
+      "loose": "Loose clues",
+      "tied": "Threads tied",
+      "all": "Every thread on the board is tied. Whatever is still missing isn't on the board yet.",
+      "wrong": [
+        "Hmm. I don't think those two know each other, {name}.",
+        "I tied them together and nothing happened in my head. Try another pair.",
+        "That's a lot of thread for two things that don't match.",
+        "Maybe? No. I'm fairly sure that's a no."
+      ],
+      "clues": {
+        "clock": "The tall clock in the glasshouse stopped the night Ottilie left and has not moved since.",
+        "tower": "Seen through the spyglass, the hands of Hollowmere's clock tower stopped on the same minute as the clock in the glasshouse.",
+        "prints": "There are three-toed prints on the footbridge, a long stride apart, pressed into the frost after it fell.",
+        "roof": "Something tall stood on the ridge across the river at dusk, with a long neck. It did not move while you watched.",
+        "visitor": "Something walked across the glasshouse roof in the night and stood there for a long time.",
+        "floorboard": "There is a loose floorboard beside the hatch. The ticking under the floor is loudest there.",
+        "ferry": "The lantern on the ferry was lit at the landing one evening, though the river is frozen and the ferry has not sailed since the Stillness came.",
+        "drawer": "A book of receipts from Ottilie's locked drawer lists one flask of lamp oil every week, each marked \"left at the landing.\" The receipts run for years.",
+        "farbank": "A lantern moved along the far bank at dusk, where nobody lives now.",
+        "window": "One window was lit in the house on the far bank, which the Thaw has not reached."
+      },
+      "threads": {
+        "tick": {
+          "lines": [
+            {
+              "who": "bink",
+              "mood": "worried",
+              "text": "Frost creeps, {name}. You've watched it. It takes all night to cross one pane of glass."
+            },
+            {
+              "who": "bink",
+              "mood": "neutral",
+              "text": "But these two clocks are half a valley apart, and they stopped on the same tick. Frost can't do that. Something stopped the time first, everywhere at once, and the cold came in afterward."
+            },
+            {
+              "who": "bink",
+              "mood": "happy",
+              "text": "Tap the back of the clock case when you have a moment. I've always thought it sounded hollow, and now I want to know everything about that clock."
+            }
+          ]
+        },
+        "walker": {
+          "lines": [
+            {
+              "who": "bink",
+              "mood": "worried",
+              "text": "There are three toes on the bridge, a long stride apart, and something tall on the ridge with a neck like a question mark."
+            },
+            {
+              "who": "bink",
+              "mood": "neutral",
+              "text": "It's a bird, {name}. A very big one. And look where it goes: the bridge, the ridge, the far side of town. All of it is gray. It keeps to the gray like a cat keeps to a wall."
+            },
+            {
+              "who": "bink",
+              "mood": "happy",
+              "text": "Except for one night, when it came all the way up to our roof. I don't know how, and I don't like not knowing."
+            }
+          ]
+        },
+        "listener": {
+          "lines": [
+            {
+              "who": "bink",
+              "mood": "worried",
+              "text": "It stood on our roof for a long time, and I thought it was looking at us. But the floor ticks loudest by the hatch, and the hatch is right under where it stood."
+            },
+            {
+              "who": "bink",
+              "mood": "neutral",
+              "text": "It wasn't looking at us at all. It was listening to whatever is under the floor."
+            },
+            {
+              "who": "bink",
+              "mood": "worried",
+              "text": "I'd like to know what it heard. No. I wouldn't. Yes, I would."
+            }
+          ]
+        },
+        "oil": {
+          "lines": [
+            {
+              "who": "bink",
+              "mood": "neutral",
+              "text": "Ottilie bought a flask of lamp oil every single week and had it left at the landing. She never brought it up here. I would have smelled it."
+            },
+            {
+              "who": "bink",
+              "mood": "worried",
+              "text": "So who was it for? The ferry's lantern is lit again, and the river is frozen solid."
+            },
+            {
+              "who": "bink",
+              "mood": "worried",
+              "text": "Lamps don't light themselves, {name}. Somebody still comes for the oil."
+            }
+          ]
+        },
+        "awake": {
+          "lines": [
+            {
+              "who": "bink",
+              "mood": "worried",
+              "text": "There is a lantern walking on the far bank, and a lit window in a house that's frozen solid."
+            },
+            {
+              "who": "bink",
+              "mood": "neutral",
+              "text": "Lanterns need carrying and lamps need lighting. So somebody is living out there in the deep gray, where nobody should be able to."
+            },
+            {
+              "who": "bink",
+              "mood": "worried",
+              "text": "And in all this time they haven't come up the hill to say hello. I keep thinking about that part."
+            }
+          ]
+        }
+      }
+    },
+    "sightings": {
+      "note": "On some evenings the spyglass shows something it should not. Find it before dawn and click it to mark it. A sighting you miss comes back on a later evening.",
+      "count": "%d of %d sightings marked",
+      "out": "Something is out there tonight. Look for it through the spyglass before dawn.",
+      "none": "Nothing is out of place tonight.",
+      "where": {"farbank": "Look along the far bank of the river.", "roof": "Look past the river, up on the far ridge.", "window": "Look across the river, upstream of the town.", "ferry": "Look down at the landing, where the ferry is frozen in."},
+      "unknown": "Not seen yet",
+      "tonight": {
+        "who": "bink",
+        "mood": "worried",
+        "text": "{name}, there's a light down there that shouldn't be. Look through the spyglass before dawn, would you? I'm staying right here."
+      },
+      "gone": "Dawn came, and whatever was out there is gone. It will be back.",
+      "marked": "Marked: %s. It is pinned to the board.",
+      "lines": {
+        "farbank": {
+          "who": "bink",
+          "mood": "worried",
+          "text": "Nobody lives over there now, {name}. There's only the old orchard and one empty house. So who is carrying that lantern?"
+        },
+        "roof": {
+          "who": "bink",
+          "mood": "worried",
+          "text": "That isn't a tree. Trees don't have knees. Come away from the spyglass before it looks back."
+        },
+        "window": {
+          "who": "bink",
+          "mood": "worried",
+          "text": "That house on the far bank is frozen to the chimney. I can see the frost on the door from here. And somebody has lit a lamp inside it."
+        },
+        "ferry": {
+          "who": "bink",
+          "mood": "worried",
+          "text": "The ferry hasn't moved since the Stillness came. It's frozen into the river. So why is its lantern lit?"
+        }
+      }
+    },
+    "secrets": {
+      "floorboard": {
+        "hint": "A loose floorboard",
+        "found": {
+          "who": "bink",
+          "mood": "worried",
+          "text": "That board is loose! And listen. Tick, tick, tick. It's louder here than anywhere else in the glasshouse. Whatever is under the hatch, it's still running."
+        }
+      },
+      "case": {
+        "hint": "The back of the clock case",
+        "found": {
+          "who": "bink",
+          "mood": "happy",
+          "text": "It IS hollow! There's a false back, and behind it... a grafting knife, with a walnut handle. Look at the handle: \"For O., from A.\" Aldous made this for her. She hid it where she couldn't see it."
+        },
+        "trinket": "A new Trinket: Aldous's Pocketknife. You get one more Graft trait to choose from at every Prune."
+      },
+      "drawer": {
+        "hint": "A locked drawer",
+        "locked": "The drawer has a lock with three wheels. Ottilie underlined one number on each of three journal pages, and you have found %d of them.",
+        "found": {
+          "who": "bink",
+          "mood": "happy",
+          "text": "Summer, bark, hatch. Seven, one, four. It's open! There's a Music Box in here, and a little book of receipts. Lamp oil, every week, for years. I'm pinning this to the board."
+        }
+      }
+    },
+    "days": {
+      "note": "One Valley Day comes around in the square every season, so none can ever be missed for good.",
+      "asleep": "The square is still asleep. Valley Days begin once the Thaw has reached the middle of town.",
+      "surge": "The whole valley saw it: the surge you beat at the Frost Vigil pays double.",
+      "blossom": {
+        "when": "Held in the middle of spring.",
+        "what": "Hang six blossom garlands around the square. Each one takes Blossoms from the Bloom.",
+        "act": "Hang a garland",
+        "count": "%d of %d garlands hung.",
+        "done": "The square is dressed for Blossom Day. It comes around again next spring.",
+        "lines": [
+          {
+            "who": "marrow",
+            "text": "My mother hung the first garland on that lamp post every spring, and she always took a cutting home in her apron. Take one, then. It's the custom.",
+            "if": "marrow"
+          },
+          {
+            "who": "bink",
+            "text": "Every doorway smells like the Bloom today! I've sneezed four times and I regret nothing."
+          }
+        ]
+      },
+      "lantern": {
+        "when": "Held in the evening at the end of summer.",
+        "what": "Light five paper lanterns and set them on the mill race. Each one takes Oil, and each one carries somebody's wish.",
+        "act": "Float a lantern",
+        "count": "%d of %d lanterns floated.",
+        "done": "The lanterns have all gone down the race. Lantern Night comes around again next summer.",
+        "lines": [
+          {
+            "who": "marrow",
+            "text": "You write the wish on the inside, so only the candle can read it. No, I won't tell you mine.",
+            "if": "marrow"
+          },
+          {
+            "who": "bink",
+            "text": "I'll read the wishes as they go by, {name}. It isn't snooping if they float right past me."
+          }
+        ],
+        "wishes": [
+          "This one says, \"Let the mill wheel turn again.\" The writing is very neat.",
+          "\"Please let the bread rise this year.\" That's the baker's wish. I'd bet a Penny on it.",
+          "\"Let Ottilie find what she is looking for.\" It isn't signed.",
+          "\"I wish the cat would stop reading my wishes.\" That could be about any cat.",
+          "\"A good harvest, a warm winter and no more gray.\" That's three wishes. Is that allowed?",
+          "\"I wish for nothing. I have it all tonight.\" That one made my whiskers feel funny.",
+          "\"I wish my brother would come home from over the hills.\" Oh. I hope he does.",
+          "\"I wish I had said goodbye properly.\" I'm going to let that one go quietly."
+        ]
+      },
+      "fair": {
+        "when": "Held all autumn on the Fair green.",
+        "what": "Enter one Marked Fruit on the Market page, and the judges score its Marks when autumn ends.",
+        "lines": [
+          {
+            "who": "marrow",
+            "text": "They've put the judging table back on the green, where it belongs. Bring me your best Fruit and I'll see that it gets there.",
+            "if": "marrow"
+          },
+          {
+            "who": "bink",
+            "text": "The Fair is back on the green! There's bunting and a table, and I've been told not to sit on the table."
+          }
+        ]
+      },
+      "vigil": {
+        "when": "Held in the first half of winter.",
+        "what": "Ring the tower bell six times. Every pull drives the frost back a little on every branch, and a Stillness surge beaten during the Vigil pays double.",
+        "act": "Ring the bell",
+        "rope": "The rope is cold and the bell is heavy. Give it a moment between pulls.",
+        "count": "%d of %d pulls on the bell.",
+        "done": "The Vigil is kept. You can go on ringing the bell until it ends, and the frost will still draw back.",
+        "lines": [
+          {
+            "who": "marrow",
+            "text": "Before the long summers, we stood out here every winter with lanterns, just for show. Nobody thought the frost was listening. Ring it anyway.",
+            "if": "marrow"
+          },
+          {
+            "who": "bink",
+            "text": "Every time the bell rings, the frost on the branches backs off a little. I can feel it in my whiskers. Ring it again!"
+          }
+        ]
+      }
+    }
   }
 }

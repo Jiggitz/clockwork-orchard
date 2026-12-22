@@ -1,4 +1,7 @@
-"""Turns the raw TRELLIS model of Bink into the rigged one the game uses.
+"""Turns the raw TRELLIS model of Bink into the rigged one the game used up to 0.0.1.12.
+
+Since 0.0.1.13 the game uses a different, sculpted model with its own textures inside
+bink.glb, so this script is kept for the record only.
 
 usage: python bink_model.py <raw bink.glb> <repo root>
 Needs numpy, scipy, trimesh and Pillow. Writes game/art/models/bink.glb (mesh, bones and

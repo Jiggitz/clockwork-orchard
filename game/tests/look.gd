@@ -1,0 +1,237 @@
+extends Node
+## The look of every menu and view, at one UI scale, in all four seasons.
+## Takes pictures and checks each for words that are cut off and parts that sit off the screen.
+## Run (needs a real renderer): godot --path game -- --look=out_dir --ui=125 [--size=1920x1080] [--only=seasons|panels|almanac|cards|menus]
+## A line that starts LOOK-FAIL names the picture, the fault and the part.
+
+var main: Node
+var dir := ""
+var fails := 0
+
+
+func _shot(n: String) -> void:
+	await get_tree().create_timer(0.5).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, n])
+	print("shot ", n)
+	_audit(n)
+	_overlaps(n)
+
+
+## Every visible part must be on the screen, and every word must fit its box.
+func _audit(n: String) -> void:
+	var view := get_viewport().get_visible_rect()
+	var seen := {}
+	for top: Node in [main.hud, main.menu]:
+		for c: Node in top.find_children("*", "Control", true, false):
+			var k := c as Control
+			if not k.is_visible_in_tree() or k.modulate.a < 0.05:
+				continue
+			var r := k.get_global_rect()
+			if r.size.x < 1.0 or r.size.y < 1.0:
+				continue
+			var clip := _clip(k)
+			var words := ""
+			if k is Label:
+				words = (k as Label).text
+			elif k is Button:
+				words = (k as Button).text
+			if words.strip_edges() == "" and not (k is Button or k is PanelContainer):
+				continue
+			var why := ""
+			if clip.size.x < 0.0:
+				# Not inside a scrolling box, so all of it must be on the screen.
+				if r.position.x < view.position.x - 2.0 or r.position.y < view.position.y - 2.0 or r.end.x > view.end.x + 2.0 or r.end.y > view.end.y + 2.0:
+					if r.intersects(view):
+						why = "runs off the screen"
+			if why == "" and k is Label:
+				var l := k as Label
+				var need := l.get_minimum_size()
+				if l.autowrap_mode == TextServer.AUTOWRAP_OFF and not l.clip_text and need.x > l.size.x + 2.0:
+					why = "words wider than their box (%d > %d)" % [int(need.x), int(l.size.x)]
+				elif l.clip_text and l.autowrap_mode == TextServer.AUTOWRAP_OFF and l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x > l.size.x + 2.0:
+					why = "words cut off"
+				elif l.autowrap_mode != TextServer.AUTOWRAP_OFF and l.get_line_count() > l.get_visible_line_count():
+					why = "lines cut off (%d of %d shown)" % [l.get_visible_line_count(), l.get_line_count()]
+			if why == "" and k is Button and words != "":
+				var b := k as Button
+				if b.get_minimum_size().x > b.size.x + 2.0 or b.get_minimum_size().y > b.size.y + 2.0:
+					why = "button smaller than its words"
+			if why != "":
+				var key := "%s|%s|%s" % [why, words.left(40), k.get_path()]
+				if not seen.has(key):
+					seen[key] = true
+					fails += 1
+					print("LOOK-FAIL %s: %s: \"%s\" at %s size %s [%s]" % [n, why, words.left(60).replace("\n", " / "), r.position.round(), r.size.round(), str(k.get_path()).right(70)])
+
+
+## The fixed parts of the screen must not sit on top of each other.
+func _overlaps(n: String) -> void:
+	var hud: Hud = main.hud
+	var parts := {"Yield ribbon": hud.ribbon, "side menu": hud.panel, "branch card": hud.card, "Chime Clock panel": hud.watch_panel,
+		"Season panel": hud.year_panel, "boost plates": hud.boosts_box, "Pocket Tools": main.skies_view._bar, "Lesson": hud.lesson}
+	var rects := {}
+	for k: String in parts:
+		var c: Control = parts[k]
+		if c != null and c.is_visible_in_tree() and c.size.x > 1.0:
+			rects[k] = c.get_global_rect()
+	var m := Rect2()
+	for id: String in hud.medals:
+		var b: Control = hud.medals[id].b
+		if b.is_visible_in_tree():
+			m = b.get_global_rect() if m.size.x == 0.0 else m.merge(b.get_global_rect())
+	if m.size.x > 0.0:
+		rects["medallions"] = m
+	# The Night Visitor's ticking meter is drawn, not a part: its bar and the words over it.
+	var hv: HandsView = main.hands_view
+	if hv != null and hv.night != null and hv.night.is_visible_in_tree():
+		var bar := hv.night_meter_rect()
+		rects["Night Visitor meter"] = hv.night.get_global_transform() * Rect2(bar.position - Vector2(0, 26), bar.size + Vector2(0, 29))
+		var words_w: float = hud.bold_font.get_string_size(HandsView.NIGHT_WORDS, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		if words_w > bar.size.x:
+			fails += 1
+			print("LOOK-FAIL %s: the Night Visitor meter's words are cut off (%d wide in %d)" % [n, int(words_w), int(bar.size.x)])
+	var names: Array = rects.keys()
+	for i in names.size():
+		for j in range(i + 1, names.size()):
+			var x: Rect2 = (rects[names[i]] as Rect2).intersection(rects[names[j]])
+			if x.size.x > 4.0 and x.size.y > 4.0:
+				fails += 1
+				print("LOOK-FAIL %s: %s sits on %s (%d x %d)" % [n, names[i], names[j], int(x.size.x), int(x.size.y)])
+	# Bink's chatter and the notices pass in a few seconds, so they are notes, not faults.
+	for k: String in ["bark", "toasts"]:
+		var c: Control = hud.get(k)
+		if c != null and c.is_visible_in_tree() and c.size.y > 4.0:
+			for o: String in rects:
+				var x: Rect2 = c.get_global_rect().intersection(rects[o])
+				if x.size.x > 4.0 and x.size.y > 4.0:
+					print("LOOK-NOTE %s: %s covers %s (%d x %d)" % [n, k, o, int(x.size.x), int(x.size.y)])
+
+
+## The scrolling box a part sits in, or a rect of negative size when there is none.
+func _clip(k: Control) -> Rect2:
+	var p := k.get_parent()
+	while p != null:
+		if p is ScrollContainer or (p is Control and (p as Control).clip_contents):
+			return (p as Control).get_global_rect()
+		p = p.get_parent()
+	return Rect2(0, 0, -1, -1)
+
+
+func _ready() -> void:
+	main = get_parent()
+	var size: PackedStringArray = str(Game.args.get("size", "1920x1080")).split("x")
+	get_window().mode = Window.MODE_WINDOWED
+	get_window().size = Vector2i(int(size[0]), int(size[1]))
+	dir = Game.args.get("look", "user://look")
+	DirAccess.make_dir_recursive_absolute(dir)
+	Game.opts.change("video", "ui_scale", int(Game.args.get("ui", "100")))
+	var sim: Sim = Game.sim
+	var hud: Hud = main.hud
+	var w: World = main.world
+	sim.s.lessons_mode = "skip"
+	for l: Dictionary in Game.text.lessons:
+		if not l.id in sim.s.lessons:
+			sim.s.lessons.append(l.id)
+	sim.s.thaw = 1
+	sim.s.prunes = 1
+	sim.s.fittings = ["trunk_1"] if sim.s.fittings.is_empty() else sim.s.fittings
+	for y: String in Sim.YIELDS:
+		sim.gain(y, 5.0e7)
+	sim.town.add_pennies(640)
+	if not sim.orchard.planted():
+		sim.orchard.on_prune()
+	sim.orchard.o.hybrids = ["brass_sap", "forge_heart"]
+	sim.s.learned = ["wind", "grow", "season", "page"]
+	sim.s.favors = [sim.bal.favors[0].id]
+	sim.s.trinkets = [sim.bal.trinkets[0].id, sim.bal.trinkets[1].id]
+	sim.s.traits = sim.bal.traits.slice(0, 3).map(func(d: Dictionary) -> String: return d.id)
+	sim.s.schematics = sim.bal.schematics.slice(0, 6).map(func(d: Dictionary) -> String: return d.id)
+	sim.town.t.almanac = ["rain", "frost+rain"]
+	sim.hands.h.hallmarks = sim.hands.cfg.hallmarks.slice(0, 3).map(func(d: Dictionary) -> String: return d.id)
+	sim.valley.v.keeps = ["twig", "stake", "honey"]
+	sim.town.add_fruit(["rain"])
+	sim.town.add_fruit(["rain", "gilded"])
+	sim.give_item("wax_seal")
+	for i in 6:
+		sim.town.t.prices.append(snappedf(randf_range(0.6, 1.6), 0.01))
+	sim.recalc()
+	await get_tree().create_timer(2.5).timeout
+	if hud.lesson.visible:
+		hud._end_talk()
+	var only: String = Game.args.get("only", "")
+	var tag := "ui%s" % Game.args.get("ui", "100")
+	if only in ["", "seasons"]:
+		for i in 4:
+			var id: String = ["spring", "summer", "autumn", "winter"][i]
+			sim.s.season = i
+			sim.s.season_t = sim.season_len() * 0.4
+			w.set_season(sim.season(), true)
+			sim.event.emit("season", {"season": id})
+			await get_tree().create_timer(2.5).timeout
+			await _shot("%s-season-%s" % [tag, id])
+			hud.toggle_panel("hillside")
+			await get_tree().create_timer(4.0).timeout
+			await _shot("%s-season-%s-hillside" % [tag, id])
+			hud.toggle_panel("town")
+			await get_tree().create_timer(4.0).timeout
+			await _shot("%s-season-%s-town" % [tag, id])
+			hud.toggle_panel("")
+			await get_tree().create_timer(2.0).timeout
+		sim.s.season = 1
+		w.set_season("summer", true)
+	if only in ["", "panels"]:
+		for id: String in ["shears", "hillside", "orchard", "workbench", "board", "town", "movement", "satchel", "settings"]:
+			hud.toggle_panel(id)
+			await get_tree().create_timer(1.5).timeout
+			if hud.panel_open != id:
+				print("LOOK-NOTE panel did not open: ", id)
+				continue
+			await _shot("%s-panel-%s" % [tag, id])
+			var bar := hud.panel_scroll.get_v_scroll_bar()
+			var page := 0
+			while hud.panel_scroll.scroll_vertical + int(bar.page) < int(bar.max_value) - 4 and page < 6:
+				hud.panel_scroll.scroll_vertical += int(bar.page * 0.9)
+				page += 1
+				await get_tree().create_timer(0.4).timeout
+				await _shot("%s-panel-%s-%d" % [tag, id, page + 1])
+			hud.toggle_panel("")
+			await get_tree().create_timer(0.6).timeout
+	if only in ["", "almanac"]:
+		for t: String in AlmanacPanel.tabs(hud):
+			AlmanacPanel.open(hud, t)
+			await get_tree().create_timer(1.2).timeout
+			await _shot("%s-almanac-%s" % [tag, t])
+			var bar := hud.panel_scroll.get_v_scroll_bar()
+			if hud.panel_scroll.scroll_vertical + int(bar.page) < int(bar.max_value) - 4:
+				hud.panel_scroll.scroll_vertical = int(bar.max_value)
+				await get_tree().create_timer(0.4).timeout
+				await _shot("%s-almanac-%s-end" % [tag, t])
+		hud.toggle_panel("")
+	if only in ["", "cards"]:
+		for b: String in ["sap_tap", "refinery", "bloom"]:
+			hud.select(b)
+			await get_tree().create_timer(1.2).timeout
+			await _shot("%s-card-%s" % [tag, b])
+		hud.select("")
+		main.hands_view.begin_wind()
+		await get_tree().create_timer(0.55).timeout
+		await _shot("%s-winding" % tag)
+		main.hands_view.cancel_wind()
+	if only in ["", "menus"]:
+		main._open_menu("pause")
+		await get_tree().create_timer(1.0).timeout
+		await _shot("%s-menu-pause" % tag)
+		for t: String in Settings.TABS:
+			main.menu.show_settings(t)
+			await get_tree().create_timer(1.0).timeout
+			await _shot("%s-menu-settings-%s" % [tag, t])
+		main._sample_saves()
+		main.menu.show_load()
+		await get_tree().create_timer(1.0).timeout
+		await _shot("%s-menu-load" % tag)
+		main.menu.show_main()
+		await get_tree().create_timer(1.5).timeout
+		await _shot("%s-menu-main" % tag)
+	print("LOOK-DONE fails=", fails)
+	get_tree().quit()

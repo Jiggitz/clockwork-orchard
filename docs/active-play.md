@@ -33,7 +33,7 @@ Each branch has one small action that fits what it is, so clicking goes where th
 | Branch | Action | Pays | Automated by |
 |---|---|---|---|
 | **Trunk** | Clean Strike winding (above) | Gears | Self-Winder |
-| **Sap Tap** | A drop swells at the tap over 5 s. Click it when it glows. | 1.25 ticks of Sap at once | Drip Funnel (Workbench) |
+| **Sap Tap** | A drop swells at the tap over 5 s. Click it when it glows. | 2 ticks of Sap at once at Keeper Level 1, rising to 12 at Level 30 | Drip Funnel (Workbench) |
 | **Refinery** | A pressure needle drifts. Click the valve to nudge it back into the green band. | Oil runs 1.25x while in the green; it drifts out after 20 s | Governor Valve (Workbench) |
 | **Bloom** | Blossoms open one at a time, about every 6 s. Up to 3 wait open. Click an open one. | 1.5 ticks of Blossoms | Marrow's bees (Honey Cart) |
 | **New branches** (later blueprints) | Each gets its own action, designed with its blueprint | Its own Yield | Its own Contraption |
@@ -173,7 +173,7 @@ Errands keep running while the game is closed, up to the mainspring hold. Bink's
 
 ## 10. Collections and secrets
 
-- **The Fruit Almanac:** a page for every Fruit type, Mark and hybrid, filled in as you find them, with grey silhouettes for those still missing. Completing a row gives a Trinket. Kept in Wren's Archive once Wren arrives; Bink keeps it until then.
+- **Marked Fruit (a chapter of the Almanac):** a page for every Fruit type, Mark and hybrid, filled in as you find them, with gray silhouettes for those still missing. Completing a row gives a Trinket. Kept in the Almanac, under Collections.
 - **Hallmarks** for secrets, each with a funny or touching line: click Bink ten times in a row; wind a Clean Strike run of 50; leave a whole winter untouched; enter a Gilded, Rain-kissed, Frosted Fruit at the Fair; find every hybrid; feed the Night Visitor a Gilded Fruit (it does not eat it, but it bows).
 - **Journal pages in events:** a page can come out of a Storm-charged Fruit, off a Rust Mite, or from a ferry crate, so active play moves the story.
 

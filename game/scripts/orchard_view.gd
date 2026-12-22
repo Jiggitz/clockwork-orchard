@@ -36,7 +36,8 @@ func setup(s: Sim, w: World, h: Hud) -> void:
 	sim = s
 	world = w
 	hud = h
-	hud.orchard_view = self
+	if hud:                         # there is none behind the main menu
+		hud.orchard_view = self
 	walker = HillWalker.new()
 	walker.setup(s, w, h)
 	_root = Node3D.new()
@@ -107,6 +108,8 @@ func setup(s: Sim, w: World, h: Hud) -> void:
 			cl.add_child(m)
 		_leaves.append(cl)
 	var bm := SphereMesh.new()
+	bm.radial_segments = 16   # sized to how small it is on screen (the default is 64 by 32)
+	bm.rings = 8
 	bm.radius = 0.1
 	bm.height = 0.22
 	_bud = MeshInstance3D.new()
@@ -243,6 +246,8 @@ func _hang_lamp() -> Node3D:
 	world.add_child(n)
 	var chain := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
+	cm.radial_segments = 8   # the default is 64
+	cm.rings = 1
 	cm.top_radius = 0.012
 	cm.bottom_radius = 0.012
 	cm.height = 0.4
@@ -275,6 +280,8 @@ func _make_basket() -> Node3D:
 	apple.metallic = 0.4
 	apple.roughness = 0.35
 	var am := SphereMesh.new()
+	am.radial_segments = 16   # sized to how small it is on screen (the default is 64 by 32)
+	am.rings = 8
 	am.radius = 0.07
 	am.height = 0.13
 	for k in 5:
@@ -285,6 +292,8 @@ func _make_basket() -> Node3D:
 		n.add_child(a)
 	var h := MeshInstance3D.new()
 	var tor := TorusMesh.new()
+	tor.rings = 24   # the default is 64 by 32
+	tor.ring_segments = 8
 	tor.inner_radius = 0.2
 	tor.outer_radius = 0.23
 	h.mesh = tor
@@ -451,6 +460,8 @@ func _fork_node(b: String, side: String) -> Node3D:
 	# The collar: a bright ring round the branch's gear, facing out like the gear.
 	var ring := MeshInstance3D.new()
 	var tor := TorusMesh.new()
+	tor.rings = 56   # the default is 64 by 32
+	tor.ring_segments = 12
 	tor.inner_radius = 1.02
 	tor.outer_radius = 1.14
 	ring.mesh = tor
@@ -485,6 +496,8 @@ func _fork_node(b: String, side: String) -> Node3D:
 		"coil":
 			for i in 4:
 				var c := TorusMesh.new()
+				c.rings = 24   # the default is 64 by 32
+				c.ring_segments = 8
 				c.inner_radius = 0.16
 				c.outer_radius = 0.21
 				_em(em, c, glow).position.y = -0.18 + i * 0.12

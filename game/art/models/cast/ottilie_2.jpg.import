@@ -2,29 +2,32 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://clgsulxbu07uh"
-path="res://.godot/imported/bink_orm.png-a442356d51439e5c5975a28648219353.ctex"
+uid="uid://dlb7y3p1jrrwv"
+path="res://.godot/imported/ottilie_2.jpg-dc0646648b97948d42529ef2322764fd.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "2413a40d7fb614a3d738a676a31e59c2"
 }
 
 [deps]
 
-source_file="res://art/models/bink_orm.png"
-dest_files=["res://.godot/imported/bink_orm.png-a442356d51439e5c5975a28648219353.ctex"]
+source_file="res://art/models/cast/ottilie_2.jpg"
+dest_files=["res://.godot/imported/ottilie_2.jpg-dc0646648b97948d42529ef2322764fd.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
