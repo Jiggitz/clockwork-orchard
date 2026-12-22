@@ -40,6 +40,10 @@ func _ready() -> void:
 		await _pacing(dir, sim, hud)
 		get_tree().quit()
 		return
+	if Game.args.get("only", "") == "almanac":
+		await _almanac(dir, sim, hud)
+		get_tree().quit()
+		return
 	if Game.args.get("only", "") == "town":
 		await _town(dir, sim, hud)
 		get_tree().quit()
@@ -404,7 +408,7 @@ func _town(dir: String, sim: Sim, hud: Hud) -> void:
 		await _shot(dir, "town-shelf-close")
 		return
 	if stage == "panel":
-		for t: String in ["mending", "moments", "shelf", "market"]:
+		for t: String in ["mending", "market"]:
 			ValleyPanel.tab = t
 			if hud.panel_open != "town":
 				hud.toggle_panel("town")
@@ -471,7 +475,7 @@ func _way(dir: String, sim: Sim, hud: Hud) -> void:
 	if hud.lesson.visible:
 		hud._end_talk()
 	if Game.args.get("cut", "") == "panel":
-		for t: String in (["pinboard", "sightings"] if Game.args.has("pin") else ["road", "hollows", "returning", "days"]):
+		for t: String in (["pinboard"] if Game.args.has("pin") else ["road", "hollows", "returning", "days"]):
 			ValleyPanel.tab = t
 			if hud.panel_open != "town":
 				hud.toggle_panel("town")
@@ -559,10 +563,54 @@ func _pacing(dir: String, sim: Sim, hud: Hud) -> void:
 	sim.grow_roots("marrow", 4)
 	sim._check_progress()
 	sim.gain("oil", sim.favor_target(sim.bal.favors[0]) * 0.4)
-	hud.toggle_panel("archive")
+	hud.toggle_panel("town")
 	await get_tree().create_timer(0.8).timeout
 	await _shot(dir, "favor")
-	hud.toggle_panel("archive")
+	hud.toggle_panel("town")
 	hud.toggle_panel("board")
 	await get_tree().create_timer(0.8).timeout
 	await _shot(dir, "board")
+
+
+## The Almanac's six tabs, two of its collections and Bink's Lesson about it.
+func _almanac(dir: String, sim: Sim, hud: Hud) -> void:
+	if hud.lesson.visible:
+		hud._end_talk()
+	for l: Dictionary in Game.text.lessons:
+		if not l.id in sim.s.lessons:
+			sim.s.lessons.append(l.id)
+	if not sim.orchard.planted():
+		sim.orchard.on_prune()
+	sim.orchard.o.hybrids = ["brass_sap", "forge_heart"]
+	sim.s.learned = ["wind", "grow", "season", "page"]
+	sim.s.favors = [sim.bal.favors[0].id]
+	sim.s.trinkets = [sim.bal.trinkets[0].id, sim.bal.trinkets[1].id]
+	sim.s.traits = sim.bal.traits.slice(0, 3).map(func(d: Dictionary) -> String: return d.id)
+	sim.s.schematics = sim.bal.schematics.slice(0, 6).map(func(d: Dictionary) -> String: return d.id)
+	sim.town.t.almanac = ["rain", "frost+rain"]
+	sim.hands.h.hallmarks = sim.hands.cfg.hallmarks.slice(0, 3).map(func(d: Dictionary) -> String: return d.id)
+	sim.valley.v.keeps = ["twig", "stake", "honey"]
+	sim.valley.v.keeps_seen = ["twig"]
+	sim.valley.pin.v.sightings = ["roof"]
+	for t: String in AlmanacPanel.TABS:
+		AlmanacPanel.open(hud, t)
+		await get_tree().create_timer(1.2).timeout
+		await _shot(dir, "almanac-" + t)
+	for c: String in ["keepsakes", "fruit"]:
+		AlmanacPanel.open(hud, "collections", c)
+		await get_tree().create_timer(1.2).timeout
+		await _shot(dir, "almanac-collections-" + c)
+	hud.toggle_panel("")
+	for id: String in ["workbench", "board", "satchel", "orchard"]:
+		hud.toggle_panel(id)
+		await get_tree().create_timer(1.0).timeout
+		await _shot(dir, "menu-" + id)
+		hud.toggle_panel("")
+	for l: Dictionary in Game.text.lessons:
+		if l.id == "almanac":
+			hud.start_talk(l)
+	await get_tree().create_timer(3.0).timeout
+	await _shot(dir, "lesson-1")
+	hud.toggle_panel("almanac")
+	await get_tree().create_timer(4.0).timeout
+	await _shot(dir, "lesson-2")

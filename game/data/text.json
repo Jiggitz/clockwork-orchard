@@ -34,6 +34,24 @@
     "text": ["You have reached the end of %s.", "Feel free to continue playing, building, exploring and unlocking achievements.", "The story ends here for now. We hope you'll join us in the full version to see what happens next.", "Thank you!"],
     "button": "Keep playing"
   },
+  "almanac": {
+    "name": "The Almanac",
+    "tabs": {"lessons": "Lessons", "hallmarks": "Hallmarks", "journal": "Journal", "people": "People", "collections": "Collections", "tree": "The Tree"},
+    "lessons": {"note": "Everything Bink has taught you. Each lesson brought a small gift the first time you learned it.", "count": "Bink's Lessons, %d of %d learned", "again": "Hear a lesson again", "none": "Bink hasn't taught you anything yet."},
+    "hallmarks": {"note": "Little secrets of the tree. Each one is stamped in brass when you find it. The next three to find are hinted at here. Bink has hunches about the rest.", "count": "%d of %d found"},
+    "journal": {"note": "Pages from Ottilie's journal turn up in odd places. Every one you find is kept here.", "count": "%d of %d pages found"},
+    "people": {"note": "Everyone you have met, how deep your Roots with them go, and the Favors you have done for them.", "none": "You haven't met anyone from the valley yet. The first Thaw Ring opens the road.", "favors": "Favors done: %s.", "no_favors": "No Favors done yet."},
+    "collections": {"note": "Everything you have gathered so far. Choose a chapter to open it.", "none": "There is nothing here yet. Trinkets, Marked Fruit, keepsakes and more will fill this chapter.", "open": "Open", "close": "Close", "found": "%d of %d found"},
+    "fruit": {"name": "Marked Fruit", "note": "Every mix of Marks you have caught on a single Fruit.", "more": "%d more kinds are still out there.", "last": "One more kind is still out there."},
+    "keepsakes": {"look": "Look", "craft": "+%d Craft for a first look"},
+    "tree": {"note": "What this tree has become, and what Bink has built for it.", "none": "There is nothing here yet. Graft traits from your Prunes and the Schematics Bink builds are listed here.", "traits": "Graft traits this tree remembers", "built": "Schematics built, %d of %d"},
+    "workbench_built": "%d of %d Schematics built. They are listed in the Almanac, under The Tree.",
+    "sapling_hybrids": "%d of %d hybrids found. They are listed in the Almanac, under Collections.",
+    "favors_head": "Favors",
+    "moment_out": "The Thaw has reached a Stilled Moment. Look for its glint and click it.",
+    "moments_out": "The Thaw has reached %d Stilled Moments. Look for their glints and click them.",
+    "keep_page": "Keep it in the Almanac"
+  },
   "lessons": [
     { "id": "hello",     "title": "Winding the mainspring", "who": "bink", "stat": "always", "target": 0, "lines": [
       { "mood": "worried", "text": "So, {name}. Her note says to keep it growing, and the tree is barely ticking. Let's start there." },
@@ -63,6 +81,11 @@
     { "id": "box",       "title": "Music Boxes", "teach": true, "who": "bink", "stat": "boxes_got", "target": 1, "lines": [
       { "mood": "happy", "text": "A Music Box! I've put it in my Satchel, bottom right. Wind the key and see what's inside.",
         "do": [{ "at": "wind", "stat": "boxes_wound", "more": 1, "hint": "Open Bink's Satchel and wind the Music Box" }] }] },
+    { "id": "almanac",   "title": "The Almanac", "teach": true, "who": "bink", "stat": "pages_new", "target": 1, "lines": [
+      { "mood": "happy", "text": "That page needs somewhere safe to live, {name}. I've stitched us a book for everything we find out. I call it the Almanac!",
+        "do": [{ "at": "medal:almanac", "until": "panel:almanac", "hint": "Open the Almanac at the bottom right" }] },
+      { "mood": "neutral", "text": "The tabs along the top are its chapters: my lessons, Hallmarks, Ottilie's journal, the people we meet, our collections, and the tree itself.", "look": "almanac_tabs" },
+      { "mood": "happy", "text": "If you ever forget something I taught you, look under Lessons and I'll tell you again. The rest fills itself in as we go. I've put a Tin Music Box in the Satchel to celebrate!" }] },
     { "id": "bloom",     "title": "The Bloom", "teach": true, "who": "bink", "stat": "afford:bloom", "target": 1, "lines": [
       { "mood": "determined", "text": "One more bud, up at the back. That's the Bloom. It takes Oil and Gears and opens real glass Blossoms.",
         "do": [{ "at": "grow:bloom", "stat": "rings:bloom", "reach": 1, "hint": "Click the Bloom's bud, then press Grow" }] }] },
@@ -134,7 +157,7 @@
         "do": [{ "at": "medal:shears", "until": "panel:shears", "hint": "Open the shears" }] }] },
     { "id": "pruned",    "who": "bink", "stat": "prunes", "target": 1, "lines": [
       { "mood": "sad", "text": "There. Small again, but it remembers. Watch how quickly it comes back." },
-      { "mood": "happy", "text": "And there was a page tucked in the bark! I've put it in the Archive." }] },
+      { "mood": "happy", "text": "And there was a page tucked in the bark! I've put it in the Almanac." }] },
     { "id": "thaw",      "who": "bink", "stat": "thaw", "target": 1, "lines": [
       { "mood": "happy", "text": "Look outside! The gray is gone from the near fields. That's the first Thaw Ring." },
       { "mood": "worried", "text": "And there's somebody on the path." }] },
@@ -150,7 +173,7 @@
         { "flag": "marrow_busy", "tone": "guarded", "roots": { "marrow": 2 }, "text": "The tree keeps me busy.", "answer": [
           { "mood": "neutral", "text": "Aye. It kept her busy too." }] }],
       "after": [
-        { "mood": "neutral", "text": "Do me a Favor, {name}, and I'll make it worth your while. It's written up in the Archive." }] },
+        { "mood": "neutral", "text": "Do me a Favor, {name}, and I'll make it worth your while. It's pinned up in Hollowmere, at the market." }] },
     { "id": "marrow2",   "who": "marrow", "stat": "favors", "target": 1, "lines": [
       { "mood": "happy", "text": "Hm. That is good Oil. The first hive's humming already." },
       { "if": "marrow_help", "mood": "happy", "text": "You said you'd help, {lad}, and you did. That's rarer than honey." },
@@ -165,7 +188,7 @@
         { "flag": "honey_later", "tone": "guarded", "roots": { "marrow": 2 }, "text": "I should get back to the tree.", "answer": [
           { "mood": "neutral", "text": "Go on, then, {lad}. The bees and I will be here." }] }],
       "after": [
-        { "mood": "neutral", "text": "There's a second hive, if you can spare the Blossoms. I've left another Favor in the Archive." }] },
+        { "mood": "neutral", "text": "There's a second hive, if you can spare the Blossoms. I've left another Favor at the market." }] },
     { "id": "marrow3",   "who": "marrow", "stat": "roots:marrow", "target": 10, "lines": [
       { "mood": "neutral", "text": "Here, {name}. I don't show these to just anybody." },
       { "mood": "neutral", "text": "Brass bees. I built the first one when I couldn't face losing another hive." },
@@ -257,7 +280,7 @@
     {
       "id": "year", "title": "The Year Ahead", "who": "bink", "teach": true, "stat": "year_offer", "target": 1,
       "lines": [
-        { "mood": "happy", "text": "I found Aldous's almanac under the Workbench! He read it every winter to guess what kind of Year would come next. With the tree ticking, we can do more than guess.", "look": "year" },
+        { "mood": "happy", "text": "I found some of Aldous's old pages under the Workbench, and they belong in our Almanac! He read them every winter to guess what kind of Year would come next. With the tree ticking, we can do more than guess.", "look": "year" },
         { "mood": "neutral", "text": "There are three Years on offer. Two are gentle. One is hard, and a hard Year pays a better Music Box when it ends. Choose one before spring.", "do": [ { "at": "year_card", "stat": "keeping:year_picks", "more": 1, "hint": "Open the Year Ahead and choose a Year" } ] },
         { "mood": "happy", "text": "Then that's the Year we'll have. You may change your mind until the snow melts. A new choice comes every winter, and I've tucked a Tin Music Box in the Satchel for luck." }
       ]
@@ -335,7 +358,7 @@
     "hard_winter": "Slower growth and fierce frost. More Craft, and now and then a finer Music Box."
   },
   "roots": {
-    "marrow": ["Marrow has a Favor to ask. Look in the Archive.", "Marrow shares a Schematic. Look at the Workbench."]
+    "marrow": ["Marrow has a Favor to ask. Look at the market in Hollowmere.", "Marrow shares a Schematic. Look at the Workbench."]
   },
   "pages": {
     "note":   { "mood": "determined", "title": "The note on the bench", "body": "{name},\n\nKeep it growing. Whatever happens, keep it growing. One tree holds the frost back; an orchard could push it home. I'll explain when I can.\n\nBink knows where the Oil is.\n\nO.V.\n\n(The bottom of the page is torn away.)" },

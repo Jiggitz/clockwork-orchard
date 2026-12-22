@@ -94,14 +94,8 @@ static func fill(hud: Hud) -> void:
 
 	KeepingPanel.bind_section(hud)
 
-	# Hybrids found.
-	var found: Array = orc.o.hybrids
-	hud.panel_body.add_child(hud.label("Hybrids  %d of %d" % [found.size(), orc.cfg.hybrids.size()], 19, Hud.TEAL, true))
-	for h: Dictionary in orc.cfg.hybrids:
-		if h.id in found:
-			hud._row(h.name, "%s + %s. %s" % [orc.kind(h.pair[0]).name, orc.kind(h.pair[1]).name, h.text]).modulate = Color(0.8, 1.0, 0.86)
-		else:
-			hud._row("Not yet found", "Two cuttings that take to each other.").modulate = Color(1, 1, 1, 0.55)
+	# Hybrids found: the list itself is in the Almanac.
+	hud.panel_body.add_child(hud.para(hud.txt.almanac.sapling_hybrids % [orc.o.hybrids.size(), orc.cfg.hybrids.size()], 420, 15, Hud.SOFT))
 
 
 ## Badge on the medallion: a bud to pick, or a join ready with cuttings to spend.

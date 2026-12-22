@@ -332,5 +332,10 @@ func look_at(id: String) -> bool:
 	return true
 
 
+## Stilled Moments the Thaw has reached, still waiting for a click.
+func moments_waiting() -> int:
+	return cfg.moments.filter(func(m: Dictionary) -> bool: return moment_ready(m.id)).size()
+
+
 func keeps_unseen() -> int:
 	return v.keeps.size() - v.keeps_seen.size()

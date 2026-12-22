@@ -186,13 +186,12 @@ static func _returning(hud: Hud) -> void:
 		hud.panel_body.add_child(hud.para(("" if w.settled(id) else "Once home for good: ") + String(h.perk), 420, 15, Hud.CREAM if w.settled(id) else Hud.SOFT))
 
 
-## The Returning's chapter of the Fruit Almanac: a gray outline for whoever isn't home yet.
+## The Returning's chapter of the Almanac: a gray outline for whoever isn't home yet.
 static func almanac(hud: Hud) -> void:
 	var w := hud.sim.valley.way
 	if not w.road_open():
 		return
 	var tr: Dictionary = hud.txt.valley.returning
-	hud.panel_body.add_child(hud.label("Almanac: %s" % tr.chapter, 19, Hud.TEAL, true))
 	for h: Dictionary in w.cfg.homes:
 		if w.settled(h.id):
 			hud._row(String(h.name), String(tr[h.id].settled) + " " + String(h.perk))

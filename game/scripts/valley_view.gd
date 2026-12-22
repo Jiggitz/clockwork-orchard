@@ -278,7 +278,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			Game.sfx.tune([0, 7, 12, 16], 0.1, 0.35)
 		_:
 			return
-	if refill and hud.panel_open == "town" and ValleyPanel.tab in ["road", "hollows", "returning", "days", "pinboard", "sightings"]:
+	if refill and hud.panel_open == "town" and ValleyPanel.tab in ["road", "hollows", "returning", "days", "pinboard"]:
 		hud._fill_panel.call_deferred()
 
 
@@ -331,12 +331,8 @@ func click(id: String) -> void:
 			Game.sfx.note(9, 0.12)
 		speak(tv.keepsakes[kid])
 	elif id == "shelf":
-		ValleyPanel.tab = "shelf"
-		if hud.panel_open == "town":
-			hud._fill_panel()
-		else:
-			hud.toggle_panel("town")
-			world.town_view = false
+		Game.sfx.note(14, 0.12)
+		AlmanacPanel.open(hud, "collections", "keepsakes")
 
 
 ## Clicks on the Pinboard, the workshop's secrets and tonight's sighting.

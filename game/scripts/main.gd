@@ -225,8 +225,7 @@ func _on_chosen(what: String, slot: int) -> void:
 				hud.toggle_panel("settings")
 		"lessons":
 			_resume()
-			if hud.panel_open != "satchel":
-				hud.toggle_panel("satchel")
+			AlmanacPanel.open(hud, "lessons")
 
 
 ## Nothing in the orchard can be touched just now.
@@ -449,7 +448,6 @@ func _click(mouse: Vector2) -> void:
 		curios.click(hit.trim_prefix("c:"))
 		if hit == "c:spyglass" and hud.panel_open != "town":
 			# Ottilie's spyglass looks down into Hollowmere.
-			ValleyPanel.tab = "market" if ValleyPanel.tab == "shelf" else ValleyPanel.tab
 			hud.toggle_panel("town")
 	elif hit.begins_with("h:"):
 		hands_view.click(hit.trim_prefix("h:"))

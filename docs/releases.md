@@ -42,6 +42,11 @@ Windows file version 0.0.1.13. Not built yet.
   - **Punch Cards** (Workbench): each does one small job by itself, at 70% of doing it by hand.
   - **Binding** (two Seed-Works parts mended): the tree carries three hybrids at a time, each half again as strong. Older orchards with more than three hybrids keep them all, but only the bound ones work.
   - Six new Bink's Lessons teach them. Test: `--only=keeping`.
+- **The Almanac (Rob):** a new menu at the bottom right for everything the Keeper reads or collects, in place of the Wren's Archive button. Six tabs along the top (scripts/almanac_panel.gd, `Hud.panel_tabs`):
+  - **Lessons** (Bink's Lessons, from the Satchel), **Hallmarks** (from the Commission Board), **Journal** and **People** (from Wren's Archive), **Collections** (Trinkets, Marked Fruit kinds, Hybrids, Moments Returned, the Keepsake Shelf, Night Sightings and The Returning) and **The Tree** (Graft traits and built Schematics).
+  - Favors still to do are at Hollowmere's market. Things to use, buy or do stay in their own menus.
+  - A new collection takes one line in `AlmanacPanel.chapters`. Words: text.json `almanac`. Bink's Lesson about it comes with the first journal page. Test: `--only=almanac`. Pictures: `--screens=dir --only=almanac`.
+  - Every menu now opens at its top.
 - **Bink's speech bubble stays on the screen:** it no longer slips past the edge when the camera is over the hillside or in town.
 - **A slower, fuller first six hours (pacing, twelve ideas Rob approved):** a fast player used to hold 17 of 30 Schematics by minute 20 and run out of new things by minute 85. Measured again with the same fast player (tests/bot.gd, sped up): 2 or 3 Schematics by minute 20, 8 by the first hour, 14 to 17 by hour two, 28 by hour four; Thaw Ring 1 at 30 to 45 minutes and Ring 2 near 2:00 to 2:20; Keeper Level 10 near 1:45; a Prune about every 45 minutes.
   - **Ottilie's workbook** (`bench.sets` in balance.json): Schematics come in six pages (Small Comforts, Things That Wind Themselves, For the Valley, Against the Cold, Fine Adjustments, What Aldous Left). A page turns up at a milestone: the first Prune, Thaw Ring 1, the third Prune, Thaw Ring 2, the Night Visitor.

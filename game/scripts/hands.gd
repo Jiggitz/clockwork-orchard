@@ -837,7 +837,7 @@ func lesson_gift(id: String) -> void:
 			sim.s.grafts = int(sim.s.grafts) + 1
 		"lean":
 			sim.s.grafts = int(sim.s.grafts) + 2
-		"year":
+		"year", "almanac":
 			sim.give_box("tin", false)
 		"seedworks":
 			# A tenth of what the Cradle asks for, carried up by Bink.
