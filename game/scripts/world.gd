@@ -1119,6 +1119,11 @@ func zoom_by(f: float) -> void:
 	_zoom_goal = clampf(_zoom_goal * f, 0.55, 1.45)
 
 
+## How far the camera has left the tree, for the hillside or the desk: 0 at the tree, 1 away.
+func away() -> float:
+	return maxf(_hill, _desk)
+
+
 func _advance_cam(dt: float) -> void:
 	_size = lerpf(_size, tree.size(), 1.0 - exp(-dt * 0.9))
 	# The camera turns only when the player turns it: no glide after a drag, no sway.

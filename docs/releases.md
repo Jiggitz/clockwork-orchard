@@ -9,6 +9,7 @@ Windows file version 0.0.1.13. Not built yet.
 - **Ledger:** the identity reads "Non-Binary" on screen (`Ledger.shown`). Saves still hold "Non-binary", so older orchards load unchanged.
 - **Full-text grammar check (Rob):** every string in the game, not only the dialogue (list in the project files, plans/beta-0.0.1.13-grammar-check.md). Multipliers use × everywhere, the Refinery's hand action is always its valve, and Prune, Marked Fruit and Keeper are always capitalized.
 - **Sap drops keep up (Rob):** the amber drop under the Sap Tap holds 2 ticks of Sap at Keeper Level 1 and rises to 12 at Level 30 (`Hands.drop_ticks`; it was 1.25 at every level). The Sap Siphon still doubles it. The pacing test reaches both Thaw Rings at about the same time as before.
+- **The Refinery's gauge stays with the tree (Rob):** the gauge, the winding dial and the Wind Streak plate fade out when the camera leaves for the hillside or the desk, and the hidden gauge can't be clicked (`World.away`).
 - **Nothing runs off the screen:** at larger UI scales a branch's card scrolls (`Hud._fit_card`), and a page taller than the window stays centered as it shrinks. The test `--only=fit` opens every menu, card, page and talk at 100, 125 and 150% and looks for cut-off text.
 
 ## Pre Release Beta 0.0.1.12: Playtest Fixes

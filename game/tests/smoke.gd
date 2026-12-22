@@ -1005,6 +1005,16 @@ func check_0112(sim: Sim, world: World, hud: Hud) -> void:
 	await shot("12-open-all")
 	await press(find("Lovely", hud.modal))
 	hud.toggle_panel("")
+	# The Refinery's gauge belongs to the tree: out over the hillside it is gone, and can't be clicked.
+	var hv: HandsView = main.hands_view
+	var there := hv.gauge.visible
+	hud.toggle_panel("hillside")
+	await wait(2.5)
+	check("the gauge and the Wind Streak leave the screen on the hillside", there and not hv.gauge.visible and not hv.dial.visible)
+	check("and the hidden gauge can't be clicked", hv.pick(hv.gauge_point()) != "valve")
+	hud.toggle_panel("")
+	await wait(2.5)
+	check("they come back with the tree", hv.gauge.visible and is_equal_approx(hv.gauge.modulate.a, 1.0) and hv.dial.visible)
 	# Apples wiggle before they drop, and can be picked then.
 	world.drop_fruit(false)
 	await wait(0.2)
