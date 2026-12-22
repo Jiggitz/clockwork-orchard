@@ -104,7 +104,7 @@
     { "id": "refit", "title": "The tree remembers", "teach": true, "who": "bink", "stat": "refits", "target": 1, "lines": [
       {"mood": "happy", "text": "Did you see that? The Fitting went back on by itself! The tree remembers every Fitting you've given it, so you only ever buy a Fitting once."}] },
     { "id": "season",    "title": "The Year", "teach": true, "who": "bink", "stat": "seasons_seen", "target": 1, "lines": [
-      { "mood": "happy", "text": "The Year turned! That's four seasons, about ten minutes each, so forty minutes all told. Each one changes what's worth doing.", "look": "year" },
+      { "mood": "happy", "text": "The Year turned! That's four seasons, about ten minutes each, so forty minutes all told. Each season changes what's worth doing.", "look": "year" },
       {"mood": "neutral", "text": "Spring is for growing, when Rings cost less. Summer is for the Workbench. Autumn is for Fruit, and winter is for Fittings and frost."}] },
     { "id": "autumn",    "title": "Ripening Fruit", "teach": true, "who": "bink", "stat": "fruit_lesson", "target": 1, "lines": [
       { "mood": "happy", "text": "In autumn your Blossoms ripen into Fruit. Some of it drops. Click it before it rolls away!" },

@@ -193,7 +193,7 @@ New lines for the four objects in the workshop, plus the hatch. Each shows after
 ## The clock
 
 - *(Act II)* BINK: It's started ticking. Only at night. Only backwards.
-- *(The false back and Aldous's Pocketknife are in the game since Act I, through the Pinboard, so they have no lines here.)*
+- *(The false back and Aldous's Pocketknife have been in the game since Act I, through the Pinboard, so they have no lines here.)*
 - *(after the ending)* OTTILIE: It was keeping his time. It stopped the night the gray came, and I was glad of it. I never had to hear it go on without him. Wind it, would you? I'd like to hear it go forward.
 
 ## The spyglass

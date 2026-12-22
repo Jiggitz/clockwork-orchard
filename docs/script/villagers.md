@@ -21,7 +21,7 @@ His story: he lost every living hive to the Stillness and builds brass bees beca
 *In Act I the bees that come back are wild ones. Marrow's own hives are brass, and he will not go near the Woven Hives.*
 
 MARROW (neutral): That wild swarm of yours, by my Apiary. Hesk says they sat out the gray in a hollow trunk in Aldous's old rows, the stubborn little madams. They came over the river when they smelled your Blossoms.
-MARROW (annoyed): I don't want them. I've said so. I'm only saying that a swarm in straw won't last a real winter, and there's an empty box on my stand. If the cat happened to be passing with a queen.
+MARROW (annoyed): I don't want them. I've said so. I'm only saying that a swarm in straw won't last a real winter, and there's an empty box on my stand. If the cat happened to be passing with a queen...
 
 **Done:**
 

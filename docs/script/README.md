@@ -27,7 +27,7 @@ These close the holes found between the script and the game as built. Every scen
 - **Hesk and the river.** While the river is frozen he walks the ice with a lantern. He rows only where the river has thawed. In scene 2.6 he explains the lantern and the oil with a half-truth, and scene 3.7 turns it against him.
 - **How the Warden reaches the roof.** It never crosses the green. A shaft runs from the Cellars up to a grating in the bank behind the glasshouse (scene 4.3a).
 - **The trees.** The Brass Apple in the glasshouse is the first tree. The Graft Sapling, grown and planted on the hillside, is the second. The Copper Willow is the third, the Glass Cherry the fourth and the Iron Oak the fifth. The Heartwood door has five leaves. In the game "Great Tree" is the name of the grafted tree's last stage, so the script never uses it for the Brass Apple.
-- **The Strays.** Four of the twelve wheels in the Gear Halls are cracked. Their winters leaked up the roots and became the four Knots (scene 4.6).
+- **The Strays.** Four of the twelve wheels in the Gear Halls have cracked pawls. Their winters leaked up the roots and became the four Knots (scene 4.6).
 - **The drawer.** It opens in Act I with seven, four, one, and holds a Music Box and the oil receipts. The Regulator's plate is under its false bottom (scene 3.2).
 - **Marrow's bees.** His own hives are brass. The bees that return in Act I are a wild swarm that he will not hive until his third Favor.
 - **A Year** is four seasons of about ten minutes each.

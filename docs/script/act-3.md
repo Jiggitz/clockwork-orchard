@@ -241,6 +241,7 @@ BINK (worried): She wound the heron herself, most evenings. I watched her do it.
 BINK (worried): And a spring only holds so long. She went down, and it's still walking. There was a lantern out on the ice, some nights. Somebody else has been winding it.
 WREN (worried): Somebody in the valley.
 BINK (sad): Somebody with a boat. He told us that lamp was for the landing.
+BINK (worried): And the tally on the barrel lid. The ninety-second mark came the same night the heron did. He has been inside this glasshouse, {name}, while I sat with my back to the door.
 
 ## 3.8 What do we tell the valley? (Turning Point 8)
 

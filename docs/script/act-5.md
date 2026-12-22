@@ -111,7 +111,7 @@ BINK (happy): I'm all right. I'm all right! He kept my collar done up the whole 
 
 **When:** the player approaches the mainspring. The act's set piece and the hardest challenge in the story. It cannot be failed for good.
 
-*The Regulator wakes. Frost races along every root. Above, all five trees are struck by surges at once. Below, the Warden strides the hall re-freezing each gain.*
+*The Regulator wakes. Frost races along every root. Above, all five trees are struck by surges at once. Below, the Warden strides the hall, re-freezing each gain.*
 
 BINK (determined): This is it! It's fighting for every tooth! Don't stop, {name}, whatever it does, don't stop!
 
@@ -128,7 +128,7 @@ HESK (serious): Give me that pinch bar. I know this spring. I've listened to it 
 
 *Round five ends when the five trees and the player's winding all land on one beat. The great spring shudders. The frost on it cracks from top to bottom.*
 
-*How well the player did sets the reward only: a Gilded Music Box for five clean rounds, Brass for fewer.*
+*How well the player did sets the reward only: a Gilded Music Box for five clean rounds, a Brass one for fewer.*
 
 ## 5.5 The Warden lets go
 

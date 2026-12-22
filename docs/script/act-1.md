@@ -130,7 +130,7 @@ PART 2: THE FIRST LESSONS
 [L0056] (on-screen hint) Open the Workbench and draw up a Schematic
 
 --- The Year ---
-[L0057] BINK (happy): The Year turned! That's four seasons, about ten minutes each, so forty minutes all told. Each one changes what's worth doing.
+[L0057] BINK (happy): The Year turned! That's four seasons, about ten minutes each, so forty minutes all told. Each season changes what's worth doing.
 
 ======================================================================
 PART 3: THE FIRST YEAR

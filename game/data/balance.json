@@ -546,7 +546,7 @@
     "buildings": [
       {"id": "apiary", "name": "Marrow's Apiary", "need_thaw": 1, "at": [14, -3], "roots": "marrow", "craft": 120, "box": "copper",
        "list": [{"kind": "yield", "yield": "blossoms", "ticks": 600, "least": 4000}, {"kind": "yield", "yield": "oil", "ticks": 300, "least": 1500}, {"kind": "pennies", "n": 30}],
-       "fx": {"blossoms": 1.08}, "perk": "The Bloom opens 8% more Blossoms, and his brass bees work the hillside again."},
+       "fx": {"blossoms": 1.08}, "perk": "The Bloom opens 8% more Blossoms, and Marrow's brass bees work the hillside again."},
       {"id": "well", "name": "The Well and the Square", "need_thaw": 1, "at": [0, 0], "craft": 120, "box": "copper",
        "list": [{"kind": "yield", "yield": "gears", "ticks": 600, "least": 5000}, {"kind": "yield", "yield": "sap", "ticks": 600, "least": 4000}, {"kind": "pennies", "n": 40}],
        "fx": {}, "perk": "The market's price never falls below 0.8×."},
