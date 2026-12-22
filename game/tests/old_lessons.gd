@@ -1,0 +1,80 @@
+extends SceneTree
+## Bink's Lessons reach orchards saved by older versions. A late 0.0.1.12 orchard (Thaw Ring 2,
+## eight Prunes, the Night Visitor talked over, every Lesson of its day heard) is loaded and
+## left to run with no clicks. Every Lesson it has not heard must either come due by itself,
+## or be listed in WAITS with the thing the Keeper has to do first.
+## A new Lesson that fails here hangs on a moment an old save has already passed: make its
+## stat a state that stays or comes round again.
+## Run: godot --headless --path game -s tests/old_lessons.gd   (LIST=1 also lists tests/old_saves)
+
+## Lessons that rightly wait for the Keeper's next step.
+const WAITS := {
+	"bench": "a Schematic put on the Workbench",
+	"earned": "a Schematic that is earned by hand",
+	"healing": "the next Prune",
+	"refit": "the next Prune",
+	"binding": "two parts of the Seed-Works mended",
+	"heartseed": "the Heartseed grown",
+	"mending": "a Bell Meeting answered",
+	"road": "a Moment returned",
+	"returning": "a lamp lit on the road",
+	"kitchen": "the Bakehouse mended",
+	"strays_knot": "a Stray asking for its Knot",
+}
+
+var fails := 0
+var bal: Dictionary
+var text: Dictionary
+
+
+func check(what: String, ok: bool) -> void:
+	print(("ok    " if ok else "FAIL  ") + what)
+	fails += 0 if ok else 1
+
+
+func _initialize() -> void:
+	bal = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
+	text = JSON.parse_string(FileAccess.get_file_as_string("res://data/text.json"))
+	var run := _run("res://tests/old_lessons/late-12.json", 14400)
+	var ids: Array = text.lessons.map(func(l: Dictionary) -> String: return l.id)
+	check("the old orchard had heard its own Lessons and none of the new ones", run.heard.size() == 43 and run.unheard.size() == ids.size() - 43)
+	for id: String in run.unheard:
+		if WAITS.has(id):
+			check("'%s' waits for %s" % [id, WAITS[id]], not id in run.due)
+		else:
+			check("'%s' comes to an old orchard by itself" % id, id in run.due)
+	for id: String in WAITS:
+		check("'%s' is still a Lesson" % id, id in ids)
+	check("the first of them come as soon as the orchard opens", run.at_once.size() >= 5)
+	if OS.get_environment("LIST") != "":
+		for f in DirAccess.get_files_at("res://tests/old_saves"):
+			if f.ends_with(".json"):
+				var r := _run("res://tests/old_saves/" + f, 600)
+				print("\n== %s\n  at once: %s\n  later: %s" % [f, str(r.at_once), str(r.due.filter(func(id: String) -> bool: return not id in r.at_once))])
+	print("\nRESULT old lessons: %s" % ("all good" if fails == 0 else "%d FAIL" % fails))
+	quit(1 if fails > 0 else 0)
+
+
+## Loads a save and plays it for `ticks` half-seconds with no clicks.
+func _run(path: String, ticks: int) -> Dictionary:
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var sim = load("res://scripts/sim.gd").new(bal, saved.get("state", saved))
+	var heard: Array = sim.s.lessons.duplicate()
+	var at_once := _due(sim)
+	var due: Array = at_once.duplicate()
+	for i in ticks:
+		sim.tick(0.5)
+		if i % 20 == 0:
+			for id: String in _due(sim):
+				if not id in due:
+					due.append(id)
+	return {"heard": heard, "at_once": at_once, "due": due, "unheard": text.lessons.map(func(l: Dictionary) -> String: return l.id).filter(func(id: String) -> bool: return not id in heard)}
+
+
+## The Lessons Bink would offer now: the same rule as Hud._check_lessons.
+func _due(sim) -> Array:
+	var out: Array = []
+	for l: Dictionary in text.lessons:
+		if not l.id in sim.s.lessons and sim.stat_of(l.stat) >= float(l.target):
+			out.append(l.id)
+	return out
