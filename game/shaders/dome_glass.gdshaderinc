@@ -103,7 +103,7 @@ void fragment() {
 				vec3 l = vec3(cos(a) * 9.5, 6.6 + 0.5 * sin(float(i) * 2.4), sin(a) * 9.5) - wp;
 				float along = max(dot(l, rd), 0.0);
 				float d2 = dot(l, l) - along * along;
-				lights += (exp(-d2 / 0.12) * 2.6 + exp(-d2 / 1.6) * 0.30) * step(0.5, along);
+				lights += (exp(-d2 / 0.10) * 1.5 + exp(-d2 / 1.6) * 0.16) * step(0.5, along);
 			}
 			// The tree: a tall soft glow about the middle of the room.
 			vec3 c = vec3(0.0, 4.6, 0.0) - wp;

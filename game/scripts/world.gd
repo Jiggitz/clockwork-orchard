@@ -280,8 +280,8 @@ func _build_light() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 60.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.light_angular_distance = 0.6
-	sun.shadow_blur = 1.2
+	sun.light_angular_distance = 1.0     # a wider sun: shadows soften as they fall further from what casts them
+	sun.shadow_blur = 1.8
 	add_child(sun)
 	sun.look_at_from_position(Vector3(-13, 17, 11), Vector3(0, 3, 0))
 	_sky.set_shader_parameter("sun_dir", SKY_SUN)
@@ -1141,8 +1141,10 @@ func _dusked(l: Dictionary) -> Dictionary:
 	# Low gold at first, then the cool blue of moonlight.
 	o.sun = (l.sun as Color).lerp(Color(1.0, 0.52, 0.30), minf(1.0, d * 1.6)).lerp(Color(0.55, 0.65, 1.0), smoothstep(0.55, 1.0, d))
 	o.sun_e = float(l.sun_e) * (1.0 - 0.9 * d)
-	o.amb = float(l.amb) * (1.0 - 0.68 * d)
-	o.exp = float(l.exp) * (1.0 + 0.05 * d)
+	# Snow gives the night its own light back, so a winter night keeps more in its corners.
+	var snowlight := float(l.get("snow", 0.0))
+	o.amb = float(l.amb) * (1.0 - (0.68 - 0.30 * snowlight) * d)
+	o.exp = float(l.exp) * (1.0 + (0.05 + 0.07 * snowlight) * d)
 	o.heart = float(l.heart) * (1.0 + 0.6 * d)
 	o.fog = (l.fog as Color).lerp(Color(0.14, 0.13, 0.24), d)
 	o.lamp = float(l.lamp) + 2.4 * d

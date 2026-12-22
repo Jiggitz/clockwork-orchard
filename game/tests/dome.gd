@@ -76,6 +76,10 @@ func _ready() -> void:
 			_season("summer"); _dusk(1.0); _inside(0.57, 0.10, 1.2),
 		"in-winter": func() -> void:
 			_season("winter"); _dusk(0.0); _inside(0.57, 0.12, 1.2),
+		"in-winter-night": func() -> void:
+			_season("winter"); _dusk(1.0); _inside(2.6, 0.12, 1.2),
+		"rain-close": func() -> void:
+			_season("spring"); _dusk(0.0); sim.skies.k.sky = "rain"; sim.skies.k.sky_left = 600.0; world.glasshouse.set("_wet", 0.99); _photo(Vector3(20.0, 4.0, 10.0), 9.0, 0.6, 0.05),
 		"in-rain": func() -> void:
 			_season("spring"); _dusk(0.0); sim.skies.k.sky = "rain"; sim.skies.k.sky_left = 600.0; world.glasshouse.set("_wet", 0.99); _inside(1.6, 0.10, 1.2),
 		"arcade": func() -> void:
