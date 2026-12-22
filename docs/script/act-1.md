@@ -147,6 +147,8 @@ PART 3: THE FIRST YEAR
 [L0063] (page text) Eleventh harvest without a frost. They rang the bells again. Marrow sent honey.
         
         Nobody asks how. I wish someone would ask how.
+        
+        (In the bottom corner she has written a 7 and underlined it.)
 
 --- After reading "A good year" ---
 [L0064] BINK (neutral): I remember her writing that page. She read it out loud, twice.
@@ -217,6 +219,8 @@ PART 4: THE FIRST PRUNE
 [L0099] (page text) It will hurt to cut it back. Do it anyway.
         
         Aldous used to say a tree that is never pruned is only a very slow way of falling over.
+        
+        (In the bottom corner she has written a 4 and underlined it.)
 
 --- Pocket Tools ---
 [L0100] BINK (happy): Ottilie's Pocket Tools! The Tuning Fork and the Bellows were in her coat. They sit in the bottom corner, ready when you are.
@@ -245,6 +249,8 @@ PART 5: THE FIRST THAW RING
 [L0113] (page text) The ticking below is louder tonight. I have told Bink not to worry, and Bink has told me the same.
         
         If the valley greens, then it is working, and I was right to go down to the Works.
+        
+        (In the bottom corner she has written a 1 and underlined it.)
 
 --- Hollowmere ---
 [L0114] BINK (happy): The road to Hollowmere is clear! There's a market. Sell crates of Fruit for Pennies, and watch the price. It drifts every season.
