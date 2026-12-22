@@ -176,7 +176,12 @@ func frozen(b: String) -> bool:
 ## What a branch would make per tick if it never ran short.
 ## The last part of every season, when the evening draws in (the Lantern Wick works then).
 func evening() -> bool:
-	return float(s.season_t) >= season_len() * 0.8 or float(s.get("lantern", 0.0)) > 0.0
+	return float(s.season_t) >= dusk_at() or float(s.get("lantern", 0.0)) > 0.0
+
+
+## When this season's evening begins, in seconds. The bats in the belfry draw it out.
+func dusk_at() -> float:
+	return season_len() * (1.0 - 0.2 * stat("dusk"))
 
 
 func potential(b: String) -> float:
@@ -490,6 +495,8 @@ func schematic_known(f: Dictionary) -> bool:
 	if int(s.thaw) < int(f.get("need_thaw", 0)) or int(s.prunes) < int(f.get("need_prunes", 0)):
 		return false
 	if f.has("need_schematic") and not f.need_schematic in s.schematics:
+		return false
+	if int(s.valley.get("lamps", 0)) < int(f.get("need_lamps", 0)):
 		return false
 	for b: String in f.get("need_ring", {}):
 		if int(s.rings.get(b, 0)) < int(f.need_ring[b]):
@@ -894,6 +901,7 @@ func stat_of(k: String) -> float:
 		"mending_ready": return s.valley.lists.size()
 		"moments_returned": return s.valley.moments.size()
 		"keepsakes": return s.valley.keeps.size()
+		"road_ready", "lamps", "hollows_open", "hollows_melted", "homes_ready", "homes_made", "creatures", "day_open", "days_kept": return valley.way.stat(k)
 		"fair_open": return 1.0 if town.fair_open() else 0.0
 		"forks_ready": return orchard.forks_waiting()
 		"hillside_ready": return 1.0 if orchard.hillside_open() and int(town.t.pennies) >= 20 else 0.0

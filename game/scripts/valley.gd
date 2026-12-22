@@ -8,6 +8,7 @@ class_name Valley
 var sim: Sim
 var cfg: Dictionary
 var v: Dictionary            ## saved state, sim.s.valley
+var way: Wayside             ## the Lamplit Road, Still Hollows, The Returning, Valley Days
 
 
 func _init(owner: Sim) -> void:
@@ -16,9 +17,12 @@ func _init(owner: Sim) -> void:
 	if not sim.s.has("valley") or not sim.s.valley is Dictionary:
 		sim.s.valley = {}
 	v = sim.s.valley
-	for key: String in fresh():
+	var all := fresh()
+	all.merge(Wayside.fresh())
+	for key: String in all:
 		if not v.has(key):
-			v[key] = fresh()[key]
+			v[key] = all[key]
+	way = Wayside.new(self)
 
 
 static func fresh() -> Dictionary:
@@ -36,6 +40,7 @@ func tick(_dt: float) -> void:
 			v.given[b.id] = []
 			sim.event.emit("mending_open", {"id": b.id, "name": b.name})
 	_tick_keeps()
+	way.tick(_dt)
 
 
 # --- Mending Hollowmere --------------------------------------------------------------
@@ -185,7 +190,7 @@ func ready_count() -> int:
 	for m: Dictionary in cfg.moments:
 		if moment_ready(m.id):
 			n += 1
-	return n
+	return n + way.ready_count()
 
 
 ## What every mended building adds, for Sim.recalc().
@@ -199,6 +204,9 @@ func fx() -> Dictionary:
 		if row_done(row):
 			for k: String in row.fx:
 				out[k] = float(out.get(k, 1.0)) * float(row.fx[k])
+	var more := way.fx()
+	for k: String in more:
+		out[k] = float(out.get(k, 1.0)) * float(more[k])
 	return out
 
 
@@ -223,7 +231,10 @@ static func moment_at(m: Dictionary) -> Vector2:
 ## The Thaw has reached it: the gray has rolled back past where it stands.
 func moment_reached(id: String) -> bool:
 	var m := moment(id)
-	return not m.is_empty() and sim.thaw_radius() >= moment_at(m).length() + float(cfg.moment_margin)
+	if m.is_empty():
+		return false
+	# A lit lamp on the road lets go of what stands near it, ahead of the rings.
+	return sim.thaw_radius() >= moment_at(m).length() + float(cfg.moment_margin) or way.lit_near(moment_at(m))
 
 
 func moment_released(id: String) -> bool:
@@ -300,6 +311,9 @@ func _count(k: String) -> float:
 		"medals": return int(sim.town.t.trials_won)
 		"errands": return int(sim.town.t.errands_done)
 		"mended": return v.mended.size()
+		"hollows": return way.hollows_melted()
+		"homecomings": return way.settled_count()
+		"days": return int(v.days_kept)
 		"moments": return v.moments.size()
 		"hybrids": return sim.orchard.o.get("hybrids", []).size()
 	return sim.stat_of(k)

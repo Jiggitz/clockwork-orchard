@@ -104,8 +104,10 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			await check_0112(sim, world, hud)
 		"valley":
 			await check_valley(sim, world, hud)
+		"wayside":
+			check_wayside_rules()
 		_:
-			check("--only knows the part '%s' (orchard, hands, 0112, fit, valley)" % part, false)
+			check("--only knows the part '%s' (orchard, hands, 0112, fit, valley, wayside)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -2154,3 +2156,113 @@ func _fill(sim: Sim, id: String) -> void:
 			"fruit": sim.gain("fruit", float(line.n))
 			"pennies": sim.town.add_pennies(int(line.n))
 		check("%s takes line %d" % [id, i + 1], sim.valley.give(id, i))
+
+
+# --- The valley comes alive (--only=wayside) --------------------------------------------------
+
+## The rules of the Lamplit Road, Still Hollows, The Returning and Valley Days, on an orchard of their own.
+func check_wayside_rules() -> void:
+	var sim := Sim.new(Game.balance)
+	var w := sim.valley.way
+	for b in ["sap_tap", "refinery", "bloom"]:
+		sim.s.rings[b] = 6
+	sim.s.rings.trunk = 10
+	sim.recalc()
+	check("road shut before the spyglass", not w.road_open() and not w.can_light())
+	sim.s.warmth = 2000.0
+	sim.tick(0.1)
+	check("road opens with the spyglass", w.road_open() and w.lamp_ask().size() == 1)
+	var ask: Array = w.lamp_ask()
+	sim.gain("oil", float(ask[0].n))
+	check("first lamp lights", w.can_light() and not w.light().is_empty() and w.lamps() == 1)
+	check("next lamp dearer", float(w.lamp_ask()[0].n) > float(ask[0].n))
+	check("hoop not reached yet by ring", sim.thaw_radius() < 34.0)
+	for i in 8:
+		var a: Array = w.lamp_ask()
+		sim.gain("oil", float(a[0].n))
+		if a.size() > 1: sim.town.add_pennies(int(a[1].n))
+		w.light()
+	check("all nine lit, gifts given", w.lamps() == 9 and int(sim.s.boxes.get("copper", 0)) == 2 and int(sim.s.boxes.get("brass", 0)) == 1 and w.lamp_ask().is_empty())
+	check("lamp lets the hoop go early", sim.valley.moment_reached("hoop") and not sim.valley.moment_reached("swallow"))
+	check("no kindling by day", not w.can_kindle())
+	sim.s.season_t = sim.season_len() * 0.85
+	var p0 := sim.potential("trunk")
+	check("kindle at dusk", w.can_kindle() and w.kindle() and not w.can_kindle())
+	check("lamplight helps", sim.potential("trunk") > p0 * 1.15)
+	check("lamp clock known after 3 lamps", sim.schematic_known(Game.balance.schematics[-1]))
+	# hollows
+	check("hollows shut before ring 1", not w.hollow_open("dell"))
+	sim.s.thaw = 1
+	sim.skies.k.sky = "rain"
+	for i in 16:
+		sim.event.emit("strike", {"run": i + 1, "mul": 1.0})
+	check("dell tier 1 at 15 in rain", w.hollow_tier("dell") == 1 and w.hollow_melted("dell"))
+	sim.event.emit("strike", {"run": 55, "mul": 1.0})
+	check("dell done at 55", w.hollow_done("dell") and "hazel_catkin" in sim.s.trinkets and sim.stat("tend") > 1.02)
+	sim.town.add_fruit(["rain"])
+	check("pond tier 1", w.hollow_tier("pond") == 1)
+	sim.town.add_fruit(["rain"])
+	check("one mark is not two", w.hollow_tier("pond") == 1)
+	sim.town.add_fruit(["rain", "frost"])
+	check("pond tier 2", w.hollow_tier("pond") == 2)
+	for i in 5: sim.town.add_fruit(["rain", "frost"])
+	check("pond tier 3", w.hollow_done("pond"))
+	# winter
+	sim.s.season = 3; sim.s.season_t = 0.0; sim.skies.k.sky = "clear"
+	sim.tick(0.1)
+	sim.s.frost.bloom = 0.5
+	sim.tick(0.1)
+	sim.s.frost.bloom = 0.0
+	sim.s.season_t = sim.season_len() - 0.05
+	sim.tick(0.1)
+	check("winter with worst frost 0.5: two tiers", sim.season() == "spring" and w.hollow_tier("cote") == 2)
+	# homes
+	check("frogs came by themselves", w.home_made("frogs") and not w.home_made("bats") and not w.home_made("wrens"))
+	var hl := w.home_list("wrens")
+	sim.gain("gears", float(hl[0].n))
+	check("birdbath made", w.make("wrens") and w.home_made("wrens"))
+	for n in 3:
+		w.home_state("wrens").wait = 0.0
+		sim.tick(0.1)
+		check("wren visit %d" % n, w.here("wrens") and not w.greet("wrens").is_empty() and not w.here("wrens"))
+	check("wrens settled", w.settled("wrens"))
+	sim.hands.mites.append({"branch": "bloom", "left": 60.0})
+	w._wren_t = 100.0
+	sim.tick(0.1)
+	check("wren picks a mite", sim.hands.mites.is_empty())
+	check("bees need apiary", not w.home_ready("bees"))
+	sim.valley.v.mended.append("tower")
+	sim.tick(0.1)
+	check("bats made", w.home_made("bats"))
+	var d0 := sim.dusk_at()
+	w.home_state("bats").greets = 3
+	sim.recalc()
+	check("bats lengthen the evening", sim.dusk_at() < d0 - 1.0)
+	# feed
+	w.home_state("wrens").wait = 300.0
+	sim.gain("blossoms", 1000.0)
+	check("feeding hurries a visit", w.feed("wrens") and float(w.home_state("wrens").wait) <= 15.0 and not w.can_feed("wrens"))
+	# days
+	sim.s.season = 0; sim.s.season_t = sim.season_len() * 0.4
+	check("no Day until the town wakes", not w.day_open())
+	sim.s.warmth = 9500.0
+	check("Blossom Day", w.day_open() and String(w.day_def().id) == "blossom")
+	sim.gain("blossoms", 1.0e7)
+	for i in 6: w.act()
+	check("six garlands keep the Day", w.day_state().done and int(sim.valley.v.days_kept) == 1 and not w.can_act())
+	sim.s.season = 3; sim.s.seasons_seen = int(sim.s.seasons_seen) + 3; sim.s.season_t = sim.season_len() * 0.3
+	sim.s.frost.bloom = 0.5
+	check("Vigil open, bell rings", w.day_open() and w.can_act() and not w.act().is_empty() and float(sim.s.frost.bloom) < 0.4 and not w.can_act())
+	sim.tick(9.0)
+	check("bell again after a wait", w.can_act())
+	var cb := int(sim.s.boxes.get("copper", 0))
+	sim.hands.surge = {"branch": "bloom", "warn": 3.0}
+	sim.hands.repel_surge()
+	check("surge pays double at the Vigil", int(sim.s.boxes.get("copper", 0)) == cb + 2)
+	check("stats", w.stat("lamps") == 9.0 and w.stat("days_kept") == 1.0 and sim.stat_of("hollows_melted") == 3.0)
+	# save round trip
+	var again := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(sim.s)))
+	check("save keeps it", again.valley.way.lamps() == 9 and again.valley.way.hollow_tier("pond") == 3 and again.valley.way.settled("wrens"))
+	var old := Sim.new(Game.balance, {"valley": {"lists": {}, "given": {}, "mended": [], "moments": [], "keeps": [], "keeps_seen": [], "visits": 0, "sweeps": 0}, "time": 50.0})
+	old.tick(0.1)
+	check("an older save loads", old.valley.way.lamps() == 0)

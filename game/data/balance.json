@@ -74,7 +74,8 @@
     {"id": "frost_lamp", "name": "Frost Lamp", "cost": {"oil": 2000, "blossoms": 600}, "fx": {"frost": 0.8}, "text": "A low lamp among the roots: frost creeps in 20% slower.", "need_thaw": 1},
     {"id": "pocket_orrery", "name": "Pocket Orrery", "cost": {"blossoms": 2500, "gears": 90000}, "fx": {"boost_len": 1.25}, "text": "Tonics and Time Dilations last 25% longer.", "need_thaw": 2},
     {"id": "grafting_lamp", "name": "Grafting Lamp", "cost": {"oil": 1500, "blossoms": 900}, "fx": {"bud_speed": 1.2}, "text": "A warm lamp over the Sapling: Graft Buds swell 20% faster.", "need_prunes": 2},
-    {"id": "aldous_pendulum", "name": "Aldous's Pendulum", "cost": {"blossoms": 5000, "oil": 4000, "gears": 200000}, "fx": {"torque": 1.15}, "text": "Found behind the workbench, still swinging. It keeps time with something under the floor. +15% Torque.", "need_thaw": 2}
+    {"id": "aldous_pendulum", "name": "Aldous's Pendulum", "cost": {"blossoms": 5000, "oil": 4000, "gears": 200000}, "fx": {"torque": 1.15}, "text": "Found behind the workbench, still swinging. It keeps time with something under the floor. +15% Torque.", "need_thaw": 2},
+    {"id": "lamp_clock", "name": "Lamp Clock", "cost": {"oil": 4000, "gears": 60000}, "fx": {"auto_lamps": 1}, "text": "A contraption that lights the lamps on the Lamplit Road every evening.", "need_lamps": 3}
   ],
   "traits": [
     { "id": "copper_bark",   "style": "Industry", "name": "Copper Bark",     "cost": 2, "fx": { "gears": 1.5 },          "text": "+50% Gears." },
@@ -173,7 +174,10 @@
   ],
   "trinkets": [
     { "id": "gold_star", "name": "Bink's Gold Star", "fx": { "torque": 1.05 }, "text": "+5% Torque, for good. Bink made it for a Keeper who knows every lesson." },
-    { "id": "smoker", "name": "Marrow's Smoker", "fx": {}, "text": "Rust Mites leave twice as fast. Marrow swears by it." }
+    { "id": "smoker", "name": "Marrow's Smoker", "fx": {}, "text": "Rust Mites leave twice as fast. Marrow swears by it." },
+    {"id": "sedge_whistle", "name": "The Sedge Whistle", "fx": {"sap": 1.03}, "text": "+3% Sap, for good. Cut from the first green reed at the Sedge Pond."},
+    {"id": "hazel_catkin", "name": "The Hazel Catkin", "fx": {"tend": 1.03}, "text": "Winding pays 3% more, for good. It was still wet with rain when Bink picked it."},
+    {"id": "dove_band", "name": "The Dove's Band", "fx": {"frost": 0.95}, "text": "Frost creeps 5% more slowly, for good. A brass leg band from the Old Dovecote."}
   ],
   "roots": { "favor": 3, "tiers": [ { "name": "Budding", "at": 2 }, { "name": "Rooted", "at": 10 } ] },
   "favors": [
@@ -424,7 +428,29 @@
       {"id": "tail", "name": "A Scrap of Kite", "when": "moments>=4"},
       {"id": "trowel", "name": "The Mason's Trowel", "when": "mended>=1"},
       {"id": "feather", "name": "A Brass Feather", "when": "hands:visitors>=1"}
-    ]
+    ],
+    "_note2": "The second piece: the Lamplit Road, Still Hollows, The Returning and Valley Days. Costs are priced when paid: 'ticks' of the branch that makes the Yield, never less than 'least'. Positions are world x and z.",
+    "road": {"lamp_reach": 7.0, "oil_ticks": 150, "oil_least": 300, "growth": 1.45, "pennies_after": 3, "pennies": 4, "pennies_step": 3, "evening_per_lamp": 0.02, "lamp_craft": 15, "lamps": [[-4.97, -18.41], [-8.83, -19.19], [-7.14, -22.75], [-10.97, -23.65], [-9.07, -27.11], [-12.88, -28.12], [-10.68, -31.33], [-14.2, -33.1], [-11.45, -35.8]], "gifts": [{"at": 3, "box": "copper"}, {"at": 6, "box": "copper", "roots": "marrow", "door": true}, {"at": 9, "box": "brass"}]},
+    "hollows": [
+      {"id": "pond", "name": "The Sedge Pond", "at": [-22, -23], "r": 4.4, "need_thaw": 1, "kind": "marks", "tiers": [{"marks": 1, "n": 1}, {"marks": 2, "n": 1}, {"marks": 2, "n": 5}], "rewards": [{"box": "copper", "craft": 80}, {"box": "brass", "craft": 160}, {"box": "brass", "craft": 320, "trinket": "sedge_whistle"}]},
+      {"id": "dell", "name": "The Hazel Dell", "at": [-1, -23], "r": 4.0, "need_thaw": 1, "kind": "rain_streak", "tiers": [15, 30, 50], "rewards": [{"box": "copper", "craft": 80}, {"box": "brass", "craft": 160}, {"box": "brass", "craft": 320, "trinket": "hazel_catkin"}]},
+      {"id": "cote", "name": "The Old Dovecote", "at": [-32, -24], "r": 4.0, "need_thaw": 1, "kind": "winter", "tiers": [1.0, 0.6, 0.3], "rewards": [{"box": "copper", "craft": 80}, {"box": "brass", "craft": 160}, {"box": "brass", "craft": 320, "trinket": "dove_band"}]}
+    ],
+    "homes_rules": {"visit_every": 200, "settled_every": 420, "visit_len": 80, "fed_wait": 15, "settle_visits": 3, "gift_ticks": 60, "gift_least": 20, "gift_craft": 6, "wren_every": 25, "frog_chance": 0.15, "hedgehog_fruit": 3},
+    "homes": [
+      {"id": "wrens", "name": "The Wrens", "home": "a Birdbath", "at": [-3.5, -19.5], "list": [{"kind": "yield", "yield": "gears", "ticks": 300, "least": 600}], "feed": {"kind": "yield", "yield": "blossoms", "ticks": 20, "least": 20}, "gift": "trunk", "perk": "Now and then a wren picks a Rust Mite off the tree for you."},
+      {"id": "bees", "name": "The Swarm", "home": "two Bee Boxes", "at": [-14.5, -25], "need": "mended:apiary", "list": [{"kind": "yield", "yield": "blossoms", "ticks": 300, "least": 1500}, {"kind": "pennies", "n": 10}], "feed": {"kind": "yield", "yield": "sap", "ticks": 20, "least": 20}, "gift": "bloom", "fx": {"blossoms": 1.05}, "season": "summer", "perk": "The Bloom opens 5% more Blossoms in summer."},
+      {"id": "frogs", "name": "The Frogs", "home": "the Sedge Pond", "at": [-22, -23], "need": "hollow:pond", "list": [], "feed": {"kind": "yield", "yield": "sap", "ticks": 20, "least": 20}, "gift": "sap_tap", "perk": "On a clear day, a caught Fruit now and then comes up Rain-kissed."},
+      {"id": "hedgehog", "name": "The Hedgehog", "home": "a Hedgerow", "at": [-15.5, -31], "list": [{"kind": "yield", "yield": "sap", "ticks": 300, "least": 800}, {"kind": "yield", "yield": "blossoms", "ticks": 120, "least": 300}], "feed": {"kind": "fruit", "crates": 0.2, "least": 5}, "gift": "refinery", "perk": "Every evening it brings in Fruit that fell where you couldn't see."},
+      {"id": "bats", "name": "The Bats", "home": "the belfry", "at": [-13, -51], "need": "mended:tower", "list": [], "feed": {"kind": "fruit", "crates": 0.2, "least": 5}, "gift": "trunk", "fx": {"dusk": 1.25}, "perk": "Evenings last a quarter longer."}
+    ],
+    "days": {
+      "need_radius": 46,
+      "spring": {"id": "blossom", "name": "Blossom Day", "from": 0.3, "to": 0.7, "acts": 6, "cost": {"kind": "yield", "yield": "blossoms", "ticks": 45, "least": 150}, "craft": 12, "box": "copper", "roots": "marrow"},
+      "summer": {"id": "lantern", "name": "Lantern Night", "from": 0.72, "to": 1.0, "acts": 5, "cost": {"kind": "yield", "yield": "oil", "ticks": 45, "least": 150}, "craft": 12, "box": "copper", "roots": "marrow"},
+      "autumn": {"id": "fair", "name": "The Harvest Fair", "from": 0.0, "to": 1.0, "acts": 0},
+      "winter": {"id": "vigil", "name": "The Frost Vigil", "from": 0.12, "to": 0.6, "acts": 6, "every": 8, "frost_back": 0.12, "craft": 12, "box": "copper", "roots": "marrow"}
+    }
   },
   "endless_chime": { "text": "Ripen %s Fruit in all", "stat": "total:fruit", "start": 20000, "mul": 2.5, "craft": 160, "box": "copper" }
 }
