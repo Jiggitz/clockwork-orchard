@@ -446,13 +446,29 @@ func check_keeping(sim: Sim, hud: Hud) -> void:
 	check("the first Punch Card slot opens the season after", kp.card_slots() == 1 and sim.stat_of("cards_ready") == 1.0)
 	check("the Cradle asks for Gears and Oil", kp.cradle_left("gears") > 0.0 and kp.cradle_left("oil") > 0.0)
 	sim.s["yield"].gears = kp.cradle_left("gears") * 0.5
+	sim.s["yield"].gears = kp.cradle_left("gears") * 0.1
 	kp.feed_cradle("gears")
 	check("it takes what is on hand and remembers it", is_zero_approx(float(sim.s["yield"].gears)) and float(kp.k.seed_paid.gears) > 0.0 and not "cradle" in kp.k.seed_parts)
 	sim.s["yield"].gears = 1e12
 	sim.s["yield"].oil = 1e12
 	kp.feed_cradle("gears")
 	kp.feed_cradle("oil")
-	check("paid in full, the Cradle is mended", "cradle" in kp.k.seed_parts)
+	check("however rich the Keeper, it takes a quarter in a season", is_equal_approx(float(kp.k.seed_paid.gears), ceilf(float(kp.k.seed_ask.gears) * 0.25)) and is_zero_approx(kp.cradle_room("gears")) and not "cradle" in kp.k.seed_parts)
+	for i in 3:
+		kp.on_season()
+		kp.feed_cradle("gears")
+		kp.feed_cradle("oil")
+	check("paid over four seasons, the Cradle is mended", "cradle" in kp.k.seed_parts)
+	sim.tend()
+	kp.note_clean_strike()
+	sim.hands.h.run = 0
+	check("every wind and every Clean Strike winds the Seed-Spring a little", int(kp.k.spring_winds) == 1 and int(kp.k.spring_cleans) == 1 and kp.spring_share() < 0.01)
+	kp.k.spring_winds = int(kp.part("spring").winds)
+	check("3,000 plain winds are one way through", is_equal_approx(kp.spring_share(), 1.0))
+	kp.k.spring_winds = 0
+	kp.k.spring_cleans = int(kp.part("spring").cleans)
+	check("300 Clean Strikes are another", is_equal_approx(kp.spring_share(), 1.0))
+	kp.k.spring_cleans = 0
 	sim.hands.h.run = 30
 	kp.tick(0.1)
 	check("a Wind Streak of 30 winds the Seed-Spring", "spring" in kp.k.seed_parts and sim.fx.get("tend", 1.0) > 1.0)
@@ -557,10 +573,55 @@ func check_keeping(sim: Sim, hud: Hud) -> void:
 	sim.town.add_fruit(["rain"])
 	check("a Fruit with one Mark is not enough for the Pip", not "pip" in kp.k.seed_parts)
 	sim.town.add_fruit(["rain", "frost"])
-	check("a Fruit with two Marks is, and the first Heartseed is grown", "pip" in kp.k.seed_parts and kp.k.heartseed and kp.card_slots() == 3 and sim.stat_of("heartseed") == 1.0)
+	check("a Fruit with two Marks is, and a Heartseed sets in the Cradle", "pip" in kp.k.seed_parts and not kp.k.heartseed and kp.ripen_left() == 4)
+	sim.s.seasons_seen = int(sim.s.seasons_seen) + 3
+	kp.tick(0.1)
+	check("it is not ripe after three seasons", not kp.k.heartseed and kp.ripen_left() == 1)
+	sim.s.seasons_seen = int(sim.s.seasons_seen) + 1
+	kp.tick(0.1)
+	check("after a full Year the first Heartseed is grown", kp.k.heartseed and kp.card_slots() == 3 and sim.stat_of("heartseed") == 1.0)
+	# Grafts deepen the Leaning.
+	sim.s.grafts = 29
+	check("a Leaning starts at rank 1, and the next rank costs 30 Grafts", kp.lean_rank() == 1 and kp.lean_rank_cost() == 30 and not kp.deepen())
+	sim.s.grafts = 130
+	var frost1 := float(kp.fx().frost)
+	check("Grafts deepen it, and each rank gives its bonus again", kp.deepen() and kp.deepen() and kp.lean_rank() == 3 and int(sim.s.grafts) == 0 and float(kp.fx().frost) < frost1)
+	kp.k.lean_open = true
+	kp.lean("Industry")
+	check("each Leaning keeps its own rank", kp.lean_rank() == 1 and kp.lean_rank("Warmth") == 3)
+	kp.k.lean_open = true
+	kp.lean("Warmth")
+	# Thaw Ring 2 is sized by how fast the orchard reached Ring 1.
+	var quick := Sim.new(Game.balance, {})
+	quick.s.time = 900.0
+	quick.s.warmth = quick.thaw_ask(0)
+	quick.tick(0.1)
+	check("an orchard that thaws Ring 1 in 15 minutes gets a bigger Ring 2", int(quick.s.thaw) == 1 and is_equal_approx(float(quick.s.thaw_scale), 6.0) and is_equal_approx(quick.thaw_ask(1), float(quick.bal.thaw.rings[1]) * 6.0))
+	var slow := Sim.new(Game.balance, {})
+	slow.s.time = 2400.0
+	slow.s.warmth = slow.thaw_ask(0)
+	slow.tick(0.1)
+	check("one that takes 40 minutes keeps the plain Ring 2", int(slow.s.thaw) == 1 and is_equal_approx(float(slow.s.thaw_scale), 1.0))
+	var kept: Dictionary = JSON.parse_string(JSON.stringify(quick.s))
+	check("and that size is saved", is_equal_approx(float(Sim.new(Game.balance, kept).s.thaw_scale), 6.0))
+	var garden := Sim.new(Game.balance, {"tempo": "sunday_garden"})
+	garden.s.time = 300.0
+	garden.s.warmth = garden.thaw_ask(0) * 2.0
+	garden.tick(0.1)
+	check("Sunday Garden holds Thaw Ring 1 until ten minutes are played", int(garden.s.thaw) == 0)
+	garden.s.time = 601.0
+	garden.tick(0.1)
+	check("then lets it open", int(garden.s.thaw) == 1)
+	# Calmer Graft payouts.
+	var fruit0 := float(sim.s.made.fruit)
+	sim.s.made.fruit = sim.fruit_for_grafts(50)
+	check("the first fifty Grafts come as before", sim.grafts_pending() == 50)
+	sim.s.made.fruit = sim.fruit_for_grafts(60)
+	check("past fifty they come as the square root of the rest", sim.grafts_pending() == 60 and is_equal_approx(sim.fruit_for_grafts(60), 70.0 * pow(150.0, 2.0)))
+	sim.s.made.fruit = fruit0
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(sim.s))
 	var again := Sim.new(Game.balance, saved)
-	check("all of it is saved", again.keeping.k.heartseed and again.keeping.k.leaning == "Warmth" and again.keeping.k.bound.size() == 2)
+	check("all of it is saved", again.keeping.k.heartseed and again.keeping.k.leaning == "Warmth" and again.keeping.lean_rank() == 3 and again.keeping.k.bound.size() == 2)
 	var old: Dictionary = JSON.parse_string(JSON.stringify(sim.s))
 	old.erase("keeping")
 	var older := Sim.new(Game.balance, old)
@@ -2460,7 +2521,7 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 			await _look_over("menu " + p, hud.root, 0.7)
 			hud.toggle_panel("")
 		# Hollowmere's other pages, with every Mending List open and the shelf full.
-		sim.s.warmth = float(sim.bal.thaw.rings[1]) + 1.0
+		sim.s.warmth = float(sim.bal.thaw.rings[1]) * float(sim.bal.thaw.fast_most) + 1.0
 		sim.valley.tick(0.1)
 		for k: Dictionary in sim.valley.cfg.keepsakes:
 			if not sim.valley.has_keep(k.id):
@@ -2657,7 +2718,7 @@ func check_valley(sim: Sim, world: World, hud: Hud) -> void:
 	check("a keepsake gives its Craft once", vl.look_at("trowel") and not vl.look_at("trowel"))
 	check("with the Well mended, the Apiary's list opens", vl.stage("apiary") == 1)
 	# The second Ring, and the tower that waits for the rest.
-	sim.s.warmth = float(sim.bal.thaw.rings[1]) + 1.0
+	sim.s.warmth = float(sim.bal.thaw.rings[1]) * float(sim.bal.thaw.fast_most) + 1.0
 	sim.s.thaw = 2
 	await wait(1.5)
 	check("the second Ring rings the bell for the Mill and the Bakehouse", vl.hearth.due() == "2" and vl.stage("mill") == 0 and vl.stage("bakehouse") == 0 and vl.stage("tower") == 0)
@@ -2877,7 +2938,7 @@ func check_almanac(sim: Sim, hud: Hud) -> void:
 		check("a new orchard's %s page has words on it" % t, hud.panel_body.get_child_count() >= 1)
 	sim.orchard.on_prune()
 	sim.orchard.o.hybrids = ["brass_sap"]
-	sim.s.warmth = float(sim.bal.thaw.rings[1]) + 1.0
+	sim.s.warmth = float(sim.bal.thaw.rings[1]) * float(sim.bal.thaw.fast_most) + 1.0
 	fill_almanac(sim)
 	sim.valley.tick(0.1)
 	for k: Dictionary in sim.valley.cfg.keepsakes.slice(0, 2):

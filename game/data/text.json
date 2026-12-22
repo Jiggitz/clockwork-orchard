@@ -274,7 +274,7 @@
       "lines": [
         { "mood": "happy", "text": "Two Prunes, and the tree has started to lean! Ottilie wrote that it would. It can lean toward Industry, toward Seasons or toward Warmth." },
         { "mood": "neutral", "text": "Each Leaning comes with a gift of its own. Graft traits of that style keep their price, and the other two styles cost three times as many Grafts.", "do": [ { "at": "lean", "stat": "keeping:leans", "more": 1, "hint": "Choose a Leaning" } ] },
-        { "mood": "happy", "text": "That is a good choice. It isn't forever: after any Prune you may lean another way, for free. Here are two Grafts to start you off." }
+        { "mood": "happy", "text": "That is a good choice. It isn't forever: after any Prune you may lean another way, for free. Grafts can deepen a Leaning too, and every rank adds to its bonus. Here are two Grafts to start you off." }
       ]
     },
     {
@@ -291,7 +291,7 @@
         { "mood": "worried", "text": "After that visitor left, I climbed to the very top of the crown to be sure it was gone. There's something up there. It's brass, and old, and broken." },
         { "mood": "happy", "text": "It's a cradle for a seed! Ottilie's notes call it the Seed-Works. A seed grown there could carry the Thaw to places the tree can't reach." },
         { "mood": "neutral", "text": "Four parts need mending. I can reach two of them now: the Cradle and the Seed-Spring. I've carried up some Gears to begin. Give them to the Cradle.", "do": [ { "at": "medal:orchard", "until": "panel:orchard", "hint": "Open the Graft Sapling" }, { "at": "cradle", "stat": "keeping:feeds", "more": 1, "hint": "Give Gears or Oil to the Cradle" } ] },
-        { "mood": "determined", "text": "Nothing you give is ever lost, so give a little whenever you can spare it. The Seed-Spring wants a Wind Streak of 30. I know you have it in you." }
+        { "mood": "determined", "text": "Nothing you give is ever lost. The Cradle can take only a quarter of what it needs in a season, so come back when the season turns. The Seed-Spring wants a Wind Streak of 30, or a great deal of patient winding." }
       ]
     },
     {

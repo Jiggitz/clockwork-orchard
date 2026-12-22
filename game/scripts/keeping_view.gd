@@ -127,7 +127,10 @@ func _process(dt: float) -> void:
 			var on: bool = i < int(n)
 			var m: StandardMaterial3D = _lamps[i].material_override
 			m.emission_energy_multiplier = (2.2 + 0.5 * sin(_t * 2.0 + i)) if on else 0.0
-		_pip.visible = bool(kp.k.heartseed)
+		# The Heartseed sets small and green-gold, and swells as it ripens.
+		var ripe := 1.0 if kp.k.heartseed else (clampf(1.0 - float(kp.ripen_left()) / float(kp.cfg.ripen_seasons), 0.0, 1.0) * 0.75 + 0.2 if kp.ripen_left() >= 0 else 0.0)
+		_pip.visible = ripe > 0.0
+		_pip.scale = Vector3.ONE * 0.55 * ripe
 		_pip.rotation.y = _t * 0.8
 		_glow.light_energy = (0.9 + 0.25 * sin(_t * 3.1)) if kp.k.heartseed else 0.12 * n
 	if String(kp.k.leaning) != _emblem_of:

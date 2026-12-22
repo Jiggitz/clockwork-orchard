@@ -18,3 +18,22 @@ heartseed). Checks: `--test --from_orchard --only=keeping`. Pictures:
 
 Still to come: the Cradle may later ask for the mended Mill (`sim.valley.mended("mill")`),
 and Act II begins where the Heartseed lesson ends.
+
+## Pacing picks (0.0.1.13)
+
+- **Leaning ranks.** Grafts deepen the Leaning in hand: ranks 2 to 5 cost 30, 100, 300 and 1,000 Grafts
+  (`keeping.lean_rank_costs`). Every rank adds the Leaning's `fx` bonus again, and each Leaning keeps
+  its own rank (`k.lean_ranks`).
+- **Calmer Grafts.** Past 50 Grafts a Prune pays the square root of the rest (`graft.soft_from`).
+- **The Cradle** takes at most a quarter of each ask in a season (`season_share`, `k.seed_pour`).
+- **The Seed-Spring** is wound by a Wind Streak of 30, or 300 Clean Strikes, or 3,000 winds of any
+  kind, counted from when the part opens (`k.spring_cleans`, `k.spring_winds`).
+- **The Heartseed ripens.** With all four parts mended a Heartseed sets (`k.ripen_from`) and is
+  grown `keeping.ripen_seasons` seasons later; the Heartseed Lesson and third Punch Card wait for it.
+- **Thaw Ring 2** is sized when Ring 1 opens: `thaw.rings[1]` times
+  `(fast_ref / seconds played) ^ fast_power`, between 1 and `fast_most` (`s.thaw_scale`, see
+  `Sim.thaw_ask`). Always ask `thaw_ask(i)`, not `thaw.rings[i]`.
+- **Sunday Garden** has a time floor on both Thaw Rings (`thaw_floor` on the tempo) and no scaling.
+- **Sap Sluice**, a Refinery Fitting at ring 26, burns three times the Sap for 1.6× the Oil.
+- Moments, lamps, Bell Meetings, recipes and threads give about a quarter less Craft.
+

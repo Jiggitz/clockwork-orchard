@@ -68,7 +68,7 @@ func fresh_state() -> Dictionary:
 		"frost": {}, "ward": 0, "boosts": [], "items": {}, "boxes": {"tin": 0, "copper": 0},
 		"craft": 0.0, "level": 1, "jewels": 0, "skills": {}, "chime": 0, "endless": 0,
 		"tends": 0, "oilings": 0, "boxes_got": 0, "boxes_wound": 0, "brushes": 0, "golden_miss": 0, "frost_max": 0.0,
-		"hatch_clicks": 0, "lessons": [], "pages": ["note"], "warmth": 0.0, "thaw": 0,
+		"hatch_clicks": 0, "lessons": [], "pages": ["note"], "warmth": 0.0, "thaw": 0, "thaw_scale": 1.0,
 		"season_oil": 0.0, "season_blossoms": 0.0, "favors": [], "saved_at": 0.0,
 		"roots": {}, "answers": {}, "read": {"note": 1},
 		"ledger": Ledger.blank(), "tempo": "true_seasons", "fresh_cut": false,
@@ -420,6 +420,8 @@ func tend_worth() -> float:
 func tend() -> float:
 	var n := tend_worth()
 	s.tends = int(s.tends) + 1
+	if keeping:
+		keeping.note_wind()
 	gain("gears", n)
 	return n
 
@@ -709,12 +711,22 @@ func click_hatch() -> void:
 
 # --- Pruning ---------------------------------------------------------------
 
+## Grafts this tree would bring now. Past the first fifty they come more slowly (the square
+## root of the rest), so a late Prune pays about a hundred and not thousands.
 func grafts_pending() -> int:
-	return int(floorf(pow(s.made.fruit / float(bal.graft.fruit_per_graft), float(bal.graft.power))))
+	var g := pow(s.made.fruit / float(bal.graft.fruit_per_graft), float(bal.graft.power))
+	var soft := float(bal.graft.soft_from)
+	if g > soft:
+		g = soft + sqrt(g - soft)
+	return int(floorf(g))
 
 
 func fruit_for_grafts(n: int) -> float:
-	return float(bal.graft.fruit_per_graft) * pow(n, 1.0 / float(bal.graft.power))
+	var g := float(n)
+	var soft := float(bal.graft.soft_from)
+	if g > soft:
+		g = soft + (g - soft) * (g - soft)
+	return float(bal.graft.fruit_per_graft) * pow(g, 1.0 / float(bal.graft.power))
 
 
 func prune_min() -> int:
@@ -1144,15 +1156,33 @@ func thaw_radius() -> float:
 	var lo_w := 0.0
 	var lo_r := float(t.start_radius)
 	for i in t.rings.size():
-		if s.warmth < float(t.rings[i]):
-			return lerpf(lo_r, float(t.ring_radius[i]), clampf((s.warmth - lo_w) / (float(t.rings[i]) - lo_w), 0.0, 1.0))
-		lo_w = float(t.rings[i])
+		if s.warmth < thaw_ask(i):
+			return lerpf(lo_r, float(t.ring_radius[i]), clampf((s.warmth - lo_w) / (thaw_ask(i) - lo_w), 0.0, 1.0))
+		lo_w = thaw_ask(i)
 		lo_r = float(t.ring_radius[i])
 	return lo_r
 
 
+## The Warmth a Thaw Ring asks for. The second Ring is sized when the first one opens: an
+## orchard that reached Ring 1 quickly is asked for more, up to thaw.fast_most times as much.
+func thaw_ask(i: int) -> float:
+	var ask := float(bal.thaw.rings[i])
+	return ask * float(s.thaw_scale) if i >= 1 else ask
+
+
+## A Tempo may hold a Thaw Ring back until the orchard has been kept a while (Sunday Garden),
+## so the story has room to be told.
+func thaw_floor(i: int) -> float:
+	var f: Array = tp.get("thaw_floor", [])
+	return float(f[i]) if i < f.size() else 0.0
+
+
 func _check_progress() -> void:
-	while int(s.thaw) < bal.thaw.rings.size() and s.warmth >= float(bal.thaw.rings[int(s.thaw)]):
+	while int(s.thaw) < bal.thaw.rings.size() and s.warmth >= thaw_ask(int(s.thaw)) and float(s.time) >= thaw_floor(int(s.thaw)):
+		if int(s.thaw) == 0:
+			# Sunday Garden is held by its time floor instead, so its Ring 2 stays plain.
+			if thaw_floor(1) <= 0.0:
+				s.thaw_scale = clampf(pow(float(bal.thaw.fast_ref) / maxf(1.0, float(s.time)), float(bal.thaw.fast_power)), 1.0, float(bal.thaw.fast_most))
 		s.thaw = int(s.thaw) + 1
 		event.emit("thaw", {"ring": s.thaw})
 	var open_now := sets_open()

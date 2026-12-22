@@ -1765,6 +1765,14 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			toast("The Seed-Works: %s mended, %d of 4" % [d.name, d.n], KeepingPanel.GOLD)
 			if panel_open == "orchard":
 				_fill_panel()
+		"lean_rank":
+			toast("The Leaning toward %s deepens: rank %d" % [d.name, d.rank], KeepingPanel.TINTS.get(String(sim.keeping.k.leaning), CREAM))
+			if panel_open == "shears":
+				_fill_panel()
+		"ripening":
+			toast("A Heartseed has set in the Cradle. It ripens in a Year.", KeepingPanel.GOLD)
+			if panel_open == "orchard":
+				_fill_panel()
 		"heartseed":
 			toast("The first Heartseed has grown", KeepingPanel.GOLD)
 			Game.sfx.tune([12, 16, 19, 24, 28], 0.14, 0.5)
