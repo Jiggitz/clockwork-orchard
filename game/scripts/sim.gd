@@ -23,6 +23,7 @@ var town: Town                 ## Pennies, market, Honey Cart, Errands, Trials, 
 var orchard: Orchard           ## the Graft Sapling, the Grafting Bench, Branch Forks
 var keeping: Keeping           ## the Leaning, the Year Ahead, punch cards, Binding, the seed-works
 var valley: Valley             ## Mending Hollowmere, Stilled Moments, the Keepsake Shelf
+var story: StoryBook           ## the Almanac's Story chapter: hints found, and what has been read
 var strays: Strays             ## limbs that sprout by themselves from Knots in the Trunk
 var _share := 1.0              ## how much of the tick rate holds while away
 
@@ -52,6 +53,7 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 	keeping = Keeping.new(self)
 	valley = Valley.new(self)
 	strays = Strays.new(self)
+	story = StoryBook.new(self)
 	for y in YIELDS:
 		net[y] = 0.0
 	for b: String in bal.branch_order:
@@ -74,7 +76,7 @@ func fresh_state() -> Dictionary:
 		"ledger": Ledger.blank(), "tempo": "true_seasons", "fresh_cut": false,
 		"lessons_mode": "", "learned": [], "lesson_gifts": [], "trinkets": [], "gifted": [],
 		"free_ring": 0, "extra_choice": 0,
-		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story_beat": 0, "demo_end": false,
+		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story": {}, "story_beat": 0, "demo_end": false,
 		# Hidden for now (Act I Turning Point 1, 0.0.1.12); the endings read them later.
 		"overwind": 0, "bink_trust": 0,
 		# Kept by other scripts: a lit Pocket Lantern or Lantern Plum, and what the curios have said.
@@ -1124,6 +1126,7 @@ func stat_of(k: String) -> float:
 		"moments_returned": return s.valley.moments.size()
 		"keepsakes": return s.valley.keeps.size()
 		"clues", "threads", "sightings", "sighting_out", "secrets": return valley.pin.stat(k)
+		"story_hints", "story_new": return story.stat(k)
 		"kitchen_open", "goods_made", "recipes", "gifts", "valley_look": return valley.hearth.stat(k)
 		"road_ready", "lamps", "hollows_open", "hollows_melted", "homes_ready", "homes_made", "creatures", "day_open", "days_kept": return valley.way.stat(k)
 		"fair_open": return 1.0 if town.fair_open() else 0.0

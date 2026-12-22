@@ -36,7 +36,8 @@
   },
   "almanac": {
     "name": "The Almanac",
-    "tabs": {"lessons": "Lessons", "hallmarks": "Hallmarks", "journal": "Journal", "people": "People", "collections": "Collections", "tree": "The Tree", "strays": "Strays"},
+    "tabs": {"lessons": "Lessons", "hallmarks": "Hallmarks", "journal": "Journal",
+      "story": "Story", "people": "People", "collections": "Collections", "tree": "The Tree", "strays": "Strays"},
     "lessons": {"note": "Everything Bink has taught you. Each lesson brought a small gift the first time you learned it.", "count": "Bink's Lessons, %d of %d learned", "again": "Hear a lesson again", "none": "Bink hasn't taught you anything yet."},
     "hallmarks": {"note": "Little secrets of the tree. Each one is stamped in brass when you find it. The next three to find are hinted at here. Bink has hunches about the rest.", "count": "%d of %d found"},
     "journal": {"note": "Pages from Ottilie's journal turn up in odd places. Every one you find is kept here.", "count": "%d of %d pages found"},
@@ -84,7 +85,7 @@
     { "id": "almanac",   "title": "The Almanac", "teach": true, "who": "bink", "stat": "pages_new", "target": 1, "lines": [
       { "mood": "happy", "text": "That page needs somewhere safe to live, {name}. I've stitched us a book for everything we find out. I call it the Almanac!",
         "do": [{ "at": "medal:almanac", "until": "panel:almanac", "hint": "Open the Almanac at the bottom right" }] },
-      { "mood": "neutral", "text": "The tabs along the top are its chapters: my lessons, Hallmarks, Ottilie's journal, the people we meet, our collections, and the tree itself.", "look": "almanac_tabs" },
+      { "mood": "neutral", "text": "The tabs along the top are its chapters: my lessons, Hallmarks, Ottilie's journal, the story so far, the people we meet, our collections, and the tree itself.", "look": "almanac_tabs" },
       { "mood": "happy", "text": "If you ever forget something I taught you, look under Lessons and I'll tell you again. The rest fills itself in as we go. I've put a Tin Music Box in the Satchel to celebrate!" }] },
     { "id": "bloom",     "title": "The Bloom", "teach": true, "who": "bink", "stat": "afford:bloom", "target": 1, "lines": [
       { "mood": "determined", "text": "One more bud, up at the back. That's the Bloom. It takes Oil and Gears and opens real glass Blossoms.",
@@ -328,6 +329,7 @@
     {"id": "returning", "title": "The Returning", "who": "bink", "teach": true, "stat": "homes_ready", "target": 1, "lines": [{"mood": "happy", "text": "I heard a bird, {name}! Only one, and it was a long way off. Most of the animals fled when time stopped, but I think they'd come back if they had somewhere to go.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "Open the Returning page. Make a home for an animal and it will come visiting. When it does, find it through the spyglass and click it for a small gift."}, {"mood": "happy", "text": "Greet an animal three times and it stays for good, and each one helps the orchard in its own way. Setting out food brings the next visit sooner. I'll only watch them. Mostly."}]},
     {"id": "days", "now": true, "title": "Valley Days", "who": "bink", "teach": true, "stat": "day_open", "target": 1, "lines": [{"mood": "happy", "text": "There are people in the square, {name}, and they're putting things up! It's a Valley Day. One comes around every season, so you can never miss one for good.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "Open the Days page to join in. Spring has Blossom Day, summer has Lantern Night, autumn has the Harvest Fair and winter has the Frost Vigil."}, {"mood": "happy", "text": "Do everything a Day asks and the valley thanks you with a Music Box. Go on, they're waiting for us!"}]},
     {"id": "pinboard", "title": "Ottilie's Pinboard", "who": "bink", "teach": true, "stat": "clues", "target": 2, "lines": [{"mood": "happy", "text": "I've been pinning things to Ottilie's old corkboard by the shelf, {name}. Everything odd we come across goes up there.", "look": "pinboard"}, {"mood": "neutral", "text": "Click the board to see the clues. Click one clue and then another to join them with red thread. If they belong together, I'll work out what they mean."}, {"mood": "happy", "text": "A wrong pair costs nothing, so guess all you like. I'm very good at this. I've solved almost one mystery already."}]},
+    {"id": "story", "title": "The Story So Far", "who": "bink", "teach": true, "stat": "story_hints", "target": 5, "lines": [{"mood": "happy", "text": "I've started a new chapter in the Almanac, {name}. I call it Story. Every odd thing we see or hear goes into it, word for word.", "look": "almanac_tabs"}, {"mood": "neutral", "text": "Each hint is filed under the question it belongs to. The questions are mine. When we find an answer, I stamp the question \"Answered\" and write the answer under it."}, {"mood": "neutral", "text": "A blank line is a hint that we haven't found yet, and each one says where to look. At the top is the story so far, in case you've been away."}, {"mood": "determined", "text": "I only write down what we know. I don't guess ahead, {name}, and I'd thank you not to peek."}]},
     {"id": "sightings", "now": true, "title": "Night Sightings", "who": "bink", "teach": true, "stat": "sighting_out", "target": 1, "lines": [{"mood": "worried", "text": "On some evenings the spyglass shows something it shouldn't, {name}. When I tell you something is out there, open Hollowmere and look for it before dawn.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "Click what you find to mark it, and it goes on the Pinboard as a clue. If dawn comes first, don't worry. It will be back on another evening."}]},
     {"id": "meeting1", "title": "The Bell Meeting", "who": "bink", "stat": "meeting:1", "target": 1, "lines": [{"mood": "determined", "text": "Do you hear that, {name}? That's the meeting bell in the square. The Thaw has reached two places at once, and the valley wants to know which one we mend first."}, {"who": "marrow", "mood": "neutral", "text": "I'll say my piece and no more. Bees don't wait on carpenters. Mend the Apiary first and there will be blossoms all over your hill by the end of the week."}, {"mood": "happy", "text": "And I say the Well! A square with water in it is a square with people in it. Whichever you choose, the other one comes straight after. Only the order changes."}], "replies": [{"flag": "meet1_apiary", "tone": "kind", "meet": ["1", "apiary"], "text": "The Apiary first. The bees have waited long enough.", "answer": [{"who": "marrow", "mood": "happy", "text": "Well. I wasn't asking. But I'll remember that you didn't make me."}, {"mood": "neutral", "text": "The Well will keep, {name}. Wells are patient. It's the best thing about them."}]}, {"flag": "meet1_well", "tone": "firm", "meet": ["1", "well"], "text": "The Well first. The square needs its heart back.", "answer": [{"who": "marrow", "mood": "neutral", "text": "The Well. That's sensible, I suppose. The girls and I will be here when you're done."}, {"mood": "happy", "text": "It's only the order, Marrow! Yours is next."}]}]},
     {"id": "meeting2", "title": "The Bell Meeting", "who": "bink", "stat": "meeting:2", "target": 1, "lines": [{"mood": "determined", "text": "There's the bell again, {name}! This time it's the Mill and the Bakehouse."}, {"mood": "neutral", "text": "I'd mend the Mill first. Ottilie cut its gears herself, and I want to hear them turn."}, {"who": "marrow", "mood": "sad", "text": "I'd mend the Bakehouse. There was bread in that oven when it all stopped. I'd like to see a loaf come out of it."}], "replies": [{"flag": "meet2_mill", "tone": "honest", "meet": ["2", "mill"], "text": "The Mill first. Let's hear Ottilie's gears.", "answer": [{"mood": "happy", "text": "Yes! Oh, yes. Marrow, your bread is next. I promise."}, {"who": "marrow", "mood": "neutral", "text": "Bread keeps. It has kept this long."}]}, {"flag": "meet2_bakehouse", "tone": "kind", "meet": ["2", "bakehouse"], "text": "The Bakehouse first. That bread has waited long enough.", "answer": [{"who": "marrow", "mood": "happy", "text": "Then I'll light the oven myself."}, {"mood": "neutral", "text": "The gears aren't going anywhere. That's the whole trouble with them."}]}]},
@@ -984,5 +986,475 @@
         ]
       }
     }
+  },
+  "story": {
+    "tab_note": "Here Bink keeps every odd thing the two of you have seen or heard, word for word, under the question it belongs to.",
+    "recap_head": "The story so far",
+    "recap_note": "Bink writes down only what the two of you know for certain.",
+    "recap_all": "Read it from the beginning",
+    "recap_latest": "Show only the latest",
+    "questions_head": "Open Questions",
+    "questions_note": "The questions are Bink's. Open one to read every hint you have found for it.",
+    "count": "%d open, %d answered",
+    "found": "%d of %d hints found.",
+    "new_one": "There is one new thing to read.",
+    "new_many": "There are %d new things to read.",
+    "open": "Open",
+    "close": "Close",
+    "missing": "A hint you have not found yet",
+    "more_one": "One more hint is still out there.",
+    "more_many": "%d more hints are still out there.",
+    "all_found": "You have found every hint for this question so far. The answer is still ahead of you.",
+    "answered_head": "Answered",
+    "answered": "Answered",
+    "deduction": "Bink worked this out at the Pinboard.",
+    "none": "There is nothing here yet. The first odd thing you notice will open the first question.",
+    "said": "%s, %s",
+    "who": {
+      "journal": "Ottilie's journal"
+    },
+    "places": {
+      "curio_clock": "at the tall clock",
+      "curio_barrels": "at the Sap barrels",
+      "curio_vise": "at the vise",
+      "curio_spyglass": "at the spyglass",
+      "lesson": "in the glasshouse",
+      "reply": "in the glasshouse",
+      "arrival": "on the day you arrived",
+      "tower": "at the Clock Tower",
+      "thread": "at the Pinboard",
+      "secret": "in the glasshouse",
+      "sighting": "through the spyglass, at dusk",
+      "keep": "at the Keepsake Shelf",
+      "moment": "in Hollowmere"
+    },
+    "recap": [
+      {
+        "when": "always",
+        "text": "Ottilie built the tree and wound it. She left you a note that says to keep it growing, and then she was gone. The bottom of her note is torn away, and there is frost on most of what I remember."
+      },
+      {
+        "when": "page:summer",
+        "text": "Her journal says that the valley had eleven harvests without a frost, and that nobody ever asked her how. She wished that somebody would."
+      },
+      {
+        "when": "prunes>=1",
+        "text": "We cut the tree back for the first time, and it grew again faster than before. There was a page tucked in the bark, and a sprig that took root in her old copper pot. Her notes say that Aldous taught her to graft."
+      },
+      {
+        "when": "thaw>=1",
+        "text": "The first Thaw Ring opened, and the gray drew back from the near fields. Marrow came up the path, and the road to Hollowmere is clear again. A scorched page says that Ottilie went down to the Works."
+      },
+      {
+        "when": "hands:visitors>=1",
+        "text": "On a winter dusk something tall stood on the glasshouse roof and looked at me. You kept the tree ticking until it left. In the morning there was a print with three toes in the frost."
+      },
+      {
+        "when": "seed_found>=1",
+        "text": "At the very top of the crown I found the Seed-Works, old and broken. A seed grown there could carry the Thaw to places the tree can't reach."
+      },
+      {
+        "when": "strays:found>=1",
+        "text": "A limb grew out of a Knot in the Trunk. Nobody grafted it, and Ottilie never drew it. I'm calling it a Stray."
+      },
+      {
+        "when": "tower:0",
+        "text": "We mended the Clock Tower and wound it, and its hands still won't move. Something is holding it, and I think that something is under our floor."
+      },
+      {
+        "when": "heartseed>=1",
+        "text": "The Seed-Works has made its first Heartseed. I'm keeping it warm until we know where it belongs."
+      }
+    ],
+    "questions": [
+      {
+        "id": "gone",
+        "ask": "Where did Ottilie go, and why hasn't she come back?",
+        "hints": [
+          {
+            "ref": "page:note:1",
+            "hint": "Read the note on the bench again."
+          },
+          {
+            "ref": "page:hatch:1",
+            "hint": "A page turns up when the Thaw opens its first Ring."
+          },
+          {
+            "ref": "curio:vise:0",
+            "hint": "Take a close look at the vise on the workbench."
+          },
+          {
+            "ref": "curio:spyglass:3",
+            "hint": "Marrow has something to say about the spyglass.",
+            "after": "thaw>=1"
+          }
+        ]
+      },
+      {
+        "id": "torn",
+        "ask": "Who tore the bottom off Ottilie's note?",
+        "hints": [
+          {
+            "ref": "page:note:4",
+            "hint": "Read the note on the bench again."
+          },
+          {
+            "ref": "curio:vise:4",
+            "hint": "Look at the vise after the night visit.",
+            "after": "hands:visitors>=1"
+          },
+          {
+            "ref": "page:stray_corner:0",
+            "hint": "One of the Strays is hiding something in its fruit.",
+            "after": "strays:found>=1"
+          }
+        ]
+      },
+      {
+        "id": "bink",
+        "ask": "What have I forgotten, and why can't I remember it?",
+        "hints": [
+          {
+            "ref": "arrival:greet:1",
+            "hint": "I said it on the day you arrived."
+          },
+          {
+            "ref": "lesson:hatch:1",
+            "hint": "Click the hatch in the glasshouse floor.",
+            "where": "at the hatch"
+          },
+          {
+            "ref": "reply:tp1:1",
+            "hint": "After the night visit, ask me an honest question.",
+            "after": "hands:visitors>=1"
+          },
+          {
+            "ref": "page:frost_print:1",
+            "hint": "A page turns up the morning after the night visit.",
+            "after": "hands:visitors>=1"
+          }
+        ]
+      },
+      {
+        "id": "hatch",
+        "ask": "What is under the hatch?",
+        "hints": [
+          {
+            "ref": "lesson:hatch:0",
+            "hint": "Click the hatch in the glasshouse floor.",
+            "where": "at the hatch"
+          },
+          {
+            "ref": "secret:floorboard",
+            "hint": "One of the floorboards near the hatch is loose."
+          },
+          {
+            "ref": "page:hatch:0",
+            "hint": "A page turns up when the Thaw opens its first Ring."
+          },
+          {
+            "ref": "curio:clock:3",
+            "hint": "Touch the tall clock after the first Thaw Ring."
+          },
+          {
+            "ref": "curio:clock:6",
+            "hint": "Touch the tall clock after the second Thaw Ring.",
+            "after": "thaw>=1"
+          },
+          {
+            "ref": "thread:listener:1",
+            "hint": "Two clues on the Pinboard belong together: the roof and the floor.",
+            "after": "lesson:pinboard"
+          },
+          {
+            "ref": "tower:3",
+            "hint": "Mend the Clock Tower in Hollowmere.",
+            "after": "thaw>=1"
+          }
+        ]
+      },
+      {
+        "id": "clocks",
+        "ask": "Why did two clocks, half a valley apart, stop on the same minute?",
+        "hints": [
+          {
+            "ref": "curio:clock:0",
+            "hint": "Touch the tall clock in the glasshouse."
+          },
+          {
+            "ref": "curio:clock:1",
+            "hint": "Touch the tall clock again."
+          },
+          {
+            "ref": "curio:spyglass:0",
+            "hint": "Look through the spyglass in the glasshouse."
+          },
+          {
+            "ref": "thread:tick:1",
+            "hint": "Two clues on the Pinboard belong together: both of them are clocks.",
+            "after": "lesson:pinboard"
+          },
+          {
+            "ref": "curio:clock:5",
+            "hint": "Touch the tall clock after the night visit.",
+            "after": "hands:visitors>=1"
+          },
+          {
+            "ref": "tower:2",
+            "hint": "Mend the Clock Tower in Hollowmere.",
+            "after": "thaw>=1"
+          }
+        ]
+      },
+      {
+        "id": "case",
+        "ask": "What is hidden in the tall clock?",
+        "hints": [
+          {
+            "ref": "curio:clock:2",
+            "hint": "Touch the tall clock a few more times.",
+            "side": true
+          },
+          {
+            "ref": "curio:clock:4",
+            "hint": "Marrow has something to say about the tall clock.",
+            "after": "thaw>=1"
+          },
+          {
+            "ref": "thread:tick:2",
+            "hint": "Two clues on the Pinboard belong together: both of them are clocks.",
+            "after": "lesson:pinboard"
+          }
+        ],
+        "answer": {
+          "when": "secret:case",
+          "text": "It was a grafting knife, behind a false back. Aldous made it for Ottilie, and she hid it where she couldn't see it."
+        }
+      },
+      {
+        "id": "numbers",
+        "ask": "Why did Ottilie underline a number on three of her pages?",
+        "hints": [
+          {
+            "ref": "page:summer:2",
+            "hint": "A page turns up in your first summer."
+          },
+          {
+            "ref": "page:bark:2",
+            "hint": "A page is tucked in the bark, and only a Prune will show it."
+          },
+          {
+            "ref": "page:hatch:2",
+            "hint": "A page turns up when the Thaw opens its first Ring."
+          }
+        ],
+        "answer": {
+          "when": "secret:drawer",
+          "text": "The numbers open the three-wheel lock on the drawer: seven, four, one. Inside were a Music Box and a book of receipts for lamp oil, one flask every week for years. That leaves a worse question."
+        }
+      },
+      {
+        "id": "summers",
+        "ask": "How did the valley have eleven harvests without a frost?",
+        "hints": [
+          {
+            "ref": "page:summer:0",
+            "hint": "A page turns up in your first summer."
+          },
+          {
+            "ref": "page:summer:1",
+            "hint": "A page turns up in your first summer."
+          },
+          {
+            "ref": "lesson:marrow2:4",
+            "hint": "Do Marrow's first Favor.",
+            "where": "at the market",
+            "after": "thaw>=1"
+          },
+          {
+            "ref": "lesson:fair_marrow:1",
+            "hint": "Marrow talks at the first Harvest Fair.",
+            "where": "at the Harvest Fair",
+            "after": "thaw>=1"
+          },
+          {
+            "ref": "curio:vise:3",
+            "hint": "Marrow has something to say about the vise.",
+            "after": "thaw>=1"
+          },
+          {
+            "ref": "page:stray_corner:1",
+            "hint": "One of the Strays is hiding something in its fruit.",
+            "after": "strays:found>=1"
+          }
+        ]
+      },
+      {
+        "id": "aldous",
+        "ask": "Who was Aldous, and what became of him?",
+        "hints": [
+          {
+            "ref": "page:bark:1",
+            "hint": "A page is tucked in the bark, and only a Prune will show it."
+          },
+          {
+            "ref": "lesson:sapling:2",
+            "hint": "I save a sprig at your first Prune."
+          },
+          {
+            "ref": "lesson:hillside:0",
+            "hint": "I show you the Hillside when you have Pennies in your purse."
+          },
+          {
+            "ref": "lesson:fair_marrow:0",
+            "hint": "Marrow talks at the first Harvest Fair.",
+            "where": "at the Harvest Fair",
+            "after": "thaw>=1"
+          },
+          {
+            "ref": "keep:stake",
+            "hint": "A keepsake turns up with your first hybrid."
+          },
+          {
+            "ref": "moment:leaves",
+            "hint": "A Stilled Moment is waiting in the churchyard.",
+            "after": "thaw>=1"
+          },
+          {
+            "ref": "secret:case",
+            "hint": "The tall clock is hiding something."
+          }
+        ]
+      },
+      {
+        "id": "walker",
+        "ask": "What walks in the frost on three toes?",
+        "hints": [
+          {
+            "ref": "curio:vise:1",
+            "hint": "Take a close look at the vise on the workbench."
+          },
+          {
+            "ref": "curio:spyglass:1",
+            "hint": "Look through the spyglass in the glasshouse.",
+            "side": true
+          },
+          {
+            "ref": "lesson:mites:1",
+            "hint": "Rust Mites come when the tree is busy.",
+            "side": true
+          },
+          {
+            "ref": "lesson:tp1:0",
+            "hint": "Something comes on a winter dusk, after the second Thaw Ring opens.",
+            "side": true,
+            "after": "thaw>=2"
+          },
+          {
+            "ref": "page:frost_print:0",
+            "hint": "A page turns up the morning after the night visit.",
+            "after": "hands:visitors>=1"
+          },
+          {
+            "ref": "keep:feather",
+            "hint": "A keepsake turns up after the night visit.",
+            "side": true,
+            "after": "hands:visitors>=1"
+          },
+          {
+            "ref": "curio:spyglass:4",
+            "hint": "Look through the spyglass after the night visit.",
+            "after": "hands:visitors>=1"
+          },
+          {
+            "ref": "moment:prints",
+            "hint": "A Stilled Moment is waiting on the footbridge.",
+            "after": "thaw>=1"
+          },
+          {
+            "ref": "sighting:roof",
+            "hint": "On some evenings the spyglass shows something on the far ridge.",
+            "side": true,
+            "after": "lesson:pinboard"
+          },
+          {
+            "ref": "thread:walker:1",
+            "hint": "Two clues on the Pinboard belong together: the bridge and the ridge.",
+            "after": "lesson:pinboard"
+          }
+        ]
+      },
+      {
+        "id": "lamp",
+        "ask": "Who keeps a lamp lit out in the gray?",
+        "hints": [
+          {
+            "ref": "curio:barrels:3",
+            "hint": "Take a close look at the Sap barrels.",
+            "side": true
+          },
+          {
+            "ref": "curio:barrels:4",
+            "hint": "Look at the Sap barrels after the night visit.",
+            "side": true,
+            "after": "hands:visitors>=1"
+          },
+          {
+            "ref": "curio:spyglass:5",
+            "hint": "Look through the spyglass after the night visit.",
+            "after": "hands:visitors>=1"
+          },
+          {
+            "ref": "sighting:ferry",
+            "hint": "On some evenings the spyglass shows a light at the landing.",
+            "after": "lesson:pinboard"
+          },
+          {
+            "ref": "sighting:farbank",
+            "hint": "On some evenings the spyglass shows a light on the far bank.",
+            "after": "lesson:pinboard"
+          },
+          {
+            "ref": "sighting:window",
+            "hint": "On some evenings the spyglass shows a light upstream of the town.",
+            "after": "lesson:pinboard"
+          },
+          {
+            "ref": "secret:drawer",
+            "hint": "Three underlined numbers open the locked drawer.",
+            "after": "lesson:pinboard"
+          },
+          {
+            "ref": "thread:oil:2",
+            "hint": "Two clues on the Pinboard belong together: the ferry and the receipts.",
+            "after": "lesson:pinboard"
+          },
+          {
+            "ref": "thread:awake:1",
+            "hint": "Two clues on the Pinboard belong together: both of them are lights.",
+            "after": "lesson:pinboard"
+          }
+        ]
+      },
+      {
+        "id": "strays",
+        "ask": "What are the Strays, and why did Ottilie never draw them?",
+        "hints": [
+          {
+            "ref": "lesson:strays:1",
+            "hint": "The first Knot in the Trunk opens by itself."
+          },
+          {
+            "ref": "lesson:strays:3",
+            "hint": "The first Knot in the Trunk opens by itself."
+          },
+          {
+            "ref": "page:stray_corner:2",
+            "hint": "One of the Strays is hiding something in its fruit.",
+            "after": "strays:found>=1"
+          }
+        ]
+      }
+    ]
   }
 }

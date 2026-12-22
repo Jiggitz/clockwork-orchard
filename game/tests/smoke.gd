@@ -117,6 +117,9 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			check_wayside_rules()
 		"pinboard":
 			check_pinboard_rules()
+		"story":
+			check_story_rules()
+			await check_story_page(sim, hud)
 		"strays":
 			check_strays_rules()
 			await check_strays_page(sim, hud)
@@ -130,7 +133,7 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"pacing":
 			await check_pacing(sim, world, hud)
 		_:
-			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, almanac, hearth, strays, sill, pacing)" % part, false)
+			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, strays, sill, pacing)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -2763,9 +2766,24 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 			hud.toggle_panel("")
 		ValleyPanel.tab = "market"
 		fill_almanac(sim)
+		# Notices have their own check (--look, notices). Which of them is up over these pages
+		# depends only on how long the pages before took, so let what is due come and clear it.
+		sim._check_progress()
+		await wait(0.1)
+		hud._toast_wait.clear()
+		for p in hud.toasts.get_children():
+			hud.toasts.remove_child(p)
+			p.queue_free()
+		# The Story tab with its longest question open and the whole of the story so far.
+		for c: Dictionary in Game.text.curios.spyglass:
+			sim.story.note_curio("spyglass", (Game.text.curios.spyglass as Array).find(c))
+		StoryPanel.open_q = "walker"
+		StoryPanel.whole = true
 		for t: String in AlmanacPanel.tabs(hud):
 			AlmanacPanel.open(hud, t)
 			await _look_over("Almanac " + t, hud.root, 0.7)
+		StoryPanel.open_q = ""
+		StoryPanel.whole = false
 		for c: Array in AlmanacPanel.chapters(hud):
 			AlmanacPanel.open(hud, "collections", c[0])
 			await _look_over("Almanac " + String(c[1]), hud.root, 0.5)
@@ -3130,7 +3148,7 @@ func check_almanac(sim: Sim, hud: Hud) -> void:
 	AlmanacPanel.tab = "lessons"
 	await press(hud.medals["almanac"].b)
 	await wait(0.6)
-	check("the Almanac opens from its button at the bottom right", hud.panel_open == "almanac" and hud.panel_tabs.visible and hud.panel_tabs.get_child_count() == 6)
+	check("the Almanac opens from its button at the bottom right", hud.panel_open == "almanac" and hud.panel_tabs.visible and hud.panel_tabs.get_child_count() == 7)
 	check("an empty Almanac says what will fill it", find_text(hud.panel_body, ta.lessons.again))
 	for t: String in AlmanacPanel.tabs(hud):
 		AlmanacPanel.open(hud, t)
@@ -3493,6 +3511,95 @@ func check_pinboard_rules() -> void:
 
 
 # --- Strays (--only=strays): Knots, sprouting, cutting, the Stray Book, their fruit -------------
+
+## The Almanac's Story chapter: hints are found by what has happened, quoted from the line
+## they came from, and never shown early.
+func check_story_rules() -> void:
+	var sim := Sim.new(Game.balance)
+	var sb := sim.story
+	var bad: Array = []
+	var ids: Array = []
+	var hints := 0
+	for q: Dictionary in sb.questions():
+		ids.append(q.id)
+		var said: Array = []
+		for h: Dictionary in q.hints:
+			hints += 1
+			var r := sb.read(h)
+			if String(r.get("text", "")) in said:
+				bad.append("twice: " + String(h.ref))
+			said.append(String(r.get("text", "")))
+			if r.is_empty() or String(r.text).strip_edges() == "" or String(h.get("hint", "")) == "":
+				bad.append(h.ref)
+	check("every one of the %d hints quotes a line that exists and says where to look %s" % [hints, bad], bad.is_empty() and hints >= 40)
+	check("no two questions share a name", ids.size() == sb.questions().size() and ids.all(func(id: String) -> bool: return ids.count(id) == 1))
+	var asked := sb.questions().filter(func(q: Dictionary) -> bool: return sb.asked(q)).map(func(q: Dictionary) -> String: return q.id)
+	check("a new orchard asks only what the note raises %s" % [asked], asked == ["gone", "torn"])
+	check("the story so far begins with one paragraph", sb.recap().size() == 1)
+	var clocks: Dictionary = sb.questions().filter(func(q: Dictionary) -> bool: return q.id == "clocks")[0]
+	check("a question waits for its first hint", not sb.asked(clocks) and sb.fresh_in(clocks) == 0)
+	sb.note_curio("clock", 0)
+	check("a curio's line opens its question", sb.asked(clocks) and sb.found_in(clocks) == 1 and sb.fresh_in(clocks) == 1)
+	check("the hint is the curio's own words", String(sb.read(clocks.hints[0]).text) == String(Game.text.curios.clock[0].text))
+	sb.look(clocks)
+	check("reading a question clears its new mark", sb.fresh_in(clocks) == 0)
+	sb.note_curio("clock", 1)
+	check("and a later hint marks it again", sb.fresh_in(clocks) == 1 and sim.stat_of("story_new") >= 1.0)
+	var box: Dictionary = sb.questions().filter(func(q: Dictionary) -> bool: return q.id == "case")[0]
+	sb.note_curio("clock", 2)
+	check("a side hint does not raise its question", not sb.asked(box) and sb.found_in(box) == 1)
+	sim.valley.v.threads.append("tick")
+	check("no answer before the story gives it", sb.asked(box) and not sb.answered(box))
+	var lamp: Dictionary = sb.questions().filter(func(q: Dictionary) -> bool: return q.id == "lamp")[0]
+	sb.note_curio("barrels", 3)
+	check("the tally on the barrel does not give the lamp away", not sb.asked(lamp))
+	var late: Array = []
+	for q: Dictionary in sb.questions():
+		for h: Dictionary in q.hints:
+			if String(h.hint).contains("night visit") and sb.may_point(h):
+				late.append(h.ref)
+	check("no pointer speaks of the night visit before it has happened %s" % [late], late.is_empty() and int(sim.hands.h.visitors) == 0)
+	sim.valley.v.secrets.append("case")
+	check("the false back answers its question", sb.answered(box) and sb.fresh_in(box) == 3)
+	sim.s.prunes = 1
+	check("the story so far grows", sb.recap().size() == 2)
+	check("Bink's Lesson can count the hints", int(sim.stat_of("story_hints")) == sb.hints_found() and sb.hints_found() >= 5)
+	var again := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(sim.s)))
+	check("hints heard and questions read are kept in the save", again.story.found_in(clocks) == 3 and again.story.fresh_in(clocks) == 2 and again.story.answered(box))
+	# A save from before this chapter knows only how far down each curio's list it has come.
+	var old := Sim.new(Game.balance)
+	old.s.curios = {"clock_n": 3, "barrels_n": 1}
+	old.s.erase("story")
+	var was := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(old.s)))
+	check("an older save keeps the curio lines it had already heard", was.story.met("curio:clock:0") and was.story.met("curio:clock:2") and not was.story.met("curio:clock:3") and was.story.met("curio:barrels:0"))
+
+
+func check_story_page(sim: Sim, hud: Hud) -> void:
+	var ts: Dictionary = Game.text.story
+	var sb := sim.story
+	await clear_popups()
+	var held := hold_lessons()
+	sb.note_curio("clock", 0)
+	sb.note_curio("clock", 2)
+	StoryPanel.open_q = ""
+	AlmanacPanel.open(hud, "story")
+	await wait(0.3)
+	var clocks: Dictionary = sb.questions().filter(func(q: Dictionary) -> bool: return q.id == "clocks")[0]
+	check("the Story tab shows the story so far and its questions", hud.panel_open == "almanac" and AlmanacPanel.tab == "story" and find_text(hud.panel_body, ts.recap_head) and find_text(hud.panel_body, String(clocks.ask)))
+	check("a question is shut until it is opened", not find_text(hud.panel_body, hud.tx(String(Game.text.curios.clock[0].text))))
+	check("the tab counts what is new", sb.fresh_count() > 0 and find("%s (%d)" % [Game.text.almanac.tabs.story, sb.fresh_count()], hud.panel_tabs) != null)
+	await press(hud.targets["story_q_clocks"])
+	await wait(0.3)
+	check("an open question shows its hint word for word", find_text(hud.panel_body, hud.tx(String(Game.text.curios.clock[0].text))) and find_text(hud.panel_body, String(ts.places.curio_clock)))
+	check("and a nudge toward one it hasn't found", find_text(hud.panel_body, ts.missing) and find_text(hud.panel_body, String(clocks.hints[1].hint)))
+	check("opening it marks it read", sb.fresh_in(clocks) == 0)
+	sim.valley.v.secrets.append("case")
+	hud._fill_panel()
+	await wait(0.2)
+	check("an answered question is stamped", find_text(hud.panel_body, ts.answered_head))
+	hud.toggle_panel("almanac")
+	release_lessons(held)
+
 
 func check_strays_rules() -> void:
 	var sim := Sim.new(Game.balance)

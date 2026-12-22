@@ -78,7 +78,7 @@ The grammar comes from three places: **clockmaking** (springs, jewels, movements
 | Cosmetics | **Finishes** | Glass colors, gear finishes, Bink outfits. |
 | Mutation, rare variant | **Mark** | Rain-kissed, Frosted, Storm-charged, Moonlit, Gilded, Prismatic. |
 | Collection book | **Marked Fruit** | A chapter of the Almanac, under Collections. |
-| The bottom-right book | **The Almanac** | Bink's book: Lessons, Hallmarks, Journal, People, Collections, The Tree. Wren's archive is a place in Hollowmere, not a menu. |
+| The bottom-right book | **The Almanac** | Bink's book: Lessons, Hallmarks, Journal, Story, People, Collections, The Tree. Wren's archive is a place in Hollowmere, not a menu. |
 | Shops | **The Honey Cart**, **the Tinker Stall**, **the Ferry trader** | Marrow's, the twins', and Hesk's ferry. Stock **restocks** each season. |
 | Trading post | **The market** | Hollowmere's square, where Fruit sells for Pennies. |
 | Quest board | **The Commission Board** | Three orders at a time. An order is a **Commission**. |

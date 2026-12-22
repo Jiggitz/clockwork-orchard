@@ -186,6 +186,8 @@ func click(id: String) -> Dictionary:
 	var at: Vector3 = spots[id].at
 	sim.hands.note_curio(id, spots.size())
 	var l := next_line(id)
+	if not l.is_empty():
+		sim.story.note_curio(id, (Game.text.curios[id] as Array).find(l))
 	var got := {}
 	if ready_at(id):
 		_state()[id + "_t"] = float(sim.s.time)

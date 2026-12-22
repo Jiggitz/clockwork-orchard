@@ -44,6 +44,10 @@ func _ready() -> void:
 		await _almanac(dir, sim, hud)
 		get_tree().quit()
 		return
+	if Game.args.get("only", "") == "story":
+		await _story(dir, sim, hud)
+		get_tree().quit()
+		return
 	if Game.args.get("only", "") == "town":
 		await _town(dir, sim, hud)
 		get_tree().quit()
@@ -834,6 +838,69 @@ func _pacing(dir: String, sim: Sim, hud: Hud) -> void:
 	hud.toggle_panel("board")
 	await get_tree().create_timer(0.8).timeout
 	await _shot(dir, "board")
+
+
+## The Almanac's Story tab: early on, in the middle of Act I with a question open, an answered
+## question, the whole of the story so far, and Bink's Lesson about it.
+func _story(dir: String, sim: Sim, hud: Hud) -> void:
+	if hud.lesson.visible:
+		hud._end_talk()
+	for l: Dictionary in Game.text.lessons:
+		if not l.id in sim.s.lessons and l.id != "tower_mended":
+			sim.s.lessons.append(l.id)
+	var sb := sim.story
+	sim.s.pages = ["note"]
+	sim.s.prunes = 0
+	sb.note_curio("clock", 0)
+	sb.note_curio("vise", 0)
+	AlmanacPanel.open(hud, "story")
+	await get_tree().create_timer(1.2).timeout
+	await _shot(dir, "story-1-early")
+	sim.s.pages = ["note", "summer", "bark", "hatch", "frost_print"]
+	sim.s.prunes = 1
+	sim.s.thaw = 2
+	sim.hands.h.visitors = 1
+	for id: String in ["clock", "vise", "spyglass", "barrels"]:
+		for i in (Game.text.curios[id] as Array).size() - 1:
+			sb.note_curio(id, i)
+	sim.valley.v.secrets = ["floorboard"]
+	sim.valley.v.threads = ["tick", "walker"]
+	sim.valley.v.moments = ["prints"]
+	sim.valley.v.keeps = ["feather"]
+	sim.valley.pin.v.sightings = ["roof", "ferry"]
+	AlmanacPanel.open(hud, "story")
+	await get_tree().create_timer(1.2).timeout
+	await _shot(dir, "story-2-questions")
+	hud.panel_scroll.scroll_vertical = 420
+	await _shot(dir, "story-2b-questions")
+	StoryPanel.open_q = "clocks"
+	hud._fill_panel()
+	await get_tree().create_timer(1.2).timeout
+	await _shot(dir, "story-3-open")
+	StoryPanel.open_q = "walker"
+	hud._fill_panel()
+	await get_tree().create_timer(1.2).timeout
+	await _shot(dir, "story-4-walker")
+	hud.panel_scroll.scroll_vertical += 520
+	await _shot(dir, "story-4b-walker")
+	sim.valley.v.secrets = ["floorboard", "case", "drawer"]
+	StoryPanel.open_q = "numbers"
+	StoryPanel.whole = true
+	hud._fill_panel()
+	await get_tree().create_timer(1.2).timeout
+	hud.panel_scroll.scroll_vertical = 0
+	await _shot(dir, "story-5-recap")
+	hud.panel_scroll.scroll_vertical = 100000
+	await _shot(dir, "story-6-answered")
+	StoryPanel.open_q = ""
+	StoryPanel.whole = false
+	hud.toggle_panel("")
+	sim.s.lessons.erase("story")
+	for l: Dictionary in Game.text.lessons:
+		if l.id == "story":
+			hud.start_talk(l)
+	await get_tree().create_timer(3.0).timeout
+	await _shot(dir, "story-7-lesson")
 
 
 ## The Almanac's six tabs, two of its collections and Bink's Lesson about it.
