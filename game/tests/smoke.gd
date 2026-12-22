@@ -127,6 +127,22 @@ func clear_popups() -> void:
 		await wait(0.1)
 
 
+## Keeps new talks from starting while something else is checked. Give what it returns to
+## release_lessons, and every talk that came due meanwhile is had after all.
+func hold_lessons() -> Dictionary:
+	var hud: Hud = main.hud
+	var held := {"seen": hud._seen.duplicate(), "queue": hud._queue.duplicate()}
+	for l: Dictionary in Game.text.lessons:
+		hud._seen[l.id] = true
+	hud._queue.clear()
+	return held
+
+
+func release_lessons(held: Dictionary) -> void:
+	main.hud._seen = held.seen
+	main.hud._queue = held.queue
+
+
 ## Does what Bink's ring asks, by clicking inside it, as a player would.
 func do_step() -> void:
 	var hud: Hud = main.hud
@@ -379,11 +395,7 @@ func check_hillside(sim: Sim, hud: Hud) -> void:
 	# Finish the one being told, then let the others wait until the hillside has been checked.
 	await finish_guiding()
 	await clear_popups()
-	var seen := hud._seen.duplicate()
-	var queue := hud._queue.duplicate()
-	for l: Dictionary in Game.text.lessons:
-		hud._seen[l.id] = true
-	hud._queue.clear()
+	var held := hold_lessons()
 	if hud.panel_open != "hillside":
 		await press(hud.medals["hillside"].b)
 		await wait(3.0)
@@ -454,8 +466,7 @@ func check_hillside(sim: Sim, hud: Hud) -> void:
 	main._resume()
 	hud.toggle_panel("hillside")
 	await wait(0.2)
-	hud._seen = seen
-	hud._queue = queue
+	release_lessons(held)
 
 
 ## 0.0.1.08: the wind streak, branch winding, the valve, Music Box yields, Barrels,
@@ -1049,10 +1060,12 @@ func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 		print("      (ending the talk '%s' so the hands can be checked)" % String(main.hud._talk.get("id", "?")))
 		main.hud._end_talk()
 		await wait(0.5)
-	# The Pinboard's two Lessons stay quiet while the hands are checked.
-	for id: String in ["pinboard", "sightings"]:
-		main.hud._seen[id] = true
-	main.hud._queue = main.hud._queue.filter(func(l: Dictionary) -> bool: return not String(l.get("id", "")) in ["pinboard", "sightings"])
+	# The rest wait their turn. One just told may have left a menu open, or the camera down in
+	# Hollowmere, where nothing in the glasshouse can be clicked: come back to the tree.
+	var held := hold_lessons()
+	if main.hud.panel_open != "":
+		main.hud.toggle_panel("")
+		await wait(2.5)
 	# No apples on the way down past the gear: this is about winding. Autumn now lasts ten
 	# minutes, so step out of it or the tree keeps dropping them.
 	if sim.season() == "autumn":
@@ -1107,6 +1120,7 @@ func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	hd.h.run = 0
 	# Skies and Stalls (0.0.1.05).
 	var hud: Hud = main.hud
+	release_lessons(held)
 	sim.s.thaw = maxi(int(sim.s.thaw), 1)
 	sim.skies.start_sky("wind", 900.0)
 	await wait(0.3)
@@ -1116,6 +1130,10 @@ func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 		await step()
 		await wait(0.1)
 	check("Bink's Skies lesson plays and gives a Rain-kissed Fruit (%d steps)" % g, "skies" in sim.s.lessons and not sim.town.t.fruit.is_empty())
+	held = hold_lessons()
+	if hud.panel_open != "":
+		hud.toggle_panel("")
+		await wait(2.5)
 	sim.skies.petals.clear()
 	sim.skies.petals.append({"left": 3.0, "seed": 0.3})
 	await wait(0.2)
@@ -1137,10 +1155,18 @@ func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	await shot("5-town")
 	hud.toggle_panel("")
 	sim.skies.start_sky("clear", 0.0)
+	release_lessons(held)
 
 ## Beta 0.0.1.12: Rob's playtest fixes.
 func check_0112(sim: Sim, world: World, hud: Hud) -> void:
 	var hd := sim.hands
+	# Hear out the talk that is on, and let the others wait until this part is done.
+	await finish_guiding()
+	await clear_popups()
+	var held := hold_lessons()
+	if hud.panel_open != "":
+		hud.toggle_panel("")
+		await wait(2.5)
 	# One window at a time on the right side bar.
 	hud.toggle_panel("board")
 	await wait(0.3)
@@ -1271,6 +1297,7 @@ func check_0112(sim: Sim, world: World, hud: Hud) -> void:
 	world.bink.come_home_now()
 	await wait(0.3)
 	play.quiet = true
+	release_lessons(held)
 
 
 func _ready() -> void:
@@ -2019,6 +2046,12 @@ func _run() -> void:
 	await check_hands(sim, world, main.hands_view)
 	await check_0112(sim, world, hud)
 	await shot("5-autumn")
+	await finish_guiding()
+	await clear_popups()
+	var held := hold_lessons()
+	if hud.panel_open != "":
+		hud.toggle_panel("")
+		await wait(2.5)
 	sim.s.season = 3
 	sim.s.season_t = 5.0
 	sim.s.frost.refinery = 1.0
@@ -2027,6 +2060,7 @@ func _run() -> void:
 	check("frozen branch makes nothing", sim.out_rate.refinery == 0.0)
 	await click(world.cam.unproject_position(world.tree.gear_pos("refinery")))
 	check("clicking brushes frost away", sim.s.frost.refinery < 0.1)
+	release_lessons(held)
 	await wait(0.5)
 	while hud.lesson.visible or hud.veil.visible:
 		await step()
