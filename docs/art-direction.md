@@ -23,7 +23,7 @@ The old full-height side panel is gone. The screen is the 3D world, with a light
 - **Top left:** Ottilie's Pocket Watch with the next Chime and Keeper Level.
 - **Top right:** season controls (the concept uses them as a preview switch).
 - **Bottom center:** the Yield ribbon, live counters for each resource.
-- **Bottom right:** brass medallions for the Workbench, the Movement, Bink's Satchel and Wren's Archive. Each opens a panel that slides over the scene and closes again.
+- **Bottom right:** brass medallions for the Workbench, the Movement, Bink's Satchel and the Almanac. Each opens a panel that slides over the scene and closes again.
 - **In the world:** click a branch's gear and a small card appears beside it, pinned in 3D, with its Ring, rate and Grow button. Bink's speech bubble floats above Bink. Information sits where it belongs instead of in a list.
 
 ## Characters: 2D over the 3D world, with no artist

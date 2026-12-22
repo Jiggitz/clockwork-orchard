@@ -77,7 +77,8 @@ The grammar comes from three places: **clockmaking** (springs, jewels, movements
 | Achievements | **Hallmarks** | Stamped like silver hallmarks. |
 | Cosmetics | **Finishes** | Glass colors, gear finishes, Bink outfits. |
 | Mutation, rare variant | **Mark** | Rain-kissed, Frosted, Storm-charged, Moonlit, Gilded, Prismatic. |
-| Collection book | **The Fruit Almanac** | |
+| Collection book | **Marked Fruit** | A chapter of the Almanac, under Collections. |
+| The bottom-right book | **The Almanac** | Bink's book: Lessons, Hallmarks, Journal, People, Collections, The Tree. Wren's archive is a place in Hollowmere, not a menu. |
 | Shops | **The Honey Cart**, **the Tinker Stall**, **the Ferry trader** | Marrow's, the twins', and Hesk's ferry. Stock **restocks** each season. |
 | Trading post | **The market** | Hollowmere's square, where Fruit sells for Pennies. |
 | Quest board | **The Commission Board** | Three orders at a time. An order is a **Commission**. |
@@ -119,8 +120,8 @@ The grammar comes from three places: **clockmaking** (springs, jewels, movements
 | Player profile, settings, save slot | **The Apprentice's Ledger** | Holds your name, identity, Tempo and settings. |
 | Difficulty | **Tempo** | **Sunday Garden** (Casual), **Light Frost** (Easy), **True Seasons** (Normal), **Hard Winter** (Hard). |
 | Relationship level | **Roots** | Tiers: **Budding**, **Rooted**, **Entwined** (romance). **Rooted+** is the top tier for friends. |
-| Replay an ending | **Remember the First Snow** | In Wren's Archive. |
-| Collectible lore | **Journal pages** | Kept in **Wren's Archive**. |
+| Replay an ending | **Remember the First Snow** | In the Almanac. |
+| Collectible lore | **Journal pages** | Kept in **the Almanac**, under Journal. |
 | Second map | **The Underworks** | Strata: Cellars, Gear Halls, Furnace Deep, Heartwood. |
 | Challenge runs | **Blight Trials** | Bronze, Silver, Gold, Brass Heart. |
 | Postgame | **Second Spring** | |
