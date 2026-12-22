@@ -28,6 +28,7 @@ var res: Dictionary = {}
 var medals: Dictionary = {}
 var medal_strip: HBoxContainer
 var ribbon: Control             ## the Yield ribbon at the bottom
+var tools_lift := 0.0           ## how far the Pocket Tools sit above their usual place, when the ribbon needs the room
 var card: PanelContainer
 var card_w: Dictionary = {}     ## the branch card's buttons, for Bink's guiding ring
 var targets: Dictionary = {}    ## buttons in the open panel that a lesson can point at
@@ -1935,7 +1936,7 @@ func advance(dt: float) -> void:
 	_guide_tick(dt)
 	if lesson.visible:
 		lesson.size = lesson.get_combined_minimum_size()
-		lesson.position = Vector2(20.0, root.size.y - 100.0 - lesson.size.y)
+		lesson.position = Vector2(20.0, root.size.y - 100.0 - tools_lift - lesson.size.y)
 	_slow += dt
 	if _slow >= 0.2:
 		_slow = 0.0
