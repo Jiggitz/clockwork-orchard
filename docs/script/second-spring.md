@@ -303,7 +303,7 @@ OTTILIE (sad): It was. For six weeks. They are all a success for a while. That i
 *A crack like a cannon from above. The glacier, held six years, has begun to go, and it is going all at once.*
 
 CORIN (white): That's not possible. I corrected for that.
-OTTILIE (determined): You cannot correct for it. I spent twelve years frozen an arm's length from learning that. Help me, or get out of my way.
+OTTILIE (determined): You cannot correct for it. I spent the whole of the gray frozen an arm's length from learning that. Help me, or get out of my way.
 
 *The last set piece: the Clockwork Banyan is planted in the cavern mouth. Its roots become new trunks, and each trunk is a sluice. The player routes the melt down the valley in a hundred small streams. Corin, at first, only watches.*
 

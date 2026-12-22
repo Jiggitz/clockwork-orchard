@@ -207,7 +207,7 @@ WREN (tearful): I was going to burn it. I, who keep things. Because she taught m
 > WREN (worried): Yes. I should. It's the only rule I have, and I broke it for her.
 >
 > C. "You stamped it. Some part of you wanted to be caught."
-> WREN (tearful): It's habit. Twelve years without an archive and I still stamp things. ...Maybe. Yes. Maybe.
+> WREN (tearful): It's habit. All that time without an archive and I still stamp things. ...Maybe. Yes. Maybe.
 
 ## 3.7 Bink remembers
 

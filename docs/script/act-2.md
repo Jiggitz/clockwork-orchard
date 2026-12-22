@@ -175,7 +175,7 @@ BINK: Ninety-three. Somebody was in here. The marks are fresh, and there's river
 **When:** the Thaw reaches the town archive (about hour 16).
 
 WREN (amazed): It's all still here. Every shelf. I thought the frost would have had the lot.
-WREN (laughing): Sorry! Wren. I keep the archive. I kept it, and then I kept the idea of it for twelve years, which is harder.
+WREN (laughing): Sorry! Wren. I keep the archive. I kept it, and then I kept the idea of it all through the gray, which is harder.
 WREN (teasing): You're {name}. I know because you've been sending me pages by cat for a month and never once signed a covering note.
 BINK (happy): I signed them. Paw print, bottom left.
 
