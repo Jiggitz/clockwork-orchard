@@ -28,6 +28,20 @@ var _vane: Node3D
 var _shaft: ShaderMaterial      ## the shafts of sunlight that fall through the sunward windows
 var _shaft_power := 0.0
 var shafts := true              ## off below the High setting
+var bending := false:           ## the glass bends the view behind it: off below the High setting
+	set(on):
+		bending = on
+		if _far:
+			_far.shader = BEND if on else PLAIN
+			# Bent glass paints the world behind itself, so it must be drawn before anything else you see through.
+			_far.render_priority = -2 if on else 0
+var mirrors := true:            ## by night the panes give back the lanterns and the tree
+	set(on):
+		mirrors = on
+		if _far:
+			glass("room", on)
+const PLAIN := preload("res://shaders/glass.gdshader")
+const BEND := preload("res://shaders/glass_bend.gdshader")
 var _heavy: SurfaceTool         ## bars thick enough to throw a shadow worth drawing
 var _light: SurfaceTool         ## fine work that throws none
 
@@ -303,7 +317,7 @@ func _build_glass() -> void:
 				st.add_vertex(at(q[k][0], q[k][1]))
 	var mesh := st.commit()
 	_far = ShaderMaterial.new()
-	_far.shader = preload("res://shaders/glass.gdshader")
+	_far.shader = PLAIN
 	_near = ShaderMaterial.new()
 	_near.shader = preload("res://shaders/glass_near.gdshader")
 	_near.render_priority = 1

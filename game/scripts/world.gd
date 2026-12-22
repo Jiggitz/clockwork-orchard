@@ -960,6 +960,7 @@ func apply_options(o: Settings) -> void:
 	glasshouse.glass("fine", [0, 0, 1, 2, 2][["off", "low", "medium", "high", "ultra"].find(g.shadows)])
 	_glass_light = 0.0 if tier == 0 else 1.0
 	glasshouse.shafts = tier >= 2
+	glasshouse.bending = tier >= 2
 	if not look.is_empty():
 		_apply_look()
 	vp.msaa_3d = {"msaa2": Viewport.MSAA_2X, "msaa4": Viewport.MSAA_4X}.get(g.aa, Viewport.MSAA_DISABLED)
