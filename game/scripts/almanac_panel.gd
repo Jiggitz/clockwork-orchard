@@ -3,7 +3,7 @@ class_name AlmanacPanel
 ## chapters as tabs along the top. Things to use, buy or do stay in their own menus.
 ## Words: text.json "almanac". The tabs sit above the scrolling page (Hud.panel_tabs).
 
-const TABS: Array[String] = ["lessons", "hallmarks", "journal", "people", "collections", "tree"]
+const TABS: Array[String] = ["lessons", "hallmarks", "journal", "people", "collections", "tree", "strays"]
 const DONE := Color(0.8, 1.0, 0.92)
 const FAINT := Color(1, 1, 1, 0.55)
 
@@ -22,11 +22,21 @@ static func open(hud: Hud, to: String, collection := "") -> void:
 	hud.panel_scroll.scroll_vertical = 0
 
 
+## The tabs on show now. The Stray Book stays out of sight until the first Knot opens.
+static func tabs(hud: Hud) -> Array:
+	return TABS.filter(func(id: String) -> bool: return id != "strays" or hud.sim.strays.open())
+
+
 static func fill(hud: Hud) -> void:
 	var ta: Dictionary = hud.txt.almanac
 	hud.panel_title.text = ta.name
-	for id: String in TABS:
-		var b := hud.button(ta.tabs[id], func() -> void:
+	var shown := tabs(hud)
+	if not tab in shown:
+		tab = "lessons"
+	hud.panel_tabs.columns = 4 if shown.size() > 6 else 3
+	for id: String in shown:
+		var waiting := hud.sim.strays.ready_count() if id == "strays" else 0
+		var b := hud.button(ta.tabs[id] + (" (%d)" % waiting if waiting > 0 else ""), func() -> void:
 			if tab != id:
 				Game.sfx.note(14, 0.12)
 				open(hud, id, chapter))
@@ -34,12 +44,14 @@ static func fill(hud: Hud) -> void:
 			hud.ghost(b)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hud.panel_tabs.add_child(b)
+		hud.targets["tab_" + id] = b
 	match tab:
 		"hallmarks": _hallmarks(hud, ta)
 		"journal": _journal(hud, ta)
 		"people": _people(hud, ta)
 		"collections": _collections(hud, ta)
 		"tree": _tree(hud, ta)
+		"strays": StraysPanel.fill(hud)
 		_: _lessons(hud, ta)
 
 

@@ -626,7 +626,7 @@ func _almanac(dir: String, sim: Sim, hud: Hud) -> void:
 	sim.valley.v.keeps = ["twig", "stake", "honey"]
 	sim.valley.v.keeps_seen = ["twig"]
 	sim.valley.pin.v.sightings = ["roof"]
-	for t: String in AlmanacPanel.TABS:
+	for t: String in AlmanacPanel.tabs(hud):
 		AlmanacPanel.open(hud, t)
 		await get_tree().create_timer(1.2).timeout
 		await _shot(dir, "almanac-" + t)

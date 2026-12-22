@@ -292,7 +292,7 @@ func strike(frac: float, beat := 0, quick := false) -> Dictionary:
 		sim.keeping.note_clean_strike()
 	h.strikes = int(h.strikes) + 1
 	sim.add_craft(float(sim.bal.keeper.hand_craft.strike))
-	sim.event.emit("strike", {"run": int(h.run), "mul": mul})
+	sim.event.emit("strike", {"run": int(h.run), "mul": mul, "beat": beat != 0 or not sim.s.get("beat_on", true) or easy()})
 	return {"kind": "clean", "n": n, "run": int(h.run), "mul": mul, "spread": spread}
 
 
