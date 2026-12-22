@@ -689,6 +689,9 @@ func _shoot() -> void:
 			menu.show_settings(a.menu.get_slice("-", 1))
 	if a.has("card"):
 		hud.select(a.card)
+	if a.has("tab"):
+		# --panel=almanac --tab=strays: the Almanac open at one of its tabs.
+		AlmanacPanel.tab = a.tab
 	if a.has("panel"):
 		hud.toggle_panel(a.panel)
 	if a.has("page"):
