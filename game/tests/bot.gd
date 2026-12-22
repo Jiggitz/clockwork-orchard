@@ -147,7 +147,7 @@ func _hands(sim) -> void:
 	if tw.market_open():
 		if tw.crates_held() > 0 and float(tw.t.price) >= 1.0:
 			tw.sell_crates(tw.crates_held())
-		tw.send("market" if tw.t.errands_done % 4 != 3 else "river")
+		tw.send("market" if int(tw.t.errands_done) % 4 != 3 else "river")
 		if tw.fair_open() and tw.t.fair_entry.is_empty() and not tw.t.fruit.is_empty():
 			tw.enter_fair(tw._plainest())
 		while tw.t.fruit.size() > 5:

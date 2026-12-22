@@ -121,6 +121,7 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			check_hearth_rules()
 		"sill":
 			await check_windowsill(sim, world, hud)
+			await check_windowsill_saves(sim, world, hud)
 		"pacing":
 			await check_pacing(sim, world, hud)
 		_:
@@ -2889,6 +2890,53 @@ func check_windowsill(sim: Sim, world: World, hud: Hud) -> void:
 	if hud.lesson.visible:
 		hud._end_talk()
 	await clear_popups()
+
+
+## Saves and time away while the game is small (0.0.1.13 test round).
+func check_windowsill_saves(sim: Sim, _world: World, hud: Hud) -> void:
+	var held := hold_lessons()
+	await finish_guiding()
+	await clear_popups()
+	var sill := hud.sill
+	check("the game goes small again", sill.enter())
+	await wait(0.3)
+	# A journal page found while the game is small must not open where it can't be seen.
+	var page := ""
+	for id: String in Game.text.pages:
+		if not id in sim.s.pages:
+			page = id
+			break
+	sim.find_page(page)
+	await wait(1.2)
+	check("a journal page found in the small window waits (%s)" % page, page != "" and page in sim.s.pages and not hud.blocks_world())
+	check("and the small window says something is waiting", sill.wants() != "")
+	var tends := int(sim.s.tends)
+	main.hands_view.begin_wind("trunk")
+	await wait(0.4)
+	main._release_wind()
+	await wait(0.3)
+	check("the mainspring can still be wound with a page waiting", int(sim.s.tends) > tends)
+	# Saving, losing the focus and a long pause all work as they do at full size.
+	sim.s.saved_at = 0.0
+	Game.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	var on_disk: Dictionary = Game.look_at_slot(Game.slot).get("state", {})
+	check("clicking away from the small window saves the orchard", float(sim.s.saved_at) > 0.0 and not on_disk.is_empty() and int(on_disk.get("tends", -1)) == int(sim.s.tends))
+	Game.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	check("the small window keeps its pace when it is clicked away from and back", Engine.max_fps <= Windowsill.FPS and sill.on)
+	var gears := float(sim.s.total.gears)
+	var r := sim.long_tick(3.0 * 3600.0)
+	await wait(0.3)
+	check("three hours pass in the small window and the numbers follow", float(sim.s.total.gears) > gears and float(r.seconds) > 0.0 and (sill._nums.gears as Label).text == Sim.fmt(float(sim.s["yield"].gears)))
+	# The saved orchard opens the same as the one in the small window.
+	Game.save()
+	var again := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(Game.look_at_slot(Game.slot).get("state", {}))))
+	check("an orchard saved in the small window opens with the same rings and Yields", again.s.rings.trunk == sim.s.rings.trunk and is_equal_approx(float(again.s["yield"].gears), float(sim.s["yield"].gears)) and again.s.pages.size() == sim.s.pages.size())
+	sill.leave()
+	await wait(2.0)
+	check("at full size the waiting page opens", hud.veil.visible and hud.root.visible)
+	await clear_popups()
+	check("and it is read", sim.s.read.has(page))
+	release_lessons(held)
 
 
 func _has_button(n: Node, text: String) -> bool:

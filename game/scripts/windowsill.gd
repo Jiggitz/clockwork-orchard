@@ -239,7 +239,7 @@ func _on_grip(e: InputEvent) -> void:
 ## What is waiting for the Keeper in the full game, in a few words, or "".
 func wants() -> String:
 	var tw: Dictionary = hud.txt.windowsill
-	if not hud._queue.is_empty():
+	if not hud._queue.is_empty() or hud._pages_waiting > 0:
 		return String(tw.talk)
 	for l: Dictionary in hud.txt.lessons:
 		if not l.id in hud.sim.s.lessons and not hud._seen.has(l.id) and hud.sim.stat_of(l.stat) >= float(l.target):

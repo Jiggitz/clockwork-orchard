@@ -1869,7 +1869,9 @@ var _pages_waiting := 0
 
 func _queue_page(id: String) -> void:
 	_pages_waiting += 1
-	while veil.visible or lesson.visible or _arriving:
+	# In Windowsill mode the HUD is put away, so a page would open unseen and hold the
+	# tree still: it waits for full size, and the small window says something is waiting.
+	while veil.visible or lesson.visible or _arriving or (sill != null and sill.on):
 		await _beat(0.5)
 	_pages_waiting -= 1
 	show_page(id)

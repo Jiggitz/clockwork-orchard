@@ -77,6 +77,8 @@ func fresh_state() -> Dictionary:
 		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story_beat": 0, "demo_end": false,
 		# Hidden for now (Act I Turning Point 1, 0.0.1.12); the endings read them later.
 		"overwind": 0, "bink_trust": 0,
+		# Kept by other scripts: a lit Pocket Lantern or Lantern Plum, and what the curios have said.
+		"lantern": 0.0, "curios": {}, "curio_touches": 0,
 		# Pacing (0.0.1.13): the Workbench builds one Schematic at a time, a Prune needs a
 		# winter to heal, owned Fittings refit themselves, Favors count from when they're asked.
 		"bench": {"id": "", "left": 0.0, "total": 0.0}, "bench_helps": 0, "bench_jobs_seen": 0, "sets_seen": 1,
