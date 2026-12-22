@@ -1501,6 +1501,11 @@ func spoil(p: String) -> void:
 func check_main_menu() -> void:
 	var menu: Menu = main.menu
 	check("the game opens on the main menu, over a grown tree", menu.page == "main" and main.hud == null and not Game.playing and main.world.tree.size() > 0.6)
+	var cam_out: Camera3D = main.world.cam
+	var turn0: float = main.world.orbit
+	await wait(0.5)
+	check("its camera circles the glasshouse from outside, over the ground", Vector2(cam_out.position.x, cam_out.position.z).length() > World.DOME_R + 10.0 and cam_out.position.y > main.world.height(cam_out.position.x, cam_out.position.z) + 3.0 and main.world.orbit > turn0)
+	check("with the valley in color, the road lit and Strays on the tree", main.menu_view != null and main.world._thaw > 200.0 and main.world.town.wayside._lit == Game.balance.valley.road.lamps.size() and Game.sim.strays.st.knots.size() == 4)
 	for s: String in ["New Game", "Continue", "Load Game", "Settings", "Quit"]:
 		check("button: " + s, in_menu(s) != null and in_menu(s).text == s)
 	check("Continue is greyed out with no saves", in_menu("Continue").disabled and Game.latest_slot() == 0)
@@ -1959,7 +1964,9 @@ func _run() -> void:
 		await check_settings()
 	await press(in_menu("New Game"))
 	check("New Game takes the first empty slot", Game.slot == 1 and Game.playing)
-	await wait(0.5)
+	await wait(2.0)
+	var cam_in: Camera3D = main.world.cam
+	check("the menu's camera comes back inside the glass, straight on", cam_in.h_offset == 0.0 and Vector2(cam_in.position.x, cam_in.position.z).length() < World.DOME_R and main.menu_view == null and main.world._thaw < 30.0)
 	var sim: Sim = Game.sim
 	var hud: Hud = main.hud
 	var world: World = main.world

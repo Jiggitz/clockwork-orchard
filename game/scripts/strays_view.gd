@@ -61,6 +61,12 @@ func setup(s: Sim, w: World, h: Hud) -> void:
 	sim.event.connect(_on_event)
 
 
+func _exit_tree() -> void:
+	for k: Dictionary in _knots:
+		if is_instance_valid(k.pivot):
+			(k.pivot as Node3D).queue_free()
+
+
 func _dir(i: int) -> Vector3:
 	var p: Dictionary = SPOTS[i]
 	return Vector3(cos(p.az) * sin(p.tilt), cos(p.tilt), sin(p.az) * sin(p.tilt)).normalized()

@@ -74,7 +74,12 @@ var photo_pitch := 0.2
 var photo_dist := 12.0
 var turn_speed := 1.0
 var invert := false
-var drifting := false           ## the slow camera behind the main menu
+var drifting := false           ## the camera circling the glasshouse from outside, behind the main menu
+var orbit := ORBIT_FROM         ## how far round the glasshouse it has come, in radians
+const ORBIT_FROM := 0.12        ## first sight: Hollowmere and the low sun behind the glass
+const ORBIT_SECONDS := 210.0    ## once round
+const ORBIT_FAR := 41.0
+const MENU_THAW := 420.0        ## the whole valley in colour, hills and all
 var _drift := 0.0
 var _petal_share := 1.0
 var close_up := Vector3.ZERO      ## screenshots: a camera offset from Bink, or zero
@@ -549,7 +554,8 @@ func height(x: float, z: float) -> float:
 	var calm := smoothstep(3.0, 16.0, w)
 	y += hills * lerpf(0.0, 1.0, calm) - (1.0 - smoothstep(1.5, 5.0, w)) * 0.8 * smoothstep(22.0, 34.0, d)
 	var m := smoothstep(105.0, 215.0, d)
-	y += m * (16.0 + absf(_noise.get_noise_2d(x * 0.7 + 90.0, z * 0.7)) * 70.0)
+	# The last hills fall away again, so no peak is cut flat at the edge of the world.
+	y += m * (16.0 + absf(_noise.get_noise_2d(x * 0.7 + 90.0, z * 0.7)) * 70.0) * (1.0 - 0.75 * smoothstep(205.0, 248.0, d))
 	y = lerpf(TOWN_Y, y, smoothstep(21.0, 29.0, Vector2(x + 13.0, z + 42.0).length()))
 	var t := terrace_at(x, z)
 	if t.x >= 0.0:
@@ -1031,7 +1037,8 @@ func settle(s: Sim) -> void:
 	hill_view = false
 	town_view = false
 	_sweep = 0.0
-	dusk = 0.0
+	if not drifting and _drift <= 0.0:
+		dusk = 0.0
 	dusk_goal = 0.0
 	yaw = 0.57
 	_yaw_v = 0.0
@@ -1039,7 +1046,7 @@ func settle(s: Sim) -> void:
 	_zoom_goal = 1.0
 	tree.set_rings(s.s.rings, true)
 	set_season(s.season(), true)
-	set_thaw(s.thaw_radius(), true)
+	set_thaw(MENU_THAW if drifting else s.thaw_radius(), true)
 
 
 func _apply_look() -> void:
@@ -1099,7 +1106,12 @@ func _dusked(l: Dictionary) -> Dictionary:
 
 func advance(dt: float) -> void:
 	_t += dt
-	dusk = move_toward(dusk, dusk_goal if photo else maxf(dusk_goal, dusk_season), dt * 0.25)
+	if drifting:
+		# Sunset at first sight, lantern-lit evening on the far side, and round again.
+		orbit = wrapf(orbit + dt * TAU / ORBIT_SECONDS, 0.0, TAU)
+		dusk = 0.58 - 0.24 * cos(orbit - ORBIT_FROM)
+	else:
+		dusk = move_toward(dusk, dusk_goal if photo else maxf(dusk_goal, dusk_season), dt * 0.25)
 	if absf(dusk - _dusk_shown) > 0.004 and not look.is_empty():
 		_dusk_shown = dusk
 		_apply_look()
@@ -1121,7 +1133,7 @@ func advance(dt: float) -> void:
 	else:
 		_thaw = move_toward(_thaw, _thaw_goal, dt * maxf(0.4, absf(_thaw_goal - _thaw) * 0.5))
 	town.set_look(_thaw, look.get("snow", 0.0), _dusked(look).get("lamp", 1.0) if not look.is_empty() else 1.0)
-	town.advance(dt, _town > 0.01 or photo or _sweep > 0.0)
+	town.advance(dt, _town > 0.01 or photo or _sweep > 0.0 or drifting)
 	_flow += dt * (1.0 - look.get("snow", 0.0) * 0.7)
 	if hillside:
 		hillside.garden.set_thaw(_thaw)
@@ -1187,6 +1199,11 @@ func away() -> float:
 	return maxf(maxf(_hill, _desk), maxf(_town, _sweep_k))
 
 
+## Straight across the glasshouse from Hollowmere, as an angle for the camera.
+static func menu_side() -> float:
+	return atan2(13.0, 42.0)
+
+
 func _advance_cam(dt: float) -> void:
 	_size = lerpf(_size, tree.size(), 1.0 - exp(-dt * 0.9))
 	# The camera turns only when the player turns it: no glide after a drag, no sway.
@@ -1202,15 +1219,27 @@ func _advance_cam(dt: float) -> void:
 	pos.y = maxf(pos.y, 0.7)
 	_drift = move_toward(_drift, 1.0 if drifting else 0.0, dt * 0.7)
 	if _drift > 0.0:
-		# A slow look around the glasshouse, with the tree off to the right of the menu.
+		# Round the glasshouse from outside, the dome off to the right of the menu. Going in
+		# and out it swings on the same circle, so it never passes through the tree.
 		var k := smoothstep(0.0, 1.0, _drift)
-		var a := y + sin(_t * 0.045) * 0.55 * k
-		var far := lerpf(dist, 13.6 + sin(_t * 0.06) * 0.9, k)
-		var lift := p + (0.05 + sin(_t * 0.05) * 0.06) * k
-		pos = target + Vector3(sin(a) * cos(lift), sin(lift), cos(a) * cos(lift)) * far
-		pos.y = maxf(pos.y, 0.7)
-		cam.h_offset = -2.6 * k
+		var a := orbit + World.menu_side()
+		var far := ORBIT_FAR + 2.0 * sin(orbit * 2.0)
+		var up := 10.5 + 4.5 * cos(orbit - ORBIT_FROM)   # high enough at first to see the town past the floor
+		# Up and over the Great Tree on the hillside, so it stands below the glass, not across it.
+		var hill := wrapf(a - atan2(cos(HILL_A), sin(HILL_A)), -PI, PI)
+		up += 9.0 * exp(-hill * hill / 0.32)
+		var ground := height(sin(a) * far, cos(a) * far) + 9.0
+		up = 0.5 * (up + ground + sqrt((up - ground) * (up - ground) + 4.0))   # over the treetops, with no jolt
+		var az := lerp_angle(y, a, k)
+		var out := lerpf(Vector2(pos.x, pos.z).length(), far, k)
+		pos = Vector3(sin(az) * out, lerpf(pos.y, up, k), cos(az) * out)
+		target = target.lerp(Vector3(0, 5.6, 0), k)
+		cam.h_offset = -7.6 * k
+		_glass.set_shader_parameter("outside", k)
+		_sky.set_shader_parameter("stars", smoothstep(0.50, 0.80, dusk) * k)
 	elif cam.h_offset != 0.0:
+		_glass.set_shader_parameter("outside", 0.0)
+		_sky.set_shader_parameter("stars", 0.0)
 		cam.h_offset = 0.0
 	_desk = move_toward(_desk, 1.0 if at_desk else 0.0, dt * 0.8)
 	var d := smoothstep(0.0, 1.0, _desk)

@@ -1299,7 +1299,9 @@ func advance(dt: float, close: bool) -> void:
 			var r := 9.0 + 3.0 * sin(i * 1.3) + 2.0 * sin(_t * 0.2 + i)
 			var p := center() + Vector3(cos(a) * r, _y + 15.0 + 2.5 * sin(i * 2.1 + _t * 0.4), sin(a) * r)
 			var flap := 1.0 + 0.5 * sin(_t * 9.0 + i)
-			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, -a) * Basis.from_scale(Vector3(1.6, flap, 1.6)), p))
+			# The main menu's camera passes over the town: a bird close by it isn't drawn.
+			var near := smoothstep(14.0, 20.0, p.distance_to(world.cam.position)) if world.drifting else 1.0
+			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, -a) * Basis.from_scale(Vector3(1.6, flap, 1.6) * maxf(near, 0.001)), p))
 	for w: Dictionary in _walkers:
 		var node: Node3D = w.node
 		node.visible = alive and close
