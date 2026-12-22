@@ -279,6 +279,19 @@ func _ready() -> void:
 		w.set_season("summer", true)
 	if only in ["", "notices"]:
 		await _notices(tag)
+	if only == "visitor":
+		sim.s.season = 3
+		sim.s.season_t = sim.season_len() * 0.4
+		w.set_season("winter", true)
+		hud.toggle_panel("town")
+		await get_tree().create_timer(5.0).timeout
+		sim.hands._visitor_starts(true)
+		sim.hands.visitor.ticking = 24.0
+		await get_tree().create_timer(1.0).timeout
+		await _shot("%s-visitor-town" % tag)
+		print("LOOK-DONE fails=", fails)
+		get_tree().quit()
+		return
 	if only == "saves":
 		await _saves(tag)
 		print("LOOK-DONE fails=", fails)
