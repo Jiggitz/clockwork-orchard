@@ -899,6 +899,12 @@ func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	var sap: float = sim.s.total.sap
 	await click(world.cam.unproject_position(view._drop.global_position))
 	check("tapping the full drop gives Sap", sim.s.total.sap > sap and hd.drop < 0.1)
+	var level: int = sim.s.level
+	var ticks: Array = [1, 15, 30, 60].map(func(n: int) -> float:
+		sim.s.level = n
+		return hd.drop_ticks())
+	sim.s.level = level
+	check("a drop holds more Sap as the Keeper Level rises %s" % [ticks], is_equal_approx(ticks[0], 2.0) and ticks[1] > 6.0 and is_equal_approx(ticks[2], 12.0) and is_equal_approx(ticks[3], 12.0))
 	hd.gilded = 4.0
 	await wait(0.3)
 	await click(world.cam.unproject_position(view._gilded.global_position))
@@ -1006,6 +1012,16 @@ func check_0112(sim: Sim, world: World, hud: Hud) -> void:
 	await shot("12-open-all")
 	await press(find("Lovely", hud.modal))
 	hud.toggle_panel("")
+	# The Refinery's gauge belongs to the tree: out over the hillside it is gone, and can't be clicked.
+	var hv: HandsView = main.hands_view
+	var there := hv.gauge.visible
+	hud.toggle_panel("hillside")
+	await wait(2.5)
+	check("the gauge and the Wind Streak leave the screen on the hillside", there and not hv.gauge.visible and not hv.dial.visible)
+	check("and the hidden gauge can't be clicked", hv.pick(hv.gauge_point()) != "valve")
+	hud.toggle_panel("")
+	await wait(2.5)
+	check("they come back with the tree", hv.gauge.visible and is_equal_approx(hv.gauge.modulate.a, 1.0) and hv.dial.visible)
 	# Apples wiggle before they drop, and can be picked then.
 	world.drop_fruit(false)
 	await wait(0.2)

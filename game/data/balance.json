@@ -242,7 +242,7 @@
     "_note": "Active play, docs/active-play.md. Seconds unless named. Nothing here runs during the Long Tick.",
     "wind_seconds": 1.2, "click_seconds": 0.25, "zone": 0.2, "jam_seconds": 3,
     "strike_base": 1.5, "streak_every": 5, "streak_step": 1.05, "streak_cap": 3.0, "share_min": 0.10, "share_max": 0.25, "share_full_level": 30, "share_ticks": 1.5, "branch_wind_ticks": 4, "branch_plain_ticks": 1, "beat_bonus": 0.15,
-    "drop_seconds": 5, "drop_ticks": 1.25, "bloom_every": 6, "bloom_max": 3, "pick_ticks": 1.5,
+    "drop_seconds": 5, "drop_ticks": 2, "drop_ticks_full": 12, "bloom_every": 6, "bloom_max": 3, "pick_ticks": 1.5,
     "valve_seconds": 20, "valve_mul": 1.25, "valve_green": 0.3, "valve_best": [22, 40], "valve_miss": 8, "valve_swing": 1.7,
     "squeak_every": 90, "joint_cost_share": 0.3, "joint_mul": 1.2, "joint_seconds": 60,
     "joints": [

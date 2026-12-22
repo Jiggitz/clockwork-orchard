@@ -359,11 +359,18 @@ func wind_share() -> float:
 
 # --- Branch actions ------------------------------------------------------------
 
+## How many ticks of Sap a full drop holds. It grows with the Keeper Level, so a drop is
+## still worth a click late on, when a couple of ticks would be lost in the Sap you hold.
+func drop_ticks() -> float:
+	var k := clampf(float(int(sim.s.level) - 1) / float(int(cfg.share_full_level) - 1), 0.0, 1.0)
+	return lerpf(float(cfg.drop_ticks), float(cfg.drop_ticks_full), k)
+
+
 func pump_tap() -> float:
 	if drop < 1.0:
 		return 0.0
 	drop = 0.0
-	var n := sim.potential("sap_tap") * float(cfg.drop_ticks) * sim.stat("drop")
+	var n := sim.potential("sap_tap") * drop_ticks() * sim.stat("drop")
 	sim.gain("sap", n)
 	h.drops = int(h.drops) + 1
 	sim.add_craft(float(sim.bal.keeper.hand_craft.drop))

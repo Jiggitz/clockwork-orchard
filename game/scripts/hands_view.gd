@@ -243,8 +243,13 @@ func advance(dt: float) -> void:
 		var k: float = 1.0 - clampf(float(hd.surge.warn) / float(hd.cfg.surge_warn), 0.0, 1.0)
 		_surge.global_position = world.tree.gear_pos(hd.surge.branch)
 		_surge.scale = Vector3.ONE * (0.4 + 0.9 * k)
-	dial.queue_redraw()
-	gauge.queue_redraw()
+	# The dial, the Wind Streak and the gauge are drawn flat over the tree, so they fade out
+	# as the camera sets off for the hillside and come back once it is nearly home.
+	var near := 1.0 - clampf(world.away() / 0.15, 0.0, 1.0)
+	for c: Control in [dial, gauge]:
+		c.modulate.a = near
+		c.visible = near > 0.0
+		c.queue_redraw()
 	_advance_night(dt)
 
 
@@ -502,6 +507,8 @@ func guide_target(id: String) -> Dictionary:
 		"valve":
 			if int(sim.s.rings.refinery) <= 0:
 				return {"gone": true}
+			if not gauge.visible:
+				return {}
 			return {"shape": {"c": gauge_point(), "r": 38.0}}
 		"joint":
 			if hd.squeak == "":
@@ -549,7 +556,7 @@ func pick(mouse: Vector2) -> String:
 			return "bloom"
 	if hd.squeak != "" and _near(_joint_pos(), 0.13, mouse, 12.0):
 		return "joint"
-	if int(sim.s.rings.refinery) > 0 and gauge_point().distance_to(mouse) < 32.0:
+	if gauge.visible and int(sim.s.rings.refinery) > 0 and gauge_point().distance_to(mouse) < 32.0:
 		return "valve"
 	return ""
 

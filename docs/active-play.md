@@ -33,7 +33,7 @@ Each branch has one small action that fits what it is, so clicking goes where th
 | Branch | Action | Pays | Automated by |
 |---|---|---|---|
 | **Trunk** | Clean Strike winding (above) | Gears | Self-Winder |
-| **Sap Tap** | A drop swells at the tap over 5 s. Click it when it glows. | 1.25 ticks of Sap at once | Drip Funnel (Workbench) |
+| **Sap Tap** | A drop swells at the tap over 5 s. Click it when it glows. | 2 ticks of Sap at once at Keeper Level 1, rising to 12 at Level 30 | Drip Funnel (Workbench) |
 | **Refinery** | A pressure needle drifts. Click the valve to nudge it back into the green band. | Oil runs 1.25x while in the green; it drifts out after 20 s | Governor Valve (Workbench) |
 | **Bloom** | Blossoms open one at a time, about every 6 s. Up to 3 wait open. Click an open one. | 1.5 ticks of Blossoms | Marrow's bees (Honey Cart) |
 | **New branches** (later blueprints) | Each gets its own action, designed with its blueprint | Its own Yield | Its own Contraption |
