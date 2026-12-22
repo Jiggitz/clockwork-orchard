@@ -1504,7 +1504,7 @@ func _build_toasts() -> void:
 	toasts.alignment = BoxContainer.ALIGNMENT_BEGIN
 	toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toasts.add_theme_constant_override("separation", 8)
-	_pin(toasts, Control.PRESET_CENTER_TOP, Vector2(0, 22))
+	root.add_child(toasts)
 
 
 ## Toasts stack down the top, between the Chime Clock and whatever is on the right, three at
@@ -1520,7 +1520,7 @@ func toast(s: String, col := CREAM) -> void:
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var l := label(s, 17, col, true)
-	l.set_meta("full", l.get_minimum_size().x)
+	l.set_meta("full", bold_font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 2.0)
 	p.add_child(l)
 	toasts.add_child(p)
 	_place_toasts()
@@ -1552,26 +1552,27 @@ func _place_toasts() -> void:
 	if card.visible:
 		right = minf(right, root.size.x - card.size.x - 20.0)
 	var top := 22.0
-	if right - left < 332.0:
-		# No room beside the Chime Clock: below it, and below the Season panel if that is there.
-		top = watch_panel.get_rect().end.y + 12.0 if watch_panel else 22.0
+	if right - left < 250.0:
+		# No room beside the Chime Clock: below everything under it, across what is free.
+		left = 0.0
+		for c: Control in [watch_panel, harvest, boosts_box]:
+			if c != null and c.is_visible_in_tree():
+				top = maxf(top, c.get_global_rect().end.y / root.get_global_transform().get_scale().y + 12.0)
 		if panel_open == "" and not card.visible and year_panel:
 			top = maxf(top, year_panel.get_rect().end.y + 12.0)
 			right = root.size.x
-		left = 0.0
 	var w := minf(right - left - 32.0, 560.0)
-	# In the middle of the screen where that is clear, else as near to it as it can be.
-	var mid := clampf(root.size.x * 0.5, left + 16.0 + w * 0.5, right - 16.0 - w * 0.5)
 	for p in toasts.get_children():
 		var l: Label = p.get_child(0)
-		var wrap := float(l.get_meta("full")) > w - 24.0
+		var wrap := float(l.get_meta("full")) > w - 40.0
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
-		l.custom_minimum_size.x = w - 24.0 if wrap else 0.0
+		l.custom_minimum_size.x = w - 40.0 if wrap else 0.0
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	toasts.offset_left = mid - root.size.x * 0.5
-	toasts.offset_right = toasts.offset_left
-	toasts.offset_top = top
-	toasts.offset_bottom = top
+	# In the middle of the screen where that is clear, else as near to it as it can be.
+	toasts.size = toasts.get_combined_minimum_size()
+	var half := toasts.size.x * 0.5
+	var mid := clampf(root.size.x * 0.5, left + 16.0 + half, maxf(left + 16.0 + half, right - 16.0 - half))
+	toasts.position = Vector2(mid - half, top)
 
 
 func float_text(at: Vector3, s: String, col := Color(1.0, 0.88, 0.55)) -> void:
@@ -2049,8 +2050,19 @@ func _clear_spot(want: Vector2, size: Vector2) -> Vector2:
 			if _spot == Vector2.INF or not is_clear.call(_spot) or _spot.distance_to(want) > at.distance_to(want) + 60.0:
 				_spot = at
 			return _spot
+	# Nowhere is clear (a small window at a large UI scale): where it covers the least.
 	_spot = Vector2.INF
-	return want
+	var best := want
+	var least := INF
+	for at: Vector2 in [want] + spots:
+		var r := Rect2(at, size)
+		var hid := 0.0
+		for o in parts:
+			hid += r.intersection(o).get_area()
+		if hid < least:
+			least = hid
+			best = at
+	return best
 
 
 ## Whether the mouse is over a menu, a card or any other part of the interface, so the
