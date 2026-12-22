@@ -29,6 +29,8 @@ func _audit(n: String) -> void:
 	var view := get_viewport().get_visible_rect()
 	var seen := {}
 	for top: Node in [main.hud, main.menu]:
+		if top == null:
+			continue   # on the main menu there is no HUD
 		for c: Node in top.find_children("*", "Control", true, false):
 			var k := c as Control
 			if not k.is_visible_in_tree() or k.modulate.a < 0.05:
@@ -73,6 +75,8 @@ func _audit(n: String) -> void:
 
 ## The fixed parts of the screen must not sit on top of each other.
 func _overlaps(n: String) -> void:
+	if main.hud == null:
+		return
 	var hud: Hud = main.hud
 	var parts := {"Yield ribbon": hud.ribbon, "side menu": hud.panel, "branch card": hud.card, "Chime Clock panel": hud.watch_panel,
 		"Season panel": hud.year_panel, "boost plates": hud.boosts_box, "Pocket Tools": main.skies_view._bar, "Lesson": hud.lesson}
@@ -171,6 +175,36 @@ func _notices(tag: String) -> void:
 	await get_tree().create_timer(4.5).timeout
 
 
+## Load Game with backups, the list of backups, and New Game with every slot full.
+func _saves(tag: String) -> void:
+	main._on_chosen("leave", 0)
+	var now := Time.get_unix_time_from_system()
+	for d: Array in [[1, "Rowan", 7, 15420.0], [2, "Tamsin", 3, 2520.0], [3, "Edda", 12, 41000.0]]:
+		Game.new_orchard(d[0])
+		Game.sim.sign_ledger(d[1], "Female", "they", "true_seasons")
+		Game.sim.s.lessons_mode = "teach"
+		for i in 12:
+			Game.sim.s.level = maxi(1, int(d[2]) - (11 - i) / 3)
+			Game.sim.s.played = float(d[3]) - (11 - i) * 600.0
+			Game.save()
+		Game.playing = false
+		for i in range(1, Game.BACKUPS + 1):
+			var s := Game._read_save(Game.backup_path(d[0], i))
+			if not s.is_empty():
+				s.saved_at = now - i * 600.0 - d[0] * 90000.0 + 90000.0
+				Game._write(Game.backup_path(d[0], i), s)
+	Game.showcase()
+	main.menu.show_load()
+	await get_tree().create_timer(1.0).timeout
+	await _shot("%s-saves-load" % tag)
+	main.menu.show_backups(1)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("%s-saves-backups" % tag)
+	main.menu._new_game()
+	await get_tree().create_timer(1.0).timeout
+	await _shot("%s-saves-full" % tag)
+
+
 ## The scrolling box a part sits in, or a rect of negative size when there is none.
 func _clip(k: Control) -> Rect2:
 	var p := k.get_parent()
@@ -245,6 +279,11 @@ func _ready() -> void:
 		w.set_season("summer", true)
 	if only in ["", "notices"]:
 		await _notices(tag)
+	if only == "saves":
+		await _saves(tag)
+		print("LOOK-DONE fails=", fails)
+		get_tree().quit()
+		return
 	if only in ["", "panels"]:
 		for id: String in ["shears", "hillside", "orchard", "workbench", "board", "town", "movement", "satchel", "settings"]:
 			hud.toggle_panel(id)
