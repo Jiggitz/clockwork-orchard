@@ -8,6 +8,7 @@ uniform vec3 bot : source_color = vec3(0.48, 0.35, 0.23);
 uniform vec3 sun_col : source_color = vec3(1.0, 0.8, 0.55);
 uniform vec3 sun_dir = vec3(-0.5, 0.45, -0.7);
 uniform float clouds = 0.5;
+uniform int cloud_detail = 2;     // 0 thin painted streaks, 1 heaped clouds that drift, 2 heaped clouds with light and shade
 uniform float studio = 1.0;
 uniform float stars = 0.0;      // the main menu's evening
 
@@ -29,10 +30,37 @@ void sky() {
 	float s = max(dot(d, normalize(sun_dir)), 0.0);
 	c += sun_col * (pow(s, 6.0) * 0.18 + pow(s, 60.0) * 0.35 + pow(s, 900.0) * 3.0);
 	if (d.y > 0.01) {
-		vec2 uv = d.xz / (d.y + 0.18);
-		float f = fbm(vec2(uv.x * 1.2, uv.y * 2.6));
-		float cl = smoothstep(0.45, 0.85, f) * clouds * smoothstep(0.02, 0.2, d.y);
-		c = mix(c, mix(mid * 1.12, sun_col, 0.35 + 0.4 * s), cl * 0.75);
+		if (cloud_detail == 0 || AT_CUBEMAP_PASS) {
+			vec2 uv = d.xz / (d.y + 0.18);
+			float f = fbm(vec2(uv.x * 1.2, uv.y * 2.6));
+			float cl = smoothstep(0.45, 0.85, f) * clouds * smoothstep(0.02, 0.2, d.y);
+			c = mix(c, mix(mid * 1.12, sun_col, 0.35 + 0.4 * s), cl * 0.75);
+		} else {
+			// High, thin streaks far off, as before.
+			vec2 hv = d.xz / (d.y + 0.18);
+			float wisp = smoothstep(0.5, 0.9, fbm(vec2(hv.x * 1.2 + TIME * 0.002, hv.y * 2.6))) * clouds * smoothstep(0.02, 0.2, d.y);
+			c = mix(c, mix(mid * 1.12, sun_col, 0.35 + 0.4 * s), wisp * 0.35);
+			// Heaped clouds drifting on the wind: lit where they face the sun, shadowed beneath.
+			vec2 uv = d.xz / (d.y + 0.30) * 2.6 + vec2(TIME * 0.012, TIME * 0.005);
+			vec2 warp = cloud_detail > 1 ? vec2(fbm(uv * 0.9 + 3.0), fbm(uv * 0.9 + 11.0)) - 0.5 : vec2(0.0);
+			float cover = 0.52 - clouds * 0.20;
+			float body = fbm(uv * 0.75 + warp * 0.9);
+			float puff = body + (fbm(uv * 3.1 + warp * 1.6) - 0.5) * 0.22;
+			float dens = smoothstep(cover, cover + 0.20, puff);
+			vec2 to_sun = normalize(sun_dir.xz + vec2(0.0001)) * 0.16;
+			float lit = 0.62;
+			if (cloud_detail > 1) {
+				float toward = fbm((uv + to_sun) * 0.75 + warp * 0.9);
+				lit = clamp(0.55 + (body - toward) * 4.5, 0.0, 1.0);
+			}
+			float thick = smoothstep(cover, cover + 0.45, puff);
+			float day = clamp(dot(mid, vec3(0.3, 0.55, 0.15)) * 1.6, 0.0, 1.0);
+			vec3 bright = mix(mid * 1.2, mix(vec3(1.0), sun_col, 0.30 + 0.4 * s) * 1.12, 0.25 + 0.75 * day);
+			vec3 shade = mix(mid, top, 0.6) * mix(0.55, 0.70, day) + vec3(0.0, 0.01, 0.04);
+			vec3 cloud = mix(shade, bright, lit * (1.0 - 0.55 * thick));
+			cloud += sun_col * pow(s, 10.0) * (1.0 - thick) * 0.5;      // silver lining toward the sun
+			c = mix(c, cloud, dens * smoothstep(0.015, 0.16, d.y) * 0.94);
+		}
 	}
 	if (stars > 0.0 && d.y > 0.0 && !AT_CUBEMAP_PASS) {
 		vec2 g = vec2(atan(d.z, d.x) * 60.0 * cos(asin(clamp(floor(d.y * 45.0) / 45.0, 0.0, 0.98))), d.y * 45.0);

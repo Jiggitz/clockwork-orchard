@@ -97,6 +97,45 @@ var _thaw := 24.0
 var _thaw_goal := 24.0
 var _sky: ShaderMaterial
 var _valley: Array[ShaderMaterial] = []
+var _ground: ShaderMaterial
+var _woods: Array[ShaderMaterial] = []
+var _meadow: Array[MultiMeshInstance3D] = []    ## grass tufts, then wildflowers
+const MEADOW_TUFTS := 30000
+## The valley's own quality levels, each 0 (plain, cheapest), 1 or 2 (everything). Each can
+## be changed at any time while the game runs.
+## Trees: 0 flat colour, 1 dappled leaf and needle, 2 dappled and swaying in the wind.
+var trees_quality := 2:
+	set(to):
+		trees_quality = clampi(to, 0, 2)
+		for m in _woods:
+			m.set_shader_parameter("detail", trees_quality)
+## Grass and wildflowers: 0 none, 1 half as thick and only close by, 2 thick, out to the far fields.
+var grass_quality := 2:
+	set(to):
+		grass_quality = clampi(to, 0, 2)
+		for mm in _meadow:
+			mm.visible = grass_quality > 0
+			mm.multimesh.visible_instance_count = -1 if grass_quality > 1 else mm.multimesh.instance_count / 2
+			(mm.material_override as ShaderMaterial).set_shader_parameter("reach", 64.0 if grass_quality > 1 else 40.0)
+## Mountains and ground: 0 plain painted ground, 1 rock, heath and snow caps, 2 those and the
+## fine grain of the grass with flowers painted into the meadows.
+var land_quality := 2:
+	set(to):
+		land_quality = clampi(to, 0, 2)
+		if _ground:
+			_ground.set_shader_parameter("detail", land_quality)
+## River: 0 flat water with glints, 1 depth, foam and a pebbled shore, 2 those and running ripples that catch the light.
+var water_quality := 2:
+	set(to):
+		water_quality = clampi(to, 0, 2)
+		if _ground:
+			_ground.set_shader_parameter("water", water_quality)
+## Clouds: 0 thin painted streaks, 1 heaped clouds that drift, 2 heaped clouds with light and shade.
+var cloud_quality := 2:
+	set(to):
+		cloud_quality = clampi(to, 0, 2)
+		if _sky:
+			_sky.set_shader_parameter("cloud_detail", cloud_quality)
 var glasshouse: Glasshouse       ## the dome: its frame, its glass and its crown
 var _floor: ShaderMaterial
 var _glass_light := 1.0         ## how strongly the stained glass colours the sunlight on the floor
@@ -535,22 +574,25 @@ func _valley_mat(grass: Variant = null) -> ShaderMaterial:
 
 func _build_valley() -> void:
 	var st := Meshes.begin()
-	var rings := 84
-	var segs := 168
+	var rings := 112
+	var segs := 240
 	var rad := func(j: int) -> float: return 16.6 * pow(250.0 / 16.6, float(j) / rings)
 	var pts: Array = []
-	for j in rings + 1:
-		var row: Array = []
+	for j in rings + 2:
+		var row := PackedVector3Array()
+		row.resize(segs)
+		var r: float = rad.call(j)
 		for i in segs:
 			var a := TAU * i / segs
-			var r: float = rad.call(j)
-			row.append(Vector3(cos(a) * r, height(cos(a) * r, sin(a) * r), sin(a) * r))
+			row[i] = Vector3(cos(a) * r, height(cos(a) * r, sin(a) * r), sin(a) * r)
 		pts.append(row)
 	for j in rings + 1:
 		for i in segs:
 			var p: Vector3 = pts[j][i]
-			var e := 0.6 + 0.01 * j * j * 0.1
-			st.set_normal(Vector3(height(p.x - e, p.z) - height(p.x + e, p.z), 2.0 * e, height(p.x, p.z - e) - height(p.x, p.z + e)).normalized())
+			# The lie of the land from its neighbours on the grid: soft, with no hard facets.
+			var across: Vector3 = pts[j][(i + 1) % segs] - pts[j][(i + segs - 1) % segs]
+			var along: Vector3 = pts[j + 1][i] - (pts[j - 1][i] if j > 0 else p)
+			st.set_normal(across.cross(along).normalized())
 			st.add_vertex(p)
 	for j in rings:
 		for i in segs:
@@ -558,20 +600,21 @@ func _build_valley() -> void:
 			var b := j * segs + (i + 1) % segs
 			for k: int in [a, b + segs, b, a, a + segs, b + segs]:
 				st.add_index(k)
-	_mesh(st.commit(), _valley_mat(), Vector3.ZERO, false)
+	_ground = _valley_mat()
+	_mesh(st.commit(), _ground, Vector3.ZERO, false)
 
-	# Woods.
-	var pine := Meshes.begin()
+	# Woods: a few shapes of each kind of tree, so no two neighbours match.
+	# (They are shaped by a die of their own, so the valley's own die rolls as it always has.)
+	var die := RandomNumberGenerator.new()
+	die.seed = 1887
+	var kinds: Array = [[], []]
 	for k in 3:
-		Meshes.lathe_into(pine, [Vector2(0.95 - k * 0.24, 0.7 + k * 0.75), Vector2(0.0, 2.0 + k * 0.78)], Transform3D.IDENTITY, 7, false)
-	Meshes.lathe_into(pine, [Vector2(0.16, -0.4), Vector2(0.12, 0.9)], Transform3D.IDENTITY, 5)
-	var oak := Meshes.begin()
-	Meshes.lathe_into(oak, [Vector2(0.18, -0.4), Vector2(0.12, 1.2)], Transform3D.IDENTITY, 5)
-	for b: Array in [[Vector3(0, 1.9, 0), 1.0], [Vector3(0.6, 1.5, 0.2), 0.7], [Vector3(-0.5, 1.6, -0.3), 0.75]]:
-		Meshes.lathe_into(oak, [Vector2(0.0, -0.9), Vector2(0.75, -0.6), Vector2(1.0, 0.0), Vector2(0.72, 0.65), Vector2(0.0, 0.95)], Transform3D(Basis.from_scale(Vector3.ONE * b[1]), b[0]), 8, false)
-	var spots: Array = [[], []]
+		kinds[0].append(Flora.fir(die))
+		kinds[1].append(Flora.broad(die))
+	var spots: Array = [[[], [], []], [[], [], []]]
+	var count := 0
 	var tries := 0
-	while spots[0].size() + spots[1].size() < 900 and tries < 9000:
+	while count < 900 and tries < 9000:
 		tries += 1
 		var a := _rng.randf() * TAU
 		var d := _rng.randf_range(21.0, 135.0)
@@ -580,11 +623,17 @@ func _build_valley() -> void:
 			continue
 		p.y = height(p.x, p.z)
 		var s := _rng.randf_range(0.8, 1.6)
-		spots[0 if d > 75.0 or _rng.randf() < 0.4 else 1].append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU) * Basis.from_scale(Vector3(s, s * _rng.randf_range(0.9, 1.3), s)), p))
-	_scatter(pine.commit(), spots[0], _valley_mat())
-	_valley[-1].set_shader_parameter("is_tree", true)
-	_scatter(oak.commit(), spots[1], _valley_mat())
-	_valley[-1].set_shader_parameter("is_tree", true)
+		count += 1
+		spots[0 if d > 75.0 or _rng.randf() < 0.4 else 1][die.randi() % 3].append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU) * Basis.from_scale(Vector3(s, s * _rng.randf_range(0.9, 1.3), s)), p))
+	for kind in 2:
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://shaders/woods.gdshader")
+		mat.set_shader_parameter("needles", kind == 0)
+		_valley.append(mat)
+		_woods.append(mat)
+		for k in 3:
+			_scatter(kinds[kind][k], spots[kind][k], mat)
+	_build_meadow()
 
 	# Hollowmere.
 	var walls := Meshes.begin()
@@ -627,6 +676,44 @@ func _build_valley() -> void:
 	_windows.emission_enabled = true
 	_windows.emission = Color(1.0, 0.65, 0.25)
 	_scatter(win.commit(), homes, _windows)
+
+
+## Grass, corn and wildflowers on the ground about the glasshouse.
+func _build_meadow() -> void:
+	var die := RandomNumberGenerator.new()
+	die.seed = 1888
+	var town_at := Hollowmere.center()
+	var lane: Array = [Vector2(0, 7), Vector2(1, 12), Vector2(4, 19), Vector2(7, 25)]
+	var tufts: Array = []
+	var blooms: Array = []
+	var tries := 0
+	while tufts.size() < MEADOW_TUFTS and tries < MEADOW_TUFTS * 3:
+		tries += 1
+		var a := die.randf() * TAU
+		var d := 17.6 + 44.0 * pow(die.randf(), 1.6)
+		var p := Vector3(cos(a) * d, 0, sin(a) * d)
+		if absf(p.x - _river_x(p.z)) < 3.9 or p.distance_to(town_at) < 25.0 or _near_hill(p) or _wayside_near(p, 3.2):
+			continue
+		var q := Vector2(p.x - town_at.x, p.z - town_at.z)
+		var on_lane := false
+		for i in lane.size() - 1:
+			on_lane = on_lane or Geometry2D.get_closest_point_to_segment(q, lane[i], lane[i + 1]).distance_to(q) < 1.7
+		if on_lane:
+			continue
+		p.y = height(p.x, p.z) - 0.02
+		var s := die.randf_range(0.75, 1.35)
+		var xf := Transform3D(Basis(Vector3.UP, die.randf() * TAU) * Basis.from_scale(Vector3(s, s * die.randf_range(0.8, 1.3), s)), p)
+		tufts.append(xf)
+		if die.randf() < 0.16:
+			blooms.append(Transform3D(Basis(Vector3.UP, die.randf() * TAU) * Basis.from_scale(Vector3.ONE * die.randf_range(0.8, 1.5)), p + Vector3(die.randf_range(-0.2, 0.2), 0, die.randf_range(-0.2, 0.2))))
+	for flower: bool in [false, true]:
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://shaders/meadow.gdshader")
+		mat.set_shader_parameter("is_flower", flower)
+		_valley.append(mat)
+		_scatter(Flora.flower(die) if flower else Flora.tuft(die), blooms if flower else tufts, mat)
+		_meadow.append(get_child(get_child_count() - 1))
+	grass_quality = grass_quality
 
 
 func set_glass_tint(c: Color) -> void:

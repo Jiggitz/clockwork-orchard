@@ -102,6 +102,21 @@ func _ready() -> void:
 			_season("summer"); _dusk(0.0); _photo(Vector3(0.0, 14.0, 0.0), 30.0, 0.57, 1.15),
 		"top-night": func() -> void:
 			_season("summer"); _dusk(1.0); _photo(Vector3(0.0, 14.0, 0.0), 30.0, 0.57, 1.15),
+		# The valley, thawed to the mountains.
+		"vale-wide": func() -> void:
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(0.0, 8.0, 0.0), 72.0, 0.57, 0.26),
+		"vale-trees": func() -> void:
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(30.0, world.height(30.0, 22.0) + 2.0, 22.0), 13.0, 0.9, 0.16),
+		"vale-river": func() -> void:
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(-24.0, world.height(-24.0, 14.0) + 1.0, 14.0), 16.0, 5.6, 0.42),
+		"vale-sky": func() -> void:
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(0.0, 34.0, 0.0), 60.0, 2.2, -0.30),
+		"vale-peaks": func() -> void:
+			_season("autumn"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(120.0, 30.0, 60.0), 90.0, 0.5, 0.12),
+		"vale-dusk": func() -> void:
+			_season("autumn"); _dusk(0.6); world.set_thaw(420.0, true); _photo(Vector3(0.0, 8.0, 0.0), 72.0, 3.4, 0.2),
+		"vale-winter": func() -> void:
+			_season("winter"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(0.0, 8.0, 0.0), 72.0, 2.0, 0.26),
 	}
 	for n: String in shots:
 		if only.is_empty() or n in only:
