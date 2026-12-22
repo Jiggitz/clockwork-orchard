@@ -30,6 +30,20 @@ Windows file version 0.0.1.13. Not built yet.
   - **Binding** (two Seed-Works parts mended): the tree carries three hybrids at a time, each half again as strong. Older orchards with more than three hybrids keep them all, but only the bound ones work.
   - Six new Bink's Lessons teach them. Test: `--only=keeping`.
 - **Bink's speech bubble stays on the screen:** it no longer slips past the edge when the camera is over the hillside or in town.
+- **A slower, fuller first six hours (pacing, twelve ideas Rob approved):** a fast player used to hold 17 of 30 Schematics by minute 20 and run out of new things by minute 85. Measured again with the same fast player (tests/bot.gd, sped up): 2 or 3 Schematics by minute 20, 8 by the first hour, 14 to 17 by hour two, 28 by hour four; Thaw Ring 1 at 30 to 45 minutes and Ring 2 near 2:00 to 2:20; Keeper Level 10 near 1:45; a Prune about every 45 minutes.
+  - **Ottilie's workbook** (`bench.sets` in balance.json): Schematics come in six pages (Small Comforts, Things That Wind Themselves, For the Valley, Against the Cold, Fine Adjustments, What Aldous Left). A page turns up at a milestone: the first Prune, Thaw Ring 1, the third Prune, Thaw Ring 2, the Night Visitor.
+  - **One build at a time** (`Sim.draw_schematic`, `Sim.s.bench`): a drawn Schematic stands half-built on Ottilie's workbench (scripts/bench_view.gd) for 5 to 10 minutes, also while away. Small jobs glint on it; a click, or the panel's "Lend a hand" button, takes ten seconds off (`Sim.help_bench`). Summer brings jobs twice as often.
+  - **Prices:** Schematics cost about twelve times what they did, the first three less.
+  - **Earned contraptions** (`earn` on a Schematic): the Self-Winder, Fruit Catcher, Frost Brush and Valve Regulator can only be drawn once the job has been done by hand often enough.
+  - **A Prune takes a Year to heal** (`Sim.s.healing`): each tree can be Pruned once a Year, and a healed tree gives 1.5× the Grafts (`graft.healed_mul`).
+  - **The tree remembers** (`Sim._refit`): a Fitting bought once goes back on by itself when the branch reaches its Ring again after a Prune.
+  - **Keeper Level** climbs more slowly (`keeper.craft_base` 240, `craft_growth` 1.22) and hand work gives Craft (`keeper.hand_craft`).
+  - **Chimes** ring one at a time, 20 seconds apart, and the list of 38 runs across six hours.
+  - **Thaw Rings** need 5,500 and 5.5 million Warmth.
+  - **Favors count from when they are asked** (`Sim.favor_target`), sized to the orchard's best output at that moment.
+  - **A job for every season:** Rings cost 10% less in spring; eight seasonal orders on the Commission Board, two pinned up that suit the season.
+  - **Bink's Lessons:** The Workbench and The Year are rewritten; new Lessons: Lending a hand, Earned contraptions, A Year to heal, The tree remembers.
+  - Saves are version 4; older orchards keep their Schematics and Fittings and have every page they have reached. Tests: `--only=pacing`.
 
 ## Pre Release Beta 0.0.1.12: Playtest Fixes
 

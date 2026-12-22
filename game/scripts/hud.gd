@@ -617,35 +617,84 @@ func _row(heading: String, text: String, b: Button = null) -> PanelContainer:
 
 func _panel_workbench() -> void:
 	panel_title.text = "The Workbench"
-	panel_body.add_child(para("Schematics for contraptions and comforts, paid for with what the tree makes. They stay when you Prune.", 420))
-	var drawn: Array = []
-	var later: Array = []
-	for f: Dictionary in sim.bal.schematics:
-		var id: String = f.id
-		if id in sim.s.schematics:
-			drawn.append(f)
-			continue
-		if not sim.schematic_known(f):
-			later.append(f)
-			continue
-		var b := button(cost_text(sim.schematic_cost(f)), func() -> void: sim.draw_schematic(id))
-		_row(f.name, f.text, b)
-		if not targets.has("schematic") and sim.can_pay(sim.schematic_cost(f)):
-			targets["schematic"] = b
-		_live.append(func() -> void: b.disabled = not sim.can_pay(sim.schematic_cost(f)))
-	# A glimpse of what's coming, so there is always something to work toward.
-	var shown := 0
-	for f: Dictionary in later:
-		var need := schematic_need(f)
-		if need == "" or shown >= 3:
-			continue
-		shown += 1
-		_row(f.name, "%s\n%s" % [f.text, need]).modulate = Color(1, 1, 1, 0.55)
+	panel_body.add_child(para("Schematics for contraptions and comforts, paid for with what the tree makes. Bink builds one at a time on the Workbench. They stay when you Prune.", 420))
+	# What stands on the bench now, and the small job that waits on it.
+	if sim.bench_busy():
+		var on: Dictionary = sim.schematic_by(sim.s.bench.id)
+		var help := button("Lend a hand", func() -> void:
+			if sim.help_bench():
+				Game.sfx.tune([7, 12], 0.07, 0.3))
+		var row := _row("On the Workbench: %s" % on.name, "", help)
+		row.modulate = Color(1.0, 0.96, 0.82)
+		var note: Label = row.get_child(0).get_child(0).get_child(1)
+		targets["benchjob"] = help
+		_live.append(func() -> void:
+			if not sim.bench_busy():
+				return
+			help.disabled = sim.bench_job == ""
+			note.text = "%s left. %s" % [Sim.clock(float(sim.s.bench.left)), bench_job_text()])
+	var built: Array = []
+	var shown_later := 0
+	var sets: Array = sim.bal.bench.sets
+	for i in sets.size():
+		var n := i + 1
+		if not sim.set_open(n):
+			# The next page still to turn up, so there is always something to work toward.
+			panel_body.add_child(label("Next page: %s" % sets[i].name, 18, TEAL, true))
+			panel_body.add_child(para(sets[i].need, 420, 15))
+			break
+		var head := false
+		for f: Dictionary in sim.bal.schematics:
+			if int(f.get("set", 1)) != n:
+				continue
+			var id: String = f.id
+			if id in sim.s.schematics:
+				built.append(f)
+				continue
+			if id == String(sim.s.bench.id):
+				continue
+			var known := sim.schematic_known(f)
+			if not known and (schematic_need(f) == "" or shown_later >= 3):
+				continue
+			if not head:
+				head = true
+				panel_body.add_child(label(sets[i].name, 18, TEAL, true))
+			if not known:
+				shown_later += 1
+				_row(f.name, "%s\n%s" % [f.text, schematic_need(f)]).modulate = Color(1, 1, 1, 0.55)
+				continue
+			var b := button(cost_text(sim.schematic_cost(f)), func() -> void: sim.draw_schematic(id))
+			var r := _row(f.name, f.text, b)
+			if f.has("earn"):
+				var el: Label = r.get_child(0).get_child(0).get_child(1)
+				_live.append(func() -> void: el.text = "%s\n%s" % [f.text, earn_text(f)])
+			if not targets.has("schematic") and sim.can_draw(f):
+				targets["schematic"] = b
+			_live.append(func() -> void: b.disabled = not sim.can_draw(f))
 	KeepingPanel.cards_section(self)
-	if not drawn.is_empty():
-		panel_body.add_child(label("Drawn up  %d of %d" % [drawn.size(), sim.bal.schematics.size()], 19, TEAL, true))
-		for f: Dictionary in drawn:
+	if not built.is_empty():
+		panel_body.add_child(label("Built  %d of %d" % [built.size(), sim.bal.schematics.size()], 19, TEAL, true))
+		for f: Dictionary in built:
 			_row(f.name, f.text).modulate = Color(0.8, 1.0, 0.92)
+
+
+## The job waiting on the bench, or what Bink is doing if there is none.
+func bench_job_text() -> String:
+	for j: Dictionary in sim.bal.bench.jobs:
+		if j.id == sim.bench_job:
+			return "%s to finish sooner." % j.text
+	return "Bink is at work on it."
+
+
+## How far along the Keeper is toward earning a contraption by doing its job by hand.
+func earn_text(f: Dictionary) -> String:
+	var e: Dictionary = f.earn
+	if sim.schematic_earned(f):
+		return "Earned: you have done this job by hand."
+	var have := sim.stat_of(e.stat)
+	if e.get("minutes", false):
+		return "To earn it: %s. %d of %d minutes so far." % [e.text, int(have / 60.0), int(float(e.target) / 60.0)]
+	return "To earn it: %s. %d of %d so far." % [e.text, int(have), int(e.target)]
 
 
 ## Why a schematic isn't ready yet, in a few words ("" if it's hidden for the story).
@@ -762,11 +811,11 @@ func _panel_archive() -> void:
 				panel_body.add_child(label("Favors", 18, TEAL, true))
 			known = true
 			var done: bool = f.id in sim.s.favors
-			var p := _row("%s: %s" % [txt.people[f.who], f.name], f.text)
+			var p := _row("%s: %s" % [txt.people[f.who], f.name], f.text % Sim.fmt(sim.favor_target(f)) if String(f.text).contains("%s") else f.text)
 			var l := label("Done" if done else "", 15, TEAL)
 			p.get_child(0).get_child(0).add_child(l)
 			if not done:
-				_live.append(func() -> void: l.text = "%s so far this season" % Sim.fmt(sim.stat_of(f.stat)))
+				_live.append(func() -> void: l.text = "%s of %s so far" % [Sim.fmt(minf(sim.favor_made(f), sim.favor_target(f))), Sim.fmt(sim.favor_target(f))])
 	if not sim.s.roots.is_empty():
 		panel_body.add_child(label("Roots", 18, TEAL, true))
 	for who: String in sim.s.roots:
@@ -843,15 +892,19 @@ func _panel_prune() -> void:
 	panel_body.add_child(go)
 	targets["prune"] = go
 	_live.append(func() -> void:
-		var n := sim.grafts_pending()
+		var n := sim.prune_grafts()
 		go.disabled = not sim.can_prune()
+		if sim.s.healing:
+			var left := sim.heal_seasons()
+			l.text = "The last cut is still healing. A Prune takes a Year to heal, so this tree can be Pruned again in %d season%s. It will give more Grafts for the wait." % [left, "" if left == 1 else "s"]
+			return
 		var next := "Next Graft at %s Fruit. This tree has made %s." % [Sim.fmt(sim.fruit_for_grafts(n + 1)), Sim.fmt(sim.s.made.fruit)]
 		l.text = "Pruning now brings %d Grafts. %s" % [n, next] if sim.can_prune() else "Needs %d Grafts' worth of Fruit: %s of %s." % [sim.prune_min(), Sim.fmt(sim.s.made.fruit), Sim.fmt(sim.fruit_for_grafts(sim.prune_min()))])
 
 
 func _confirm_prune() -> void:
 	var v := _open_modal("Prune the tree?", 460)
-	v.add_child(para("The tree goes back to a stump and you gain %d Grafts. Your Yield, Rings and Fittings are lost." % sim.grafts_pending(), 460, 17))
+	v.add_child(para("The tree goes back to a stump and you gain %d Grafts. Your Yield, Rings and Fittings are lost." % sim.prune_grafts(), 460, 17))
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_END
 	h.add_child(ghost(button("Not yet", close_modal)))
@@ -1702,7 +1755,25 @@ func _on_event(kind: String, d: Dictionary) -> void:
 				# Let the button that was clicked finish before it is replaced.
 				_fill_panel.call_deferred()
 			if d.has("name"):
-				toast({"schematic": "Schematic drawn up: ", "jewel": "Jewel set: ", "trait": "Graft trait taken: ", "used": "Used: ", "favor": "Favor done: "}[kind] + d.name, TEAL)
+				toast({"schematic": "Built at the Workbench: ", "jewel": "Jewel set: ", "trait": "Graft trait taken: ", "used": "Used: ", "favor": "Favor done: "}[kind] + d.name, TEAL)
+		"bench_start":
+			toast("On the Workbench: " + d.name, TEAL)
+			if panel_open != "":
+				_fill_panel.call_deferred()
+		"bench_help":
+			if panel_open == "workbench":
+				_fill_panel.call_deferred()
+		"bench_job":
+			Game.sfx.note(19, 0.1)
+		"set_open":
+			toast("A page of Ottilie's workbook turns up: " + d.name, TEAL)
+			if panel_open == "workbench":
+				_fill_panel.call_deferred()
+		"refit":
+			toast("The tree remembers: %s refitted" % d.name, SOFT)
+			_refresh_card()
+		"healed":
+			toast("The cut has healed. The tree can be Pruned again.", TEAL)
 		"learned":
 			toast("Lesson learned: " + d.text, TEAL)
 			if panel_open == "satchel":
@@ -1967,8 +2038,10 @@ func refresh() -> void:
 	_medal("shears", sim.can_prune() or int(sim.s.prunes) > 0 or not sim.s.offer.is_empty(), 1 if sim.can_prune() else 0, true)
 	var ready_n := 0
 	for f: Dictionary in sim.bal.schematics:
-		if not f.id in sim.s.schematics and sim.schematic_known(f) and sim.can_pay(sim.schematic_cost(f)):
+		if sim.can_draw(f):
 			ready_n += 1
+	if sim.bench_busy() and sim.bench_job != "":
+		ready_n += 1
 	_medal("hillside", sim.orchard.hillside_open(), 0)
 	_medal("orchard", sim.orchard.planted(), OrchardPanel.ready_count(sim))
 	harvest.refresh()
@@ -2148,6 +2221,15 @@ func _resolve(at: String) -> Dictionary:
 			if world.cam.is_position_behind(pos):
 				return {}
 			return {"shape": {"c": world.cam.unproject_position(pos), "r": maxf(26.0, _pixel_radius(pos, world.tree.gear_radius(b)) + 8.0)}}
+		"benchjob":
+			# The job glinting on Ottilie's workbench, or its button if the panel is open.
+			if not sim.bench_busy():
+				return {"gone": true}
+			if panel_open == "workbench" and targets.has("benchjob"):
+				return _ctl(targets["benchjob"])
+			if world.cam.is_position_behind(BenchView.AT):
+				return {}
+			return {"shape": {"c": world.cam.unproject_position(BenchView.AT + Vector3(0, 0.15, 0)), "r": maxf(30.0, _pixel_radius(BenchView.AT, 0.4) + 8.0)}}
 		"frosted":
 			var worst := ""
 			for b: String in sim.bal.branch_order:
