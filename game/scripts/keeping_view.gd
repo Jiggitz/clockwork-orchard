@@ -57,6 +57,8 @@ func setup(s: Sim, w: World) -> void:
 		var a := TAU * i / 4.0 + 0.2
 		var lamp := MeshInstance3D.new()
 		var sp := SphereMesh.new()
+		sp.radial_segments = 10   # sized to how small it is on screen (the default is 64 by 32)
+		sp.rings = 5
 		sp.radius = 0.03
 		sp.height = 0.06
 		lamp.mesh = sp

@@ -250,10 +250,23 @@ var _bink_seen := false
 var _bink_home := true
 
 
+var _frost_shown: Dictionary = {}   ## limb -> the frost last sent to the tree
+var _frost_t := 0.0
+
+
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.25)
+	_frost_t -= dt
+	if _frost_t <= 0.0:
+		# Sent afresh twice a second, in case the tree was rebuilt in between.
+		_frost_t = 0.5
+		_frost_shown.clear()
 	for id in Sim.LIMBS:
-		world.tree.set_frost(id, float(sim.s.frost[id]))
+		# Frost moves slowly: the tree is only told when it has changed.
+		var fr := float(sim.s.frost[id])
+		if not is_equal_approx(fr, float(_frost_shown.get(id, -1.0))):
+			_frost_shown[id] = fr
+			world.tree.set_frost(id, fr)
 		world.tree.set_bud(id, sim.bud_open(id) and int(sim.s.rings[id]) == 0)
 	world.set_thaw(sim.thaw_radius())
 	# Bink is out while an errand runs. Opening the game mid-errand, she is already gone.
