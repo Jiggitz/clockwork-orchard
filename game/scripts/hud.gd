@@ -1698,7 +1698,6 @@ func _on_event(kind: String, d: Dictionary) -> void:
 		"thaw":
 			toast("The Thaw spreads: Ring %d" % d.ring, TEAL)
 		"spyglass":
-			say(tx(String(txt.valley.spyglass_hint)), 9.0)
 			toast("The Thaw has reached a Stilled Moment. Open Hollowmere to look down into the town.", TEAL)
 		"mending_open":
 			toast("The Thaw has reached %s. Its Mending List is waiting in Hollowmere." % _lower_the(d.name), TEAL)
@@ -2172,6 +2171,25 @@ func _resolve(at: String) -> Dictionary:
 			if world.cam.is_position_behind(spot):
 				return {}
 			return {"shape": {"c": world.cam.unproject_position(spot), "r": maxf(28.0, _pixel_radius(spot, 0.18 if p[0] == "bud" else 0.6) + 8.0)}}
+		"moment":
+			# A Stilled Moment the Thaw has reached, down in the Spyglass View.
+			if not world.town_view:
+				return _resolve("medal:town")
+			for id: String in world.town.spots:
+				if not id.begins_with("m:") or not sim.valley.moment_ready(id.trim_prefix("m:")):
+					continue
+				var m_at: Vector3 = world.town.spots[id].at
+				if world.cam.is_position_behind(m_at):
+					continue
+				var c := world.cam.unproject_position(m_at)
+				if get_viewport().get_visible_rect().grow(-40.0).has_point(c) and c.x < panel.position.x - 30.0:
+					return {"shape": {"c": c, "r": maxf(30.0, _pixel_radius(m_at, float(world.town.spots[id].r)) + 8.0)}}
+			return {}
+		"shelf":
+			var s_at := ValleyView.SHELF_AT + Vector3(0, 1.4, 0)
+			if world.town_view or world.hill_view or world.cam.is_position_behind(s_at):
+				return {}
+			return {"shape": {"c": world.cam.unproject_position(s_at), "r": maxf(40.0, _pixel_radius(s_at, 1.1))}}
 		"spot":
 			# A free spot on the walks, once the Hillside is open.
 			if not world.hill_view:

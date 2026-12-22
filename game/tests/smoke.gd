@@ -2024,6 +2024,8 @@ func check_valley(sim: Sim, world: World, hud: Hud) -> void:
 	await wait(0.5)
 	check("the Thaw reaches the kite before the first Ring", vl.moment_ready("kite") and not vl.moment_ready("coin"))
 	check("the spyglass has something to show", vl.view_open())
+	check("Bink's Lessons cover the spyglass, mending and the shelf", ["spyglass", "mending", "shelf"].all(func(id: String) -> bool: return Game.text.lessons.any(func(l: Dictionary) -> bool: return l.id == id)))
+	check("the spyglass Lesson is due once a moment is in reach", sim.stat_of("spyglass_ready") == 1.0 and sim.stat_of("mending_ready") == 0.0 and sim.stat_of("keepsakes") == 0.0)
 	hud.refresh()
 	check("and the Hollowmere medallion counts it", hud.medals.town.b.visible and hud.medals.town.badge.visible)
 	var before := float(sim.s["yield"].blossoms)

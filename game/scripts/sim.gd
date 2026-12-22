@@ -890,6 +890,10 @@ func stat_of(k: String) -> float:
 					return 1.0
 			return 0.0
 		"sapling": return 1.0 if orchard.planted() else 0.0
+		"spyglass_ready": return 1.0 if valley.view_open() else 0.0
+		"mending_ready": return s.valley.lists.size()
+		"moments_returned": return s.valley.moments.size()
+		"keepsakes": return s.valley.keeps.size()
 		"fair_open": return 1.0 if town.fair_open() else 0.0
 		"forks_ready": return orchard.forks_waiting()
 		"hillside_ready": return 1.0 if orchard.hillside_open() and int(town.t.pennies) >= 20 else 0.0

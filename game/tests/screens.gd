@@ -348,14 +348,14 @@ func _town(dir: String, sim: Sim, hud: Hud) -> void:
 	sim.s.season = 1
 	sim.s.season_t = 5.0
 	w.set_season(sim.season(), true)
-	sim.s.thaw = {"frost": 0, "ring1": 1}.get(stage, 2)
-	sim.s.warmth = 0.0 if stage == "frost" else float(rings[int(sim.s.thaw) - 1]) + 1.0
 	sim.s.prunes = 5
 	for y: String in Sim.YIELDS:
 		sim.gain(y, 5.0e6)
 	sim.town.add_pennies(500)
 	for k in 3:
 		sim.town.t.fruit.append({"marks": ["frost", "gold"], "sealed": false})
+	sim.s.thaw = {"frost": 0, "ring1": 1}.get(stage, 2)
+	sim.s.warmth = 0.0 if stage == "frost" else float(rings[int(sim.s.thaw) - 1]) + 1.0
 	await get_tree().create_timer(1.5).timeout
 	var give := func(id: String, n: int) -> void:
 		for i in mini(n, vl.list_of(id).size()):

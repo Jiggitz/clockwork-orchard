@@ -95,7 +95,7 @@ func pick(mouse: Vector2) -> String:
 		return ""
 	for id: String in _keeps:
 		var n: Node3D = _keeps[id]
-		if n.visible and _near(n.global_position + Vector3(0, 0.1, 0), 0.17, mouse, 6.0) < INF:
+		if n.visible and _near(n.global_position + Vector3(0, 0.16, 0), 0.24, mouse, 6.0) < INF:
 			return "k:" + id
 	if _near(SHELF_AT + Vector3(0, 1.3, 0), 0.95, mouse, 0.0) < INF:
 		return "shelf"
@@ -201,7 +201,7 @@ func _build_shelf() -> void:
 	for y: float in [0.72, 1.24, 1.76]:
 		Hollowmere._box(st, wood, Vector3(1.7, 0.06, 0.42), Transform3D.IDENTITY, Vector3(0, y, 0))
 		Hollowmere._box(st, wood * 0.8, Vector3(1.7, 0.035, 0.03), Transform3D.IDENTITY, Vector3(0, y - 0.045, 0.2))
-		Hollowmere._box(metal, brass, Vector3(1.62, 0.05, 0.015), Transform3D.IDENTITY, Vector3(0, y + 0.07, 0.2))
+		Hollowmere._box(metal, brass, Vector3(1.62, 0.018, 0.015), Transform3D.IDENTITY, Vector3(0, y + 0.038, 0.205))
 	Hollowmere._box(st, wood * 0.72, Vector3(1.7, 1.5, 0.04), Transform3D.IDENTITY, Vector3(0, 1.45, -0.2))
 	Hollowmere._box(st, wood, Vector3(1.8, 0.12, 0.5), Transform3D.IDENTITY, Vector3(0, 0.06, 0))
 	for s: float in [-1.0, 1.0]:
@@ -216,7 +216,6 @@ func _build_shelf() -> void:
 	cg.mesh = crest
 	cg.material_override = ClockTree.metal(ClockTree.BRASS, 0.26, 0.35)
 	cg.position = Vector3(0, 2.52, -0.19)
-	cg.rotation.x = PI / 2
 	_shelf.add_child(cg)
 	# A slice of the old trunk leans at the foot.
 	_rings = Node3D.new()
@@ -233,6 +232,7 @@ func _build_shelf() -> void:
 		var j := i if row == 0 else (i - 4 if row == 1 else i - 7)
 		var node := _keepsake(ids[i])
 		node.position = Vector3(lerpf(-0.6, 0.6, float(j) / float(n - 1)), [1.79, 1.27, 0.75][row], 0.02)
+		node.scale = Vector3.ONE * 1.55
 		_shelf.add_child(node)
 		_keeps[ids[i]] = node
 	var lamp := OmniLight3D.new()
@@ -344,5 +344,5 @@ func _keepsake(id: String) -> Node3D:
 					Meshes.quad(metal, lean * Vector3(0, y, 0), lean * Vector3(wd * s, y + 0.03, 0), lean * Vector3(wd * s, y + 0.048, 0), lean * Vector3(0, y + 0.02, 0), lean.basis * Vector3(0, 0, 1))
 	_put(st, _mat(0.7), n)
 	_put(metal, _mat(0.3, 0.9), n)
-	_put(glow, _mat(0.3, 0.0, 0.9), n)
+	_put(glow, _mat(0.3, 0.0, 0.22), n)
 	return n
