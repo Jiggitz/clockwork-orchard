@@ -72,7 +72,7 @@ func fresh_state() -> Dictionary:
 		"season_oil": 0.0, "season_blossoms": 0.0, "favors": [], "saved_at": 0.0,
 		"roots": {}, "answers": {}, "read": {"note": 1},
 		"ledger": Ledger.blank(), "tempo": "true_seasons", "fresh_cut": false,
-		"lessons_mode": "", "learned": [], "trinkets": [], "gifted": [],
+		"lessons_mode": "", "learned": [], "lesson_gifts": [], "trinkets": [], "gifted": [],
 		"free_ring": 0, "extra_choice": 0,
 		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story_beat": 0, "demo_end": false,
 		# Hidden for now (Act I Turning Point 1, 0.0.1.12); the endings read them later.
