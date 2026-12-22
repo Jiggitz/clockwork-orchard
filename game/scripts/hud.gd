@@ -1820,7 +1820,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 		"windfall":
 			toast("A windfall basket waits under the Brass Apple", SOFT)
 		"knot":
-			toast("A Knot has opened in the Trunk. Choose a Stray for it in the Almanac." if d.ask else "A Knot has opened in the Trunk.", STRAY)
+			toast("A Knot has opened in the Trunk. Choose a Stray for it in the Almanac, under Strays." if d.ask else "A Knot has opened in the Trunk.", STRAY)
 		"stray":
 			toast("A Stray has sprouted from the Trunk: the %s" % d.name if d.new else "The %s sprouts from its Knot again" % d.name, STRAY)
 		"stray_grown":
