@@ -45,7 +45,12 @@ func press(b: Control) -> void:
 
 
 func find(text: String, root: Node) -> Button:
-	for b: Button in root.find_children("*", "Button", true, false):
+	var all := root.find_children("*", "Button", true, false)
+	# The exact words first, so "Back" is never taken for "Backups".
+	for b: Button in all:
+		if b.is_visible_in_tree() and b.text == text:
+			return b
+	for b: Button in all:
 		if b.is_visible_in_tree() and b.text.begins_with(text):
 			return b
 	return null
@@ -1625,7 +1630,7 @@ func check_main_menu() -> void:
 	presets.load("res://export_presets.cfg")
 	var win := ".".join(Array(ver.split(".")).map(func(p: String) -> String: return str(int(p))))
 	check("the build name comes from project.godot (%s), and Windows says the same" % ver, Game.BUILD == Game.CHANNEL + " " + ver and str(presets.get_value("preset.0.options", "application/file_version", "")) == win)
-	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.13" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
+	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.14" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
 	var bink: BinkBody = main.world.bink
 	check("music at 80 is as loud as 30 used to be, and silent at 0", is_equal_approx(Game.slider_gain("Music", 80), 0.30) and Game.slider_gain("Music", 0) == 0.0 and is_equal_approx(Game.slider_gain("Effects", 80), 0.8))
 	check("Bink is a whole cat: bones (%d), coat, two eyes and collar gears" % bink._bones.size(), bink._bones.size() >= 25 and bink._coat.get_shader_parameter("coat") != null and bink._lids.size() == 2 and bink._gears.size() == 3)
@@ -1739,7 +1744,7 @@ func check_dev() -> void:
 	check("2026storyonly turns on, and the menu offers the story check", "2026storyonly" in Game.dev_codes and in_menu("Story check (dev)") != null)
 	await press(in_menu("Story check (dev)"))
 	await wait(0.5)
-	check("the story check opens in its own save", Game.slot == Game.STORY_SLOT and Game.slot_path(Game.slot).ends_with("story-check.save") and main.hud != null)
+	check("the story check opens in its own save", Game.slot == Game.STORY_SLOT and Game.slot_path(Game.slot).ends_with("story-check/current.save") and main.hud != null)
 	var sc: StoryCheck = main.find_children("*", "StoryCheck", true, false)[0] if not main.find_children("*", "StoryCheck", true, false).is_empty() else null
 	check("with its beat bar", sc != null)
 	var sim: Sim = Game.sim
@@ -1800,7 +1805,7 @@ func check_dev() -> void:
 	main._to_menu()
 	Game.dev_codes.clear()
 	Game.slot = 0
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Game.slot_path(Game.STORY_SLOT)))
+	Game.delete_slot(Game.STORY_SLOT)
 	await wait(0.3)
 	menu.show_main()
 	check("back on the main menu, with no story save in the real slots", menu.page == "main" and Game.latest_slot() == 0 and in_menu("Story check (dev)") == null)
@@ -1824,13 +1829,14 @@ func check_slots() -> void:
 	check("Load opens that slot", Game.playing and Game.slot == 1 and Game.sim.s.ledger.name == "Ada" and main.hud != null and menu.page == "")
 	main._on_chosen("leave", 0)
 	await press(in_menu("New Game"))
-	check("with every slot full, New Game asks which to replace", menu.page == "new" and not Game.playing)
-	await press(in_menu("Replace", "Slot3"))
+	check("with every slot full, New Game asks which to overwrite", menu.page == "new" and not Game.playing and find_text(menu.root, "All available save slots are currently full. Would you like to overwrite a save file?"))
+	await shot("m-full")
+	await press(in_menu("Overwrite", "Slot3"))
 	check("and asks again before replacing", menu.page == "confirm")
 	await press(in_menu("Keep it"))
 	check("Keep it changes nothing", menu.page == "new" and Game.read_slot(3).state.ledger.name == "Cleo")
-	await press(in_menu("Replace", "Slot3"))
-	await press(in_menu("Replace it"))
+	await press(in_menu("Overwrite", "Slot3"))
+	await press(in_menu("Overwrite it"))
 	check("a new orchard waits for its Ledger before it replaces the old one", Game.slot == 3 and not Game.sim.s.ledger.signed and Game.read_slot(3).state.ledger.name == "Cleo")
 	main._on_chosen("leave", 0)
 	check("leaving early keeps the old orchard", Game.read_slot(3).state.ledger.name == "Cleo")
@@ -1838,7 +1844,7 @@ func check_slots() -> void:
 	await press(in_menu("Delete", "Slot3"))
 	check("Delete asks first", menu.page == "confirm" and not Game.look_at_slot(3).is_empty())
 	await press(in_menu("Delete it"))
-	check("then empties the slot, backup and all", Game.look_at_slot(3).is_empty() and not FileAccess.file_exists(Game.slot_path(3) + ".bak") and Game.read_slot(1).state.ledger.name == "Ada")
+	check("then empties the slot, backup and all", Game.look_at_slot(3).is_empty() and not DirAccess.dir_exists_absolute(Game.slot_dir(3)) and Game.read_slot(1).state.ledger.name == "Ada")
 	# The backup.
 	Game.open_slot(1)
 	Game.sim.s.grafts = 5
@@ -1846,14 +1852,14 @@ func check_slots() -> void:
 	Game.sim.s.grafts = 6
 	Game.save()
 	Game.playing = false
-	check("each save keeps the one before it", int(Game._read_save(Game.slot_path(1)).grafts) == 6 and int(Game._read_save(Game.slot_path(1) + ".bak").grafts) == 5)
+	check("each save keeps the one before it", int(Game._read_save(Game.slot_path(1)).grafts) == 6 and int(Game._read_save(Game.backup_path(1, 1)).grafts) == 5)
 	spoil(Game.slot_path(1))
 	await press(in_menu("Back"))
 	await press(in_menu("Load Game"))
 	await press(in_menu("Load", "Slot1"))
 	check("a damaged save opens from its backup", Game.slot == 1 and Game.rescued and int(Game.sim.s.grafts) == 5)
 	Game.save()
-	check("and the damaged file never becomes the backup", int(Game._read_save(Game.slot_path(1) + ".bak").grafts) == 5 and not Game.look_at_slot(1).rescued and FileAccess.file_exists(Game.slot_path(1) + ".broken"))
+	check("and the damaged file never becomes the backup", int(Game._read_save(Game.backup_path(1, 1)).grafts) == 5 and not Game.look_at_slot(1).rescued and FileAccess.file_exists(Game.slot_dir(1) + "/damaged.save"))
 	DirAccess.remove_absolute(Game.slot_path(1))
 	Game.opts.change("gameplay", "autosave", 30)
 	Game._save_t = 29.9
@@ -1862,13 +1868,115 @@ func check_slots() -> void:
 	Game.opts.reset("gameplay")
 	main._on_chosen("leave", 0)
 	spoil(Game.slot_path(2))
-	spoil(Game.slot_path(2) + ".bak")
-	check("with both files damaged, the slot says so and isn't reused", Game.look_at_slot(2).has("broken") and Game.empty_slot() == 3 and Game.latest_slot() == 1)
+	for i in range(1, Game.BACKUPS + 1):
+		if FileAccess.file_exists(Game.backup_path(2, i)):
+			spoil(Game.backup_path(2, i))
+	check("with every file damaged, the slot says so and isn't reused", Game.look_at_slot(2).has("broken") and Game.empty_slot() == 3 and Game.latest_slot() == 1)
 	await press(in_menu("Load Game"))
 	check("and can only be deleted", in_menu("Load", "Slot2") == null and in_menu("Delete", "Slot2") != null)
 	for n in range(1, 4):
 		Game.delete_slot(n)
 	main._to_menu()
+	await check_playthroughs()
+	check_flat_slots()
+	main._to_menu()
+
+
+## Closing the game with something on the screen loses none of it (Rob, 0.0.1.14).
+func check_air() -> void:
+	var sim := Sim.new(Game.balance)
+	var hd := sim.hands
+	sim.s.season = 3
+	hd.gilded = 1.0
+	hd.mites = [{"branch": "bloom", "left": 41.0}]
+	hd.surge = {"branch": "sap_tap", "warn": 0.5}
+	hd.jam = 2.0
+	hd.visitor = {"left": 33.0, "ticking": 12.0, "big": true}
+	hd.blooms_open = 2
+	hd.squeak = "x"
+	hd.keep_air()
+	var state: Variant = JSON.parse_string(JSON.stringify(sim.s))
+	var b := Sim.new(Game.balance, state).hands
+	check("mites, a jam, a surge, the Night Visitor and a Gilded Gear are there after a reload", b.mites == hd.mites and b.jam == 2.0 and b.surge.branch == "sap_tap" and b.visitor == hd.visitor and b.gilded > 0.0 and b.blooms_open == 2 and b.squeak == "x")
+	check("with a fair chance to answer the quick ones", b.surge.warn == float(b.cfg.surge_warn) and b.gilded == float(b.cfg.gilded_fall))
+	b.tick(30.0)
+	check("they wait until the orchard can be seen", b.waking and b.mites.size() == 1 and not b.surge.is_empty() and float(b.visitor.left) == 33.0 and b.gilded > 0.0)
+	b.waking = false
+	b.tick(6.0)
+	check("then go on as before", b.surge.is_empty() and b.gilded < 0.0 and b.jam == 0.0 and float(b.visitor.left) == 27.0 and float(b.mites[0].left) == 35.0)
+	var gone := Sim.new(Game.balance, state)
+	gone.s.season = 0
+	gone.hands.air_after_away()
+	check("a winter that ends while away takes them with it", gone.hands.mites.is_empty() and gone.hands.surge.is_empty() and gone.hands.visitor.is_empty())
+
+
+## One slot for each playthrough, in a folder of its own, with nine rotating backups (Rob, 0.0.1.14).
+func check_playthroughs() -> void:
+	var menu: Menu = main.menu
+	for who: Array in [[1, "Ada"], [2, "Bram"], [3, "Cleo"]]:
+		menu.show_main()
+		await press(in_menu("New Game"))
+		Game.sim.sign_ledger(who[1], "Female")
+		Game.sim.begin_lessons("teach")
+		for i in 3:
+			Game.save()
+		check("New Game number %d keeps to slot %d" % [who[0], who[0]], Game.slot == who[0] and Game.latest_slot() == who[0] and Game.read_slot(who[0]).state.ledger.name == who[1] and range(who[0] + 1, 4).all(func(n: int) -> bool: return Game.look_at_slot(n).is_empty()))
+		main._on_chosen("leave", 0)
+	Game.open_slot(1)
+	for i in 130:
+		Game.sim.s.played = 1000.0 + i * 60.0
+		Game.save()
+	Game.playing = false
+	var ages: Array = Game.backups(1).map(func(d: Dictionary) -> float: return 1000.0 + 129 * 60.0 - float(d.state.played))
+	var gaps: Array = range(2, ages.size()).map(func(i: int) -> float: return ages[i] - ages[i - 1])
+	check("nine backups, the newest from one save ago and the rest ten minutes apart %s" % [ages], ages.size() == 9 and ages[0] == 60.0 and gaps.all(func(g: float) -> bool: return g >= Game.BACKUP_SPACING and g <= Game.BACKUP_SPACING + 120.0))
+	check("a playthrough's folder holds only its own saves", DirAccess.get_files_at(Game.slot_dir(1)).size() == 10 and Game.backups(1).all(func(d: Dictionary) -> bool: return d.state.ledger.name == "Ada"))
+	menu.show_main()
+	await press(in_menu("Load Game"))
+	await press(in_menu("Backups", "Slot1"))
+	check("Backups lists all nine", menu.page == "backups" and range(1, 10).all(func(i: int) -> bool: return in_menu("Go back to this", "Backup%d" % i) != null))
+	await shot("m-backups")
+	var want := float(Game.backups(1)[4].state.played)
+	var latest := float(Game.read_slot(1).state.played)
+	await press(in_menu("Go back to this", "Backup5"))
+	await press(in_menu("Cancel"))
+	check("Cancel goes back to the list", menu.page == "backups" and not Game.playing)
+	await press(in_menu("Go back to this", "Backup5"))
+	await shot("m-backup-ask")
+	await press(in_menu("Go back"))
+	check("an older save opens, in the same slot", Game.playing and Game.slot == 1 and absf(float(Game.sim.s.played) - want) < 5.0)
+	for i in 5:
+		Game.save()
+	check("and the save it replaced is still among the backups", Game.backups(1).any(func(d: Dictionary) -> bool: return float(d.state.played) == latest))
+	main._on_chosen("leave", 0)
+	Game.new_orchard(1)
+	Game.sim.sign_ledger("Dora", "Female")
+	Game.sim.begin_lessons("teach")
+	Game.save()
+	check("an overwritten playthrough leaves nothing behind", Game.read_slot(1).state.ledger.name == "Dora" and Game.backups(1).is_empty() and not DirAccess.dir_exists_absolute(Game._old_dir(1)))
+	Game.playing = false
+	DirAccess.rename_absolute(Game.slot_dir(2), Game._old_dir(2))
+	Game._mend_slot(2)
+	check("an overwrite cut short gives the old playthrough back", Game.read_slot(2).state.ledger.name == "Bram")
+	for n in range(1, 4):
+		Game.delete_slot(n)
+
+
+## Saves from 0.0.1.13 and before move into the new folders.
+func check_flat_slots() -> void:
+	var sim := Sim.new(Game.balance)
+	sim.sign_ledger("Ada", "Female")
+	var flat: String = Game.home + "saves/slot1.save"
+	sim.s.grafts = 7
+	Game._write(flat, sim.s)
+	sim.s.grafts = 6
+	Game._write(flat + ".bak", sim.s)
+	Game._bring_flat_slots()
+	var away: String = Game.home + "saves/before 0.0.1.14/"
+	check("an older version's slot moves into its folder, backup too", int(Game.read_slot(1).state.grafts) == 7 and int(Game.backups(1)[0].state.grafts) == 6 and not FileAccess.file_exists(flat))
+	check("and the original files are kept", FileAccess.file_exists(away + "slot1.save") and FileAccess.file_exists(away + "slot1.save.bak"))
+	Game.delete_slot(1)
+	Game._wipe(Game.home + "saves/before 0.0.1.14")
 
 
 ## Moves every setting off its default.
@@ -2087,6 +2195,7 @@ func _run() -> void:
 	check_tempos()
 	check_lessons()
 	check_ledger_save()
+	check_air()
 	await wait(1.5)
 	if Game.args.has("oldhome"):
 		check("the old orchard is in slot 1, and its first copy stays", not Game.read_slot(1).is_empty() and FileAccess.file_exists(Game.args.oldhome + "/orchard.json"))

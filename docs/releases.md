@@ -2,6 +2,15 @@
 
 The build name has one source: `application/config/version` in game/project.godot, shown as "Pre Release Beta <version>" (Game.CHANNEL). The window title, the main menu, the pause menu, saves and the Ledger all read it. The Windows file version in export_presets.cfg must match it with plain numbers (0.0.1.02 becomes 0.0.1.2); the smoke test checks that.
 
+## Pre Release Beta 0.0.1.14
+
+Windows file version 0.0.1.14. Not built yet.
+
+- **One slot for each playthrough (Rob):** New Game takes slot 1, then 2, then 3, and every save of that playthrough stays in its slot's folder: the current save and nine rotating backups about ten minutes of play apart. With every slot full, New Game asks which to overwrite. Load Game has Backups (go back to an older save) and Delete (the whole folder). Saves from older versions move into the folders by themselves. Full note: docs/saves.md.
+- **Nothing in the air is lost on closing:** Rust Mites, a jam, a Stillness surge, the Night Visitor and a Gilded Gear are saved and come back (`Hands.keep_air`).
+- **Notices keep clear of an open menu or card** at every UI scale (`Hud._place_toasts`), and **Bink's speech bubble** finds a spot off the medallions, the Chime Clock and the other fixed parts (`Hud._clear_spot`).
+- **The Night Visitor's meter** sits on a dark brass-edged plate, so its words read against snow.
+
 ## Pre Release Beta 0.0.1.13
 
 Windows file version 0.0.1.13. Built and signed on 2026-12-22 from 3cbfbe3.
