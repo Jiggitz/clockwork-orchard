@@ -288,6 +288,9 @@ func _ready() -> void:
 		sim.hands._visitor_starts(true)
 		sim.hands.visitor.ticking = 24.0
 		await get_tree().create_timer(1.0).timeout
+		if hud.veil.visible:
+			hud.close_modal()
+			await get_tree().create_timer(0.6).timeout
 		await _shot("%s-visitor-town" % tag)
 		print("LOOK-DONE fails=", fails)
 		get_tree().quit()
