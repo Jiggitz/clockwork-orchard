@@ -173,7 +173,7 @@ Errands keep running while the game is closed, up to the mainspring hold. Bink's
 
 ## 10. Collections and secrets
 
-- **The Fruit Almanac:** a page for every Fruit type, Mark and hybrid, filled in as you find them, with grey silhouettes for those still missing. Completing a row gives a Trinket. Kept in Wren's Archive once Wren arrives; Bink keeps it until then.
+- **Marked Fruit (a chapter of the Almanac):** a page for every Fruit type, Mark and hybrid, filled in as you find them, with gray silhouettes for those still missing. Completing a row gives a Trinket. Kept in the Almanac, under Collections.
 - **Hallmarks** for secrets, each with a funny or touching line: click Bink ten times in a row; wind a Clean Strike run of 50; leave a whole winter untouched; enter a Gilded, Rain-kissed, Frosted Fruit at the Fair; find every hybrid; feed the Night Visitor a Gilded Fruit (it does not eat it, but it bows).
 - **Journal pages in events:** a page can come out of a Storm-charged Fruit, off a Rust Mite, or from a ferry crate, so active play moves the story.
 

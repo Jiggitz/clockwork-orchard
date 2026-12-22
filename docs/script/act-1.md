@@ -196,7 +196,7 @@ PART 4: THE FIRST PRUNE
 
 --- Right after the first Prune ---
 [L0096] BINK (sad): There. Small again, but it remembers. Watch how quickly it comes back.
-[L0097] BINK (happy): And there was a page tucked in the bark! I've put it in the Archive.
+[L0097] BINK (happy): And there was a page tucked in the bark! I've put it in the Almanac.
 
 --- Journal page: "Tucked in the bark" ---
 [L0098] (page title) Tucked in the bark
@@ -248,16 +248,16 @@ PART 5: THE FIRST THAW RING
 [L0124] (  answer to reply 2) MARROW (happy): Ha! Then you know half the trade already.
 [L0125] (YOUR REPLY 3) The tree keeps me busy.
 [L0126] (  answer to reply 3) MARROW (neutral): Aye. It kept her busy too.
-[L0127] MARROW (neutral): Do me a Favor, {name}, and I'll make it worth your while. It's written up in the Archive.
+[L0127] MARROW (neutral): Do me a Favor, {name}, and I'll make it worth your while. It's pinned up in Hollowmere, at the market.
 
---- Marrow's Favors (in the Archive) ---
+--- Marrow's Favors (at the market in Hollowmere) ---
 [L0128] (Favor name) Something for the hinges
 [L0129] (Favor task) Make 13,000 Oil in one season.
 [L0130] (Favor name) Supper for the second hive
 [L0131] (Favor task) Open 20,000 Blossoms in one season.
 
 --- Reminder ---
-[L0132] (message) Marrow has a Favor to ask. Look in the Archive.
+[L0132] (message) Marrow has a Favor to ask. Look at the market in Hollowmere.
 [L0133] (message) Marrow shares a Schematic. Look at the Workbench.
 
 --- Marrow's first Favor is done ---
@@ -272,7 +272,7 @@ PART 5: THE FIRST THAW RING
 [L0142] (  answer to reply 2) MARROW (annoyed): No. None of us did. We liked the sunshine too well.
 [L0143] (YOUR REPLY 3) I should get back to the tree.
 [L0144] (  answer to reply 3) MARROW (neutral): Go on, then, {lad}. The bees and I will be here.
-[L0145] MARROW (neutral): There's a second hive, if you can spare the Blossoms. I've left another Favor in the Archive.
+[L0145] MARROW (neutral): There's a second hive, if you can spare the Blossoms. I've left another Favor at the market.
 
 --- Marrow's Honey Cart ---
 [L0146] BINK (happy): Marrow's opened his Honey Cart for you. It's in Hollowmere, and it sells Wax Seals, Tonics, Frost Wards and the Oil Can, if you have the Pennies.
@@ -407,7 +407,7 @@ ANY TIME: BINK'S REPORT (WHEN YOU COME BACK AFTER BEING AWAY)
 ======================================================================
 ANY TIME: THE ARCHIVE
 ======================================================================
-[L0219] (caption beside Ottilie in the Archive) Ottilie Vane, clockmaker of Hollowmere. Nobody has seen her since the tree was wound.
+[L0219] (caption beside Ottilie in the Almanac, under People) Ottilie Vane, clockmaker of Hollowmere. Nobody has seen her since the tree was wound.
 
 ======================================================================
 ANY TIME: BINK'S IDLE CHATTER

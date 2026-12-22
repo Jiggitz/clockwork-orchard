@@ -11,7 +11,7 @@ The full script is in `docs/script/` (Acts I to V and every ending). Where this 
 - **Smaller secrets.** Wren hid the page that proves the endless summer. Bell built a small regulator of her own. Ottilie herself fitted the lock on Bink's memory.
 - **Thirteen Turning Points** feed four saved values: Overwind (hidden; control, force or secrecy), Bink's Trust, the Open Ledger (who was told the truth) and Roots. See `docs/script/README.md`.
 - **Endings.** Five earned endings (A Real Winter, Come and See It With Me, First Snow, The Kept Secret, The Long Way Up), the three "who is waiting" scenes, and one failure, **One More Turn**, offered only at Overwind 5 or more. After the failure the player winds back to the Heartwood door. This replaces the old rule that no ending is a failure.
-- **Replays.** The Archive's "Remember the First Snow" replays only the last two Turning Points. A different path through the first eleven needs a new game.
+- **Replays.** The Almanac's "Remember the First Snow" replays only the last two Turning Points. A different path through the first eleven needs a new game.
 - **Every act ends on a cliffhanger**, and no question is opened that the story does not answer on screen.
 - **Spelling is American** and the streak is the **Wind Streak**.
 - **Romance tone.** After a successful romance the dialogue is very steamy but never explicit: heavy attraction, blushing, heat, and every scene fades to black (`docs/script/romance.md`). This replaces "a kiss at most" below. Rob may add an adults-only DLC later; the fade points are where it would attach.
@@ -183,7 +183,7 @@ That makes 2 x 3 = **6 main endings**, each with its own final scene. Every one 
 - **Any player can romance anyone romanceable**: the apprentice is never seen, and no option depends on their identity. Identity only changes pronouns and terms of address.
 - **Tempo never changes the story:** all endings, romances and pages are reachable on every Tempo (new-game.md).
 - **Roots never go down** from a reply. A guarded reply just grows them less, so players can't ruin a friendship by accident.
-- **Seeing other endings without a 50-hour replay:** after the main ending, Wren's Archive offers **Remember the First Snow**, which replays the Plea with your current Roots and choices. Endings seen this way count toward the archive. A new save is never required.
+- **Seeing other endings without a 50-hour replay:** after the main ending, the Almanac offers **Remember the First Snow**, which replays the Plea with your current Roots and choices. Endings seen this way count toward the Almanac. A new save is never required.
 - **Bink** has no Roots: she is always on your side, in every ending.
 - **Ottilie's Roots** (postgame only): Budding opens her commissions, Rooted gives her personal Schematics (her best Contraptions), Entwined opens her romance under the rule above.
 - **Postgame villagers** in the three new valleys get Roots up to Rooted+ (friendship) but are not romanceable, so the romance cast stays small and well written.
@@ -249,4 +249,4 @@ The Underworks should feel like a promise kept, not a surprise feature:
 
 ## Tone
 
-Warm, a little melancholy, hopeful. Short writing, never walls of text: one journal page is a few sentences plus a sketch. Players who skip the story still enjoy the game, and players who read it get a real payoff. Wren's archive lets players reread everything.
+Warm, a little melancholy, hopeful. Short writing, never walls of text: one journal page is a few sentences plus a sketch. Players who skip the story still enjoy the game, and players who read it get a real payoff. The Almanac lets players reread everything.
