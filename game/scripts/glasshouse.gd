@@ -16,6 +16,8 @@ const ROSE_GEAR := 4.2
 const ROSE_DIAL := 3.5
 const ROSE_HUB := 1.4
 
+const SUN_TO := Vector3(-0.5894, 0.6347, 0.4987)   ## towards the sun, as the World sets its light
+
 var raining := false            ## the Skies say when rain is running down the panes
 var _wet := 0.0
 var _far: ShaderMaterial        ## the far side of the dome, and all of it from indoors
@@ -23,6 +25,9 @@ var _near: ShaderMaterial       ## the near side, seen from outside
 var _spin: Array = []           ## the crown's gears: [node, its resting basis, turns a second]
 var _turned := 0.0
 var _vane: Node3D
+var _shaft: ShaderMaterial      ## the shafts of sunlight that fall through the sunward windows
+var _shaft_power := 0.0
+var shafts := true              ## off below the High setting
 var _heavy: SurfaceTool         ## bars thick enough to throw a shadow worth drawing
 var _light: SurfaceTool         ## fine work that throws none
 
@@ -72,6 +77,7 @@ func build(brass: Material, copper: Material, dark: Material) -> void:
 	_build_wall()
 	_build_glass()
 	_build_crown(brass, copper, dark)
+	_build_shafts()
 
 
 func _add(mesh: Mesh, mat: Material, shadow: bool, to: Node3D = null) -> MeshInstance3D:
@@ -322,6 +328,58 @@ func set_look(l: Dictionary, sky_sun: Vector3) -> void:
 	glass("sun_dir", sky_sun)
 	var mid: Color = l.mid
 	glass("backlight", mid.get_luminance() * 0.9 + 0.06)
+	_shaft_power = clampf(float(l.sun_e) / 1.9, 0.0, 1.2) if shafts else 0.0
+	_shaft.set_shader_parameter("sun_col", l.sun)
+	_shaft.set_shader_parameter("power", _shaft_power * (1.0 - 0.7 * _wet))
+
+
+# --- Sun shafts ------------------------------------------------------------------------
+
+## One sleeve of lit air from an outline on the glass down the sun's path to the floor.
+func _sleeve(st: SurfaceTool, rim: Array, tint: Color) -> void:
+	var mid := Vector3.ZERO
+	for p: Vector3 in rim:
+		mid += p / rim.size()
+	var feet: Array = []
+	var outs: Array = []
+	for p: Vector3 in rim:
+		feet.append(p - SUN_TO * (p.y - 0.03) / SUN_TO.y)
+		var o: Vector3 = p - mid
+		outs.append((o - SUN_TO * o.dot(SUN_TO)).normalized())
+	for k in rim.size():
+		var m := (k + 1) % rim.size()
+		var q := [rim[k], rim[m], feet[m], feet[k]]
+		var n := [outs[k], outs[m], outs[m], outs[k]]
+		var v := [0.0, 0.0, 1.0, 1.0]
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			st.set_color(tint)
+			st.set_uv(Vector2(0.0, v[i]))
+			st.set_normal(n[i])
+			st.add_vertex(q[i])
+
+
+func _build_shafts() -> void:
+	var st := Meshes.begin()
+	var t0 := -A1 * TK
+	var sunward := atan2(SUN_TO.z, SUN_TO.x)
+	for i in RIBS:
+		var off := absf(wrapf(TAU * (i + 1.0) / RIBS - sunward, -PI, PI))
+		if off > 1.25:
+			continue
+		# Every lancet lets a pale shaft in, and the roundel a coloured one.
+		for xa: float in [-0.375, -0.125, 0.125, 0.375]:
+			var xy: Array = [Vector2(xa + 0.085, t0 + 0.03)]
+			for q: Vector2 in _arch(xa, 0.085, 4):
+				xy.append(q)
+			xy.append(Vector2(xa - 0.085, t0 + 0.03))
+			_sleeve(st, _in_bay(i, xy, -0.12)[0], Color(1.0, 0.92, 0.78))
+		var ring := _in_bay(i, _circle(Vector2(0.0, 0.559), 0.19, 14), -0.12)[0] as Array
+		ring.pop_back()
+		_sleeve(st, ring, [Color(1.0, 0.78, 0.36), Color(1.0, 0.42, 0.34), Color(1.0, 0.56, 0.66)][i % 3])
+	_shaft = ShaderMaterial.new()
+	_shaft.shader = preload("res://shaders/shaft.gdshader")
+	_shaft.render_priority = -1
+	_add(st.commit(), _shaft, false)
 
 
 # --- The crown -------------------------------------------------------------------------
@@ -385,3 +443,4 @@ func advance(dt: float, t: float, life: float) -> void:
 	if _wet != goal:
 		_wet = move_toward(_wet, goal, dt * 0.25)
 		glass("wet", _wet)
+		_shaft.set_shader_parameter("power", _shaft_power * (1.0 - 0.7 * _wet))

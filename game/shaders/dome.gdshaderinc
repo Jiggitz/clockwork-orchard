@@ -24,6 +24,7 @@ const vec3 COBALT = vec3(0.07, 0.20, 0.66);
 const vec3 LEAF = vec3(0.22, 0.60, 0.16);
 const vec3 ROSE = vec3(0.98, 0.42, 0.56);
 const vec3 OPAL = vec3(0.96, 0.90, 0.74);
+const vec3 BRASS_GLASS = vec3(0.80, 0.52, 0.17);   // the lancets' margins, the colour of the frame
 const vec3 VIOLET = vec3(0.40, 0.16, 0.62);
 
 struct Pane {
@@ -117,14 +118,14 @@ Pane dome_pane(vec3 p) {
 		float e = min(min(abs(d_m), abs(d_s)), min(min(abs(d_l), abs(d_c1)), min(abs(d_c2), DOME_T_RING - t)));
 		float side = step(0.0, x) + 2.0 * step(0.0, xs);
 		if (d_l < 0.0) {
-			// A clear lancet inside a margin of coloured glass, with a jewel in each lower corner.
+			// A clear lancet inside a margin of brass-coloured glass, with a gold jewel in each lower corner.
 			float m = 0.021;
 			float in_l = -d_l - m;
 			if (in_l < 0.0) {
 				float low = t - t0;
 				bool corner = low < m && dome_arch(xl, t, 0.125) > -m;
 				bool cap = t > 0.0 && abs(xl) < 0.012 + (0.2165 - t) * 0.12;
-				o.col = corner ? GOLD : (cap ? AMBER : (mod(side, 2.0) < 0.5 == (mod(bay, 2.0) < 0.5) ? RUBY : COBALT));
+				o.col = corner || cap ? GOLD : BRASS_GLASS;
 				o.stain = 1.0;
 				float seg = abs(fract((t - t0) * 9.0) - 0.5) / 9.0;
 				e = min(min(e, -in_l), t > 0.0 || corner ? 1.0 : seg);

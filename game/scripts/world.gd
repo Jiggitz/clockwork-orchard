@@ -955,9 +955,10 @@ func apply_options(o: Settings) -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if g.shadows == "low" else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA][tier])
 	# The glass follows the shadows' setting: plain on Off and Low, bevels and coloured sunlight from
-	# Medium, rain on the panes and glittering frost from High.
+	# Medium, rain on the panes, glittering frost and shafts of sunlight from High.
 	glasshouse.glass("fine", [0, 0, 1, 2, 2][["off", "low", "medium", "high", "ultra"].find(g.shadows)])
 	_glass_light = 0.0 if tier == 0 else 1.0
+	glasshouse.shafts = tier >= 2
 	if not look.is_empty():
 		_apply_look()
 	vp.msaa_3d = {"msaa2": Viewport.MSAA_2X, "msaa4": Viewport.MSAA_4X}.get(g.aa, Viewport.MSAA_DISABLED)
