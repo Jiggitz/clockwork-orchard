@@ -127,7 +127,7 @@ func show_main() -> void:
 	v.add_child(gap)
 	var last := Game.latest_slot()
 	var fresh := _big("New Game", _new_game)
-	var go := _big("Continue", func() -> void: chosen.emit("load", last))
+	var go := _big("Continue Game", func() -> void: chosen.emit("load", last))
 	go.disabled = last == 0
 	go.focus_mode = Control.FOCUS_NONE if last == 0 else Control.FOCUS_ALL
 	var list: Array[Button] = [fresh, go, _big("Load Game", show_load), _big("Settings", show_settings)]
@@ -220,21 +220,6 @@ func _slots(replacing: bool) -> void:
 	if replacing:
 		v.add_child(para("All available save slots are currently full. Would you like to overwrite a save file?", 760, 17, CREAM))
 	var first: Button = null
-	var last := Game.latest_slot()
-	if not replacing and last > 0:
-		# Straight back into the orchard that was played last, as on the main menu.
-		var row := HBoxContainer.new()
-		row.name = "Latest"
-		row.add_theme_constant_override("separation", 14)
-		v.add_child(row)
-		first = _b("Continue", func() -> void: chosen.emit("load", last), 170)
-		first.add_theme_font_size_override("font_size", 19)
-		row.add_child(first)
-		var st: Dictionary = Game.read_slot(last).state
-		var who := label("%s, saved %s" % [_slot_name(st), _when(st)], 16, SOFT)
-		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		who.clip_text = false
-		row.add_child(who)
 	for n in range(1, Game.SLOTS + 1):
 		var got := Game.look_at_slot(n)
 		var p := PanelContainer.new()
