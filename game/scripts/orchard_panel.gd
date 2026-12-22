@@ -26,6 +26,8 @@ static func fill(hud: Hud) -> void:
 		pick.disabled = not orc.o.bud_ready
 		bud_l.text = "Ready: pick it for %d Graft%s. Every third bud brings a cutting too." % [int(orc.cfg.bud_grafts), "" if int(orc.cfg.bud_grafts) == 1 else "s"] if orc.o.bud_ready else "Swelling. Ready in %s." % Sim.clock(orc.bud_left()))
 
+	KeepingPanel.seed_section(hud)
+
 	# The Grafting Bench.
 	hud.panel_body.add_child(hud.label("The Grafting Bench", 19, Hud.TEAL, true))
 	var tries := int(orc.o.tries)
@@ -89,6 +91,8 @@ static func fill(hud: Hud) -> void:
 			if orc.o.plain.has(d.stat):
 				bits.append("%s %s×" % [d.name, str(snappedf(float(orc.o.plain[d.stat]), 0.01))])
 		hud.panel_body.add_child(hud.para("Strengthened: " + ", ".join(bits) + " (each up to 1.2×).", 420, 14))
+
+	KeepingPanel.bind_section(hud)
 
 	# Hybrids found.
 	var found: Array = orc.o.hybrids

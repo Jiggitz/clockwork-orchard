@@ -239,7 +239,7 @@ func _tick_winter() -> void:
 
 ## The gold zone as a share of the dial, near its top.
 func zone() -> float:
-	return float(cfg.zone) * (1.0 + float(sim.tp.get("zone_wide", 0.0)))
+	return float(cfg.zone) * (1.0 + float(sim.tp.get("zone_wide", 0.0))) * sim.stat("zone")
 
 
 ## frac is how far the dial was wound when released (above 1.0 means overwound).
@@ -258,7 +258,8 @@ func strike(frac: float, beat := 0, quick := false) -> Dictionary:
 		return {"kind": "jam", "n": 0.0}
 	var clean := easy() or frac >= 1.0 - zone()
 	if not clean:
-		h.run = 0
+		if not sim.keeping.forgive_miss():
+			h.run = 0
 		return {"kind": "plain", "n": sim.tend()}
 	var run := 0 if easy() else int(h.run)
 	var mul := streak_mul(run)
@@ -285,6 +286,7 @@ func strike(frac: float, beat := 0, quick := false) -> Dictionary:
 		h.run = int(h.run) + 1
 		h.best_run = maxi(int(h.best_run), int(h.run))
 		run_marks()
+		sim.keeping.note_clean_strike()
 	h.strikes = int(h.strikes) + 1
 	sim.event.emit("strike", {"run": int(h.run), "mul": mul})
 	return {"kind": "clean", "n": n, "run": int(h.run), "mul": mul, "spread": spread}
@@ -811,6 +813,17 @@ func lesson_gift(id: String) -> void:
 			OrchardPanel.chosen = sim.orchard.cfg.first_pair.duplicate()
 		"fork":
 			sim.s.grafts = int(sim.s.grafts) + 1
+		"lean":
+			sim.s.grafts = int(sim.s.grafts) + 2
+		"year":
+			sim.give_box("tin", false)
+		"seedworks":
+			# A tenth of what the Cradle asks for, carried up by Bink.
+			sim.gain("gears", float(sim.keeping.k.seed_ask.get("gears", 0.0)) * 0.1)
+		"cards":
+			sim.skies.k.swaps = int(sim.skies.k.swaps) + 1
+		"binding":
+			sim.orchard.add_cutting(sim.orchard._random_kind())
 		"hillside":
 			# Pennies back for the first thing set down, and the basket ready to gather.
 			sim.town.add_pennies(20)

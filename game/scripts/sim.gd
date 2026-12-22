@@ -21,6 +21,7 @@ var hands: Hands               ## active play: Clean Strikes, branch actions, ev
 var skies: Skies               ## the sky, Marks, Golden Hour, Pocket Tools
 var town: Town                 ## Pennies, market, Honey Cart, Errands, Trials, the Fair
 var orchard: Orchard           ## the Graft Sapling, the Grafting Bench, Branch Forks
+var keeping: Keeping           ## the Leaning, the Year Ahead, punch cards, Binding, the seed-works
 var valley: Valley             ## Mending Hollowmere, Stilled Moments, the Keepsake Shelf
 var _share := 1.0              ## how much of the tick rate holds while away
 
@@ -43,6 +44,7 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 	skies = Skies.new(self)
 	town = Town.new(self)
 	orchard = Orchard.new(self)
+	keeping = Keeping.new(self)
 	valley = Valley.new(self)
 	for y in YIELDS:
 		net[y] = 0.0
@@ -66,7 +68,7 @@ func fresh_state() -> Dictionary:
 		"ledger": Ledger.blank(), "tempo": "true_seasons", "fresh_cut": false,
 		"lessons_mode": "", "learned": [], "trinkets": [], "gifted": [],
 		"free_ring": 0, "extra_choice": 0,
-		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "valley": {}, "story_beat": 0, "demo_end": false,
+		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "story_beat": 0, "demo_end": false,
 		# Hidden for now (Act I Turning Point 1, 0.0.1.12); the endings read them later.
 		"overwind": 0, "bink_trust": 0,
 	}
@@ -132,6 +134,8 @@ func recalc() -> void:
 	if orchard:
 		_apply(orchard.fx())
 		_apply(orchard.fork_fx())
+	if keeping:
+		_apply(keeping.fx())
 	if valley:
 		_apply(valley.fx())
 
@@ -162,7 +166,8 @@ func season() -> String:
 func season_len(name := "") -> float:
 	if name == "":
 		name = season()
-	return float(bal.season_seconds) * stat("len_" + name)
+	var extra := keeping.season_extra() if keeping and name == season() else 0.0
+	return float(bal.season_seconds) * stat("len_" + name) + extra
 
 
 func _season_fx(k: String) -> float:
@@ -240,6 +245,7 @@ func tick(dt: float) -> void:
 	skies.tick(dt)
 	town.tick(dt)
 	orchard.tick(dt)
+	keeping.tick(dt)
 	valley.tick(dt)
 	if not away:
 		_tick_frost(dt)
@@ -316,6 +322,7 @@ func _next_season() -> void:
 	s.seasons_seen = int(s.seasons_seen) + 1
 	s.season_oil = 0.0
 	s.season_blossoms = 0.0
+	keeping.on_season()
 	event.emit("season", {"season": season()})
 
 
@@ -591,6 +598,7 @@ func prune() -> bool:
 	skies.on_prune()
 	town.on_prune()
 	orchard.on_prune()
+	keeping.on_prune()
 	recalc()
 	add_craft(float(bal.keeper.prune_craft))
 	event.emit("pruned", {"grafts": g})
@@ -608,9 +616,19 @@ func _roll_offer(n: int) -> Array:
 		if not t.id in s.traits:
 			left.append(t.id)
 	var pick: Array = []
+	# A leaning tree is always offered one of its own style, while any are left.
+	var own: Array = left.filter(func(id: String) -> bool: return keeping != null and trait_by(id).style == keeping.k.leaning)
+	if not own.is_empty():
+		pick.append(own[rng.randi() % own.size()])
+		left.erase(pick[0])
 	while pick.size() < n and not left.is_empty():
 		pick.append(left.pop_at(rng.randi() % left.size()))
 	return pick
+
+
+## What a trait costs in Grafts: more for a style the tree does not lean toward.
+func trait_cost(t: Dictionary) -> int:
+	return keeping.trait_cost(t) if keeping else int(t.cost)
 
 
 func trait_by(id: String) -> Dictionary:
@@ -622,9 +640,9 @@ func trait_by(id: String) -> Dictionary:
 
 func take_trait(id: String) -> bool:
 	var t := trait_by(id)
-	if t.is_empty() or not id in s.offer or int(s.grafts) < int(t.cost):
+	if t.is_empty() or not id in s.offer or int(s.grafts) < trait_cost(t):
 		return false
-	s.grafts = int(s.grafts) - int(t.cost)
+	s.grafts = int(s.grafts) - trait_cost(t)
 	s.traits.append(id)
 	s.offer.erase(id)
 	recalc()
@@ -890,6 +908,12 @@ func stat_of(k: String) -> float:
 					return 1.0
 			return 0.0
 		"sapling": return 1.0 if orchard.planted() else 0.0
+		"lean_open": return 1.0 if keeping.k.lean_open else 0.0
+		"year_offer": return 1.0 if keeping.year_choice_waits() else 0.0
+		"seed_found": return 1.0 if keeping.k.seed_found else 0.0
+		"seed_parts": return keeping.k.seed_parts.size()
+		"bind_open": return 1.0 if keeping.k.bind_open else 0.0
+		"heartseed": return 1.0 if keeping.k.heartseed else 0.0
 		"spyglass_ready": return 1.0 if valley.view_open() else 0.0
 		"mending_ready": return s.valley.lists.size()
 		"moments_returned": return s.valley.moments.size()

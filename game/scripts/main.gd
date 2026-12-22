@@ -9,6 +9,7 @@ var photo: PhotoMode            ## the Camera Obscura, while it is open
 var curios: Curios              ## the clockwork curios around the glasshouse
 var valley_view: ValleyView      ## Hollowmere through the spyglass, and the Keepsake Shelf
 var orchard_view: OrchardView   ## the Graft Sapling in its pot
+var keeping_view: KeepingView   ## the seed-works in the crown, the Leaning's emblem
 var menu: Menu
 var sim: Sim
 var _down := Vector2.ZERO
@@ -67,6 +68,9 @@ func _to_menu() -> void:
 		skies_view = null
 	if orchard_view:
 		orchard_view.queue_free()
+	if keeping_view:
+		keeping_view.queue_free()
+		keeping_view = null
 		orchard_view = null
 	if curios:
 		curios.queue_free()
@@ -92,6 +96,9 @@ func _enter() -> void:
 		skies_view.queue_free()
 	if orchard_view:
 		orchard_view.queue_free()
+	if keeping_view:
+		keeping_view.queue_free()
+		keeping_view = null
 	if curios:
 		curios.queue_free()
 	if valley_view:
@@ -112,6 +119,9 @@ func _enter() -> void:
 	orchard_view = OrchardView.new()
 	add_child(orchard_view)
 	orchard_view.setup(sim, world, hud)
+	keeping_view = KeepingView.new()
+	add_child(keeping_view)
+	keeping_view.setup(sim, world)
 	curios = Curios.new()
 	add_child(curios)
 	curios.setup(sim, world, hud)
@@ -562,6 +572,26 @@ func _stage() -> void:
 	if a.has("frost"):
 		for i in 3:
 			sim.s.frost[Sim.LIMBS[i]] = float(str(a.frost).split(",")[i])
+	if a.has("keeping"):
+		# --keeping=Industry,2[,heart]: a Leaning, how many seed-works parts are mended, the Heartseed.
+		var kv: PackedStringArray = str(a.keeping).split(",")
+		var kp := sim.keeping
+		sim.s.prunes = 3
+		sim.s.grafts = 14
+		if not sim.orchard.planted():
+			sim.orchard.on_prune()
+		sim.orchard.o.hybrids = ["brass_sap", "forge_heart", "gilt_petal", "cold_iron", "dew_graft"]
+		kp.k.leaning = kv[0]
+		kp.k.lean_open = a.has("lean_open")
+		kp.k.seed_found = true
+		kp.k.seed_ask = {"gears": 240000.0, "oil": 36000.0}
+		kp.k.seed_paid = {"gears": 91000.0}
+		kp.k.seed_parts = ["cradle", "spring", "warmth", "pip"].slice(0, int(kv[1]) if kv.size() > 1 else 0)
+		kp.k.heartseed = kv.size() > 2
+		kp.k.cards = ["bellows"]
+		kp.k.year = "wet"
+		kp.k.year_offer = ["wet", "summer", "frost"]
+		sim.s.offer = sim._roll_offer(3)
 	if a.has("fresh"):
 		sim.s = sim.fresh_state()
 	if not a.has("arrive"):
@@ -589,6 +619,14 @@ func _shoot() -> void:
 		world.bink.hold(a.has("sit"), int(a.get("spot", "0")))
 	if a.has("nohud"):
 		hud.visible = false
+	if a.has("look"):
+		# --look=x,y,z,dist[,yaw,pitch]: the camera looks at a point by the tree, from close by.
+		var lv: PackedStringArray = str(a.look).split(",")
+		world.photo = true
+		world.photo_target = Vector3(float(lv[0]), float(lv[1]), float(lv[2]))
+		world.photo_dist = float(lv[3])
+		world.photo_yaw = float(lv[4]) if lv.size() > 4 else 0.47
+		world.photo_pitch = float(lv[5]) if lv.size() > 5 else 0.1
 	if a.has("ui"):
 		Game.opts.change("video", "ui_scale", int(a.ui))
 	if a.has("quality"):

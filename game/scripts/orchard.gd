@@ -220,8 +220,10 @@ func fx() -> Dictionary:
 	var d := {}
 	for id: String in o.hybrids:
 		var h := hybrid(id)
+		# With Binding, only bound hybrids work, and each gives more (Keeping.hybrid_share).
+		var share := sim.keeping.hybrid_share(id) if sim.keeping else 1.0
 		for k in h.get("fx", {}):
-			d[k] = float(d.get(k, 1.0)) * float(h.fx[k])
+			d[k] = float(d.get(k, 1.0)) * (1.0 + (float(h.fx[k]) - 1.0) * share)
 	for k in o.plain:
 		d[k] = float(d.get(k, 1.0)) * float(o.plain[k])
 	# The Sapling's growth: each stage adds its gift.

@@ -78,9 +78,12 @@ func _tick_sky(dt: float) -> void:
 	if k.sky != "clear" or sim.season() == "winter":
 		return
 	var pool := open_kinds()
-	if pool.is_empty() or sim.rng.randf() >= float(cfg.spell_chance):
+	# The Year in hand may favor one sky (Keeping): it comes more often, and first.
+	var fav := kind(sim.keeping.year_sky())
+	var favored: bool = not fav.is_empty() and fav in pool
+	if pool.is_empty() or sim.rng.randf() >= (float(cfg.year_sky_chance) if favored else float(cfg.spell_chance)):
 		return
-	var d: Dictionary = pool[sim.rng.randi() % pool.size()]
+	var d: Dictionary = fav if favored else pool[sim.rng.randi() % pool.size()]
 	start_sky(d.id, sim.season_len() * sim.rng.randf_range(float(cfg.spell_len[0]), float(cfg.spell_len[1])))
 
 

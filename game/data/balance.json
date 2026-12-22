@@ -262,7 +262,7 @@
   },
   "skies": {
     "_note": "Skies, Marks, Golden Hour and Pocket Tools, docs/active-play.md 4, 5 and 7. Seconds unless named.",
-    "spell_chance": 0.6, "spell_len": [0.34, 1.0],
+    "spell_chance": 0.6, "year_sky_chance": 0.9, "spell_len": [0.34, 1.0],
     "kinds": [
       { "id": "rain",   "name": "Rain",   "act": 1, "need_thaw": 1, "fx": { "sap": 1.25 },        "mark": "rain",   "short": "Sap +25%", "text": "Rain runs down the glass. Sap +25%." },
       { "id": "wind",   "name": "Wind",   "act": 1, "need_thaw": 1, "fx": {},                     "mark": "",       "short": "Click petals for Blossoms", "text": "Petals blow past the glass. Click them for Blossoms." },
@@ -322,6 +322,62 @@
     "trial_scale": 1.6, "trial_fx": [1.01, 1.02, 1.03],
     "fair_base": 3.0, "fair_growth": 1.35, "fair_judges": ["Marrow", "the miller's boy", "old Mrs. Tamsley"],
     "likes": { "marrow": ["rain", "gilded"] }
+  },
+  "keeping": {
+    "lean_from_prunes": 2, "lean_other_cost": 3,
+    "leanings": [
+      { "id": "Industry", "name": "Industry", "streak_slip": true, "fx": { "gears": 1.1 },
+        "gift": "Your Wind Streak holds through one missed strike. Gears 1.1× as strong.",
+        "text": "The tree leans toward the works: brass, torque and a steady hand on the key." },
+      { "id": "Seasons", "name": "Seasons", "hold_share": 0.25, "fx": { "fruit": 1.1 },
+        "gift": "Once a Year, hold the season a quarter longer. Fruit 1.1× as plentiful.",
+        "text": "The tree leans toward the calendar: long summers, heavy autumns and a Year bent your way." },
+      { "id": "Warmth", "name": "Warmth", "fx": { "frost": 0.9 }, "lantern_fx": { "frost": 0.8 },
+        "gift": "Frost creeps in 10% slower, and slower again while a Hillside Lantern is lit.",
+        "text": "The tree leans toward the hearth: lamplight, honey and a winter that never quite bites." }
+    ],
+    "year_from": 4, "year_need_thaw": 1, "year_hard_from": 1, "year_boxes": ["tin", "copper", "brass"],
+    "years": [
+      { "id": "wet",    "name": "A Wet Year",       "hard": 0, "sky": "rain", "fx": { "sap": 1.25, "oil": 0.9 },
+        "text": "Rain comes often. Sap +25%, Oil -10%." },
+      { "id": "dry",    "name": "A Dry Year",       "hard": 0, "fx": { "oil": 1.25, "sap": 0.9 },
+        "text": "Clear skies and a hot Refinery. Oil +25%, Sap -10%." },
+      { "id": "summer", "name": "A Long Summer",    "hard": 0, "fx": { "len_summer": 1.3, "len_winter": 0.75 },
+        "text": "Summer runs 30% longer, and winter is a quarter shorter." },
+      { "id": "heavy",  "name": "A Heavy Autumn",   "hard": 0, "fx": { "fruit": 1.25, "blossoms": 0.9 },
+        "text": "The boughs bend. Fruit +25%, Blossoms -10%." },
+      { "id": "windy",  "name": "A Windy Year",     "hard": 1, "sky": "wind", "fx": { "zone": 0.75, "blossoms": 1.15 },
+        "text": "Wind comes often and the key bucks in your hand: Clean Strikes are harder to land. Blossoms +15%." },
+      { "id": "frost",  "name": "A Hard Frost",     "hard": 2, "fx": { "len_winter": 1.3, "frost": 1.4, "winter_out": 1.25 },
+        "text": "Winter runs 30% longer and frost creeps in 40% faster. Winter work is 25% stronger, and next autumn's Fruit comes Frosted if you brush the frost away." }
+    ],
+    "card_share": 0.7,
+    "cards": [
+      { "id": "bellows", "name": "When frost bites, pump the Bellows", "when": "frost", "at": 0.5,
+        "text": "Once any branch is half frosted, the Bellows clear it, if they are carried and rested." },
+      { "id": "oil",     "name": "When the Oil is there, oil the gears", "when": "oil", "at": 1.5,
+        "text": "Oils the gears whenever there is Oil to spare. A carded oiling lasts 70% as long as one by hand." },
+      { "id": "fork",    "name": "When autumn begins, strike the Tuning Fork", "when": "autumn", "at": 0,
+        "text": "Strikes the Tuning Fork as autumn opens, if it is carried and rested. It lasts 70% as long as a strike by hand." },
+      { "id": "bud",     "name": "When a Graft Bud swells, pick it", "when": "bud", "at": 120,
+        "text": "Picks the Graft Bud two minutes after it is ready. Your own hand is quicker." }
+    ],
+    "seed_parts": [
+      { "id": "cradle", "stage": 0, "name": "The Cradle",     "ask": { "gears": 1500, "oil": 600 }, "least": { "gears": 20000, "oil": 3000 }, "box": "copper", "craft": 60,
+        "goal": "Recast the cracked Cradle. It wants Gears and Oil, given a little at a time.",
+        "done": "The Cradle is whole again, and warm to the touch." },
+      { "id": "spring", "stage": 0, "name": "The Seed-Spring", "run": 30, "fx": { "tend": 1.15 }, "box": "copper", "craft": 60,
+        "goal": "Wind the Seed-Spring tight: reach a Wind Streak of 30.",
+        "done": "The Seed-Spring is wound. Winding the mainspring is 1.15× as strong." },
+      { "id": "warmth", "stage": 1, "name": "The Winter Heart", "year": "frost", "box": "brass", "craft": 120,
+        "goal": "Choose A Hard Frost for the Year Ahead, and let no branch freeze over that winter.",
+        "done": "The Winter Heart kept its heat through the hardest frost." },
+      { "id": "pip",    "stage": 1, "name": "The Pip",         "marks": 2, "box": "brass", "craft": 120,
+        "goal": "Bring in one Fruit that carries two Marks at once.",
+        "done": "A twice-Marked Pip sits in the Cradle, ticking." }
+    ],
+    "heartseed_box": "brass",
+    "bind_slots": 3, "bind_mul": 1.5
   },
   "orchard": {
     "_note": "docs/progression.md Layer 3 and docs/active-play.md sections 6 and 9. Hybrids and plain pushes last through Prunes; forks do not.",
