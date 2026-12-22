@@ -892,6 +892,12 @@ func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	var sap: float = sim.s.total.sap
 	await click(world.cam.unproject_position(view._drop.global_position))
 	check("tapping the full drop gives Sap", sim.s.total.sap > sap and hd.drop < 0.1)
+	var level: int = sim.s.level
+	var ticks: Array = [1, 15, 30, 60].map(func(n: int) -> float:
+		sim.s.level = n
+		return hd.drop_ticks())
+	sim.s.level = level
+	check("a drop holds more Sap as the Keeper Level rises %s" % [ticks], is_equal_approx(ticks[0], 2.0) and ticks[1] > 6.0 and is_equal_approx(ticks[2], 12.0) and is_equal_approx(ticks[3], 12.0))
 	hd.gilded = 4.0
 	await wait(0.3)
 	await click(world.cam.unproject_position(view._gilded.global_position))
