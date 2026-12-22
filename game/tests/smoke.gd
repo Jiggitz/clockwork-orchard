@@ -1697,6 +1697,41 @@ func check_dev() -> void:
 	line.text = "nonsense"
 	line.text_submitted.emit(line.text)
 	check("an unknown code does nothing", Game.dev_codes.is_empty() and menu.dev_box != null)
+	# The cast viewer (0.0.1.13): its own code, one model at a time, nothing kept afterwards.
+	line.text = "2026cast"
+	line.text_submitted.emit(line.text)
+	await wait(0.2)
+	check("2026cast turns on, and the menu offers the cast viewer", "2026cast" in Game.dev_codes and in_menu("Cast viewer (dev)") != null and in_menu("Story check (dev)") == null)
+	await press(in_menu("Cast viewer (dev)"))
+	await wait(0.3)
+	var cv: CastViewer = menu.cast
+	check("the cast viewer opens with one model on its stand", cv != null and cv.shown == "Ottilie" and cv._stand.get_child_count() == 2 and cv.triangles() > 10000)
+	var seen := 0
+	for c: Array in CastViewer.CAST:
+		cv.show_model(c[0])
+		await wait(0.1)
+		if cv.shown == c[0] and cv.triangles() > 10000 and cv._stand.get_child_count() == 2:
+			seen += 1
+	check("all eight models can be shown, one at a time (%d)" % seen, seen == 8)
+	var yaw0: float = cv._yaw
+	var dist0: float = cv._dist
+	var drag := InputEventMouseMotion.new()
+	drag.relative = Vector2(60, 0)
+	cv._drag = true
+	cv._gui_input(drag)
+	cv._drag = false
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	cv._gui_input(wheel)
+	check("dragging turns the model and the wheel zooms in", cv._yaw != yaw0 and cv._dist < dist0)
+	await press(find("Back", cv))
+	await wait(0.3)
+	check("Back returns to the main menu and lets the model go", menu.page == "main" and not is_instance_valid(cv))
+	await tap(KEY_F1)
+	await tap(KEY_F1)
+	await tap(KEY_F1)
+	line = menu.dev_box.find_children("*", "LineEdit", true, false)[0]
 	line.text = "2026storyonly"
 	line.text_submitted.emit(line.text)
 	await wait(0.2)
