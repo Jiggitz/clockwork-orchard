@@ -2756,6 +2756,29 @@ func check_wayside_rules() -> void:
 	w.home_state("wrens").wait = 300.0
 	sim.gain("blossoms", 1000.0)
 	check("feeding hurries a visit", w.feed("wrens") and float(w.home_state("wrens").wait) <= 15.0 and not w.can_feed("wrens"))
+	# A hurried visit carries less: feeding can't be turned into a full gift every 15 seconds.
+	sim.s.rings.trunk = maxi(int(sim.s.rings.trunk), 20)
+	sim.recalc()
+	var full_gift := sim.potential("trunk") * float(w.cfg.homes_rules.gift_ticks)
+	w.home_state("wrens").away = 0.0
+	sim.tick(16.0)
+	var g0: float = sim.s["yield"].gears
+	var craft0: float = sim.s.craft
+	var lvl0 := int(sim.s.level)
+	var fed_gift: Dictionary = w.greet("wrens")
+	check("a fed visitor's gift is a share of a full one (%s of %s)" % [Sim.fmt(float(fed_gift.get("n", -1.0))), Sim.fmt(full_gift)], w.settled("wrens") and fed_gift.has("n") and float(fed_gift.n) < full_gift * 0.1 and float(fed_gift.n) > 0.0)
+	check("and so is its Craft", int(sim.s.level) == lvl0 and float(sim.s.craft) - craft0 < float(w.cfg.homes_rules.gift_craft) * float(sim.tp.craft) * 0.1 + 0.001)
+	w.home_state("wrens").away = 10000.0
+	w.home_state("wrens").here = 5.0
+	check("a visitor that came in its own time brings the full gift", is_equal_approx(float(w.greet("wrens").n), maxf(float(w.cfg.homes_rules.gift_least), sim.potential("trunk") * float(w.cfg.homes_rules.gift_ticks))))
+	# The hedgehog never brings more than the Bloom could ripen, however many Blossoms are stored.
+	sim.s.rings.bloom = maxi(int(sim.s.rings.bloom), 5)
+	sim.recalc()
+	var steady := sim.potential("bloom") * sim.stat("fruit") * float(sim.bal.falling_fruit.ticks_worth) * float(w.cfg.homes_rules.hedgehog_fruit)
+	sim.s["yield"].blossoms = 1.0e9
+	check("the hedgehog's Fruit doesn't grow with a hoard of Blossoms (%s)" % Sim.fmt(w.hedgehog_brings()), w.hedgehog_brings() <= maxf(steady, float(w.cfg.homes_rules.hedgehog_fruit)) + 0.001)
+	sim.s["yield"].blossoms = 0.0
+	check("and with no Blossoms on hand it brings next to nothing", w.hedgehog_brings() <= float(w.cfg.homes_rules.hedgehog_fruit) + 0.001)
 	# days
 	sim.s.season = 0; sim.s.season_t = sim.season_len() * 0.4
 	check("no Day until the town wakes", not w.day_open())
