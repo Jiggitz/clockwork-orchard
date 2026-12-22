@@ -84,7 +84,7 @@ const MENU_THAW := 420.0        ## the whole valley in colour, hills and all
 var menu_showcase := true       ## behind the menu: the showcase (true) or the orchard saved last
 var _drift := 0.0
 var _petal_share := 1.0
-var particle_share := 1.0       ## how much of each cloud of particles the settings allow, for the views that own one
+var rain_level := 2              ## the Rain setting, 0 to 2, for SkiesView, which owns the rain
 var close_up := Vector3.ZERO      ## screenshots: a camera offset from Bink, or zero
 var at_desk := false            ## look at the Ledger on Ottilie's workbench
 var _desk := 0.0
@@ -1297,9 +1297,16 @@ func apply_options(o: Settings) -> void:
 	glasshouse.glass("fine", {"off": 0, "low": 1, "high": 2}[g.glass])
 	_glass_light = 1.0 if g.floor_light else 0.0
 	glasshouse.shafts = g.shafts
-	# Until they have rows of their own in Settings, the bent view and the night reflections go with the glass.
-	glasshouse.bending = g.glass == "high"
-	glasshouse.mirrors = g.glass != "off"
+	glasshouse.bending = g.bending
+	glasshouse.mirrors = g.mirrors
+	room_quality = Settings.LEVEL[g.room]
+	trees_quality = Settings.LEVEL[g.trees]
+	grass_quality = Settings.LEVEL[g.grass]
+	land_quality = Settings.LEVEL[g.land]
+	water_quality = Settings.LEVEL[g.water]
+	cloud_quality = Settings.LEVEL[g.clouds]
+	town.surface_quality = Settings.LEVEL[g.town]
+	rain_level = Settings.LEVEL[g.rain]
 	if not look.is_empty():
 		_apply_look()
 	vp.msaa_3d = {"msaa2": Viewport.MSAA_2X, "msaa4": Viewport.MSAA_4X}.get(g.aa, Viewport.MSAA_DISABLED)
@@ -1318,7 +1325,6 @@ func apply_options(o: Settings) -> void:
 	for sp in _spark_pool:
 		sp.amount_ratio = many
 	_petal_share = many
-	particle_share = many
 	turn_speed = o.read("controls", "sensitivity") / 100.0
 	invert = o.read("controls", "invert")
 

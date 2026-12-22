@@ -58,6 +58,8 @@ func _ready() -> void:
 	get_window().mode = Window.MODE_WINDOWED
 	get_window().size = Vector2i(int(size[0]), int(size[1]))
 	dir = Game.args.get("dome", "user://dome")
+	if Game.args.has("quality"):
+		Game.opts.change("graphics", "preset", Game.args.quality)
 	DirAccess.make_dir_recursive_absolute(dir)
 	var sim: Sim = Game.sim
 	var hud: Hud = main.hud

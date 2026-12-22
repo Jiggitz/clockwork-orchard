@@ -59,7 +59,7 @@ func _lists() -> void:
 func _custom() -> void:
 	var o = _fresh("custom.cfg")
 	o.change("graphics", "preset", "low")
-	check("Low switches the heavy effects off", not o.read("graphics", "shafts") and o.read("graphics", "glass") == "off" and o.read("graphics", "reflections") == "off" and not o.read("graphics", "mist"))
+	check("Low switches the heavy effects off", not o.read("graphics", "shafts") and o.read("graphics", "glass") == "off" and o.read("graphics", "reflections") == "off" and not o.read("graphics", "mist") and not o.read("graphics", "bending") and o.read("graphics", "grass") == "low" and o.read("graphics", "town") == "low")
 	o.change("graphics", "shafts", true)
 	o.change("graphics", "glass", "high")
 	check("a change makes it Custom", o.read("graphics", "preset") == "custom")
@@ -110,13 +110,14 @@ func _older() -> void:
 	_old("mix.cfg", {"preset": "custom", "shadows": "medium", "aa": "off", "ssao": false, "glow": false, "mist": true, "particles": "high", "render_scale": 90, "brightness": 100})
 	o = _again("mix.cfg")
 	check("an older mix keeps every choice", o.read("graphics", "preset") == "custom" and o.read("graphics", "shadows") == "medium" and o.read("graphics", "aa") == "off" and not o.read("graphics", "glow") and o.read("graphics", "render_scale") == 90)
+	check("and the landscape comes in at the level of its shadows", o.read("graphics", "trees") == "medium" and o.read("graphics", "grass") == "medium" and not o.read("graphics", "bending") and o.read("graphics", "mirrors"))
 	check("and looks as it did", o.read("graphics", "glass") == "low" and o.read("graphics", "floor_light") and not o.read("graphics", "shafts") and o.read("graphics", "reflections") == "on")
 	o.change("graphics", "preset", "low")
 	o.change("graphics", "preset", "custom")
 	check("and is kept as the Custom mix", o.read("graphics", "render_scale") == 90 and o.read("graphics", "glass") == "low" and o.read("graphics", "reflections") == "on")
 	_old("dark.cfg", {"preset": "custom", "shadows": "off", "aa": "off", "ssao": false, "glow": true, "mist": false, "particles": "low", "render_scale": 50, "brightness": 100})
 	o = _again("dark.cfg")
-	check("a light older mix gets no new effect switched on", o.read("graphics", "glass") == "off" and not o.read("graphics", "floor_light") and not o.read("graphics", "shafts") and o.read("graphics", "reflections") == "off" and o.read("graphics", "shadows") == "off")
+	check("a light older mix gets no new effect switched on", o.read("graphics", "glass") == "off" and not o.read("graphics", "floor_light") and not o.read("graphics", "shafts") and o.read("graphics", "reflections") == "off" and o.read("graphics", "shadows") == "off" and o.read("graphics", "grass") == "low" and not o.read("graphics", "bending") and not o.read("graphics", "mirrors"))
 	# A file someone edited by hand.
 	var c := ConfigFile.new()
 	c.set_value("graphics", "preset", "medium")
@@ -141,8 +142,13 @@ const COST := {
 
 func _rate(mix: Dictionary, strength: float) -> float:
 	var cost := 0.2
-	for k: String in COST:
-		cost += COST[k][mix[k]]
+	for k: String in mix:
+		if COST.has(k):
+			cost += COST[k][mix[k]]
+		elif mix[k] is bool:
+			cost += 0.03 if mix[k] else 0.0
+		elif mix[k] is String:
+			cost += 0.03 * S.LEVEL[mix[k]]
 	var sc: float = mix.render_scale / 100.0
 	return 66.0 * strength / (cost * sc * sc)
 
@@ -154,6 +160,8 @@ func _benchmarks() -> void:
 	var every: Array = S.PRESETS.high.keys()
 	every.sort()
 	check("the benchmark tries every option", listed == every)
+	check("each option is timed only in scenes that exist", B.SHOWS.keys().all(func(k: String) -> bool: return every.has(k) and B.SHOWS[k].all(func(i: int) -> bool: return i in B.EVERYWHERE)))
+	check("the landscape and surfaces come before the glass", ["land", "trees", "grass", "water", "clouds", "town", "room"].all(func(k: String) -> bool: return B.RAISE.find(k) < B.RAISE.find("glass")))
 	check("light and shadows come last", B.RAISE.find("shadows") == B.RAISE.size() - 1 and ["ssao", "shafts", "mist", "reflections"].all(func(k: String) -> bool: return B.RAISE.find(k) > B.RAISE.find("particles")))
 	var cost := {}
 	for q: String in S.PRESETS:
@@ -165,16 +173,19 @@ func _benchmarks() -> void:
 		var tries := [0]
 		var shares: Array = []
 		b.progressed.connect(func(x: float) -> void: shares.append(x))
-		var mix: Dictionary = await b.find(func(m: Dictionary, _what: String) -> float:
+		var mix: Dictionary = await b.find(func(m: Dictionary, _what: String, scenes: Array) -> Dictionary:
 			tries[0] += 1
-			return _rate(m, c[1]))
+			var out := {}
+			for i: int in scenes:
+				out[i] = _rate(m, c[1])
+			return out)
 		var keys: Array = mix.keys()
 		keys.sort()
 		var want: Array = S.PRESETS.high.keys()
 		want.sort()
 		var rate := _rate(mix, c[1])
 		check("%s: the mix answers every option, each with an allowed answer" % c[0], keys == want and keys.all(func(k: String) -> bool: return S.new()._fits("graphics", k, mix[k])))
-		check("%s: the progress bar only moves forward and ends full %s" % [c[0], [shares]], shares[-1] == 1.0 and range(1, shares.size()).all(func(i: int) -> bool: return shares[i] >= shares[i - 1]) and tries[0] <= 14)
+		check("%s: the progress bar only moves forward and ends full %s" % [c[0], [shares]], shares[-1] == 1.0 and range(1, shares.size()).all(func(i: int) -> bool: return shares[i] >= shares[i - 1]) and tries[0] <= 3 + B.RAISE.size())
 		if c[2] == "":
 			check("%s: Low with a softer picture (%d%%, %d a second)" % [c[0], mix.render_scale, rate], mix.render_scale < 75 and mix.shadows == "low" and b.held == (rate >= B.NEED) and (b.held or mix.render_scale == 50))
 			continue
@@ -192,11 +203,11 @@ func _benchmarks() -> void:
 			check("%s: nothing later in the list would still have held %s" % [c[0], [more]], more.is_empty())
 	var b = B.new()
 	var n := [0]
-	var mix: Dictionary = await b.find(func(m: Dictionary, _what: String) -> float:
+	var mix: Dictionary = await b.find(func(m: Dictionary, _what: String, _scenes: Array) -> Dictionary:
 		n[0] += 1
 		if n[0] == 3:
 			b.cancelled = true
-		return _rate(m, 0.5))
+		return {0: _rate(m, 0.5)})
 	check("Cancel stops it and nothing is chosen", mix.is_empty() and n[0] == 3)
 	var o = _fresh("bench.cfg")
 	check("a first launch has not been benchmarked", not o.read("graphics", "tuned"))
