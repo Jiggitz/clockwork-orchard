@@ -2087,7 +2087,6 @@ func _shade(l: Label) -> Label:
 	return l
 
 
-## "The Mill" inside a sentence is "the Mill"; "Marrow's Apiary" stays as it is.
 ## What a Prune does to Strays (Strays.on_prune): shown on the Pruning page once a Knot has opened.
 const PRUNE_STRAYS := "Strays on the tree are cut back with it, and a Magpie Thorn's hoard is paid out. Their Knots open again as the Trunk regrows. Every Stray you have found stays in the Stray Book."
 
@@ -2102,6 +2101,7 @@ func hybrid_note(d: Dictionary) -> String:
 	return "A hybrid takes: %s! %s" % [d.name, d.text]
 
 
+## "The Mill" inside a sentence is "the Mill"; "Marrow's Apiary" stays as it is.
 static func _lower_the(name: String) -> String:
 	return "the " + name.substr(4) if name.begins_with("The ") else name
 
