@@ -571,7 +571,7 @@ func _keepsake(id: String) -> Node3D:
 				Meshes.tri(st, up * Vector3.ZERO, up * Vector3(cos(a) * 0.075, 0, sin(a) * 0.075), up * Vector3(cos(a + 0.5236) * 0.075, 0, sin(a + 0.5236) * 0.075), Vector3(0, 0, 1))
 			Hollowmere._lathe(metal, brass, [Vector2(0.03, 0.0), Vector2(0.024, 0.008), Vector2(0.0, 0.01)], up, 10)
 			for s: float in [-1.0, 1.0]:
-				st.set_color(red * 0.9)
+				st.set_color(Color(red * 0.9, 1.0))
 				Meshes.quad(st, Vector3(0.0, 0.14, 0.012), Vector3(0.03 * s, 0.14, 0.012), Vector3(0.06 * s, 0.0, 0.03), Vector3(0.025 * s, 0.015, 0.03), Vector3(0, 0, 1))
 		"medal":
 			Hollowmere._box(st, wood, Vector3(0.14, 0.02, 0.07), I, Vector3(0, 0.01, 0))

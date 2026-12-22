@@ -45,7 +45,12 @@ func press(b: Control) -> void:
 
 
 func find(text: String, root: Node) -> Button:
-	for b: Button in root.find_children("*", "Button", true, false):
+	var all := root.find_children("*", "Button", true, false)
+	# The exact words first, so "Back" is never taken for "Backups".
+	for b: Button in all:
+		if b.is_visible_in_tree() and b.text == text:
+			return b
+	for b: Button in all:
 		if b.is_visible_in_tree() and b.text.begins_with(text):
 			return b
 	return null
@@ -112,6 +117,9 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			check_wayside_rules()
 		"pinboard":
 			check_pinboard_rules()
+		"story":
+			check_story_rules()
+			await check_story_page(sim, hud)
 		"strays":
 			check_strays_rules()
 			await check_strays_page(sim, hud)
@@ -119,13 +127,15 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			await check_almanac(sim, hud)
 		"hearth":
 			check_hearth_rules()
+		"hints":
+			check_bink_hints(sim, hud)
 		"sill":
 			await check_windowsill(sim, world, hud)
 			await check_windowsill_saves(sim, world, hud)
 		"pacing":
 			await check_pacing(sim, world, hud)
 		_:
-			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, almanac, hearth, strays, sill, pacing)" % part, false)
+			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, sill, pacing)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -351,6 +361,24 @@ func check_tutor(sim: Sim, hud: Hud) -> void:
 	check("a Lesson about something on screen now does not wait", hud.lesson.visible and hud._talk.id == "mites")
 	hud.lesson_gap = 0.0
 	hud._queue.clear()
+	await clear_popups()
+	# The story keeps pace: Marrow's arrival is held until the first Prune has been talked over.
+	var heard_before: Array = sim.s.lessons.duplicate()
+	for id: String in ["pruned", "thaw", "marrow"]:
+		sim.s.lessons.erase(id)
+		hud._seen.erase(id)
+	hud._seen["pruned"] = true
+	sim.s.pace.due.clear()
+	hud._check_lessons()
+	check("Marrow's arrival is held while the first Prune is not talked over", not hud._seen.has("marrow") and not hud._seen.has("thaw") and BinkHints.due(sim).any(func(d: Dictionary) -> bool: return d.id == "pace_first_prune" and d.tier == BinkHints.SOON))
+	sim.s.lessons.append("pruned")
+	sim.s.time = float(sim.s.time) + float(sim.bal.pace.slow_most) + 1.0
+	hud._check_lessons()
+	check("and comes once it is", hud._seen.has("marrow") and hud._seen.has("thaw"))
+	hud._queue.clear()
+	for id: String in heard_before:
+		if not id in sim.s.lessons:
+			sim.s.lessons.append(id)
 	await clear_popups()
 	release_lessons(held)
 
@@ -1616,16 +1644,16 @@ func check_main_menu() -> void:
 	await wait(0.5)
 	check("its camera circles the glasshouse from outside, over the ground", Vector2(cam_out.position.x, cam_out.position.z).length() > World.DOME_R + 10.0 and cam_out.position.y > main.world.height(cam_out.position.x, cam_out.position.z) + 3.0 and main.world.orbit > turn0)
 	check("with the valley in color, the road lit and Strays on the tree", main.menu_view != null and main.world._thaw > 200.0 and main.world.town.wayside._lit == Game.balance.valley.road.lamps.size() and Game.sim.strays.st.knots.size() == 4)
-	for s: String in ["New Game", "Continue", "Load Game", "Settings", "Quit"]:
+	for s: String in ["New Game", "Continue Game", "Load Game", "Settings", "Quit"]:
 		check("button: " + s, in_menu(s) != null and in_menu(s).text == s)
-	check("Continue is greyed out with no saves", in_menu("Continue").disabled and Game.latest_slot() == 0)
+	check("Continue Game is greyed out with no saves", in_menu("Continue Game").disabled and Game.latest_slot() == 0)
 	check("the main menu plays Winding Up", Game.sfx.now_playing == "winding_up")
 	var ver := str(ProjectSettings.get_setting("application/config/version"))
 	var presets := ConfigFile.new()
 	presets.load("res://export_presets.cfg")
 	var win := ".".join(Array(ver.split(".")).map(func(p: String) -> String: return str(int(p))))
 	check("the build name comes from project.godot (%s), and Windows says the same" % ver, Game.BUILD == Game.CHANNEL + " " + ver and str(presets.get_value("preset.0.options", "application/file_version", "")) == win)
-	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.13" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
+	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.14" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
 	var bink: BinkBody = main.world.bink
 	check("music at 80 is as loud as 30 used to be, and silent at 0", is_equal_approx(Game.slider_gain("Music", 80), 0.30) and Game.slider_gain("Music", 0) == 0.0 and is_equal_approx(Game.slider_gain("Effects", 80), 0.8))
 	check("Bink is a whole cat: bones (%d), coat, two eyes and collar gears" % bink._bones.size(), bink._bones.size() >= 25 and bink._coat.get_shader_parameter("coat") != null and bink._lids.size() == 2 and bink._gears.size() == 3)
@@ -1739,7 +1767,7 @@ func check_dev() -> void:
 	check("2026storyonly turns on, and the menu offers the story check", "2026storyonly" in Game.dev_codes and in_menu("Story check (dev)") != null)
 	await press(in_menu("Story check (dev)"))
 	await wait(0.5)
-	check("the story check opens in its own save", Game.slot == Game.STORY_SLOT and Game.slot_path(Game.slot).ends_with("story-check.save") and main.hud != null)
+	check("the story check opens in its own save", Game.slot == Game.STORY_SLOT and Game.slot_path(Game.slot).ends_with("story-check/current.save") and main.hud != null)
 	var sc: StoryCheck = main.find_children("*", "StoryCheck", true, false)[0] if not main.find_children("*", "StoryCheck", true, false).is_empty() else null
 	check("with its beat bar", sc != null)
 	var sim: Sim = Game.sim
@@ -1800,7 +1828,7 @@ func check_dev() -> void:
 	main._to_menu()
 	Game.dev_codes.clear()
 	Game.slot = 0
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Game.slot_path(Game.STORY_SLOT)))
+	Game.delete_slot(Game.STORY_SLOT)
 	await wait(0.3)
 	menu.show_main()
 	check("back on the main menu, with no story save in the real slots", menu.page == "main" and Game.latest_slot() == 0 and in_menu("Story check (dev)") == null)
@@ -1815,22 +1843,28 @@ func check_slots() -> void:
 	check("nothing is saved before the Ledger is signed", not Game.save() and Game.look_at_slot(3).is_empty())
 	put(3, "Cleo", now - 900.0)
 	main._to_menu()
-	check("Continue picks the latest orchard", Game.latest_slot() == 2 and not in_menu("Continue").disabled)
+	check("Continue Game picks the latest orchard", Game.latest_slot() == 2 and not in_menu("Continue Game").disabled)
+	var kept := FileAccess.get_file_as_bytes(Game._abs(Game.slot_path(2)))
+	await wait(1.2)
+	check("with a save, the menu shows the orchard saved last, not the showcase", Game.showing == 2 and Game.sim.s.ledger.name == "Bram" and not Game.playing and Game.slot == 0 and not main.world.menu_showcase and main.world._thaw < 30.0 and Game.sim.strays.st.knots.is_empty() and main.world.town.wayside._lit == 0)
+	check("looking at it from the menu saves nothing", not Game.save() and FileAccess.get_file_as_bytes(Game._abs(Game.slot_path(2))) == kept)
 	await press(in_menu("Load Game"))
 	var words: Array = menu.root.find_child("Slot1", true, false).find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 	check("a slot shows who, act, level, Tempo, time and date %s" % [words], "Ada" in words[0] and "Act I" in words[1] and "Keeper Level 1" in words[1] and "True Seasons" in words[1] and "Played" in words[2] and "Saved" in words[2])
 	await shot("m-load")
+	check("Load Game has no Continue of its own", find("Continue Game", menu.root) == null and find("Continue", menu.root) == null)
 	await press(in_menu("Load", "Slot1"))
 	check("Load opens that slot", Game.playing and Game.slot == 1 and Game.sim.s.ledger.name == "Ada" and main.hud != null and menu.page == "")
 	main._on_chosen("leave", 0)
 	await press(in_menu("New Game"))
-	check("with every slot full, New Game asks which to replace", menu.page == "new" and not Game.playing)
-	await press(in_menu("Replace", "Slot3"))
+	check("with every slot full, New Game asks which to overwrite", menu.page == "new" and not Game.playing and find_text(menu.root, "All available save slots are currently full. Would you like to overwrite a save file?"))
+	await shot("m-full")
+	await press(in_menu("Overwrite", "Slot3"))
 	check("and asks again before replacing", menu.page == "confirm")
 	await press(in_menu("Keep it"))
 	check("Keep it changes nothing", menu.page == "new" and Game.read_slot(3).state.ledger.name == "Cleo")
-	await press(in_menu("Replace", "Slot3"))
-	await press(in_menu("Replace it"))
+	await press(in_menu("Overwrite", "Slot3"))
+	await press(in_menu("Overwrite it"))
 	check("a new orchard waits for its Ledger before it replaces the old one", Game.slot == 3 and not Game.sim.s.ledger.signed and Game.read_slot(3).state.ledger.name == "Cleo")
 	main._on_chosen("leave", 0)
 	check("leaving early keeps the old orchard", Game.read_slot(3).state.ledger.name == "Cleo")
@@ -1838,7 +1872,7 @@ func check_slots() -> void:
 	await press(in_menu("Delete", "Slot3"))
 	check("Delete asks first", menu.page == "confirm" and not Game.look_at_slot(3).is_empty())
 	await press(in_menu("Delete it"))
-	check("then empties the slot, backup and all", Game.look_at_slot(3).is_empty() and not FileAccess.file_exists(Game.slot_path(3) + ".bak") and Game.read_slot(1).state.ledger.name == "Ada")
+	check("then empties the slot, backup and all", Game.look_at_slot(3).is_empty() and not DirAccess.dir_exists_absolute(Game.slot_dir(3)) and Game.read_slot(1).state.ledger.name == "Ada")
 	# The backup.
 	Game.open_slot(1)
 	Game.sim.s.grafts = 5
@@ -1846,14 +1880,14 @@ func check_slots() -> void:
 	Game.sim.s.grafts = 6
 	Game.save()
 	Game.playing = false
-	check("each save keeps the one before it", int(Game._read_save(Game.slot_path(1)).grafts) == 6 and int(Game._read_save(Game.slot_path(1) + ".bak").grafts) == 5)
+	check("each save keeps the one before it", int(Game._read_save(Game.slot_path(1)).grafts) == 6 and int(Game._read_save(Game.backup_path(1, 1)).grafts) == 5)
 	spoil(Game.slot_path(1))
 	await press(in_menu("Back"))
 	await press(in_menu("Load Game"))
 	await press(in_menu("Load", "Slot1"))
 	check("a damaged save opens from its backup", Game.slot == 1 and Game.rescued and int(Game.sim.s.grafts) == 5)
 	Game.save()
-	check("and the damaged file never becomes the backup", int(Game._read_save(Game.slot_path(1) + ".bak").grafts) == 5 and not Game.look_at_slot(1).rescued and FileAccess.file_exists(Game.slot_path(1) + ".broken"))
+	check("and the damaged file never becomes the backup", int(Game._read_save(Game.backup_path(1, 1)).grafts) == 5 and not Game.look_at_slot(1).rescued and FileAccess.file_exists(Game.slot_dir(1) + "/damaged.save"))
 	DirAccess.remove_absolute(Game.slot_path(1))
 	Game.opts.change("gameplay", "autosave", 30)
 	Game._save_t = 29.9
@@ -1862,13 +1896,115 @@ func check_slots() -> void:
 	Game.opts.reset("gameplay")
 	main._on_chosen("leave", 0)
 	spoil(Game.slot_path(2))
-	spoil(Game.slot_path(2) + ".bak")
-	check("with both files damaged, the slot says so and isn't reused", Game.look_at_slot(2).has("broken") and Game.empty_slot() == 3 and Game.latest_slot() == 1)
+	for i in range(1, Game.BACKUPS + 1):
+		if FileAccess.file_exists(Game.backup_path(2, i)):
+			spoil(Game.backup_path(2, i))
+	check("with every file damaged, the slot says so and isn't reused", Game.look_at_slot(2).has("broken") and Game.empty_slot() == 3 and Game.latest_slot() == 1)
 	await press(in_menu("Load Game"))
 	check("and can only be deleted", in_menu("Load", "Slot2") == null and in_menu("Delete", "Slot2") != null)
 	for n in range(1, 4):
 		Game.delete_slot(n)
 	main._to_menu()
+	await check_playthroughs()
+	check_flat_slots()
+	main._to_menu()
+
+
+## Closing the game with something on the screen loses none of it (Rob, 0.0.1.14).
+func check_air() -> void:
+	var sim := Sim.new(Game.balance)
+	var hd := sim.hands
+	sim.s.season = 3
+	hd.gilded = 1.0
+	hd.mites = [{"branch": "bloom", "left": 41.0}]
+	hd.surge = {"branch": "sap_tap", "warn": 0.5}
+	hd.jam = 2.0
+	hd.visitor = {"left": 33.0, "ticking": 12.0, "big": true}
+	hd.blooms_open = 2
+	hd.squeak = "x"
+	hd.keep_air()
+	var state: Variant = JSON.parse_string(JSON.stringify(sim.s))
+	var b := Sim.new(Game.balance, state).hands
+	check("mites, a jam, a surge, the Night Visitor and a Gilded Gear are there after a reload", b.mites == hd.mites and b.jam == 2.0 and b.surge.branch == "sap_tap" and b.visitor == hd.visitor and b.gilded > 0.0 and b.blooms_open == 2 and b.squeak == "x")
+	check("with a fair chance to answer the quick ones", b.surge.warn == float(b.cfg.surge_warn) and b.gilded == float(b.cfg.gilded_fall))
+	b.tick(30.0)
+	check("they wait until the orchard can be seen", b.waking and b.mites.size() == 1 and not b.surge.is_empty() and float(b.visitor.left) == 33.0 and b.gilded > 0.0)
+	b.waking = false
+	b.tick(6.0)
+	check("then go on as before", b.surge.is_empty() and b.gilded < 0.0 and b.jam == 0.0 and float(b.visitor.left) == 27.0 and float(b.mites[0].left) == 35.0)
+	var gone := Sim.new(Game.balance, state)
+	gone.s.season = 0
+	gone.hands.air_after_away()
+	check("a winter that ends while away takes them with it", gone.hands.mites.is_empty() and gone.hands.surge.is_empty() and gone.hands.visitor.is_empty())
+
+
+## One slot for each playthrough, in a folder of its own, with nine rotating backups (Rob, 0.0.1.14).
+func check_playthroughs() -> void:
+	var menu: Menu = main.menu
+	for who: Array in [[1, "Ada"], [2, "Bram"], [3, "Cleo"]]:
+		menu.show_main()
+		await press(in_menu("New Game"))
+		Game.sim.sign_ledger(who[1], "Female")
+		Game.sim.begin_lessons("teach")
+		for i in 3:
+			Game.save()
+		check("New Game number %d keeps to slot %d" % [who[0], who[0]], Game.slot == who[0] and Game.latest_slot() == who[0] and Game.read_slot(who[0]).state.ledger.name == who[1] and range(who[0] + 1, 4).all(func(n: int) -> bool: return Game.look_at_slot(n).is_empty()))
+		main._on_chosen("leave", 0)
+	Game.open_slot(1)
+	for i in 130:
+		Game.sim.s.played = 1000.0 + i * 60.0
+		Game.save()
+	Game.playing = false
+	var ages: Array = Game.backups(1).map(func(d: Dictionary) -> float: return 1000.0 + 129 * 60.0 - float(d.state.played))
+	var gaps: Array = range(2, ages.size()).map(func(i: int) -> float: return ages[i] - ages[i - 1])
+	check("nine backups, the newest from one save ago and the rest ten minutes apart %s" % [ages], ages.size() == 9 and ages[0] == 60.0 and gaps.all(func(g: float) -> bool: return g >= Game.BACKUP_SPACING and g <= Game.BACKUP_SPACING + 120.0))
+	check("a playthrough's folder holds only its own saves", DirAccess.get_files_at(Game.slot_dir(1)).size() == 10 and Game.backups(1).all(func(d: Dictionary) -> bool: return d.state.ledger.name == "Ada"))
+	menu.show_main()
+	await press(in_menu("Load Game"))
+	await press(in_menu("Backups", "Slot1"))
+	check("Backups lists all nine", menu.page == "backups" and range(1, 10).all(func(i: int) -> bool: return in_menu("Go back to this", "Backup%d" % i) != null))
+	await shot("m-backups")
+	var want := float(Game.backups(1)[4].state.played)
+	var latest := float(Game.read_slot(1).state.played)
+	await press(in_menu("Go back to this", "Backup5"))
+	await press(in_menu("Cancel"))
+	check("Cancel goes back to the list", menu.page == "backups" and not Game.playing)
+	await press(in_menu("Go back to this", "Backup5"))
+	await shot("m-backup-ask")
+	await press(in_menu("Go back"))
+	check("an older save opens, in the same slot", Game.playing and Game.slot == 1 and absf(float(Game.sim.s.played) - want) < 5.0)
+	for i in 5:
+		Game.save()
+	check("and the save it replaced is still among the backups", Game.backups(1).any(func(d: Dictionary) -> bool: return float(d.state.played) == latest))
+	main._on_chosen("leave", 0)
+	Game.new_orchard(1)
+	Game.sim.sign_ledger("Dora", "Female")
+	Game.sim.begin_lessons("teach")
+	Game.save()
+	check("an overwritten playthrough leaves nothing behind", Game.read_slot(1).state.ledger.name == "Dora" and Game.backups(1).is_empty() and not DirAccess.dir_exists_absolute(Game._old_dir(1)))
+	Game.playing = false
+	DirAccess.rename_absolute(Game.slot_dir(2), Game._old_dir(2))
+	Game._mend_slot(2)
+	check("an overwrite cut short gives the old playthrough back", Game.read_slot(2).state.ledger.name == "Bram")
+	for n in range(1, 4):
+		Game.delete_slot(n)
+
+
+## Saves from 0.0.1.13 and before move into the new folders.
+func check_flat_slots() -> void:
+	var sim := Sim.new(Game.balance)
+	sim.sign_ledger("Ada", "Female")
+	var flat: String = Game.home + "saves/slot1.save"
+	sim.s.grafts = 7
+	Game._write(flat, sim.s)
+	sim.s.grafts = 6
+	Game._write(flat + ".bak", sim.s)
+	Game._bring_flat_slots()
+	var away: String = Game.home + "saves/before 0.0.1.14/"
+	check("an older version's slot moves into its folder, backup too", int(Game.read_slot(1).state.grafts) == 7 and int(Game.backups(1)[0].state.grafts) == 6 and not FileAccess.file_exists(flat))
+	check("and the original files are kept", FileAccess.file_exists(away + "slot1.save") and FileAccess.file_exists(away + "slot1.save.bak"))
+	Game.delete_slot(1)
+	Game._wipe(Game.home + "saves/before 0.0.1.14")
 
 
 ## Moves every setting off its default.
@@ -1878,7 +2014,7 @@ func scramble() -> void:
 		for k: String in Settings.DEFAULTS[t]:
 			var id := t + "." + k
 			var v: Variant = Settings.DEFAULTS[t][k]
-			if id == "video.monitor":
+			if id == "video.monitor" or id == "graphics.custom":
 				continue
 			if Settings.CHOICES.has(id):
 				v = Settings.CHOICES[id].filter(func(o: Array) -> bool: return o[1] != v)[-1 if id == "graphics.preset" else 0][1]
@@ -1906,7 +2042,7 @@ func check_scrambled(when: String) -> void:
 	check(when + ": volumes apply", ok)
 	var w: World = main.world
 	var vp := get_viewport()
-	check(when + ": graphics apply", not w.sun.shadow_enabled and vp.msaa_3d == Viewport.MSAA_DISABLED and vp.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED and not w.env.ssao_enabled and not w.env.glow_enabled and not w.env.volumetric_fog_enabled and is_equal_approx(w._motes.amount_ratio, 0.35) and is_equal_approx(vp.scaling_3d_scale, 0.7) and is_equal_approx(w.env.adjustment_brightness, 0.7))
+	check(when + ": graphics apply", not w.sun.shadow_enabled and vp.msaa_3d == Viewport.MSAA_DISABLED and vp.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED and not w.env.ssao_enabled and not w.env.glow_enabled and not w.env.volumetric_fog_enabled and not w.env.ssr_enabled and not w.glasshouse.shafts and w._glass_light == 0.0 and w.glasshouse._far.get_shader_parameter("fine") == 0 and not w.glasshouse.bending and not w.glasshouse.mirrors and w.room_quality == 0 and w.trees_quality == 0 and w.grass_quality == 0 and w.land_quality == 0 and w.water_quality == 0 and w.cloud_quality == 0 and w.town.surface_quality == 0 and w.rain_level == 0 and is_equal_approx(w._motes.amount_ratio, 0.35) and is_equal_approx(vp.scaling_3d_scale, 0.7) and is_equal_approx(w.env.adjustment_brightness, 0.7))
 	check(when + ": camera options apply", is_equal_approx(w.turn_speed, 0.45) and w.invert)
 	check(when + ": UI scale, frame cap and numbers apply", is_equal_approx(get_window().content_scale_factor, 0.8) and Engine.max_fps == 30 and Sim.fmt(48200.0) == "48,200")
 	check(when + ": keys apply", InputMap.action_get_events("key_tend")[0].physical_keycode == o.controls.key_tend and o.controls.key_tend != KEY_SPACE)
@@ -1967,6 +2103,39 @@ func check_settings() -> void:
 	check("one change makes it Custom", Game.opts.read("graphics", "preset") == "custom")
 	await press(in_menu("On", "glow"))
 	check("and putting it back makes it Low again", Game.opts.read("graphics", "preset") == "low")
+	await press(in_menu("On", "shafts"))
+	await press(in_menu("High", "glass"))
+	check("the new effects have switches of their own", main.world.glasshouse.shafts and main.world.glasshouse._far.get_shader_parameter("fine") == 2 and Game.opts.read("graphics", "preset") == "custom" and Game.opts.read("graphics", "shadows") == "low")
+	await press(in_menu("Ultra", "preset"))
+	check("another Quality can be tried", not main.world.glasshouse.shafts or Game.opts.read("graphics", "shadows") == "ultra")
+	await press(in_menu("Custom", "preset"))
+	check("and Custom brings the player's mix back", Game.opts.read("graphics", "shafts") and Game.opts.read("graphics", "glass") == "high" and Game.opts.read("graphics", "shadows") == "low" and Game.opts.read("graphics", "render_scale") == 75)
+	# The benchmark, from its button: it can be cancelled, and it changes nothing until it ends.
+	var before: Dictionary = Game.opts.all.graphics.duplicate(true)
+	await press(in_menu("Benchmark and Auto Set"))
+	await wait(0.6)
+	var bv: BenchmarkView = main.benchmark
+	check("Benchmark and Auto Set starts the benchmark", bv != null and not menu.root.visible and Game.benchmarking)
+	var head: Label = bv.find_child("Heading", true, false)
+	var bar: ProgressBar = bv.find_child("Progress", true, false)
+	var foot: Control = bv.find_child("Foot", true, false)
+	var view := get_viewport().get_visible_rect()
+	check("with Benchmarking Graphics in large letters at the top", head.text == "Benchmarking Graphics" and head.get_theme_font_size("font_size") >= 48 and head.get_global_rect().position.y < view.size.y * 0.15 and view.encloses(head.get_global_rect()))
+	check("a progress bar at the bottom", bar.is_visible_in_tree() and foot.get_global_rect().position.y > view.size.y * 0.7 and view.encloses(foot.get_global_rect()))
+	check("the camera goes round the scenes", main.world.photo)
+	await press(bv.find_child("Cancel", true, false))
+	await wait(1.2)
+	check("Cancel ends it and the settings are as they were", main.benchmark == null and not Game.benchmarking and not main.world.photo and Game.opts.all.graphics == before and menu.root.visible and menu.page == "settings" and menu.tab == "graphics")
+	check("and the Graphics tab says so", menu.root.find_child("benchmark_said", true, false) != null)
+	check("the glass is back as it was set", main.world.glasshouse._far.get_shader_parameter("fine") == 2 and main.world.glasshouse.shafts)
+	await press(in_menu("Benchmark and Auto Set"))
+	for i in 80:
+		await wait(0.5)
+		if main.benchmark == null:
+			break
+	# Nothing is drawn in a headless run, so every mix holds and Ultra wins.
+	check("left alone it ends, keeps its choice and comes back to the Graphics tab (%s)" % Game.opts.read("graphics", "preset"), main.benchmark == null and Game.opts.read("graphics", "tuned") and not Game.opts.read("graphics", "custom").is_empty() and menu.page == "settings" and menu.tab == "graphics" and (DisplayServer.get_name() != "headless" or Game.opts.read("graphics", "preset") == "ultra"))
+	check("and the frame cap is back", Engine.max_fps == int(Game.opts.read("video", "fps")) or Game.hold_window)
 	await press(menu.root.find_child("Tab_controls", true, false))
 	await wait(0.1)
 	await press(menu.root.find_child("key_tend", true, false))
@@ -1988,7 +2157,9 @@ func check_settings() -> void:
 	check("nonsense in the file falls back to defaults", again.all.audio.master == 80 and again.all.audio.music == 80 and again.all.audio.effects == 15 and again.all.video.mode == "windowed")
 	for t: String in Settings.TABS:
 		Game.opts.reset(t)
-	check("defaults restore everything", Game.opts.all == Settings.DEFAULTS)
+	var fresh: Dictionary = Settings.DEFAULTS.duplicate(true)
+	fresh.graphics.tuned = true      # the benchmark has run, and Restore defaults does not ask for it again
+	check("defaults restore everything", Game.opts.all == fresh)
 	Game.sfx.note(0, 0.1)
 	Game._notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
 	var hushed := AudioServer.is_bus_mute(0)
@@ -2057,10 +2228,10 @@ func check_pause() -> void:
 	await tap(KEY_ESCAPE)
 	await press(in_menu("Main Menu"))
 	await wait(0.2)
-	check("Main Menu leaves, and Continue is ready", menu.page == "main" and main.hud == null and not in_menu("Continue").disabled)
-	await press(in_menu("Continue"))
+	check("Main Menu leaves, and Continue Game is ready", menu.page == "main" and main.hud == null and not in_menu("Continue Game").disabled)
+	await press(in_menu("Continue Game"))
 	await wait(0.3)
-	check("Continue picks up where you left off", Game.playing and Game.sim.s.ledger.name == who and int(Game.sim.s.prunes) == prunes and main.hud.sim == Game.sim and main.sim == Game.sim)
+	check("Continue Game picks up where you left off", Game.playing and Game.sim.s.ledger.name == who and int(Game.sim.s.prunes) == prunes and main.hud.sim == Game.sim and main.sim == Game.sim)
 
 
 func done() -> void:
@@ -2087,10 +2258,11 @@ func _run() -> void:
 	check_tempos()
 	check_lessons()
 	check_ledger_save()
+	check_air()
 	await wait(1.5)
 	if Game.args.has("oldhome"):
 		check("the old orchard is in slot 1, and its first copy stays", not Game.read_slot(1).is_empty() and FileAccess.file_exists(Game.args.oldhome + "/orchard.json"))
-		await press(in_menu("Continue"))
+		await press(in_menu("Continue Game"))
 		await arrive_short(true)
 		Game.save()
 		Game._bring_old_save()
@@ -2614,9 +2786,24 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 			hud.toggle_panel("")
 		ValleyPanel.tab = "market"
 		fill_almanac(sim)
+		# Notices have their own check (--look, notices). Which of them is up over these pages
+		# depends only on how long the pages before took, so let what is due come and clear it.
+		sim._check_progress()
+		await wait(0.1)
+		hud._toast_wait.clear()
+		for p in hud.toasts.get_children():
+			hud.toasts.remove_child(p)
+			p.queue_free()
+		# The Story tab with its longest question open and the whole of the story so far.
+		for c: Dictionary in Game.text.curios.spyglass:
+			sim.story.note_curio("spyglass", (Game.text.curios.spyglass as Array).find(c))
+		StoryPanel.open_q = "walker"
+		StoryPanel.whole = true
 		for t: String in AlmanacPanel.tabs(hud):
 			AlmanacPanel.open(hud, t)
 			await _look_over("Almanac " + t, hud.root, 0.7)
+		StoryPanel.open_q = ""
+		StoryPanel.whole = false
 		for c: Array in AlmanacPanel.chapters(hud):
 			AlmanacPanel.open(hud, "collections", c[0])
 			await _look_over("Almanac " + String(c[1]), hud.root, 0.5)
@@ -2981,7 +3168,7 @@ func check_almanac(sim: Sim, hud: Hud) -> void:
 	AlmanacPanel.tab = "lessons"
 	await press(hud.medals["almanac"].b)
 	await wait(0.6)
-	check("the Almanac opens from its button at the bottom right", hud.panel_open == "almanac" and hud.panel_tabs.visible and hud.panel_tabs.get_child_count() == 6)
+	check("the Almanac opens from its button at the bottom right", hud.panel_open == "almanac" and hud.panel_tabs.visible and hud.panel_tabs.get_child_count() == 7)
 	check("an empty Almanac says what will fill it", find_text(hud.panel_body, ta.lessons.again))
 	for t: String in AlmanacPanel.tabs(hud):
 		AlmanacPanel.open(hud, t)
@@ -3344,6 +3531,166 @@ func check_pinboard_rules() -> void:
 
 
 # --- Strays (--only=strays): Knots, sprouting, cutting, the Stray Book, their fruit -------------
+
+## Clicking Bink (Rob, 0.0.1.14): about half of what she says is a pointer drawn from the
+## orchard as it stands, and something that needs the Keeper this minute always is.
+func check_bink_hints(sim: Sim, hud: Hud) -> void:
+	var lines: Dictionary = hud.txt.get("bink_hints", {})
+	var ids := func() -> Array: return BinkHints.due(sim).map(func(d: Dictionary) -> String: return d.id)
+	var bad: Array = []
+	for d: Dictionary in BinkHints.due(sim):
+		if not lines.has(d.id):
+			bad.append(d.id)
+	check("a fresh orchard's pointers all have words (%s)" % ", ".join(bad), bad.is_empty())
+	check("the Next Chime is always among them", "chime" in ids.call() or "chime_close" in ids.call())
+	check("nothing needs the Keeper this minute", not BinkHints.urgent(sim))
+	var blanks := RegEx.new()
+	blanks.compile("\\[(\\w+)\\]")
+	var odd: Array = []
+	for id: String in lines:
+		for l: String in lines[id]:
+			for m in blanks.search_all(l):
+				if not m.get_string(1) in ["n", "pct", "chime", "branch", "part", "who", "favor", "ask"]:
+					odd.append(id)
+	check("every blank in her pointers is one the game fills (%s)" % ", ".join(odd), odd.is_empty())
+	sim.s.jewels = 2
+	check("unset Jewels are pointed out", "jewels" in ids.call())
+	var said := {}
+	for i in 60:
+		said[BinkHints.pick(sim, lines).text] = true
+	check("and counted in her words", said.keys().any(func(t: String) -> bool: return t.contains("2 Jewels")))
+	check("no blank is left unfilled", not said.keys().any(func(t: String) -> bool: return blanks.search(t) != null))
+	sim.s.jewels = 1
+	check("one Jewel is one Jewel", BinkHints.due(sim).any(func(d: Dictionary) -> bool: return d.id == "jewels" and d.with.n == "1 Jewel"))
+	sim.s.jewels = 0
+	check("and none are not mentioned", not "jewels" in ids.call())
+	sim.s.boxes.tin = 3
+	check("unwound Music Boxes are pointed out", "boxes" in ids.call())
+	sim.s.boxes.tin = 0
+	# Something in the air comes before everything else, every time she is asked.
+	sim.hands.mites = [{"branch": "trunk", "left": 30.0}]
+	check("Rust Mites need the Keeper this minute", BinkHints.urgent(sim))
+	var always := true
+	for i in 20:
+		hud._last_hint = ""
+		always = always and hud.bink_line(true).contains("Rust Mites")
+	check("so she always says so when clicked", always)
+	sim.hands.jam = 5.0
+	var twice := false
+	var before := ""
+	for i in 30:
+		var now := hud.bink_line(true)
+		twice = twice or now == before
+		before = now
+	check("she does not say the same pointer twice running", not twice)
+	sim.hands.mites = []
+	sim.hands.jam = 0.0
+	var hints := 0
+	seed(7)
+	for i in 400:
+		hud.bink_line(true)
+		if hud._last_hint != "":
+			hints += 1
+	check("about half of what she says when clicked is a pointer (%d of 400)" % hints, hints > 150 and hints < 250)
+	hud._last_hint = ""
+	var idle_hint := false
+	for i in 100:
+		hud.bink_line()
+		idle_hint = idle_hint or hud._last_hint != ""
+	check("left to herself she only chatters", not idle_hint)
+	var name_left := false
+	for i in 100:
+		name_left = name_left or hud.bink_line(true).contains("{")
+	check("the Keeper's name is filled in", not name_left)
+
+## The Almanac's Story chapter: hints are found by what has happened, quoted from the line
+## they came from, and never shown early.
+func check_story_rules() -> void:
+	var sim := Sim.new(Game.balance)
+	var sb := sim.story
+	var bad: Array = []
+	var ids: Array = []
+	var hints := 0
+	for q: Dictionary in sb.questions():
+		ids.append(q.id)
+		var said: Array = []
+		for h: Dictionary in q.hints:
+			hints += 1
+			var r := sb.read(h)
+			if String(r.get("text", "")) in said:
+				bad.append("twice: " + String(h.ref))
+			said.append(String(r.get("text", "")))
+			if r.is_empty() or String(r.text).strip_edges() == "" or String(h.get("hint", "")) == "":
+				bad.append(h.ref)
+	check("every one of the %d hints quotes a line that exists and says where to look %s" % [hints, bad], bad.is_empty() and hints >= 40)
+	check("no two questions share a name", ids.size() == sb.questions().size() and ids.all(func(id: String) -> bool: return ids.count(id) == 1))
+	var asked := sb.questions().filter(func(q: Dictionary) -> bool: return sb.asked(q)).map(func(q: Dictionary) -> String: return q.id)
+	check("a new orchard asks only what the note raises %s" % [asked], asked == ["gone", "torn"])
+	check("the story so far begins with one paragraph", sb.recap().size() == 1)
+	var clocks: Dictionary = sb.questions().filter(func(q: Dictionary) -> bool: return q.id == "clocks")[0]
+	check("a question waits for its first hint", not sb.asked(clocks) and sb.fresh_in(clocks) == 0)
+	sb.note_curio("clock", 0)
+	check("a curio's line opens its question", sb.asked(clocks) and sb.found_in(clocks) == 1 and sb.fresh_in(clocks) == 1)
+	check("the hint is the curio's own words", String(sb.read(clocks.hints[0]).text) == String(Game.text.curios.clock[0].text))
+	sb.look(clocks)
+	check("reading a question clears its new mark", sb.fresh_in(clocks) == 0)
+	sb.note_curio("clock", 1)
+	check("and a later hint marks it again", sb.fresh_in(clocks) == 1 and sim.stat_of("story_new") >= 1.0)
+	var box: Dictionary = sb.questions().filter(func(q: Dictionary) -> bool: return q.id == "case")[0]
+	sb.note_curio("clock", 2)
+	check("a side hint does not raise its question", not sb.asked(box) and sb.found_in(box) == 1)
+	sim.valley.v.threads.append("tick")
+	check("no answer before the story gives it", sb.asked(box) and not sb.answered(box))
+	var lamp: Dictionary = sb.questions().filter(func(q: Dictionary) -> bool: return q.id == "lamp")[0]
+	sb.note_curio("barrels", 3)
+	check("the tally on the barrel does not give the lamp away", not sb.asked(lamp))
+	var late: Array = []
+	for q: Dictionary in sb.questions():
+		for h: Dictionary in q.hints:
+			if String(h.hint).contains("night visit") and sb.may_point(h):
+				late.append(h.ref)
+	check("no pointer speaks of the night visit before it has happened %s" % [late], late.is_empty() and int(sim.hands.h.visitors) == 0)
+	sim.valley.v.secrets.append("case")
+	check("the false back answers its question", sb.answered(box) and sb.fresh_in(box) == 3)
+	sim.s.prunes = 1
+	check("the story so far grows", sb.recap().size() == 2)
+	check("Bink's Lesson can count the hints", int(sim.stat_of("story_hints")) == sb.hints_found() and sb.hints_found() >= 5)
+	var again := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(sim.s)))
+	check("hints heard and questions read are kept in the save", again.story.found_in(clocks) == 3 and again.story.fresh_in(clocks) == 2 and again.story.answered(box))
+	# A save from before this chapter knows only how far down each curio's list it has come.
+	var old := Sim.new(Game.balance)
+	old.s.curios = {"clock_n": 3, "barrels_n": 1}
+	old.s.erase("story")
+	var was := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(old.s)))
+	check("an older save keeps the curio lines it had already heard", was.story.met("curio:clock:0") and was.story.met("curio:clock:2") and not was.story.met("curio:clock:3") and was.story.met("curio:barrels:0"))
+
+
+func check_story_page(sim: Sim, hud: Hud) -> void:
+	var ts: Dictionary = Game.text.story
+	var sb := sim.story
+	await clear_popups()
+	var held := hold_lessons()
+	sb.note_curio("clock", 0)
+	sb.note_curio("clock", 2)
+	StoryPanel.open_q = ""
+	AlmanacPanel.open(hud, "story")
+	await wait(0.3)
+	var clocks: Dictionary = sb.questions().filter(func(q: Dictionary) -> bool: return q.id == "clocks")[0]
+	check("the Story tab shows the story so far and its questions", hud.panel_open == "almanac" and AlmanacPanel.tab == "story" and find_text(hud.panel_body, ts.recap_head) and find_text(hud.panel_body, String(clocks.ask)))
+	check("a question is shut until it is opened", not find_text(hud.panel_body, hud.tx(String(Game.text.curios.clock[0].text))))
+	check("the tab counts what is new", sb.fresh_count() > 0 and find("%s (%d)" % [Game.text.almanac.tabs.story, sb.fresh_count()], hud.panel_tabs) != null)
+	await press(hud.targets["story_q_clocks"])
+	await wait(0.3)
+	check("an open question shows its hint word for word", find_text(hud.panel_body, hud.tx(String(Game.text.curios.clock[0].text))) and find_text(hud.panel_body, String(ts.places.curio_clock)))
+	check("and a nudge toward one it hasn't found", find_text(hud.panel_body, ts.missing) and find_text(hud.panel_body, String(clocks.hints[1].hint)))
+	check("opening it marks it read", sb.fresh_in(clocks) == 0)
+	sim.valley.v.secrets.append("case")
+	hud._fill_panel()
+	await wait(0.2)
+	check("an answered question is stamped", find_text(hud.panel_body, ts.answered_head))
+	hud.toggle_panel("almanac")
+	release_lessons(held)
+
 
 func check_strays_rules() -> void:
 	var sim := Sim.new(Game.balance)

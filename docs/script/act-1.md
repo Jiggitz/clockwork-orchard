@@ -6,6 +6,20 @@ Lines added to the game in Beta 0.0.1.12 after that export (extra lesson lines o
 
 ```text
 ======================================================================
+PROLOGUE: THE LAST NIGHT
+======================================================================
+(Not in the game yet. Approved on 22 December 2026 as a short opening for a later beta. It plays before the note on the bench, as six still pictures with one caption each, and it can be skipped. It is the night before the apprentice arrives.)
+
+(picture 1) A lamp burns on a workbench. A woman in a man's heavy coat is writing a note, and a small clockwork cat watches her from the bench.
+(picture 2) Frost climbs the workshop window. It stops in the shape of a long print with three toes.
+(picture 3) Something tall crosses the glass. The woman does not look up. The cat does.
+(picture 4) She tears the bottom from the note. It is a strip of card, punched with two rows of holes.
+(picture 5) She feeds the strip into the lock on the hatch, and the hatch clanks open. She draws the strip out again and folds it behind the gears in the cat's collar.
+(picture 5, spoken) OTTILIE: If anything asks you for this, you don't have it.
+(picture 6) She climbs down. The hatch locks above her.
+(last caption) The next morning, you arrive.
+
+======================================================================
 PART 1: ARRIVING AT THE ORCHARD
 ======================================================================
 
@@ -22,7 +36,7 @@ PART 1: ARRIVING AT THE ORCHARD
         (The bottom of the page is torn away.)
 
 --- Bink says hello ---
-[L0003] BINK (happy): Oh! You came. I'm Bink. Ottilie built me, and you must be her apprentice.
+[L0003] BINK (happy): Oh! You came. I'm Bink. Ottilie raised me, and you must be her apprentice.
 [L0004] BINK (worried): She did tell me your name. I had it right here, and then... I didn't. There's frost in my memory.
 [L0005] BINK (happy): Would you write it in the Apprentice's Ledger? It's on her workbench.
 
@@ -116,7 +130,7 @@ PART 2: THE FIRST LESSONS
 [L0056] (on-screen hint) Open the Workbench and draw up a Schematic
 
 --- The Year ---
-[L0057] BINK (happy): The Year turned! That's four seasons in about twelve minutes, all told. Each one changes what's worth doing.
+[L0057] BINK (happy): The Year turned! That's four seasons, about ten minutes each, so forty minutes all told. Each season changes what's worth doing.
 
 ======================================================================
 PART 3: THE FIRST YEAR
@@ -133,6 +147,8 @@ PART 3: THE FIRST YEAR
 [L0063] (page text) Eleventh harvest without a frost. They rang the bells again. Marrow sent honey.
         
         Nobody asks how. I wish someone would ask how.
+        
+        (In the bottom corner she has written a 7 and underlined it.)
 
 --- After reading "A good year" ---
 [L0064] BINK (neutral): I remember her writing that page. She read it out loud, twice.
@@ -203,6 +219,8 @@ PART 4: THE FIRST PRUNE
 [L0099] (page text) It will hurt to cut it back. Do it anyway.
         
         Aldous used to say a tree that is never pruned is only a very slow way of falling over.
+        
+        (In the bottom corner she has written a 4 and underlined it.)
 
 --- Pocket Tools ---
 [L0100] BINK (happy): Ottilie's Pocket Tools! The Tuning Fork and the Bellows were in her coat. They sit in the bottom corner, ready when you are.
@@ -231,6 +249,8 @@ PART 5: THE FIRST THAW RING
 [L0113] (page text) The ticking below is louder tonight. I have told Bink not to worry, and Bink has told me the same.
         
         If the valley greens, then it is working, and I was right to go down to the Works.
+        
+        (In the corner that is left she has written a 1 and underlined it.)
 
 --- Hollowmere ---
 [L0114] BINK (happy): The road to Hollowmere is clear! There's a market. Sell crates of Fruit for Pennies, and watch the price. It drifts every season.
@@ -365,12 +385,12 @@ ANY TIME: CURIOS YOU CAN CLICK IN THE WORKSHOP
 ======================================================================
 
 --- The clock ---
-[L0193] BINK: It stopped the night she left. Same minute as the clock tower. I checked.
+[L0193] BINK: It stopped the night the gray came. Same minute as the clock tower. I checked.
 [L0194] BINK: Ottilie never let me wind this one. She said it was keeping someone else's time.
 [L0195] BINK: There's a draft coming out of the case. Clocks don't have drafts, do they?
 [L0196] (after the first Thaw ring) BINK: Put your ear to it. No ticking. But something behind it is breathing out cold.
 [L0197] (after meeting Marrow) MARROW: Aldous built that case. He always built a hiding place into things. Habit.
-[L0198] (after the Night Visitor) BINK: Its hands moved last night. Only a little. Backwards.
+[L0198] (after the Night Visitor) BINK: Its hands moved last night. Only a little. Backward.
 [L0199] (after the second Thaw ring) BINK: I dreamed the pendulum was swinging under the floor instead. Silly. I don't dream.
 
 --- The barrels ---

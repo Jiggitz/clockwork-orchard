@@ -23,6 +23,7 @@ var _mite_t := 0.0
 var surge := {}                 ## {branch, warn} while a surge gathers
 var jam := 0.0                  ## seconds the mainspring stays jammed
 var visitor := {}               ## {left, ticking, big} while the Night Visitor is on the roof
+var waking := false             ## just loaded with something in the air: it holds still until the keeper can see it
 var _winter_tends := 0
 var _winter_seen := false
 var valve_t := 0.0              ## drives the gauge needle's swing
@@ -38,6 +39,7 @@ func _init(owner: Sim) -> void:
 		if not h.has(k):
 			h[k] = fresh()[k]
 	_gilded_t = _next_gilded()
+	_wake_air()
 
 
 static func fresh() -> Dictionary:
@@ -49,8 +51,49 @@ static func fresh() -> Dictionary:
 		"hallmarks": [], "bink_pokes": 0, "errands_tried": [], "curios_touched": [], "golden_caught": 0,
 		"autumn_catch": 0, "autumn_of": -1, "jam_at": -1,
 		"visitor_done": false, "visitor_year": -1, "visitors": 0,
-		"caught": 0, "green_time": 0.0,
+		"caught": 0, "green_time": 0.0, "air": {},
 	}
+
+
+# --- What is in the air when the game closes ----------------------------------------
+
+## Written into every save, so closing the game never loses what was on the screen.
+func keep_air() -> void:
+	h.air = {"gilded": gilded, "gilded_t": _gilded_t, "mites": mites.duplicate(true), "mite_t": _mite_t,
+		"surge": surge.duplicate(), "jam": jam, "visitor": visitor.duplicate(),
+		"drop": drop, "blooms": blooms_open, "bloom_t": _bloom_t, "squeak": squeak, "squeak_t": _squeak_t}
+
+
+## Picks it all up again. What only lasts seconds starts its count over, so there is a
+## fair chance to answer it after the orchard has opened.
+func _wake_air() -> void:
+	var a: Dictionary = h.air
+	h.air = {}
+	if a.is_empty():
+		return
+	_gilded_t = float(a.gilded_t)
+	gilded = float(cfg.gilded_fall) if float(a.gilded) >= 0.0 else -1.0
+	mites = a.mites
+	_mite_t = float(a.mite_t)
+	surge = a.surge
+	if not surge.is_empty():
+		surge.warn = float(cfg.surge_warn)
+	jam = float(a.jam)
+	visitor = a.visitor
+	drop = float(a.drop)
+	blooms_open = int(a.blooms)
+	_bloom_t = float(a.bloom_t)
+	squeak = String(a.squeak)
+	_squeak_t = float(a.squeak_t)
+	waking = gilded >= 0.0 or jam > 0.0 or not (mites.is_empty() and surge.is_empty() and visitor.is_empty())
+
+
+## Winter went by while the keeper was away, and took its own with it.
+func air_after_away() -> void:
+	if sim.season() != "winter":
+		mites = []
+		surge = {}
+		visitor = {}
 
 
 func easy() -> bool:
@@ -70,17 +113,19 @@ func tick(dt: float) -> void:
 		nudge_valve(valve_at + float(cfg.valve_green) * 0.25)
 	elif valve_left() > 0.0 and not sim.has_fx("auto_valve"):
 		h.green_time = float(h.green_time) + dt
-	jam = maxf(0.0, jam - dt)
 	_tick_drop(dt)
 	_tick_bloom(dt)
 	_tick_squeak(dt)
-	_tick_gilded(dt)
-	_tick_mites(dt)
-	_tick_surge(dt)
+	if not waking:
+		jam = maxf(0.0, jam - dt)
+		_tick_gilded(dt)
+		_tick_mites(dt)
+		_tick_surge(dt)
 	_tick_seized()
 	_tick_orders()
 	_tick_winter()
-	_tick_visitor(dt)
+	if not waking:
+		_tick_visitor(dt)
 	_tick_marks(dt)
 
 
@@ -758,7 +803,7 @@ func _tick_visitor(dt: float) -> void:
 	if sim.season() != "winter" or sim.s.season_t < 4.0 or not surge.is_empty():
 		return
 	if not h.visitor_done:
-		if int(sim.s.thaw) >= int(cfg.visitor_thaw):
+		if int(sim.s.thaw) >= int(cfg.visitor_thaw) and sim.pace.ready("visitor"):
 			_visitor_starts(true)
 	elif sim.act() < 3 and int(h.visitor_year) >= 0 and year() - int(h.visitor_year) >= int(cfg.visitor_gap_years) and sim.rng.randf() < dt / 60.0:
 		_visitor_starts(false)

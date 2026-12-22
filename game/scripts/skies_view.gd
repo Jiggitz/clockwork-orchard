@@ -12,6 +12,13 @@ var sim: Sim
 var world: World
 var hud: Hud
 var _rain: GPUParticles3D
+const RAIN_DROPS := 14000
+## How thick the rain falls: 0 a third of the drops, 1 two thirds, 2 all of them.
+var rain_quality := 2:
+	set(to):
+		rain_quality = clampi(to, 0, 2)
+		if _rain:
+			_rain.amount_ratio = [0.34, 0.67, 1.0][rain_quality]
 var _petals: Array[MeshInstance3D] = []
 var _spark: MeshInstance3D
 var _flash: OmniLight3D
@@ -83,6 +90,7 @@ func setup(s: Sim, w: World, h: Hud) -> void:
 	_bar.offset_bottom = -24
 	_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	hud.root.add_child(_bar)
+	hud.tools_bar = _bar
 	hud.root.move_child(_bar, hud.guide.get_index())
 	sim.event.connect(_on_event)
 
@@ -100,7 +108,7 @@ func _mat(c: Color, e: float) -> StandardMaterial3D:
 
 func _build_rain() -> void:
 	_rain = GPUParticles3D.new()
-	_rain.amount = 5000
+	_rain.amount = RAIN_DROPS
 	_rain.lifetime = 1.4
 	_rain.visibility_aabb = AABB(Vector3(-36, -20, -36), Vector3(72, 40, 72))
 	var pm := ParticleProcessMaterial.new()
@@ -112,15 +120,29 @@ func _build_rain() -> void:
 	pm.emission_ring_height = 1.0
 	pm.direction = Vector3(0.08, -1, 0)
 	pm.spread = 2.0
-	pm.initial_velocity_min = 13.0
-	pm.initial_velocity_max = 16.0
+	pm.initial_velocity_min = 12.0
+	pm.initial_velocity_max = 18.0
+	pm.scale_min = 0.6
+	pm.scale_max = 1.3
 	pm.gravity = Vector3(0, -4, 0)
 	pm.particle_flag_align_y = true
 	_rain.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(0.045, 1.3)
+	# Fine streaks: thin, and fading out at head and tail, where there used to be solid bars.
+	q.size = Vector2(0.02, 0.9)
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 0))
+	fade.set_color(1, Color(1, 1, 1, 0))
+	fade.add_point(0.75, Color(1, 1, 1, 1))
+	var streak := GradientTexture2D.new()
+	streak.gradient = fade
+	streak.width = 4
+	streak.height = 64
+	streak.fill_from = Vector2(0, 0)
+	streak.fill_to = Vector2(0, 1)
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.82, 0.9, 1.0, 0.55)
+	m.albedo_color = Color(0.86, 0.92, 1.0, 0.62)
+	m.albedo_texture = streak
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
@@ -136,6 +158,9 @@ func advance(dt: float) -> void:
 	var sk := sim.skies
 	var sky: String = sk.k.sky
 	_rain.emitting = sky in ["rain", "storm"]
+	if rain_quality != world.rain_level:
+		rain_quality = world.rain_level
+	world.glasshouse.raining = _rain.emitting
 	# The sky darkens a little under rain and storm, and Golden Hour warms it.
 	_wet = move_toward(_wet, 1.0 if sky in ["rain", "storm", "fog"] else 0.0, dt * 0.4)
 	_gold = move_toward(_gold, 1.0 if sk.golden() else 0.0, dt * 0.6)

@@ -19,6 +19,7 @@ func setup(s: Sim, h: Hud, w: World) -> void:
 	hud = h
 	world = w
 	sim.s.demo_end = true  # the last beat shows it instead
+	sim.pace.off = true
 	beats = [
 		{"title": "Bink's first lesson", "talk": "hello"},
 		{"title": "A page in the summer: Ottilie's journal", "page": "summer", "talk": "page_summer", "prep": func() -> void: _season(1)},

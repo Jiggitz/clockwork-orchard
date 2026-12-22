@@ -4,13 +4,13 @@ The act's question: who tears the pages, and can Bink be trusted? It answers tha
 
 ## 2.1 The first Heartseed
 
-**When:** the Great Tree makes its first Heartseed (about hour 6).
+**When:** the first Heartseed, grown in the Seed-Works at the end of Act I, has finished ripening (about hour 6).
 
-BINK (happy): {name}! Look in the seed-works. It's made a seed. A real one, with a tick of its own.
-BINK (neutral): Ottilie called it a Heartseed. Plant it on the hillside and it grows into a tree that was never here before.
-BINK (determined): The hill has been waiting twelve years for a second tree. Let's not keep it.
+BINK (happy): {name}! The Heartseed is ripe. Listen to it. It has a tick of its own now.
+BINK (neutral): I said that I didn't know where it belonged. I do now. Look at the hillside. There is a terrace that the Thaw has only just reached, and nothing has ever grown on it.
+BINK (determined): Our graft was the hill's second tree. This will be its third, and it is a kind of tree that was never here before. Let's not keep it waiting.
 
-*The player plants the Heartseed. The Copper Willow rises on the first terrace. A folded page drops out of the seed's husk.*
+*The player plants the Heartseed. The Copper Willow rises on the terrace beside the grafted tree. A folded page drops out of the seed's husk.*
 
 **PAGE: "Luck"**
 
@@ -49,6 +49,9 @@ BELL (eager): You're the apprentice? You're the one who got it going? What's the
 >
 > C. "I'm still learning it myself."
 > BRAM (happy): You're honest. That's rare up a hill. We'll get on.
+
+BRAM (neutral): We walked out over the hills with the rest of the valley when the gray came. You could feel it in your boots first, like wading. Anyone who kept walking got clear of it.
+BELL (sad): The things we left behind didn't. Our kettle is still pouring.
 
 BRAM (happy): We'll set up a stall at the foot of the path. We sell blueprints, parts and the odd miracle, at fair prices.
 BELL (annoyed): His prices. Mine would be fairer.
@@ -130,7 +133,7 @@ BINK (sad): In the drawer, then. With the other things we don't say.
 
 **When:** after "The swallows" is read.
 
-BINK (sad): I remember the swallows. They sat on that wire till they were more dust than bird.
+BINK (sad): I remember the swallows. They sat on that wire all through the long summers, and they were still sitting there when the gray came. It caught them where they sat, and one of them in the air.
 BINK (worried): She knew by then. She knew something was wrong, and she kept winding. Why would you keep winding?
 
 > A. "Because stopping meant losing him twice." [warm +1]
@@ -164,6 +167,23 @@ HESK (warm): So you are. So you can. Good. That's good.
 *If the player asks again later, at any time before scene 3.4:*
 HESK (serious): I said the boat doesn't like it. Leave it there, {lad}.
 
+**Only if the player has marked the ferry's lantern, or tied the Pinboard thread "The Oil at the Landing":**
+
+BINK (worried): Mr. Hesk. There was a lantern lit on your ferry while the river was still frozen. And Ottilie bought a flask of lamp oil every week and had it left at your landing.
+HESK (warm): You've sharp eyes, little cat. That was her doing. She paid for the landing lamp herself, every week, for years. "So that anyone coming home can find the river," she said.
+HESK (neutral): I never left, you see. Somebody had to keep the lamp. The gray takes a thing in a blink, but it's slow with people, and it's slower still with a man who sits close to a flame. I sat close.
+HESK (warm): That was my window you saw across the water, and my lantern out on the ice. I'm sorry if an old man gave you a fright.
+
+> A. "You stayed out there alone, all that time?"
+> HESK (sad): Somebody had to be here when they came back. It might as well be the one with nowhere else to go.
+>
+> B. "Why didn't you come up the hill?"
+> HESK (neutral): A ferryman doesn't leave his landing, {lad}. And I had no wish to trouble her apprentice.
+
+BINK (neutral): That's the oil explained, then. ...A whole flask, every week, for one lamp. It must be a thirsty lamp.
+
+**In every version:**
+
 BINK (neutral): He asked about my collar. Did you notice? Not my key. My collar.
 
 *The ferry trader now calls every few Years. That night, the barrels curio gains a line.*
@@ -172,7 +192,7 @@ BINK: Ninety-three. Somebody was in here. The marks are fresh, and there's river
 
 ## 2.7 Wren and the fragment
 
-**When:** the Thaw reaches the town archive (about hour 16).
+**When:** the third Thaw Ring opens, and the Thaw crosses the footbridge to the Archive on the far side of town (about hour 16).
 
 WREN (amazed): It's all still here. Every shelf. I thought the frost would have had the lot.
 WREN (laughing): Sorry! Wren. I keep the archive. I kept it, and then I kept the idea of it all through the gray, which is harder.
@@ -202,7 +222,7 @@ BINK (happy): I signed them. Paw print, bottom left.
 
 MARROW (annoyed): Well. There's only one thing in this valley that walks about with a key in its back.
 BINK (worried): I didn't. I wouldn't. {name}, I don't even know what I'd have done!
-MARROW (neutral): I'm not saying she means harm. I'm saying Ottilie wrote that, and Ottilie built her. Take the key out. Just till we know. She'll keep.
+MARROW (neutral): I'm not saying she means harm. I'm saying Ottilie wrote that, and Ottilie raised her. Take the key out. Just till we know. She'll keep.
 WREN (worried): Marrow, she'd run down. She'd stop.
 MARROW (annoyed): She'd keep.
 
@@ -256,6 +276,10 @@ WREN (worried): A beak. And nothing in Hollowmere has a beak that long. Nothing 
 BINK (worried): It's everywhere. {name}, it's all of it, all at once!
 MARROW (annoyed): Up the hill! Everybody up the hill, into the glass! Leave the cart, Bram!
 
+*The townsfolk come up the hill with them, forty or so, carrying lamps. The baker still has a tray of loaves, and the Pruitt girl has her pail. They fill the glasshouse to the panes.*
+
+MARROW (annoyed): Put the lamps in the middle and the children by the Trunk. Keep the flames high. The gray is slow with anyone who stands by a light.
+
 *Everyone shelters in the glasshouse. Three waves. In each, the player chooses one tree and one villager's home to guard with Pocket Tools and Frost Wards.*
 
 **Wave one.**
@@ -266,6 +290,7 @@ HESK (serious): Mind the landing, if you can spare it. If you can't, you can't.
 *The lamps gutter. Outside, close, the long dry sound of paper tearing.*
 WREN (tearful): That's a page. Somebody's tearing a page, right now, out there.
 MARROW (neutral): ...
+BRAM (neutral): I've counted heads twice. Everybody in the valley is under this glass.
 MARROW (sad): And the pair of them are standing right here. Where I can see them.
 BRAM (exhausted): We've been telling you that for nine hours of every day.
 MARROW (sad): Aye. You have. I was wrong, {lad}. Both of you. I was wrong.

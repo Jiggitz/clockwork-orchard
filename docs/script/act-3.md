@@ -6,12 +6,12 @@ The act's question: what speaks with her voice, and what did she build? It answe
 
 **When:** the first Maturing (about hour 18). The Glass Cherry is planted. Fog, then the first aurora.
 
-BINK (happy): Three trees. Listen to them. They don't quite tick together yet, and I like it better that way.
+BINK (happy): Four trees. Listen to them. They don't quite tick together yet, and I like it better that way.
 BINK (neutral): Try the spyglass, now the fog's lifting. You can see right to the edge of the Thaw.
 
 *Through the spyglass: at the line where green meets gray, a tall brass shape walks slowly back and forth. It is a heron, twice the height of a man, with frosted glass eyes. It never steps onto the green.*
 
-BINK (worried): That's it. That's the thing from the roof. In the daylight. It's just walking the edge, like a dog on a chain.
+BINK (worried): That's it. That's the thing from the roof, in the daylight. I said it kept to the gray. I didn't know that it had to. It's walking the edge like a dog on a chain.
 BINK (determined): It can't cross. Look. It puts one foot out over the green and takes it back. It can't come where the trees tick.
 BINK (worried): ...So how does it get all the way to our roof?
 
@@ -27,14 +27,14 @@ BINK (worried): ...So how does it get all the way to our roof?
 *New spyglass curio line, from here on:*
 BINK: It's there again, walking the line. It stopped when I looked. I think it knows this spyglass.
 
-## 3.2 The locked drawer
+## 3.2 The false bottom
 
-**When:** the player has read three pages that each carry a small number in the corner (about hour 20). Bink notices.
+**When:** about hour 20. The drawer itself was opened in Act I (seven, four, one: the Music Box and the oil receipts). Bink has been thinking about it.
 
-BINK (happy): Seven. Four. One. Every one of those pages has a little number, bottom right, in a circle. She never numbered a page in her life.
-BINK (determined): The bench drawer. The one with three brass wheels and no keyhole. I've sat on that drawer for twelve years.
+BINK (neutral): I keep going back to the drawer with the three wheels. Seven, four, one. We opened it, and we found a Music Box and a book of receipts.
+BINK (determined): It's a deep drawer on the outside, {name}, and a shallow one on the inside. I measured it with my tail. Aldous built that cabinet, and Aldous always built a hiding place into things.
 
-*The player turns the three wheels: 7, 4, 1. The drawer opens. Inside, wrapped in a duster, is a heavy brass maker's plate with four screw holes.*
+*The player presses the back of the drawer's floor. It tips up. Underneath, wrapped in a duster, is a heavy brass maker's plate with four screw holes.*
 
 **PAGE: "The plate"**
 
@@ -237,10 +237,11 @@ BINK (sad): She's down there, {name}. She has been down there the whole time, un
 > C. "What else do you remember?"
 > BINK (worried): That's the thing. There's more.
 
-BINK (worried): She wound the heron herself, at first. Every evening. I watched her do it.
-BINK (worried): But a spring only holds so long. And it's still walking. After she went down, there was a lantern on the water, some nights. Somebody else came to wind it.
+BINK (worried): She wound the heron herself, most evenings. I watched her do it. But there were evenings when she couldn't, and it never once ran down.
+BINK (worried): And a spring only holds so long. She went down, and it's still walking. There was a lantern out on the ice, some nights. Somebody else has been winding it.
 WREN (worried): Somebody in the valley.
-BINK (sad): Somebody with a boat.
+BINK (sad): Somebody with a boat. He told us that lamp was for the landing.
+BINK (worried): And the tally on the barrel lid. The ninety-second mark came the same night the heron did. He has been inside this glasshouse, {name}, while I sat with my back to the door.
 
 ## 3.8 What do we tell the valley? (Turning Point 8)
 

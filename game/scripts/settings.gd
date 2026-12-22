@@ -8,11 +8,18 @@ const TABS: Array[String] = ["audio", "video", "graphics", "gameplay", "controls
 const DEFAULTS := {
 	"audio": {"master": 80, "music": 80, "effects": 80, "ambience": 60, "interface": 60, "mute_away": true, "music_track": "story"},
 	"video": {"mode": "windowed", "resolution": "fill", "monitor": 0, "vsync": true, "fps": 60, "ui_scale": 100},
-	"graphics": {"preset": "high", "shadows": "high", "aa": "msaa4", "ssao": true, "glow": true, "mist": true, "particles": "high", "render_scale": 100, "brightness": 100},
+	"graphics": {"preset": "high", "shadows": "high", "ssao": true, "glow": true, "mist": true, "reflections": "on", "shafts": true,
+		"glass": "high", "floor_light": true, "bending": true, "mirrors": true, "room": "high",
+		"trees": "high", "grass": "high", "land": "high", "water": "high", "clouds": "high", "town": "high",
+		"rain": "high", "particles": "high", "aa": "msaa4", "render_scale": 100, "brightness": 100, "custom": {}, "tuned": false},
 	"gameplay": {"text_speed": "normal", "autosave": 60, "report": true, "numbers": "short", "easy_hands": false, "beat": true, "evenings": true},
 	"controls": {"sensitivity": 100, "invert": false, "drag": true, "edge": false,
 		"key_pause": KEY_ESCAPE, "key_tend": KEY_SPACE, "key_left": KEY_A, "key_right": KEY_D, "key_up": KEY_W, "key_down": KEY_S, "key_in": KEY_E, "key_out": KEY_Q},
 }
+
+## The three levels of an effect that has them (Rob: Low / Medium / High for every costly piece of the world).
+const LEVELS := [["Low", "low"], ["Medium", "medium"], ["High", "high"]]
+const LEVEL := {"low": 0, "medium": 1, "high": 2}
 
 ## Every option with a fixed set of answers: [what the player reads, what is kept].
 const CHOICES := {
@@ -23,6 +30,10 @@ const CHOICES := {
 	"video.ui_scale": [["80%", 80], ["90%", 90], ["100%", 100], ["110%", 110], ["125%", 125], ["150%", 150]],
 	"graphics.preset": [["Low", "low"], ["Medium", "medium"], ["High", "high"], ["Ultra", "ultra"], ["Custom", "custom"]],
 	"graphics.shadows": [["Off", "off"], ["Low", "low"], ["Medium", "medium"], ["High", "high"], ["Ultra", "ultra"]],
+	"graphics.reflections": [["Off", "off"], ["On", "on"], ["Fine", "fine"]],
+	"graphics.glass": [["Off", "off"], ["Low", "low"], ["High", "high"]],
+	"graphics.room": LEVELS, "graphics.trees": LEVELS, "graphics.grass": LEVELS, "graphics.land": LEVELS, "graphics.water": LEVELS,
+	"graphics.clouds": LEVELS, "graphics.town": LEVELS, "graphics.rain": LEVELS,
 	"graphics.aa": [["Off", "off"], ["FXAA", "fxaa"], ["MSAA 2x", "msaa2"], ["MSAA 4x", "msaa4"]],
 	"graphics.particles": [["Low", "low"], ["Medium", "medium"], ["High", "high"]],
 	"gameplay.text_speed": [["Slow", "slow"], ["Normal", "normal"], ["Fast", "fast"], ["Instant", "instant"]],
@@ -36,11 +47,34 @@ const RANGES := {
 	"graphics.render_scale": [50, 100], "graphics.brightness": [50, 150], "controls.sensitivity": [25, 200],
 }
 
+## What each Quality answer sets. Every graphics option that costs frame rate is listed in each,
+## so a new one only needs a line in DEFAULTS, an answer in all four here and a row in the menu.
 const PRESETS := {
-	"low": {"shadows": "low", "aa": "fxaa", "ssao": false, "glow": true, "mist": false, "particles": "low", "render_scale": 75},
-	"medium": {"shadows": "medium", "aa": "msaa2", "ssao": true, "glow": true, "mist": false, "particles": "medium", "render_scale": 100},
-	"high": {"shadows": "high", "aa": "msaa4", "ssao": true, "glow": true, "mist": true, "particles": "high", "render_scale": 100},
-	"ultra": {"shadows": "ultra", "aa": "msaa4", "ssao": true, "glow": true, "mist": true, "particles": "high", "render_scale": 100},
+	"low": {"shadows": "low", "ssao": false, "glow": true, "mist": false, "reflections": "off", "shafts": false,
+		"glass": "off", "floor_light": false, "bending": false, "mirrors": false, "room": "low",
+		"trees": "low", "grass": "low", "land": "low", "water": "low", "clouds": "low", "town": "low",
+		"rain": "low", "particles": "low", "aa": "fxaa", "render_scale": 75},
+	"medium": {"shadows": "medium", "ssao": true, "glow": true, "mist": false, "reflections": "off", "shafts": false,
+		"glass": "low", "floor_light": true, "bending": false, "mirrors": true, "room": "medium",
+		"trees": "medium", "grass": "medium", "land": "medium", "water": "medium", "clouds": "medium", "town": "medium",
+		"rain": "medium", "particles": "medium", "aa": "msaa2", "render_scale": 100},
+	"high": {"shadows": "high", "ssao": true, "glow": true, "mist": true, "reflections": "on", "shafts": true,
+		"glass": "high", "floor_light": true, "bending": true, "mirrors": true, "room": "high",
+		"trees": "high", "grass": "high", "land": "high", "water": "high", "clouds": "high", "town": "high",
+		"rain": "high", "particles": "high", "aa": "msaa4", "render_scale": 100},
+	"ultra": {"shadows": "ultra", "ssao": true, "glow": true, "mist": true, "reflections": "fine", "shafts": true,
+		"glass": "high", "floor_light": true, "bending": true, "mirrors": true, "room": "high",
+		"trees": "high", "grass": "high", "land": "high", "water": "high", "clouds": "high", "town": "high",
+		"rain": "high", "particles": "high", "aa": "msaa4", "render_scale": 100},
+}
+
+## What the player reads for each graphics option, on the Graphics tab and in the benchmark.
+const NAMES := {
+	"preset": "Quality", "shadows": "Shadows", "ssao": "Ambient occlusion", "glow": "Bloom", "mist": "Mist", "reflections": "Reflections",
+	"shafts": "Sun shafts", "glass": "Glass detail", "floor_light": "Stained-glass light", "bending": "View bending", "mirrors": "Night reflections",
+	"room": "Wood and furniture", "trees": "Trees", "grass": "Grass and wildflowers", "land": "Mountains and ground", "water": "River water",
+	"clouds": "Clouds", "town": "Hollowmere", "rain": "Rain", "particles": "Particle density",
+	"aa": "Anti-aliasing", "render_scale": "Render scale", "brightness": "Brightness",
 }
 
 const KEYS := {
@@ -63,10 +97,43 @@ func change(tab: String, key: String, to: Variant) -> void:
 	if tab == "graphics":
 		if key == "preset" and PRESETS.has(to):
 			all.graphics.merge(PRESETS[to], true)
-		elif key != "brightness" and key != "preset":
+		elif key == "preset":
+			# Custom: the player's own mix comes back. With none kept yet, it starts as what is set now.
+			if all.graphics.custom.is_empty():
+				all.graphics.custom = _mix()
+			all.graphics.merge(all.graphics.custom, true)
+		elif key != "brightness":
+			# Any one change is the player's own mix from here on, and it is kept.
+			all.graphics.custom = _mix()
 			all.graphics.preset = _match_preset()
 	store()
 	changed.emit(tab)
+
+
+## What the player reads for one answer of a graphics option: label("preset", "high") is "High".
+static func label(key: String, value: Variant) -> String:
+	for o: Array in CHOICES.get("graphics." + key, []):
+		if o[1] == value:
+			return o[0]
+	return str(value)
+
+
+## The benchmark's choice: it becomes the player's own mix, and the benchmark need not run again.
+func set_mix(mix: Dictionary) -> void:
+	all.graphics.merge(mix, true)
+	all.graphics.custom = _mix()
+	all.graphics.preset = _match_preset()
+	all.graphics.tuned = true
+	store()
+	changed.emit("graphics")
+
+
+## The graphics options as they stand, less the ones no Quality answer sets.
+func _mix() -> Dictionary:
+	var m := {}
+	for k: String in PRESETS.high:
+		m[k] = all.graphics[k]
+	return m
 
 
 func _match_preset() -> String:
@@ -85,7 +152,9 @@ func rebind(action: String, key: int) -> void:
 
 
 func reset(tab: String) -> void:
+	var tuned: bool = all.graphics.tuned
 	all[tab] = DEFAULTS[tab].duplicate(true)
+	all.graphics.tuned = tuned      # Restore defaults is no reason to benchmark again
 	store()
 	changed.emit(tab)
 
@@ -121,6 +190,40 @@ func recall(from: String) -> void:
 			var v: Variant = c.get_value(tab, k, all[tab][k])
 			if _fits(tab, k, v):
 				all[tab][k] = v
+	_settle_graphics(c)
+
+
+## Brings graphics options kept by an older version up to date. A Quality answer sets everything
+## it does today. A mix of the player's own keeps every choice it has, and an option that did not
+## exist when it was kept takes the answer that goes with the mix's shadows, as the new glass did
+## before it had options of its own, so a newer effect never switches itself on over a light mix.
+func _settle_graphics(c: ConfigFile) -> void:
+	var g: Dictionary = all.graphics
+	# Settings from before the benchmark existed belong to a player who has chosen already.
+	if not c.has_section_key("graphics", "tuned"):
+		g.tuned = true
+	var kept: Dictionary = g.custom
+	g.custom = {}
+	for k: Variant in kept:
+		if k is String and PRESETS.high.has(k) and _fits("graphics", k, kept[k]):
+			g.custom[k] = kept[k]
+	if PRESETS.has(g.preset):
+		g.merge(PRESETS[g.preset], true)
+	else:
+		var like: Dictionary = PRESETS[g.shadows if PRESETS.has(g.shadows) else "low"]
+		for k: String in PRESETS.high:
+			if not c.has_section_key("graphics", k):
+				g[k] = like[k]
+		# Mist and reflections used to be one switch.
+		if not c.has_section_key("graphics", "reflections"):
+			g.reflections = "on" if g.mist else "off"
+		g.preset = _match_preset()
+	if g.preset == "custom" or not g.custom.is_empty():
+		var whole := _mix()
+		if g.preset != "custom":
+			# A mix kept beside a Quality answer: fill only what it lacks, from that answer.
+			whole.merge(g.custom, true)
+		g.custom = whole
 
 
 func _fits(tab: String, key: String, v: Variant) -> bool:

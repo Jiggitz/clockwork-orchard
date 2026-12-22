@@ -9,6 +9,7 @@ const TAB_NAMES := {"audio": "Audio", "video": "Video", "graphics": "Graphics", 
 
 var page := ""                  ## "", "main", "pause", "load", "new", "settings" or "confirm"
 var tab := "audio"
+var benchmark_said := ""        ## what the last benchmark found, shown once on the Graphics tab
 var in_orchard := false         ## opened over a running orchard
 var _f1: Array[int] = []        ## when F1 was last pressed on the main menu, for the dev menu
 var dev_box: Control            ## the developer code box, while it is open
@@ -98,6 +99,7 @@ func _plate(head: String, w: float, veil := 0.55) -> VBoxContainer:
 
 func show_main() -> void:
 	_clear("main")
+	benchmark_said = ""
 	in_orchard = false
 	_back = Callable()
 	var shade := TextureRect.new()
@@ -127,14 +129,14 @@ func show_main() -> void:
 	v.add_child(gap)
 	var last := Game.latest_slot()
 	var fresh := _big("New Game", _new_game)
-	var go := _big("Continue", func() -> void: chosen.emit("load", last))
+	var go := _big("Continue Game", func() -> void: chosen.emit("load", last))
 	go.disabled = last == 0
 	go.focus_mode = Control.FOCUS_NONE if last == 0 else Control.FOCUS_ALL
 	var list: Array[Button] = [fresh, go, _big("Load Game", show_load), _big("Settings", show_settings)]
 	if "2026storyonly" in Game.dev_codes:
 		var sc := _big("Story check (dev)", func() -> void: chosen.emit("story", Game.STORY_SLOT))
 		sc.add_theme_color_override("font_color", Color(1.0, 0.6, 0.5))
-		sc.tooltip_text = "The story beat by beat, in its own save. Off again when the game closes."
+		sc.tooltip_text = "The story beat by beat, in its own save. It turns off again when the game closes."
 		list.append(sc)
 	if "2026cast" in Game.dev_codes:
 		var cv := _big("Cast viewer (dev)", show_cast)
@@ -170,6 +172,7 @@ func _big(s: String, f: Callable) -> Button:
 
 func show_pause() -> void:
 	_clear("pause")
+	benchmark_said = ""
 	in_orchard = true
 	_back = func() -> void: chosen.emit("resume", 0)
 	var v := _plate("The tree is resting", 320)
@@ -218,7 +221,7 @@ func _slots(replacing: bool) -> void:
 	_back = show_main
 	var v := _plate("New Game" if replacing else "Load Game", 760)
 	if replacing:
-		v.add_child(para("All three slots are full. Which one should the new orchard replace?", 760, 17, CREAM))
+		v.add_child(para("All available save slots are currently full. Would you like to overwrite a save file?", 760, 17, CREAM))
 	var first: Button = null
 	for n in range(1, Game.SLOTS + 1):
 		var got := Game.look_at_slot(n)
@@ -240,19 +243,21 @@ func _slots(replacing: bool) -> void:
 			t.add_child(label("Empty", 16, SOFT))
 		elif got.has("broken"):
 			t.add_child(label("Slot %d" % n, 20, CREAM, true))
-			t.add_child(para("This save and its backup can't be read.", 440, 16, WARN))
+			t.add_child(para("This save and its backups can't be read.", 440, 16, WARN))
 		else:
 			var s := Sim.new(Game.balance, got.state)
 			t.add_child(label("%d.  %s" % [n, _slot_name(got.state)], 21, CREAM, true))
 			t.add_child(label("Act %s · Keeper Level %d · Tempo: %s (%s)" % [Sim.roman(s.act()), s.s.level, s.tp.name, s.tp.plain], 16, SOFT))
 			t.add_child(label("Played %s · Saved %s" % [_played(float(s.s.played)), _when(got.state)], 15, SOFT))
 			if got.rescued:
-				t.add_child(label("The last save was damaged. This is its backup.", 15, WARN))
+				t.add_child(label("The last save was damaged. This is its newest backup.", 15, WARN))
 			if not replacing:
 				acts.append(_b("Load", func() -> void: chosen.emit("load", n), 90))
 		if replacing:
-			acts.append(_b("Replace", func() -> void: _ask("Replace slot %d?" % n, "The new orchard takes this slot as soon as its Ledger is signed. The old one can't be brought back after that.", "Replace it", func() -> void: chosen.emit("new", n), _slots.bind(true)), 110))
+			acts.append(_b("Overwrite", func() -> void: _ask("Overwrite slot %d?" % n, "The new orchard takes this slot as soon as its Ledger is signed. %s" % _farewell(got), "Overwrite it", func() -> void: chosen.emit("new", n), _slots.bind(true)), 110))
 		elif not got.is_empty():
+			if not Game.backups(n).is_empty():
+				acts.append(ghost(_b("Backups", show_backups.bind(n), 100)))
 			acts.append(ghost(_b("Delete", func() -> void: _ask("Delete slot %d?" % n, _farewell(got), "Delete it", func() -> void:
 				Game.delete_slot(n)
 				show_load(), show_load), 90)))
@@ -270,17 +275,49 @@ func _slots(replacing: bool) -> void:
 func _farewell(got: Dictionary) -> String:
 	if got.has("broken"):
 		return "The unreadable files go to the Recycle Bin."
-	return "%s's orchard and its backup go to the Recycle Bin." % _slot_name(got.state)
+	return "%s's orchard and its backups go to the Recycle Bin." % _slot_name(got.state)
 
 
-func _ask(head: String, text: String, yes: String, then: Callable, no: Callable) -> void:
+var backup_pick := 0            ## which backup "backup" asks Main to open
+
+
+## The older saves of one playthrough, newest first.
+func show_backups(n: int) -> void:
+	_clear("backups")
+	_back = show_load
+	var v := _plate("Backups of slot %d" % n, 760)
+	v.add_theme_constant_override("separation", 6)
+	v.add_child(para("Older saves of this orchard. Going back to one keeps your current save among the backups.", 760, 16, CREAM))
+	var first: Button = null
+	for d: Dictionary in Game.backups(n):
+		var s: Dictionary = d.state
+		var h := HBoxContainer.new()
+		h.name = "Backup%d" % d.i
+		h.custom_minimum_size.y = 40
+		var l := label("Saved %s  ·  Keeper Level %d  ·  Played %s" % [_when(s), int(s.get("level", 1)), _played(float(s.get("played", 0.0)))], 17, CREAM)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(l)
+		var b := _b("Go back to this", func() -> void: _ask("Go back to this save?", "%s's orchard opens as it was when it was saved %s. Your current save is kept among the backups." % [_slot_name(s), _when(s)], "Go back", func() -> void:
+			backup_pick = d.i
+			chosen.emit("backup", n), show_backups.bind(n), "Cancel"), 150)
+		h.add_child(b)
+		v.add_child(h)
+		if first == null:
+			first = b
+	var back := ghost(_b("Back", _back, 120))
+	back.size_flags_horizontal = Control.SIZE_SHRINK_END
+	v.add_child(back)
+	_focus(first if first else back)
+
+
+func _ask(head: String, text: String, yes: String, then: Callable, no: Callable, stay := "Keep it") -> void:
 	_clear("confirm")
 	_back = no
 	var v := _plate(head, 460)
 	v.add_child(para(text, 460, 17, CREAM))
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_END
-	var keep := ghost(_b("Keep it", no, 120))
+	var keep := ghost(_b(stay, no, 120))
 	h.add_child(keep)
 	h.add_child(_b(yes, then, 120))
 	v.add_child(h)
@@ -514,15 +551,39 @@ func _tab_video(b: VBoxContainer) -> void:
 
 
 func _tab_graphics(b: VBoxContainer) -> void:
-	_pick(b, "Quality", "graphics", "preset")
-	_pick(b, "Shadows", "graphics", "shadows")
-	_pick(b, "Anti-aliasing", "graphics", "aa")
-	_switch(b, "Ambient occlusion", "graphics", "ssao", "Soft shading in corners")
-	_switch(b, "Bloom", "graphics", "glow")
-	_switch(b, "Mist and reflections", "graphics", "mist")
-	_pick(b, "Particle density", "graphics", "particles")
-	_slider(b, "Render scale", "graphics", "render_scale", "%")
-	_slider(b, "Brightness", "graphics", "brightness", "%")
+	_line(b, "Benchmark", _b("Benchmark and Auto Set", func() -> void: chosen.emit("benchmark", 0)), "Tries scenes at different settings and keeps the best that hold 60 frames a second")
+	if benchmark_said != "":
+		var said := para(benchmark_said, 820, 15, TEAL)
+		said.name = "benchmark_said"
+		b.add_child(said)
+	_pick(b, Settings.NAMES.preset, "graphics", "preset", [], "Changing anything below turns this to Custom")
+	b.add_child(label("Light", 19, TEAL, true))
+	_pick(b, Settings.NAMES.shadows, "graphics", "shadows")
+	_switch(b, Settings.NAMES.ssao, "graphics", "ssao", "Soft shading in corners")
+	_switch(b, Settings.NAMES.glow, "graphics", "glow", "A soft glow around bright things")
+	_switch(b, Settings.NAMES.mist, "graphics", "mist", "Haze that catches the light. Heavy on the graphics card")
+	_pick(b, Settings.NAMES.reflections, "graphics", "reflections", [], "The room mirrored in polished brass and wet ground. Heavy on the graphics card")
+	_switch(b, Settings.NAMES.shafts, "graphics", "shafts", "Rays of sunlight through the windows")
+	b.add_child(label("Glasshouse", 19, TEAL, true))
+	_pick(b, Settings.NAMES.glass, "graphics", "glass", [], "Low adds beveled edges. High adds rain and glittering frost on the panes")
+	_switch(b, Settings.NAMES.floor_light, "graphics", "floor_light", "Colored sunlight on the floor")
+	_switch(b, Settings.NAMES.bending, "graphics", "bending", "The valley bends a little through each pane. Heavy on the graphics card")
+	_switch(b, Settings.NAMES.mirrors, "graphics", "mirrors", "Lanterns and the tree mirrored in the glass after dark")
+	_pick(b, Settings.NAMES.room, "graphics", "room", [], "Medium adds grain, knots and pegs. High adds wear and scratches")
+	b.add_child(label("Landscape", 19, TEAL, true))
+	_pick(b, Settings.NAMES.trees, "graphics", "trees", [], "Medium adds dappled leaves and needles. High adds sway in the wind")
+	_pick(b, Settings.NAMES.grass, "graphics", "grass", [], "Low has none. Medium grows them close by. High grows them thick out to the far fields")
+	_pick(b, Settings.NAMES.land, "graphics", "land", [], "Medium adds rock, heath and snow caps. High adds fine grain and meadow flowers")
+	_pick(b, Settings.NAMES.water, "graphics", "water", [], "Medium adds depth, foam and a pebbled shore. High adds running ripples")
+	_pick(b, Settings.NAMES.clouds, "graphics", "clouds", [], "Medium adds heaped, drifting clouds. High adds light and shade")
+	_pick(b, Settings.NAMES.town, "graphics", "town", [], "Medium adds roof tiles, plaster, timber and stone. High adds moss, cracks and wear")
+	b.add_child(label("Weather", 19, TEAL, true))
+	_pick(b, Settings.NAMES.rain, "graphics", "rain", [], "How thickly the rain falls")
+	_pick(b, Settings.NAMES.particles, "graphics", "particles", [], "Snow, petals, sparks and motes of dust")
+	b.add_child(label("Picture", 19, TEAL, true))
+	_pick(b, Settings.NAMES.aa, "graphics", "aa", [], "Smooths jagged edges")
+	_slider(b, Settings.NAMES.render_scale, "graphics", "render_scale", "%", "Lower is faster and a little softer")
+	_slider(b, Settings.NAMES.brightness, "graphics", "brightness", "%")
 
 
 func _tab_gameplay(b: VBoxContainer) -> void:

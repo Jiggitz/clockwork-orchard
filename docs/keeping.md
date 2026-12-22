@@ -38,3 +38,15 @@ and Act II begins where the Heartseed lesson ends.
   for up to 1.6× the Oil (`sluice` in balance.json, `Sim._sluice`). It never lowers the Oil when Sap is short.
 - Moments, lamps, Bell Meetings, recipes and threads give about a quarter less Craft.
 
+
+## The story keeps pace (0.0.1.14)
+
+`scripts/story_pace.gd` (`sim.pace`, config `balance.json` "pace", state `sim.s.pace`). A silent
+record of each act's **points** (a talk heard, or a stat reached). Each story **beat** lists the
+points that come before it: a missing `must` point holds the beat for good, each missing
+`should` point adds `slow` seconds (at most `slow_most`) counted from when the beat first came
+due. Hooks: `Hud._check_lessons` asks `pace.talk_ready(id)`, the Night Visitor asks
+`pace.ready("visitor")`, and a new act asks `pace.act_ready(n)`. While a beat is held,
+`BinkHints.due` offers `pace_<point>` (text.json "bink_hints"). To gate a new beat or act, add
+points and a beat to the config and one `pace_<point>` line per point; `tests/pace.gd` checks
+that they line up. Every `must` point has to be reachable while its beat is held.

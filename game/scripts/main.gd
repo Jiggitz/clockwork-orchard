@@ -4,6 +4,7 @@ extends Node3D
 var world: World
 var hud: Hud                    ## null behind the main menu
 var hands_view: HandsView       ## active play's props and dials; null with hud
+var benchmark: BenchmarkView    ## while the graphics benchmark runs
 var skies_view: SkiesView       ## the sky, petals, Golden Hour, Pocket Tools bar
 var photo: PhotoMode            ## the Camera Obscura, while it is open
 var curios: Curios              ## the clockwork curios around the glasshouse
@@ -35,7 +36,7 @@ func _ready() -> void:
 	menu = Menu.new()
 	add_child(menu)
 	menu.chosen.connect(_on_chosen)
-	for k: String in ["perf", "loudness", "screens", "look"]:
+	for k: String in ["perf", "loudness", "screens", "look", "dome"]:
 		if Game.args.has(k) and ResourceLoader.exists("res://tests/%s.gd" % k):
 			Game.start({})
 			_stage()
@@ -58,6 +59,10 @@ func _ready() -> void:
 		return
 	if Game.args.has("test") and ResourceLoader.exists("res://tests/smoke.gd"):
 		add_child(load("res://tests/smoke.gd").new())
+		return
+	# A first launch: the game finds the graphics settings this computer can hold, before the menu.
+	if Game.args.has("benchmark") or (not Game.opts.read("graphics", "tuned") and not Game._checking() and DisplayServer.get_name() != "headless"):
+		_benchmark(false)
 
 
 # --- Menus -------------------------------------------------------------------------
@@ -95,6 +100,7 @@ func _to_menu() -> void:
 	Game.showcase()
 	sim = Game.sim
 	world.drifting = true
+	world.menu_showcase = Game.showing == 0
 	_set_the_stage()
 	menu_view = MenuView.new()
 	add_child(menu_view)
@@ -175,7 +181,7 @@ func _enter() -> void:
 		hud.tree_exiting.connect(sc.queue_free)
 	sim.event.connect(_on_event)
 	if Game.rescued:
-		hud.toast("The last save was damaged, so this is its backup", UiKit.WARN)
+		hud.toast("The last save was damaged. This is its newest backup.", UiKit.WARN)
 
 
 ## Easy hands and the beat are game settings, read by the orchard's rules.
@@ -217,6 +223,31 @@ func _photo() -> void:
 		_open_menu("pause"))
 
 
+## The benchmark: the menu and the HUD step aside while it tries the scenes, then come back.
+func _benchmark(can_cancel: bool) -> void:
+	var in_orchard := menu.in_orchard and hud != null
+	menu.root.visible = false
+	if hud:
+		hud.root.visible = false
+	benchmark = BenchmarkView.new()
+	add_child(benchmark)
+	var said: String = await benchmark.run(world, can_cancel)
+	benchmark.queue_free()
+	benchmark = null
+	menu.root.visible = true
+	if hud:
+		hud.root.visible = true
+	if not can_cancel:
+		menu.show_main()
+		return
+	if in_orchard:
+		menu.show_pause()
+	else:
+		menu.show_main()
+	menu.benchmark_said = said
+	menu.show_settings("graphics")
+
+
 func _resume() -> void:
 	menu.shut()
 	Game.paused = false
@@ -232,6 +263,11 @@ func _on_chosen(what: String, slot: int) -> void:
 				_enter()
 			else:
 				menu.show_load()
+		"backup":
+			if Game.open_backup(slot, menu.backup_pick):
+				_enter()
+			else:
+				menu.show_backups(slot)
 		"story":
 			# Dev code 2026storyonly: its own save, never one of the real slots.
 			if not Game.open_slot(Game.STORY_SLOT):
@@ -241,6 +277,8 @@ func _on_chosen(what: String, slot: int) -> void:
 			_resume()
 		"photo":
 			_photo()
+		"benchmark":
+			_benchmark(true)
 		"leave":
 			Game.save()
 			_to_menu()
@@ -284,7 +322,7 @@ func _process(dt: float) -> void:
 			_frost_shown[id] = fr
 			world.tree.set_frost(id, fr)
 		world.tree.set_bud(id, sim.bud_open(id) and int(sim.s.rings[id]) == 0)
-	if not world.drifting:
+	if not world.drifting or not world.menu_showcase:
 		world.set_thaw(sim.thaw_radius())
 	# Bink is out while an errand runs. Opening the game mid-errand, she is already gone.
 	var out: bool = not sim.town.t.errand.is_empty()
@@ -521,7 +559,8 @@ func _click(mouse: Vector2) -> void:
 			hud.select("trunk")
 	elif hit == "bink":
 		world.bink.play.recall()
-		hud.say(hud.bink_line(), 4.0)
+		var line := hud.bink_line(true)
+		hud.say(line, clampf(line.length() * 0.06, 4.0, 9.0))
 		Game.sfx.note(24, 0.2)
 	elif hit == "hatch":
 		sim.click_hatch()
@@ -612,7 +651,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 
 # --- Screenshots for checking the look -------------------------------------------------
 # godot --path game -- --shot=out.png --season=autumn --rings=30,25,18,12 --card=refinery
-# godot --path game -- --shot=out.png --menu=main|load|pause|settings-audio
+# godot --path game -- --shot=out.png --menu=main|load|pause|settings-audio [--scroll=400]
 
 func _stage() -> void:
 	sim = Game.sim
@@ -725,6 +764,10 @@ func _shoot() -> void:
 			_open_menu("pause")
 		"settings":
 			menu.show_settings(a.menu.get_slice("-", 1))
+			if a.has("scroll"):
+				# --scroll=400: the rest of a long tab.
+				await get_tree().process_frame
+				(menu.root.find_children("", "ScrollContainer", true, false)[0] as ScrollContainer).scroll_vertical = int(a.scroll)
 	if a.has("card"):
 		hud.select(a.card)
 	if a.has("tab"):

@@ -3,6 +3,8 @@ extends Node
 ## Long Tick. See docs/saves.md for where everything is kept.
 
 const SLOTS := 3
+const BACKUPS := 9                  ## older saves kept beside each playthrough's current one
+const BACKUP_SPACING := 600.0       ## seconds of play between them (Rob, 0.0.1.14); 0 keeps every save
 const STORY_SLOT := 9               ## the dev code 2026storyonly saves here, apart from the real slots
 const DEV_CODES := {"2026storyonly": "Story check: the story, beat by beat, with no gameplay. It has its own save.",
 	"2026cast": "Cast viewer: the eight 3D models, one at a time."}
@@ -31,7 +33,9 @@ var slot := 0                   ## 1 to 3 while an orchard is open
 var playing := false
 var dev_codes: Array[String] = []   ## on until the game closes, never saved
 var paused := false
-var rescued := false            ## the last load came from the backup
+var benchmarking := false     ## the benchmark runs with no frame cap; nothing puts one back meanwhile
+var rescued := false            ## the last load came from a backup, since the save was damaged
+var _new := false               ## this playthrough has not been saved yet: its first save takes the slot over
 
 var sill := false               ## Windowsill mode is on: the small window keeps its own shape and pace
 var hold_window := false        ## checks keep the window they were given
@@ -55,6 +59,9 @@ func _ready() -> void:
 	get_window().title = "Clockwork Orchard - " + BUILD
 	_bring_old_save()
 	DirAccess.make_dir_recursive_absolute(_abs(home + "saves"))
+	_bring_flat_slots()
+	for n: int in [1, 2, 3, STORY_SLOT]:
+		_mend_slot(n)
 	opts.recall(home + "settings.cfg")
 	sfx = Sfx.new()
 	add_child(sfx)
@@ -102,11 +109,21 @@ func quit() -> void:
 # --- Orchards --------------------------------------------------------------------
 
 ## The grown tree behind the main menu. It is never saved.
+var showing := 0                ## the slot whose orchard stands behind the main menu, or 0 for the showcase
+
+
+## The orchard behind the main menu. A first-time player, with no saves at all, gets the
+## showcase in full glory. After that it is the orchard saved last, as it was left: a copy
+## to look at, in no slot, so it is never played and never saved.
 func showcase() -> void:
-	sim = Sim.new(balance)
-	sim.s.rings = {"trunk": 34, "sap_tap": 26, "refinery": 19, "bloom": 13}
-	sim.s.warmth = 9500.0
-	sim.s.season = ["spring", "summer", "autumn"].find(args.season) if args.get("season", "") in ["spring", "summer", "autumn"] else randi() % 3
+	showing = 0 if args.has("showcase") else latest_slot()
+	if showing > 0:
+		sim = Sim.new(balance, (read_slot(showing).state as Dictionary).duplicate(true))
+	else:
+		sim = Sim.new(balance)
+		sim.s.rings = {"trunk": 34, "sap_tap": 26, "refinery": 19, "bloom": 13}
+		sim.s.warmth = 9500.0
+		sim.s.season = ["spring", "summer", "autumn"].find(args.season) if args.get("season", "") in ["spring", "summer", "autumn"] else randi() % 3
 	slot = 0
 	playing = false
 	paused = false
@@ -124,6 +141,7 @@ func start(state: Dictionary, in_slot := 0) -> void:
 	var gone := Time.get_unix_time_from_system() - float(sim.s.saved_at)
 	if sim.begun() and float(sim.s.saved_at) > 0.0 and gone > 60.0:
 		report = sim.long_tick(gone, float(sim.tp.offline))
+		sim.hands.air_after_away()
 		report.gone = gone
 
 
@@ -132,19 +150,43 @@ func open_slot(n: int) -> bool:
 	if got.is_empty():
 		return false
 	rescued = got.rescued
+	_new = false
 	start(got.state, n)
+	return true
+
+
+## Goes back to one of a playthrough's older saves. The current save is not lost: the next
+## save moves it in among the backups.
+func open_backup(n: int, i: int) -> bool:
+	var s := _read_save(backup_path(n, i))
+	if s.is_empty():
+		return false
+	rescued = false
+	_new = false
+	# The time since then was played, not spent away.
+	s.saved_at = Time.get_unix_time_from_system()
+	start(s, n)
 	return true
 
 
 func new_orchard(n: int) -> void:
 	rescued = false
+	_new = true
 	start({}, n)
 
 
+## Each playthrough has a folder of its own: the current save, and up to nine older ones.
+func slot_dir(n: int) -> String:
+	return home + ("saves/story-check" if n == STORY_SLOT else "saves/slot%d" % n)
+
+
 func slot_path(n: int) -> String:
-	if n == STORY_SLOT:
-		return home + "saves/story-check.save"
-	return home + "saves/slot%d.save" % n
+	return slot_dir(n) + "/current.save"
+
+
+## Backup 1 is the newest, 9 the oldest.
+func backup_path(n: int, i: int) -> String:
+	return slot_dir(n) + "/backup-%d.save" % i
 
 
 ## Turns on a developer code for this run of the game. Returns its description, or "".
@@ -161,19 +203,29 @@ func story_only() -> bool:
 	return "2026storyonly" in dev_codes or slot == STORY_SLOT
 
 
-## {} for an empty slot, {"broken": true} if neither the save nor its backup can be
+## {} for an empty slot, {"broken": true} if neither the save nor any backup can be
 ## read, or {"state", "rescued"}.
 func look_at_slot(n: int) -> Dictionary:
-	var p := slot_path(n)
-	var main := _read_save(p)
+	var main := _read_save(slot_path(n))
 	if not main.is_empty():
 		return {"state": main, "rescued": false}
-	var bak := _read_save(p + ".bak")
-	if not bak.is_empty():
-		return {"state": bak, "rescued": true}
-	if FileAccess.file_exists(p) or FileAccess.file_exists(p + ".bak"):
-		return {"broken": true}
-	return {}
+	var found := FileAccess.file_exists(slot_path(n))
+	for i in range(1, BACKUPS + 1):
+		var bak := _read_save(backup_path(n, i))
+		if not bak.is_empty():
+			return {"state": bak, "rescued": true}
+		found = found or FileAccess.file_exists(backup_path(n, i))
+	return {"broken": true} if found else {}
+
+
+## The older saves of a playthrough that can be read, newest first: [{"i", "state"}].
+func backups(n: int) -> Array:
+	var out: Array = []
+	for i in range(1, BACKUPS + 1):
+		var s := _read_save(backup_path(n, i))
+		if not s.is_empty():
+			out.append({"i": i, "state": s})
+	return out
 
 
 func read_slot(n: int) -> Dictionary:
@@ -201,30 +253,111 @@ func empty_slot() -> int:
 
 
 func delete_slot(n: int) -> void:
-	for p: String in [slot_path(n), slot_path(n) + ".bak", slot_path(n) + ".broken"]:
-		if FileAccess.file_exists(p):
-			# The Recycle Bin if there is one, so a slip can still be undone.
-			if args.has("test") or OS.move_to_trash(_abs(p)) != OK:
-				DirAccess.remove_absolute(_abs(p))
+	_discard(slot_dir(n))
 
 
-## Keeps the open orchard. Nothing is written before the Ledger is signed, so a
-## replaced orchard stays until then.
+## Puts a whole folder in the Recycle Bin if there is one, so a slip can still be undone.
+func _discard(d: String) -> void:
+	if DirAccess.dir_exists_absolute(_abs(d)) and (args.has("test") or OS.move_to_trash(_abs(d)) != OK):
+		_wipe(d)
+
+
+func _wipe(d: String) -> void:
+	if not DirAccess.dir_exists_absolute(_abs(d)):
+		return
+	for sub in DirAccess.get_directories_at(d):
+		_wipe(d + "/" + sub)
+	for f in DirAccess.get_files_at(d):
+		DirAccess.remove_absolute(_abs(d + "/" + f))
+	DirAccess.remove_absolute(_abs(d))
+
+
+## Keeps the open orchard, always in its own slot. Nothing is written before the Ledger is
+## signed, so an orchard being overwritten stays until then.
 func save() -> bool:
 	_save_t = 0.0
 	if not playing or slot <= 0 or (not sim.s.ledger.signed and not sim.begun()):
 		return false
 	sim.s.saved_at = Time.get_unix_time_from_system()
 	sim.s.build = BUILD
-	var p := slot_path(slot)
-	if FileAccess.file_exists(p):
-		# Only a readable save may become the backup. An unreadable one is set aside.
-		var keep := p + (".bak" if not _read_save(p).is_empty() else ".broken")
-		DirAccess.copy_absolute(_abs(p), _abs(keep))
-	var ok := _write(p, sim.s)
+	sim.hands.keep_air()
+	var d := slot_dir(slot)
+	var old := _old_dir(slot)
+	if _new and DirAccess.dir_exists_absolute(_abs(d)):
+		# The first save of a new playthrough: the old one's folder makes way, backups and
+		# all, so two keepers' saves never mix.
+		_discard(old)
+		if DirAccess.rename_absolute(_abs(d), _abs(old)) != OK:
+			push_warning("Could not move the old playthrough out of " + d)
+			return false
+	elif not _new:
+		_rotate(slot)
+	var ok := _write(slot_path(slot), sim.s)
 	if ok:
+		_new = false
+		_discard(old)
 		saved.emit()
+	else:
+		_mend_slot(slot)
 	return ok
+
+
+## Where an overwritten playthrough waits until the new one is safely written.
+func _old_dir(n: int) -> String:
+	return slot_dir(n) + " overwritten"
+
+
+## If the game stopped halfway through overwriting, the old playthrough comes back.
+func _mend_slot(n: int) -> void:
+	var old := _old_dir(n)
+	if not DirAccess.dir_exists_absolute(_abs(old)):
+		return
+	if FileAccess.file_exists(slot_path(n)):
+		_discard(old)
+		return
+	_wipe(slot_dir(n))
+	DirAccess.rename_absolute(_abs(old), _abs(slot_dir(n)))
+
+
+## The current save becomes backup 1 before a new one is written. The others move down one
+## place, and the oldest drops off, only once backup 1 is far enough from backup 2. So
+## backup 1 is always the save before the latest, and the rest reach well back.
+func _rotate(n: int) -> void:
+	var p := slot_path(n)
+	if not FileAccess.file_exists(p):
+		return
+	var now := _read_save(p)
+	if now.is_empty():
+		# An unreadable save never becomes a backup. It is set aside.
+		DirAccess.copy_absolute(_abs(p), _abs(slot_dir(n) + "/damaged.save"))
+		return
+	var one := _read_save(backup_path(n, 1))
+	if not one.is_empty():
+		var two := _read_save(backup_path(n, 2))
+		var t1 := float(one.get("played", 0.0))
+		# Less time played than the backup: the keeper went back to an older save, so the
+		# road not taken is kept too.
+		if two.is_empty() or absf(t1 - float(two.get("played", 0.0))) >= BACKUP_SPACING or float(now.get("played", 0.0)) < t1:
+			for i in range(BACKUPS, 1, -1):
+				if FileAccess.file_exists(backup_path(n, i - 1)):
+					DirAccess.rename_absolute(_abs(backup_path(n, i - 1)), _abs(backup_path(n, i)))
+	DirAccess.copy_absolute(_abs(p), _abs(backup_path(n, 1)))
+
+
+## Before 0.0.1.14 each slot was one file and its .bak. They move into the slot's folder,
+## and the originals are kept in "saves/before 0.0.1.14".
+func _bring_flat_slots() -> void:
+	for n: int in [1, 2, 3, STORY_SLOT]:
+		var flat := home + ("saves/story-check.save" if n == STORY_SLOT else "saves/slot%d.save" % n)
+		if DirAccess.dir_exists_absolute(_abs(slot_dir(n))) or not (FileAccess.file_exists(flat) or FileAccess.file_exists(flat + ".bak")):
+			continue
+		var away := home + "saves/before 0.0.1.14"
+		DirAccess.make_dir_recursive_absolute(_abs(slot_dir(n)))
+		DirAccess.make_dir_recursive_absolute(_abs(away))
+		for m: Array in [["", slot_path(n)], [".bak", backup_path(n, 1)], [".broken", slot_dir(n) + "/damaged.save"]]:
+			var from: String = flat + m[0]
+			if FileAccess.file_exists(from) and DirAccess.copy_absolute(_abs(from), _abs(m[1])) == OK:
+				DirAccess.rename_absolute(_abs(from), _abs(away + "/" + from.get_file()))
 
 
 ## Saves from before the main menu are copied into slot 1, once. The old file stays.
@@ -257,10 +390,7 @@ func tidy() -> void:
 	playing = false
 	if not _checking() or args.has("home") or not home.contains("clockwork-orchard-check-"):
 		return
-	for d: String in [home + "saves", home.trim_suffix("/")]:
-		for f in DirAccess.get_files_at(d):
-			DirAccess.remove_absolute(d + "/" + f)
-		DirAccess.remove_absolute(d)
+	_wipe(home.trim_suffix("/"))
 
 
 func _abs(p: String) -> String:
@@ -278,6 +408,7 @@ func _read_save(p: String) -> Dictionary:
 
 
 func _write(p: String, d: Dictionary) -> bool:
+	DirAccess.make_dir_recursive_absolute(_abs(p.get_base_dir()))
 	var tmp := p + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
@@ -355,7 +486,7 @@ func _apply(tab: String) -> void:
 
 func _cap() -> void:
 	AudioServer.set_bus_mute(0, opts.read("audio", "master") <= 0 or (not focused and opts.read("audio", "mute_away")))
-	if args.has("shot"):
+	if args.has("shot") or benchmarking:
 		return
 	# The same cap in front and behind: the game never slows down in the background.
 	Engine.max_fps = Windowsill.FPS if sill else int(opts.read("video", "fps"))

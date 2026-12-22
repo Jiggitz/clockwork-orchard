@@ -11,9 +11,15 @@ var fails := 0
 
 func _shot(n: String) -> void:
 	await get_tree().create_timer(0.5).timeout
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, n])
+	if DisplayServer.get_name() != "headless":   # headless: the layout checks only, in seconds
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, n])
 	print("shot ", n)
+	if Game.args.has("where"):
+		var h: Hud = main.hud
+		print("  root ", h.root.size, " toasts ", h.toasts.get_global_rect(), " watch ", h.watch_panel.get_rect(), " year ", h.year_panel.get_rect(), h.year_panel.visible, " panel ", h.panel.get_rect(), " card ", h.card.visible, h.card.get_rect(), " bark ", h.bark.get_global_rect())
+		for p in h.toasts.get_children():
+			print("    toast ", (p as Control).get_global_rect(), " full ", p.get_child(0).get_meta("full"), " lmin ", (p.get_child(0) as Control).get_minimum_size())
 	_audit(n)
 	_overlaps(n)
 
@@ -23,6 +29,8 @@ func _audit(n: String) -> void:
 	var view := get_viewport().get_visible_rect()
 	var seen := {}
 	for top: Node in [main.hud, main.menu]:
+		if top == null:
+			continue   # on the main menu there is no HUD
 		for c: Node in top.find_children("*", "Control", true, false):
 			var k := c as Control
 			if not k.is_visible_in_tree() or k.modulate.a < 0.05:
@@ -67,6 +75,8 @@ func _audit(n: String) -> void:
 
 ## The fixed parts of the screen must not sit on top of each other.
 func _overlaps(n: String) -> void:
+	if main.hud == null:
+		return
 	var hud: Hud = main.hud
 	var parts := {"Yield ribbon": hud.ribbon, "side menu": hud.panel, "branch card": hud.card, "Chime Clock panel": hud.watch_panel,
 		"Season panel": hud.year_panel, "boost plates": hud.boosts_box, "Pocket Tools": main.skies_view._bar, "Lesson": hud.lesson}
@@ -86,7 +96,7 @@ func _overlaps(n: String) -> void:
 	var hv: HandsView = main.hands_view
 	if hv != null and hv.night != null and hv.night.is_visible_in_tree():
 		var bar := hv.night_meter_rect()
-		rects["Night Visitor meter"] = hv.night.get_global_transform() * Rect2(bar.position - Vector2(0, 26), bar.size + Vector2(0, 29))
+		rects["Night Visitor meter"] = hv.night.get_global_transform() * hv.night_plate_rect()
 		var words_w: float = hud.bold_font.get_string_size(HandsView.NIGHT_WORDS, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		if words_w > bar.size.x:
 			fails += 1
@@ -98,14 +108,101 @@ func _overlaps(n: String) -> void:
 			if x.size.x > 4.0 and x.size.y > 4.0:
 				fails += 1
 				print("LOOK-FAIL %s: %s sits on %s (%d x %d)" % [n, names[i], names[j], int(x.size.x), int(x.size.y)])
-	# Bink's chatter and the notices pass in a few seconds, so they are notes, not faults.
+	# Bink's chatter and the notices keep off every fixed part (0.0.1.14).
 	for k: String in ["bark", "toasts"]:
 		var c: Control = hud.get(k)
 		if c != null and c.is_visible_in_tree() and c.size.y > 4.0:
 			for o: String in rects:
 				var x: Rect2 = c.get_global_rect().intersection(rects[o])
 				if x.size.x > 4.0 and x.size.y > 4.0:
-					print("LOOK-NOTE %s: %s covers %s (%d x %d)" % [n, k, o, int(x.size.x), int(x.size.y)])
+					fails += 1
+					print("LOOK-FAIL %s: %s covers %s (%d x %d)" % [n, k, o, int(x.size.x), int(x.size.y)])
+
+
+## Notices and Bink's speech bubble with everything else on the screen: a menu, a card, the
+## hillside in winter, and the Night Visitor over snow.
+func _notices(tag: String) -> void:
+	var sim: Sim = Game.sim
+	var hud: Hud = main.hud
+	var w: World = main.world
+	var three := func() -> void:
+		hud.toast("Keeper Level 7. A Jewel for the Movement.", UiKit.TEAL)
+		hud.toast("The Thaw has reached the Clock Tower. Its Mending List is waiting in Hollowmere.", UiKit.TEAL)
+		hud.toast("Built at the Workbench: Sap Siphon", UiKit.TEAL)
+		hud._say_now("Something gold keeps falling off the Trunk! Catch it before it rolls under the bench.", 12.0)
+	await get_tree().create_timer(6.0).timeout   # the notices from setting up have gone
+	three.call()
+	await get_tree().create_timer(1.0).timeout
+	await _shot("%s-notices-plain" % tag)
+	for id: String in ["workbench", "almanac", "movement"]:
+		await get_tree().create_timer(4.5).timeout
+		hud.toggle_panel(id)
+		three.call()
+		await get_tree().create_timer(1.5).timeout
+		await _shot("%s-notices-%s" % [tag, id])
+	await get_tree().create_timer(4.5).timeout
+	hud.toggle_panel("")
+	hud.select("refinery")
+	three.call()
+	await get_tree().create_timer(1.5).timeout
+	await _shot("%s-notices-card" % tag)
+	hud.select("")
+	await get_tree().create_timer(4.5).timeout
+	sim.s.season = 3
+	sim.s.season_t = sim.season_len() * 0.4
+	w.set_season("winter", true)
+	sim.event.emit("season", {"season": "winter"})
+	for id: String in ["hillside", "town"]:
+		hud.toggle_panel(id)
+		await get_tree().create_timer(5.0).timeout
+		if id == "town":
+			sim.hands._visitor_starts(true)
+			sim.hands.visitor.ticking = 24.0
+			await get_tree().create_timer(0.5).timeout
+		three.call()
+		await get_tree().create_timer(1.5).timeout
+		await _shot("%s-notices-winter-%s" % [tag, id])
+		await get_tree().create_timer(4.5).timeout
+	hud.toggle_panel("")
+	await get_tree().create_timer(3.0).timeout
+	three.call()
+	await get_tree().create_timer(1.5).timeout
+	await _shot("%s-notices-winter-visitor" % tag)
+	sim.hands.visitor = {}
+	main.hands_view.night.visible = false
+	sim.s.season = 1
+	w.set_season("summer", true)
+	await get_tree().create_timer(4.5).timeout
+
+
+## Load Game with backups, the list of backups, and New Game with every slot full.
+func _saves(tag: String) -> void:
+	main._on_chosen("leave", 0)
+	var now := Time.get_unix_time_from_system()
+	for d: Array in [[1, "Rowan", 7, 15420.0], [2, "Tamsin", 3, 2520.0], [3, "Edda", 12, 41000.0]]:
+		Game.new_orchard(d[0])
+		Game.sim.sign_ledger(d[1], "Female", "they", "true_seasons")
+		Game.sim.s.lessons_mode = "teach"
+		for i in 12:
+			Game.sim.s.level = maxi(1, int(d[2]) - (11 - i) / 3)
+			Game.sim.s.played = float(d[3]) - (11 - i) * 600.0
+			Game.save()
+		Game.playing = false
+		for i in range(1, Game.BACKUPS + 1):
+			var s := Game._read_save(Game.backup_path(d[0], i))
+			if not s.is_empty():
+				s.saved_at = now - i * 600.0 - d[0] * 90000.0 + 90000.0
+				Game._write(Game.backup_path(d[0], i), s)
+	Game.showcase()
+	main.menu.show_load()
+	await get_tree().create_timer(1.0).timeout
+	await _shot("%s-saves-load" % tag)
+	main.menu.show_backups(1)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("%s-saves-backups" % tag)
+	main.menu._new_game()
+	await get_tree().create_timer(1.0).timeout
+	await _shot("%s-saves-full" % tag)
 
 
 ## The scrolling box a part sits in, or a rect of negative size when there is none.
@@ -180,6 +277,62 @@ func _ready() -> void:
 			await get_tree().create_timer(2.0).timeout
 		sim.s.season = 1
 		w.set_season("summer", true)
+	if only in ["", "notices"]:
+		await _notices(tag)
+	if only == "visitor":
+		sim.s.season = 3
+		sim.s.season_t = sim.season_len() * 0.4
+		w.set_season("winter", true)
+		hud.toggle_panel("town")
+		await get_tree().create_timer(5.0).timeout
+		sim.hands._visitor_starts(true)
+		sim.hands.visitor.ticking = 24.0
+		await get_tree().create_timer(1.0).timeout
+		if hud.veil.visible:
+			hud.close_modal()
+			await get_tree().create_timer(0.6).timeout
+		await _shot("%s-visitor-town" % tag)
+		print("LOOK-DONE fails=", fails)
+		get_tree().quit()
+		return
+	if only == "hint":
+		# Bink's pointer when clicked: her longest line, in her bubble at the tree.
+		await get_tree().create_timer(6.0).timeout
+		var longest := ""
+		for id: String in hud.txt.bink_hints:
+			for l: String in hud.txt.bink_hints[id]:
+				if l.length() > longest.length():
+					longest = l
+		hud._say_now(hud.tx(longest.format({"chime": "Grow the Sap Tap to Ring 5", "pct": "62%"}, "[_]")), 12.0)
+		await get_tree().create_timer(1.5).timeout
+		await _shot("%s-hint-long" % tag)
+		sim.s.jewels = 3
+		hud._last_hint = ""
+		var line := ""
+		for i in 200:
+			line = hud.bink_line(true)
+			if hud._last_hint == "chime" or hud._last_hint == "chime_close":
+				break
+		hud._say_now(line, 12.0)
+		await get_tree().create_timer(1.5).timeout
+		await _shot("%s-hint-chime" % tag)
+		print("LOOK-DONE fails=", fails)
+		get_tree().quit()
+		return
+	if only == "tree":
+		# One picture at the tree with a menu open, for a quick look after a merge.
+		await get_tree().create_timer(6.0).timeout
+		hud.toggle_panel("workbench")
+		await get_tree().create_timer(1.5).timeout
+		await _shot("%s-tree" % tag)
+		print("LOOK-DONE fails=", fails)
+		get_tree().quit()
+		return
+	if only == "saves":
+		await _saves(tag)
+		print("LOOK-DONE fails=", fails)
+		get_tree().quit()
+		return
 	if only in ["", "panels"]:
 		for id: String in ["shears", "hillside", "orchard", "workbench", "board", "town", "movement", "satchel", "settings"]:
 			hud.toggle_panel(id)

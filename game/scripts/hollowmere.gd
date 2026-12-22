@@ -90,6 +90,7 @@ func _mat(rough := 0.85, metal := 0.0) -> ShaderMaterial:
 	m.shader = SHADER
 	m.set_shader_parameter("rough", rough)
 	m.set_shader_parameter("metal", metal)
+	m.set_shader_parameter("detail", surface_quality)
 	_mats.append(m)
 	return m
 
@@ -148,13 +149,49 @@ static func _xf(p: Vector3, yaw := 0.0) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, yaw), p)
 
 
+## What a thing is made of, told from its paint, so the shader can give it its own surface:
+## 1 plaster, 2 roof tiles, 3 upright timber, 4 stone, 5 painted boards, 6 level timber,
+## 7 trodden earth, 8 leaf. 0 is plain paint. It travels in the colour's alpha.
+static func _made_of(c: Color, size := Vector3.ZERO) -> int:
+	if _like(c, TIMBER):
+		return 3 if size.y >= maxf(size.x, size.z) else 6
+	if _like(c, STONE):
+		return 4
+	if _like(c, Color(0.56, 0.47, 0.36)):
+		return 7
+	for p: Color in PLASTER:
+		if _like(c, p):
+			return 1
+	for p: Color in ROOFS:
+		if _like(c, p):
+			return 2
+	for p: Color in SHUTTERS:
+		if _like(c, p):
+			return 5
+	return 0
+
+
+## The same paint, lighter or darker.
+static func _like(c: Color, ref: Color) -> bool:
+	var m := maxf(c.r, maxf(c.g, c.b))
+	var n := maxf(ref.r, maxf(ref.g, ref.b))
+	if m < 0.02:
+		return false
+	return absf(c.r / m - ref.r / n) + absf(c.g / m - ref.g / n) + absf(c.b / m - ref.b / n) < 0.035
+
+
+static func _paint(c: Color, size := Vector3.ZERO, kind := -1) -> Color:
+	var k := kind if kind >= 0 else _made_of(c, size)
+	return Color(c.r, c.g, c.b, 1.0 - 0.1 * k)
+
+
 static func _box(st: SurfaceTool, c: Color, size: Vector3, xf: Transform3D, p: Vector3, rot := Basis.IDENTITY) -> void:
-	st.set_color(c)
+	st.set_color(_paint(c, size))
 	Meshes.box_into(st, size, xf * Transform3D(rot, p))
 
 
 static func _lathe(st: SurfaceTool, c: Color, prof: Array, xf: Transform3D, segs := 12, smooth := true) -> void:
-	st.set_color(c)
+	st.set_color(_paint(c, Vector3.UP))
 	Meshes.lathe_into(st, prof, xf, segs, smooth)
 
 
@@ -176,7 +213,7 @@ func _house(st: SurfaceTool, win: SurfaceTool, xf: Transform3D, w: float, d: flo
 	var top := 0.5 + h
 	var rise := tan(pitch) * d * 0.5
 	# Gable ends.
-	st.set_color(wall)
+	st.set_color(_paint(wall))
 	for s: float in [-1.0, 1.0]:
 		Meshes.tri(st, xf * Vector3(w * 0.5 * s, top, -d * 0.5), xf * Vector3(w * 0.5 * s, top, d * 0.5), xf * Vector3(w * 0.5 * s, top + rise, 0), xf.basis * Vector3(s, 0, 0))
 	# Roof slabs, with a ridge cap and a row of darker tiles along the eaves.
@@ -218,9 +255,30 @@ func _house(st: SurfaceTool, win: SurfaceTool, xf: Transform3D, w: float, d: flo
 					continue
 				cols.append(x)
 			for x: float in cols:
-				_window(st, win, xf * Transform3D(Basis(Vector3.UP, 0.0 if s > 0.0 else PI), Vector3(x, y, fz * s)), shut)
+				_window(st, win, xf * Transform3D(Basis(Vector3.UP, 0.0 if s > 0.0 else PI), Vector3(x, y, fz * s)), shut, s > 0.0 or y > 2.0)
 		for s: float in [-1.0, 1.0]:
 			_window(st, win, xf * Transform3D(Basis(Vector3.UP, PI * 0.5 * s), Vector3(w * 0.5 * s, y, 0)), shut)
+	# Ivy up one gable end of some houses, thick at the foot and thinning as it climbs.
+	var die := RandomNumberGenerator.new()
+	die.seed = hash(Vector3i(xf.origin * 10.0))
+	if die.randf() < 0.55:
+		var side := 1.0 if die.randf() < 0.5 else -1.0
+		var lean := die.randf_range(-0.3, 0.3)
+		for k in 230:
+			var up := pow(die.randf(), 1.7) * (h + rise * 0.75)
+			var spread := lerpf(d * 0.46, d * 0.14, up / (h + rise * 0.75))
+			var z := clampf(lean * d + die.randf_range(-1.0, 1.0) * spread, -d * 0.48, d * 0.48)
+			if up > h and absf(z) > (1.0 - (up - h) / rise) * d * 0.5 - 0.08:
+				continue
+			var p := Vector3((w * 0.5 + 0.03 + die.randf() * 0.05) * side, 0.45 + up, z)
+			var size := die.randf_range(0.09, 0.17)
+			var turn := die.randf() * TAU
+			var a := Vector3(0, cos(turn), sin(turn)) * size
+			var b := Vector3(0, -sin(turn), cos(turn)) * size * 0.7
+			var green := Color(die.randf_range(0.10, 0.24), die.randf_range(0.34, 0.52), die.randf_range(0.10, 0.20))
+			st.set_color(_paint(green, Vector3.ZERO, 8))
+			var out := Vector3(side, 0, 0)
+			Meshes.quad(st, xf * (p - a), xf * (p + b + out * 0.03), xf * (p + a), xf * (p - b + out * 0.03), xf.basis * (out + Vector3(0, 0.4, 0)).normalized())
 	# The chimney, with a clay pot.
 	var cx := w * 0.28 * float(o.get("chimney", 1.0))
 	_box(st, STONE * 0.85, Vector3(0.5, rise + 0.9, 0.5), xf, Vector3(cx, top + (rise + 0.9) * 0.5 - 0.1, -d * 0.16))
@@ -229,7 +287,29 @@ func _house(st: SurfaceTool, win: SurfaceTool, xf: Transform3D, w: float, d: flo
 
 
 ## One window, facing +Z of xf at its middle.
-func _window(st: SurfaceTool, win: SurfaceTool, xf: Transform3D, shut: Color) -> void:
+func _window(st: SurfaceTool, win: SurfaceTool, xf: Transform3D, shut: Color, planter := false) -> void:
+	if planter:
+		# A window box: a painted trough on two brackets, brimming with flowers and trailing green.
+		var die := RandomNumberGenerator.new()
+		die.seed = hash(Vector3i(xf.origin * 20.0))
+		_box(st, shut * 0.62, Vector3(0.72, 0.15, 0.17), xf, Vector3(0, -0.53, 0.14))
+		_box(st, Color(0.20, 0.14, 0.10), Vector3(0.66, 0.03, 0.12), xf, Vector3(0, -0.455, 0.14))
+		for s: float in [-1.0, 1.0]:
+			_box(st, TIMBER, Vector3(0.05, 0.12, 0.14), xf, Vector3(0.27 * s, -0.65, 0.09))
+		var blooms: Array = [Color(0.93, 0.36, 0.40), Color(0.98, 0.78, 0.28), Color(0.80, 0.56, 0.94), Color(0.98, 0.96, 0.90), Color(0.96, 0.55, 0.70)]
+		var pick: Color = blooms[die.randi() % blooms.size()]
+		for k in 7:
+			var fx := lerpf(-0.29, 0.29, k / 6.0) + die.randf_range(-0.02, 0.02)
+			var fy := -0.40 + die.randf_range(0.0, 0.07)
+			st.set_color(_paint(Color(0.18, die.randf_range(0.40, 0.52), 0.16), Vector3.ZERO, 8))
+			Meshes.lathe_into(st, [Vector2(0.0, -0.06), Vector2(0.075, -0.02), Vector2(0.06, 0.05), Vector2(0.0, 0.08)], xf * Transform3D(Basis.IDENTITY, Vector3(fx, fy, 0.14)), 6, false)
+			st.set_color(_paint((pick if k % 3 != 1 else blooms[die.randi() % blooms.size()]) * die.randf_range(0.9, 1.05), Vector3.ZERO, 0))
+			Meshes.lathe_into(st, [Vector2(0.0, 0.05), Vector2(0.045, 0.085), Vector2(0.0, 0.12)], xf * Transform3D(Basis.IDENTITY, Vector3(fx + die.randf_range(-0.03, 0.03), fy, 0.15 + die.randf_range(-0.03, 0.03))), 5, false)
+		for k in 5:
+			var fx := die.randf_range(-0.3, 0.3)
+			var drop := die.randf_range(0.12, 0.3)
+			st.set_color(_paint(Color(0.16, die.randf_range(0.38, 0.5), 0.15), Vector3.ZERO, 8))
+			Meshes.quad(st, xf * Vector3(fx - 0.035, -0.47, 0.235), xf * Vector3(fx + 0.035, -0.47, 0.235), xf * Vector3(fx + 0.02, -0.47 - drop, 0.25), xf * Vector3(fx - 0.02, -0.47 - drop, 0.25), xf.basis * Vector3(0, 0.3, 1).normalized())
 	_box(st, TIMBER, Vector3(0.62, 0.78, 0.06), xf, Vector3(0, 0, 0.02))
 	_box(st, STONE * 1.05, Vector3(0.74, 0.07, 0.16), xf, Vector3(0, -0.42, 0.07))
 	for s: float in [-1.0, 1.0]:
@@ -322,7 +402,7 @@ func _build_ground() -> void:
 			var a0 := TAU * i / n + ring * 0.37
 			var a1 := a0 + TAU / n * 0.9
 			var sh := _rng.randf_range(0.82, 1.08)
-			st.set_color(Color(0.60, 0.56, 0.52) * sh)
+			st.set_color(_paint(Color(0.60, 0.56, 0.52) * sh, Vector3.ZERO, 4))
 			var y := _y + 0.05 + _rng.randf() * 0.015
 			Meshes.quad(st, c + Vector3(cos(a0) * r0, y - c.y, sin(a0) * r0), c + Vector3(cos(a1) * r0, y - c.y, sin(a1) * r0), c + Vector3(cos(a1) * (r0 + 0.47), y - c.y, sin(a1) * (r0 + 0.47)), c + Vector3(cos(a0) * (r0 + 0.47), y - c.y, sin(a0) * (r0 + 0.47)), Vector3.UP)
 	st.set_color(Color(0.42, 0.39, 0.36))
@@ -764,16 +844,33 @@ func _build_green() -> void:
 
 # --- Trees, hedges and the churchyard ----------------------------------------------------------------------
 
+## Leaves standing out all over a ball of foliage, so its edge is leaf and not a smooth ball.
+func _leaves(lf: SurfaceTool, c: Vector3, r: Vector3, leaf: Color, n := 90) -> void:
+	var die := RandomNumberGenerator.new()
+	die.seed = hash(Vector3i(c * 10.0))
+	for k in n:
+		var dir := Vector3(die.randfn(), die.randfn() * 0.9 + 0.15, die.randfn()).normalized()
+		var p := c + Vector3(dir.x * r.x, dir.y * r.y, dir.z * r.z) * die.randf_range(0.92, 1.08)
+		var size := die.randf_range(0.14, 0.24) * r.x
+		var axis := (dir.cross(Vector3(die.randfn(), die.randfn(), die.randfn())).normalized() + dir * 0.5 + Vector3(0, -0.3, 0)).normalized()
+		var side := axis.cross(dir).normalized() * size * 0.30
+		var lit := 0.72 + 0.4 * clampf(dir.y * 0.6 + 0.5, 0.0, 1.0) * die.randf_range(0.85, 1.15)
+		lf.set_color(Color(leaf.r * lit, leaf.g * lit, leaf.b * lit, 1.0))
+		Meshes.quad_n(lf, [p, p + axis * size * 0.45 + side, p + axis * size, p + axis * size * 0.45 - side], [dir, dir, dir, dir])
+
+
 func _tree(tr: SurfaceTool, lf: SurfaceTool, p: Vector3, s: float, leaf: Color) -> void:
 	_tube(tr, Color(0.30, 0.20, 0.13), [p, p + Vector3(0.1, 1.3, 0) * s, p + Vector3(-0.05, 2.3, 0.1) * s], 0.2 * s, 7)
 	for k in 5:
 		var a := TAU * k / 5.0 + p.x
 		var c := p + Vector3(cos(a) * 0.9, 2.5 + 0.5 * (k % 2), sin(a) * 0.9) * s
 		_tube(tr, Color(0.30, 0.20, 0.13), [p + Vector3(0, 1.6, 0) * s, c], 0.07 * s, 5)
-		lf.set_color(Color(leaf.r * (0.85 + 0.1 * (k % 3)), leaf.g * (0.85 + 0.1 * (k % 2)), leaf.b, 1.0))
-		Meshes.lathe_into(lf, [Vector2(0.0, -0.8), Vector2(0.7, -0.5), Vector2(1.0, 0.0), Vector2(0.75, 0.55), Vector2(0.0, 0.85)], Transform3D(Basis.from_scale(Vector3.ONE * s * (0.9 + 0.1 * (k % 3))), c), 9)
-	lf.set_color(Color(leaf.r, leaf.g * 1.05, leaf.b, 1.0))
-	Meshes.lathe_into(lf, [Vector2(0.0, -0.8), Vector2(0.8, -0.5), Vector2(1.1, 0.0), Vector2(0.8, 0.6), Vector2(0.0, 0.95)], Transform3D(Basis.from_scale(Vector3.ONE * s), p + Vector3(0, 3.3, 0) * s), 9)
+		lf.set_color(Color(leaf.r * 0.6 * (0.85 + 0.1 * (k % 3)), leaf.g * 0.6 * (0.85 + 0.1 * (k % 2)), leaf.b * 0.6, 1.0))
+		Meshes.lathe_into(lf, [Vector2(0.0, -0.8), Vector2(0.7, -0.5), Vector2(1.0, 0.0), Vector2(0.75, 0.55), Vector2(0.0, 0.85)], Transform3D(Basis.from_scale(Vector3.ONE * s * 0.9 * (0.9 + 0.1 * (k % 3))), c), 9)
+		_leaves(lf, c, Vector3(1.0, 0.82, 1.0) * s * (0.9 + 0.1 * (k % 3)), leaf)
+	lf.set_color(Color(leaf.r * 0.6, leaf.g * 0.63, leaf.b * 0.6, 1.0))
+	Meshes.lathe_into(lf, [Vector2(0.0, -0.8), Vector2(0.8, -0.5), Vector2(1.1, 0.0), Vector2(0.8, 0.6), Vector2(0.0, 0.95)], Transform3D(Basis.from_scale(Vector3.ONE * s * 0.9), p + Vector3(0, 3.3, 0) * s), 9)
+	_leaves(lf, p + Vector3(0, 3.3, 0) * s, Vector3(1.1, 0.9, 1.1) * s, leaf * 1.05, 110)
 
 
 func _build_trees() -> void:
@@ -789,6 +886,7 @@ func _build_trees() -> void:
 		var a := TAU * k / 7.0
 		lf.set_color(Color(0.16, 0.30, 0.20, 1.0))
 		Meshes.lathe_into(lf, [Vector2(0.0, -0.9), Vector2(1.0, -0.6), Vector2(1.35, 0.0), Vector2(0.9, 0.7), Vector2(0.0, 1.0)], Transform3D(Basis.IDENTITY, yp + Vector3(cos(a) * 1.3, 2.9 + 0.3 * (k % 2), sin(a) * 1.3)), 9)
+		_leaves(lf, yp + Vector3(cos(a) * 1.3, 2.9 + 0.3 * (k % 2), sin(a) * 1.3), Vector3(1.4, 0.95, 1.4), Color(0.20, 0.38, 0.24), 110)
 	lf.set_color(Color(0.18, 0.33, 0.21, 1.0))
 	Meshes.lathe_into(lf, [Vector2(0.0, -1.0), Vector2(1.2, -0.6), Vector2(1.5, 0.0), Vector2(1.0, 0.9), Vector2(0.0, 1.4)], Transform3D(Basis.IDENTITY, yp + Vector3(0, 3.9, 0)), 9)
 	for k in 16:
@@ -1218,7 +1316,13 @@ func set_moment(id: String, state: int) -> void:
 	var m: Dictionary = _m[id]
 	if int(m.state) == state or (int(m.state) == 2 and state == 3):
 		return
+	var back := int(m.state) >= 2 and state < 2
 	m.state = state
+	if back:
+		# Another orchard, where this Moment is still held: wound back to how it stood.
+		m.t = 0.0
+		(m.anim as Callable).call(0.0)
+		(m.mat as ShaderMaterial).set_shader_parameter("frost", 1.0)
 	if state == 2:
 		m.t = 0.0
 	if state == 3:
@@ -1243,6 +1347,15 @@ func set_patches(lamps: PackedVector3Array, hollows: PackedVector3Array) -> void
 	for m in _mats:
 		m.set_shader_parameter("lamps", lamps)
 		m.set_shader_parameter("hollows", hollows)
+
+
+## How richly Hollowmere's surfaces are drawn: 0 plain paint, 1 tiles, plaster, timber, stone
+## and boards, 2 those with moss, stains, cracks, flaking paint and relief that catches the light.
+var surface_quality := 2:
+	set(to):
+		surface_quality = clampi(to, 0, 2)
+		for m in _mats:
+			m.set_shader_parameter("detail", surface_quality)
 
 
 func set_look(thaw: float, snow: float, lamp: float) -> void:

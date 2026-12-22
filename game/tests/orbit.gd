@@ -10,6 +10,24 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	get_window().mode = Window.MODE_WINDOWED
 	get_window().size = Vector2i(1600, 900)
+	if Game.args.has("saved"):
+		# --saved=early|mid: a made-up orchard saved in slot 1, so the menu follows it.
+		Game.start({}, 1)
+		var sm := Game.sim
+		sm.sign_ledger("Rowan", "Female")
+		sm.begin_lessons("teach")
+		sm.s.season = maxi(0, sm.bal.seasons.find(Game.args.get("season", "spring")))
+		if Game.args.saved == "mid":
+			sm.s.rings = {"trunk": 22, "sap_tap": 15, "refinery": 9, "bloom": 5}
+			sm.s.warmth = 9000.0
+			sm.s.thaw = 1
+			sm.strays.st.knots.append({"id": "lantern_plum", "grown": 1.0, "wait": 0.0, "ask": false, "asked": 0.0})
+			sm.valley.way.v.lamps = 4
+			sm.s.lessons.append("marrow")
+		else:
+			sm.s.rings = {"trunk": 6, "sap_tap": 2, "refinery": 0, "bloom": 0}
+		Game.save()
+		main._to_menu()
 	main.menu.root.visible = not Game.args.has("nomenu")
 	if Game.args.has("ui"):
 		Game.opts.change("video", "ui_scale", int(Game.args.ui))

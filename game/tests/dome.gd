@@ -1,0 +1,166 @@
+extends Node
+## Pictures of the glass dome from inside and out, by day, by night, in frost and in rain.
+## Run (needs a real renderer): godot --path game -- --dome=out_dir [--only=in-day,out-night] [--size=1600x900] [--quality=low]
+
+var main: Node
+var world: World
+var dir := ""
+
+
+func _shot(n: String, frames := 6) -> void:
+	for i in frames:
+		await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, n])
+	print("shot ", n)
+
+
+func _season(id: String) -> void:
+	var sim: Sim = Game.sim
+	sim.s.season = ["spring", "summer", "autumn", "winter"].find(id)
+	sim.s.season_t = sim.season_len() * 0.4
+	world.set_season(id, true)
+	sim.event.emit("season", {"season": id})
+
+
+func _inside(yaw: float, pitch: float, zoom: float) -> void:
+	world.photo = false
+	world.yaw = yaw
+	world._pitch_goal = pitch
+	world.pitch = pitch
+	world._zoom_goal = zoom
+	world.zoom = zoom
+
+
+func _photo(target: Vector3, dist: float, yaw: float, pitch: float) -> void:
+	world.photo = true
+	world.photo_target = target
+	world.photo_dist = dist
+	world.photo_yaw = yaw
+	world.photo_pitch = pitch
+
+
+func _town() -> void:
+	world.set_thaw(420.0, true)
+	for id: String in world.town._b:
+		world.town.set_stage(id, 3, true)
+
+
+func _dusk(d: float) -> void:
+	world.dusk_goal = d
+	world.dusk = d
+	world.dusk_season = 0.0
+
+
+func _ready() -> void:
+	main = get_parent()
+	world = main.world
+	var size: PackedStringArray = str(Game.args.get("size", "1600x900")).split("x")
+	get_window().mode = Window.MODE_WINDOWED
+	get_window().size = Vector2i(int(size[0]), int(size[1]))
+	dir = Game.args.get("dome", "user://dome")
+	if Game.args.has("quality"):
+		Game.opts.change("graphics", "preset", Game.args.quality)
+	DirAccess.make_dir_recursive_absolute(dir)
+	var sim: Sim = Game.sim
+	var hud: Hud = main.hud
+	sim.s.lessons_mode = "skip"
+	for l: Dictionary in Game.text.lessons:
+		if not l.id in sim.s.lessons:
+			sim.s.lessons.append(l.id)
+	for b: String in ["sap_tap", "refinery", "bloom"]:
+		sim.s.rings[b] = 12
+	world.tree.set_rings(sim.s.rings, true)
+	hud.root.visible = false
+	await get_tree().create_timer(2.0).timeout
+	var only: PackedStringArray = str(Game.args.get("only", "")).split(",", false)
+	var shots := {
+		"in-day": func() -> void:
+			_season("summer"); _dusk(0.0); _inside(0.57, 0.15, 1.0),
+		"in-wide": func() -> void:
+			_season("autumn"); _dusk(0.0); _inside(2.4, 0.02, 1.45),
+		"in-hud": func() -> void:
+			_season("spring"); _dusk(0.0); _inside(4.2, 0.15, 1.0); hud.root.visible = true,
+		"in-night": func() -> void:
+			_season("summer"); _dusk(1.0); _inside(0.57, 0.10, 1.2),
+		"in-winter": func() -> void:
+			_season("winter"); _dusk(0.0); _inside(0.57, 0.12, 1.2),
+		"in-winter-night": func() -> void:
+			_season("winter"); _dusk(1.0); _inside(2.6, 0.12, 1.2),
+		"rain-close": func() -> void:
+			_season("spring"); _dusk(0.0); sim.skies.k.sky = "rain"; sim.skies.k.sky_left = 600.0; world.glasshouse.set("_wet", 0.99); _photo(Vector3(20.0, 4.0, 10.0), 9.0, 0.6, 0.05),
+		"in-rain": func() -> void:
+			_season("spring"); _dusk(0.0); sim.skies.k.sky = "rain"; sim.skies.k.sky_left = 600.0; world.glasshouse.set("_wet", 0.99); _inside(1.6, 0.10, 1.2),
+		"arcade": func() -> void:
+			_season("summer"); _dusk(0.0); _photo(Vector3(9.0, 5.2, 9.0), 9.5, PI * 1.25, -0.12),
+		"floor": func() -> void:
+			_season("summer"); _dusk(0.0); _photo(Vector3(-4.0, 0.0, 3.5), 15.0, 2.2, 0.95),
+		"shafts": func() -> void:
+			_season("summer"); _dusk(0.0); _photo(Vector3(-5.0, 3.2, 4.0), 11.5, 0.71, 0.08),
+		"rose-in": func() -> void:
+			_season("summer"); _dusk(0.0); _photo(Vector3(0.0, 13.0, 0.0), 9.0, 0.4, -1.2),
+		"out-day": func() -> void:
+			_season("summer"); _dusk(0.0); _photo(Vector3(0.0, 6.5, 0.0), 44.0, 0.57, 0.22),
+		"out-dusk": func() -> void:
+			_season("autumn"); _dusk(0.6); _photo(Vector3(0.0, 6.5, 0.0), 44.0, 3.4, 0.22),
+		"out-night": func() -> void:
+			_season("summer"); _dusk(1.0); _photo(Vector3(0.0, 6.5, 0.0), 44.0, 0.57, 0.22),
+		"out-winter": func() -> void:
+			_season("winter"); _dusk(0.0); _photo(Vector3(0.0, 6.5, 0.0), 40.0, 2.0, 0.3),
+		"out-close": func() -> void:
+			_season("summer"); _dusk(0.0); _photo(Vector3(11.0, 5.0, 11.0), 11.0, 0.9, 0.12),
+		"crown": func() -> void:
+			_season("summer"); _dusk(0.0); _photo(Vector3(0.0, 17.6, 0.0), 9.0, 0.57, 0.16),
+		"top": func() -> void:
+			_season("summer"); _dusk(0.0); _photo(Vector3(0.0, 14.0, 0.0), 30.0, 0.57, 1.15),
+		"top-night": func() -> void:
+			_season("summer"); _dusk(1.0); _photo(Vector3(0.0, 14.0, 0.0), 30.0, 0.57, 1.15),
+		# The room itself: the keeper's things.
+		"room-bench": func() -> void:
+			_season("summer"); _dusk(0.0); _photo(Vector3(-9.2, 1.9, -5.6), 6.5, 0.75 + 0.5, 0.28),
+		"room-clock": func() -> void:
+			_season("summer"); _dusk(0.0); _photo(Vector3(7.6, 2.6, -9.2), 7.0, -0.6 + 0.35, 0.10),
+		"room-pots": func() -> void:
+			_season("summer"); _dusk(0.0); _photo(Vector3(-10.5, 0.9, -8.2), 5.0, 2.3, 0.30),
+		"room-barrels": func() -> void:
+			_season("summer"); _dusk(0.0); _photo(Vector3(-12.2, 0.8, 1.9), 4.5, 1.2, 0.28),
+		"room-evening": func() -> void:
+			_season("autumn"); _dusk(0.8); _inside(4.4, 0.16, 1.1),
+		# Hollowmere, mended and awake.
+		"town-wide": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); _photo(Hollowmere.center() + Vector3(0, 2.0, 0), 26.0, 0.9, 0.42),
+		"town-house": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); var h: Transform3D = world.town.homes_at[4].xf; _photo(h.origin + Vector3(0, 2.2, 0), 7.5, atan2(h.basis.z.x, h.basis.z.z) + 0.5, 0.16),
+		"town-roofs": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); var h: Transform3D = world.town.homes_at[0].xf; _photo(h.origin + Vector3(0, 4.0, 0), 10.0, atan2(h.basis.z.x, h.basis.z.z) + 2.4, 0.5),
+		"town-dusk": func() -> void:
+			_season("autumn"); _dusk(0.75); _town(); _photo(Hollowmere.center() + Vector3(0, 2.0, 0), 20.0, 3.6, 0.30),
+		"town-winter": func() -> void:
+			_season("winter"); _dusk(0.0); _town(); _photo(Hollowmere.center() + Vector3(3, 2.0, 6), 15.0, 2.0, 0.34),
+		# The valley, thawed to the mountains.
+		"vale-wide": func() -> void:
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(0.0, 8.0, 0.0), 72.0, 0.57, 0.26),
+		"vale-trees": func() -> void:
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(30.0, world.height(30.0, 22.0) + 2.0, 22.0), 13.0, 0.9, 0.16),
+		"vale-river": func() -> void:
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(-24.0, world.height(-24.0, 14.0) + 1.0, 14.0), 16.0, 5.6, 0.42),
+		"vale-sky": func() -> void:
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(0.0, 34.0, 0.0), 60.0, 2.2, -0.30),
+		"vale-peaks": func() -> void:
+			_season("autumn"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(120.0, 30.0, 60.0), 90.0, 0.5, 0.12),
+		"vale-dusk": func() -> void:
+			_season("autumn"); _dusk(0.6); world.set_thaw(420.0, true); _photo(Vector3(0.0, 8.0, 0.0), 72.0, 3.4, 0.2),
+		"vale-winter": func() -> void:
+			_season("winter"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(0.0, 8.0, 0.0), 72.0, 2.0, 0.26),
+	}
+	for n: String in shots:
+		if only.is_empty() or n in only:
+			hud.root.visible = false
+			sim.skies.k.sky = "clear"
+			if world.get("glasshouse"):
+				world.glasshouse.raining = false
+				world.glasshouse.set("_wet", 0.001)
+			(shots[n] as Callable).call()
+			world.snap_cam()
+			await _shot(n)
+	Game.tidy()
+	get_tree().quit()
