@@ -36,7 +36,8 @@ func setup(s: Sim, w: World, h: Hud) -> void:
 	sim = s
 	world = w
 	hud = h
-	hud.orchard_view = self
+	if hud:                         # there is none behind the main menu
+		hud.orchard_view = self
 	walker = HillWalker.new()
 	walker.setup(s, w, h)
 	_root = Node3D.new()

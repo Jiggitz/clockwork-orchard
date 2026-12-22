@@ -13,6 +13,7 @@ var orchard_view: OrchardView   ## the Graft Sapling in its pot
 var strays_view: StraysView     ## Knots in the Trunk and the Strays that grow from them
 var keeping_view: KeepingView   ## the seed-works in the crown, the Leaning's emblem
 var menu: Menu
+var menu_view: MenuView          ## the orchard in full glory behind the main menu
 var sim: Sim
 var _down := Vector2.ZERO
 var _dragging := false
@@ -52,6 +53,9 @@ func _ready() -> void:
 		_shoot()
 		return
 	_to_menu()
+	if Game.args.has("orbit") and ResourceLoader.exists("res://tests/orbit.gd"):
+		add_child(load("res://tests/orbit.gd").new())
+		return
 	if Game.args.has("test") and ResourceLoader.exists("res://tests/smoke.gd"):
 		add_child(load("res://tests/smoke.gd").new())
 
@@ -59,6 +63,7 @@ func _ready() -> void:
 # --- Menus -------------------------------------------------------------------------
 
 func _to_menu() -> void:
+	_drop_menu_view()
 	if hud:
 		hud.queue_free()
 		hud = null
@@ -69,14 +74,15 @@ func _to_menu() -> void:
 		skies_view.queue_free()
 		skies_view = null
 	if orchard_view:
+		remove_child(orchard_view)  # it clears the hillside as it goes, before the menu dresses it
 		orchard_view.queue_free()
+		orchard_view = null
 	if keeping_view:
 		keeping_view.queue_free()
 		keeping_view = null
 	if strays_view:
 		strays_view.queue_free()
 		strays_view = null
-		orchard_view = null
 	if curios:
 		curios.queue_free()
 		curios = null
@@ -90,12 +96,22 @@ func _to_menu() -> void:
 	sim = Game.sim
 	world.drifting = true
 	_set_the_stage()
+	menu_view = MenuView.new()
+	add_child(menu_view)
+	menu_view.setup(sim, world)
 	menu.show_main()
+
+
+func _drop_menu_view() -> void:
+	if menu_view:
+		menu_view.free()            # at once, before the next orchard dresses the same hillside
+		menu_view = null
 
 
 ## Opens the orchard that Game is holding.
 func _enter() -> void:
 	menu.shut()
+	_drop_menu_view()
 	if hud:
 		hud.queue_free()
 	if hands_view:
@@ -268,7 +284,8 @@ func _process(dt: float) -> void:
 			_frost_shown[id] = fr
 			world.tree.set_frost(id, fr)
 		world.tree.set_bud(id, sim.bud_open(id) and int(sim.s.rings[id]) == 0)
-	world.set_thaw(sim.thaw_radius())
+	if not world.drifting:
+		world.set_thaw(sim.thaw_radius())
 	# Bink is out while an errand runs. Opening the game mid-errand, she is already gone.
 	var out: bool = not sim.town.t.errand.is_empty()
 	if out and not _bink_seen and not world.bink.away:
@@ -298,6 +315,8 @@ func _process(dt: float) -> void:
 	_bink_home = home
 	world.tree.spin = 2.2 if sim.oiled_left() > 0.0 else (1.6 if sim.speed() > 1.0 else 1.0)
 	world.advance(dt)
+	if menu_view:
+		menu_view.advance(dt)
 	_tick += dt
 	if _tick >= 1.0:
 		_tick = fmod(_tick, 1.0)

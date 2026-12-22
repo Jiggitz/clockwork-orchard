@@ -123,7 +123,7 @@ func line(key: String) -> String:
 
 
 func say(s: String) -> void:
-	if s == "":
+	if s == "" or hud == null:     # no talking behind the main menu
 		return
 	_say.text = s
 	_say.visible = true
