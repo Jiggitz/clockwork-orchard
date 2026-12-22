@@ -16,6 +16,8 @@ static func fill(hud: Hud) -> void:
 	var sim := hud.sim
 	var tw := sim.town
 	hud.panel_title.text = "Hollowmere"
+	if not ValleyPanel.head(hud):
+		return
 	var top := hud.label("Purse: " + pennies(int(tw.t.pennies)), 19, COPPER, true)
 	hud.panel_body.add_child(top)
 	hud._live.append(func() -> void: top.text = "Purse: " + pennies(int(tw.t.pennies)))

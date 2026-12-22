@@ -21,7 +21,7 @@
   "ranks": ["Apprentice", "Journeyman", "Artisan", "Tinkerer", "Clockwright", "Master Clockmaker", "Horologist", "Keeper of Hours", "Grand Horologist", "Heartwood Keeper"],
   "mainspring_hold_hours": 4, "barrel_hours": 4,
   "dilation_cap": 8,
-  "thaw": { "warmth_per": { "blossoms": 1.0, "fruit": 4.0 }, "rings": [9000, 120000], "start_radius": 24, "ring_radius": [48, 85] },
+  "thaw": { "warmth_per": { "blossoms": 1.0, "fruit": 4.0 }, "rings": [9000, 120000], "start_radius": 24, "ring_radius": [60, 92] },
   "branch_order": ["trunk", "sap_tap", "refinery", "bloom"],
   "branches": {
     "trunk":    { "name": "Trunk",    "makes": "gears",    "base": 1.0,  "uses": {}, "cost": { "gears": 15 }, "growth": 1.3, "start": 1 },
@@ -397,6 +397,60 @@
       "trunk":    { "a": { "name": "Heavy Mainspring",  "fx": { "strike": 1.5 },   "text": "The Heavy Mainspring makes each Clean Strike's bonus 1.5× as big." },
                     "b": { "name": "Escapement",        "fx": { "gears": 1.12 },   "text": "The Escapement makes 1.12× as many Gears." } }
     }
+  },
+  "valley": {
+    "_note": "The Valley Wakes: Mending Hollowmere, Stilled Moments and the Keepsake Shelf. Positions are world x and z. A Mending List is sized when the Thaw reaches its building: 'ticks' of the branch that makes the Yield, never less than 'least'. Everything here is kept through every Prune.",
+    "town_at": [-13, -42],
+    "well_price_floor": 0.8,
+    "moment_margin": 2.0, "moment_ticks": 180, "moment_least": 30, "moment_craft": 20, "keep_craft": 8,
+    "buildings": [
+      {"id": "apiary", "name": "Marrow's Apiary", "need_thaw": 1, "at": [14, -3], "roots": "marrow", "craft": 120, "box": "copper",
+       "list": [{"kind": "yield", "yield": "blossoms", "ticks": 600, "least": 4000}, {"kind": "yield", "yield": "oil", "ticks": 300, "least": 1500}, {"kind": "pennies", "n": 30}],
+       "fx": {"blossoms": 1.08}, "perk": "The Bloom opens 8% more Blossoms, and living bees come back to the hillside."},
+      {"id": "well", "name": "The Well and the Square", "need_thaw": 1, "at": [0, 0], "craft": 120, "box": "copper",
+       "list": [{"kind": "yield", "yield": "gears", "ticks": 600, "least": 5000}, {"kind": "yield", "yield": "sap", "ticks": 600, "least": 4000}, {"kind": "pennies", "n": 40}],
+       "fx": {}, "perk": "The market's price never falls below 0.8×."},
+      {"id": "mill", "name": "The Mill", "need_thaw": 2, "at": [-12, 2], "craft": 200, "box": "brass",
+       "list": [{"kind": "yield", "yield": "gears", "ticks": 900, "least": 20000}, {"kind": "yield", "yield": "oil", "ticks": 600, "least": 8000}, {"kind": "marked"}, {"kind": "pennies", "n": 80}],
+       "fx": {"sap": 1.12}, "perk": "Its wheel turns with the river: the Sap Tap draws 12% more Sap."},
+      {"id": "bakehouse", "name": "The Bakehouse", "need_thaw": 2, "at": [-7, -9.3], "craft": 200, "box": "brass",
+       "list": [{"kind": "yield", "yield": "blossoms", "ticks": 900, "least": 25000}, {"kind": "fruit", "crates": 3, "least": 300}, {"kind": "marked"}, {"kind": "pennies", "n": 90}],
+       "fx": {"boost_len": 1.15}, "perk": "Time Dilations and Tonics last 15% longer."},
+      {"id": "tower", "name": "The Clock Tower", "need_thaw": 2, "at": [0, -9], "after": ["well", "mill", "bakehouse"], "craft": 320, "box": "brass",
+       "list": [{"kind": "yield", "yield": "gears", "ticks": 1800, "least": 60000}, {"kind": "yield", "yield": "oil", "ticks": 900, "least": 20000}, {"kind": "marked", "marks": 2}, {"kind": "pennies", "n": 150}],
+       "fx": {"hold": 1.15}, "perk": "Your mainspring keeps the tree ticking 15% longer while you're away."}
+    ],
+    "moments": [
+      {"id": "kite", "name": "The Kite", "at": [-4, -27], "branch": "bloom"},
+      {"id": "pail", "name": "The Milk Pail", "at": [-1, -32], "branch": "sap_tap"},
+      {"id": "hoop", "name": "The Hoop", "at": [-12, -32], "branch": "trunk"},
+      {"id": "washing", "name": "The Clothesline", "at": [-7, -32], "branch": "bloom"},
+      {"id": "dog", "name": "The Leap", "at": [-2, -38.5], "branch": "trunk"},
+      {"id": "apples", "name": "The Dropped Basket", "at": [-17.5, -38.4], "branch": "bloom"},
+      {"id": "coin", "name": "The Wishing Penny", "at": [-13, -42], "branch": "refinery"},
+      {"id": "prints", "name": "The Footbridge", "at": [-31, -37.5], "branch": "refinery", "odd": true},
+      {"id": "leaves", "name": "The Yew", "at": [-28, -49], "branch": "sap_tap"},
+      {"id": "smoke", "name": "The Chimney Smoke", "at": [-20, -51.3], "branch": "refinery"},
+      {"id": "swallow", "name": "The Swallow", "at": [-42, -46], "branch": "sap_tap"},
+      {"id": "stone", "name": "The Skipping Stone", "at": [-43.5, -40], "branch": "trunk"}
+    ],
+    "album_rows": [
+      {"name": "The Lanes", "moments": ["kite", "pail", "hoop", "washing"], "trinket": "The Kite's Tail", "fx": {"blossoms": 1.03}, "perk": "The Bloom opens 3% more Blossoms.", "box": "copper"},
+      {"name": "The Square", "moments": ["dog", "apples", "coin", "smoke"], "trinket": "The Wishing Penny", "fx": {"gears": 1.03}, "perk": "The Trunk turns out 3% more Gears.", "box": "copper"},
+      {"name": "The Water's Edge", "moments": ["prints", "leaves", "swallow", "stone"], "trinket": "The Skipping Stone", "fx": {"sap": 1.03}, "perk": "The Sap Tap draws 3% more Sap.", "box": "brass"}
+    ],
+    "keepsakes": [
+      {"id": "twig", "name": "The First Cut", "when": "prunes>=1"},
+      {"id": "stake", "name": "A Label Stake", "when": "hybrids>=1"},
+      {"id": "honey", "name": "The First Jar", "when": "favors>=1"},
+      {"id": "bee", "name": "A Brass Bee", "when": "favors>=2"},
+      {"id": "stone", "name": "A River Stone", "when": "errands>=3"},
+      {"id": "ribbon", "name": "A Fair Ribbon", "when": "ribbons>=1"},
+      {"id": "medal", "name": "A Trial Medal", "when": "medals>=1"},
+      {"id": "tail", "name": "A Scrap of Kite", "when": "moments>=4"},
+      {"id": "trowel", "name": "The Mason's Trowel", "when": "mended>=1"},
+      {"id": "feather", "name": "A Brass Feather", "when": "hands:visitors>=1"}
+    ]
   },
   "endless_chime": { "text": "Ripen %s Fruit in all", "stat": "total:fruit", "start": 20000, "mul": 2.5, "craft": 160, "box": "copper" }
 }
