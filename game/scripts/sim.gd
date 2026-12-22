@@ -1085,6 +1085,7 @@ func stat_of(k: String) -> float:
 		"lean_open": return 1.0 if keeping.k.lean_open else 0.0
 		"year_offer": return 1.0 if keeping.year_choice_waits() else 0.0
 		"seed_found": return 1.0 if keeping.k.seed_found else 0.0
+		"cards_ready": return 1.0 if keeping.card_slots() > 0 else 0.0
 		"seed_parts": return keeping.k.seed_parts.size()
 		"bind_open": return 1.0 if keeping.k.bind_open else 0.0
 		"heartseed": return 1.0 if keeping.k.heartseed else 0.0

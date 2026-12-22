@@ -295,7 +295,7 @@
       ]
     },
     {
-      "id": "cards", "title": "Punch Cards", "who": "bink", "teach": true, "stat": "seed_found", "target": 1,
+      "id": "cards", "title": "Punch Cards", "who": "bink", "teach": true, "stat": "cards_ready", "target": 1,
       "lines": [
         { "mood": "happy", "text": "There was a card reader bolted under the Cradle, and a tin of Punch Cards beside it. I've wired it to the Workbench." },
         { "mood": "neutral", "text": "A Punch Card does one small job by itself, like pumping the Bellows when frost bites. It never does the job as well as you do, but it never forgets. Set one in the slot.", "do": [ { "at": "card", "stat": "keeping:card_sets", "more": 1, "hint": "Choose a Punch Card at the Workbench" } ] },
