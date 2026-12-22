@@ -1191,6 +1191,13 @@ func check_0112(sim: Sim, world: World, hud: Hud) -> void:
 	# Apples wiggle before they drop, and can be picked then.
 	world.drop_fruit(false)
 	await wait(0.2)
+	# It ripens anywhere in the canopy. Behind the Bloom the flower rightly takes the click, so
+	# wait for one that hangs in plain sight.
+	var tries := 0
+	while not main._pick(world.cam.unproject_position(world.falling[-1].node.global_position)).begins_with("fruit:") and tries < 8:
+		tries += 1
+		world.drop_fruit(false)
+		await wait(0.2)
 	check("a ripe apple wiggles on the branch first", world.wiggling(world.falling.size() - 1))
 	var fruit: float = sim.s.total.fruit
 	# Straight to the scene's own click, where the apple is this frame: at the test machine's
