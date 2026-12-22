@@ -80,6 +80,7 @@ const ORBIT_FROM := 0.12        ## first sight: Hollowmere and the low sun behin
 const ORBIT_SECONDS := 210.0    ## once round
 const ORBIT_FAR := 41.0
 const MENU_THAW := 420.0        ## the whole valley in colour, hills and all
+var menu_showcase := true       ## behind the menu: the showcase (true) or the orchard saved last
 var _drift := 0.0
 var _petal_share := 1.0
 var close_up := Vector3.ZERO      ## screenshots: a camera offset from Bink, or zero
@@ -1050,7 +1051,7 @@ func settle(s: Sim) -> void:
 	_zoom_goal = 1.0
 	tree.set_rings(s.s.rings, true)
 	set_season(s.season(), true)
-	set_thaw(MENU_THAW if drifting else s.thaw_radius(), true)
+	set_thaw(MENU_THAW if drifting and menu_showcase else s.thaw_radius(), true)
 
 
 func _apply_look() -> void:

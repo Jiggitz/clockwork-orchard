@@ -9,6 +9,7 @@ Windows file version 0.0.1.14. Not built yet.
 - **One slot for each playthrough (Rob):** New Game takes slot 1, then 2, then 3, and every save of that playthrough stays in its slot's folder: the current save and nine rotating backups about ten minutes of play apart. With every slot full, New Game asks which to overwrite. Load Game has Backups (go back to an older save) and Delete (the whole folder). Saves from older versions move into the folders by themselves. Full note: docs/saves.md.
 - **Nothing in the air is lost on closing:** Rust Mites, a jam, a Stillness surge, the Night Visitor and a Gilded Gear are saved and come back (`Hands.keep_air`).
 - **Notices keep clear of an open menu or card** at every UI scale (`Hud._place_toasts`), and **Bink's speech bubble** finds a spot off the medallions, the Chime Clock and the other fixed parts (`Hud._clear_spot`).
+- **The main menu follows your orchard (Rob):** once there is a save, the orchard behind the main menu is the one saved last, as it was left: its tree, Strays, hillside, and the valley thawed, mended and lit only as far as it has come. It is a copy in no slot, never played and never saved (`Game.showcase`, `Game.showing`, `MenuView`). With no saves at all, a first-time player still gets the full showcase. The three ways in read New Game, Continue Game, Load Game.
 - **The Night Visitor's meter** sits on a dark brass-edged plate, so its words read against snow.
 
 ## Pre Release Beta 0.0.1.13
