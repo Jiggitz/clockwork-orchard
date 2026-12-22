@@ -220,6 +220,21 @@ func _slots(replacing: bool) -> void:
 	if replacing:
 		v.add_child(para("All three slots are full. Which one should the new orchard replace?", 760, 17, CREAM))
 	var first: Button = null
+	var last := Game.latest_slot()
+	if not replacing and last > 0:
+		# Straight back into the orchard that was played last, as on the main menu.
+		var row := HBoxContainer.new()
+		row.name = "Latest"
+		row.add_theme_constant_override("separation", 14)
+		v.add_child(row)
+		first = _b("Continue", func() -> void: chosen.emit("load", last), 170)
+		first.add_theme_font_size_override("font_size", 19)
+		row.add_child(first)
+		var st: Dictionary = Game.read_slot(last).state
+		var who := label("%s, saved %s" % [_slot_name(st), _when(st)], 16, SOFT)
+		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		who.clip_text = false
+		row.add_child(who)
 	for n in range(1, Game.SLOTS + 1):
 		var got := Game.look_at_slot(n)
 		var p := PanelContainer.new()
