@@ -1489,16 +1489,17 @@ func check_0112(sim: Sim, world: World, hud: Hud) -> void:
 	await press(find("Lovely", hud.modal))
 	release_lessons(held_all)
 	hud.toggle_panel("")
-	# The Refinery's gauge belongs to the tree: out over the hillside it is gone, and can't be clicked.
+	# The Refinery's gauge is part of the tree: out over the hillside it stays behind, and can't be clicked.
 	var hv: HandsView = main.hands_view
-	var there := hv.gauge.visible
+	var there := hv.gauge_near()
+	check("the Refinery's gauge sits on the tree, in view, and can be clicked", there and hv.pick(hv.gauge_point()) == "valve" and hv.gauge.global_position.distance_to(world.tree.gear_pos("refinery")) < 1.5)
 	hud.toggle_panel("hillside")
 	await wait(2.5)
-	check("the gauge and the Wind Streak leave the screen on the hillside", there and not hv.gauge.visible and not hv.dial.visible)
-	check("and the hidden gauge can't be clicked", hv.pick(hv.gauge_point()) != "valve")
+	check("the gauge and the Wind Streak are out of reach on the hillside", there and not hv.gauge_near() and not hv.dial.visible)
+	check("and the far-off gauge can't be clicked", hv.pick(hv.gauge_point()) != "valve")
 	hud.toggle_panel("")
 	await wait(2.5)
-	check("they come back with the tree", hv.gauge.visible and is_equal_approx(hv.gauge.modulate.a, 1.0) and hv.dial.visible)
+	check("they come back with the tree", hv.gauge_near() and hv.dial.visible)
 	# Apples wiggle before they drop, and can be picked then.
 	world.drop_fruit(false)
 	await wait(0.2)
@@ -2724,10 +2725,10 @@ func check_valley(sim: Sim, world: World, hud: Hud) -> void:
 	hud.toggle_panel("town")
 	await wait(0.5)
 	check("the Hollowmere panel looks down into the town", world.town_view)
-	# The Refinery's gauge belongs to the tree: in the Spyglass View it is gone, and can't be clicked.
+	# The Refinery's gauge belongs to the tree: in the Spyglass View it can't be clicked.
 	var hv: HandsView = main.hands_view
 	await wait(2.5)
-	check("the gauge and the Wind Streak leave the screen in the Spyglass View", is_equal_approx(world.away(), 1.0) and not hv.gauge.visible and not hv.dial.visible)
+	check("the gauge and the Wind Streak are out of reach in the Spyglass View", is_equal_approx(world.away(), 1.0) and not hv.gauge_near() and not hv.dial.visible)
 	check("and nothing of the tree can be clicked from there", main._pick(hv.gauge_point()) in ["", "v:m:kite"] and hv.pick(hv.gauge_point()) != "valve")
 	view.click("m:kite")
 	check("letting the kite go pays Blossoms and fills its page", vl.moment_released("kite") and float(sim.s["yield"].blossoms) > before and not vl.moment_ready("kite"))
