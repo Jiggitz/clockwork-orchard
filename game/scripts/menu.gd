@@ -9,6 +9,7 @@ const TAB_NAMES := {"audio": "Audio", "video": "Video", "graphics": "Graphics", 
 
 var page := ""                  ## "", "main", "pause", "load", "new", "settings" or "confirm"
 var tab := "audio"
+var benchmark_said := ""        ## what the last benchmark found, shown once on the Graphics tab
 var in_orchard := false         ## opened over a running orchard
 var _f1: Array[int] = []        ## when F1 was last pressed on the main menu, for the dev menu
 var dev_box: Control            ## the developer code box, while it is open
@@ -98,6 +99,7 @@ func _plate(head: String, w: float, veil := 0.55) -> VBoxContainer:
 
 func show_main() -> void:
 	_clear("main")
+	benchmark_said = ""
 	in_orchard = false
 	_back = Callable()
 	var shade := TextureRect.new()
@@ -170,6 +172,7 @@ func _big(s: String, f: Callable) -> Button:
 
 func show_pause() -> void:
 	_clear("pause")
+	benchmark_said = ""
 	in_orchard = true
 	_back = func() -> void: chosen.emit("resume", 0)
 	var v := _plate("The tree is resting", 320)
@@ -548,15 +551,28 @@ func _tab_video(b: VBoxContainer) -> void:
 
 
 func _tab_graphics(b: VBoxContainer) -> void:
-	_pick(b, "Quality", "graphics", "preset")
-	_pick(b, "Shadows", "graphics", "shadows")
-	_pick(b, "Anti-aliasing", "graphics", "aa")
-	_switch(b, "Ambient occlusion", "graphics", "ssao", "Soft shading in corners")
-	_switch(b, "Bloom", "graphics", "glow")
-	_switch(b, "Mist and reflections", "graphics", "mist")
-	_pick(b, "Particle density", "graphics", "particles")
-	_slider(b, "Render scale", "graphics", "render_scale", "%")
-	_slider(b, "Brightness", "graphics", "brightness", "%")
+	_line(b, "Benchmark", _b("Benchmark and Auto Set", func() -> void: chosen.emit("benchmark", 0)), "Tries scenes at different settings and keeps the best that hold 60 frames a second")
+	if benchmark_said != "":
+		var said := para(benchmark_said, 820, 15, TEAL)
+		said.name = "benchmark_said"
+		b.add_child(said)
+	_pick(b, Settings.NAMES.preset, "graphics", "preset", [], "Change anything below and it is kept as Custom")
+	b.add_child(label("Light", 19, TEAL, true))
+	_pick(b, Settings.NAMES.shadows, "graphics", "shadows")
+	_switch(b, Settings.NAMES.ssao, "graphics", "ssao", "Soft shading in corners")
+	_switch(b, Settings.NAMES.glow, "graphics", "glow", "A soft glow around bright things")
+	_switch(b, Settings.NAMES.mist, "graphics", "mist", "Haze that catches the light. Heavy on the graphics card")
+	_pick(b, Settings.NAMES.reflections, "graphics", "reflections", [], "The room mirrored in polished brass and wet ground. Heavy on the graphics card")
+	_switch(b, Settings.NAMES.shafts, "graphics", "shafts", "Rays of sunlight through the windows")
+	b.add_child(label("Glasshouse Glass", 19, TEAL, true))
+	_pick(b, Settings.NAMES.glass, "graphics", "glass", [], "Low adds beveled edges. High adds rain and glittering frost on the panes")
+	_switch(b, Settings.NAMES.floor_light, "graphics", "floor_light", "Colored sunlight on the floor")
+	b.add_child(label("Weather", 19, TEAL, true))
+	_pick(b, Settings.NAMES.particles, "graphics", "particles", [], "Rain, snow, petals, sparks and motes of dust")
+	b.add_child(label("Picture", 19, TEAL, true))
+	_pick(b, Settings.NAMES.aa, "graphics", "aa", [], "Smooths jagged edges")
+	_slider(b, Settings.NAMES.render_scale, "graphics", "render_scale", "%", "Lower is faster and a little softer")
+	_slider(b, Settings.NAMES.brightness, "graphics", "brightness", "%")
 
 
 func _tab_gameplay(b: VBoxContainer) -> void:

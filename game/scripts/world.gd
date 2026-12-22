@@ -83,6 +83,7 @@ const SKY_SUN := Vector3(-0.62, 0.34, -0.70)   ## where the painted sun stands i
 const MENU_THAW := 420.0        ## the whole valley in colour, hills and all
 var _drift := 0.0
 var _petal_share := 1.0
+var particle_share := 1.0       ## how much of each cloud of particles the settings allow, for the views that own one
 var close_up := Vector3.ZERO      ## screenshots: a camera offset from Bink, or zero
 var at_desk := false            ## look at the Ledger on Ottilie's workbench
 var _desk := 0.0
@@ -954,11 +955,9 @@ func apply_options(o: Settings) -> void:
 	# Every split draws the scene's shadows again, so the Low setting uses two of them.
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if g.shadows == "low" else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA][tier])
-	# The glass follows the shadows' setting: plain on Off and Low, bevels and coloured sunlight from
-	# Medium, rain on the panes, glittering frost and shafts of sunlight from High.
-	glasshouse.glass("fine", [0, 0, 1, 2, 2][["off", "low", "medium", "high", "ultra"].find(g.shadows)])
-	_glass_light = 0.0 if tier == 0 else 1.0
-	glasshouse.shafts = tier >= 2
+	glasshouse.glass("fine", {"off": 0, "low": 1, "high": 2}[g.glass])
+	_glass_light = 1.0 if g.floor_light else 0.0
+	glasshouse.shafts = g.shafts
 	if not look.is_empty():
 		_apply_look()
 	vp.msaa_3d = {"msaa2": Viewport.MSAA_2X, "msaa4": Viewport.MSAA_4X}.get(g.aa, Viewport.MSAA_DISABLED)
@@ -967,8 +966,8 @@ func apply_options(o: Settings) -> void:
 	env.ssao_enabled = g.ssao
 	env.glow_enabled = g.glow
 	env.volumetric_fog_enabled = g.mist
-	env.ssr_enabled = g.mist
-	env.ssr_max_steps = 96 if g.preset == "ultra" else 48
+	env.ssr_enabled = g.reflections != "off"
+	env.ssr_max_steps = 96 if g.reflections == "fine" else 48
 	env.adjustment_brightness = g.brightness / 100.0
 	var many: float = {"low": 0.35, "medium": 0.7, "high": 1.0}[g.particles]
 	_motes.amount_ratio = many
@@ -977,6 +976,7 @@ func apply_options(o: Settings) -> void:
 	for sp in _spark_pool:
 		sp.amount_ratio = many
 	_petal_share = many
+	particle_share = many
 	turn_speed = o.read("controls", "sensitivity") / 100.0
 	invert = o.read("controls", "invert")
 

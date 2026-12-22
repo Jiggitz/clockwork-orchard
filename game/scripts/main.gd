@@ -4,6 +4,7 @@ extends Node3D
 var world: World
 var hud: Hud                    ## null behind the main menu
 var hands_view: HandsView       ## active play's props and dials; null with hud
+var benchmark: BenchmarkView    ## while the graphics benchmark runs
 var skies_view: SkiesView       ## the sky, petals, Golden Hour, Pocket Tools bar
 var photo: PhotoMode            ## the Camera Obscura, while it is open
 var curios: Curios              ## the clockwork curios around the glasshouse
@@ -58,6 +59,10 @@ func _ready() -> void:
 		return
 	if Game.args.has("test") and ResourceLoader.exists("res://tests/smoke.gd"):
 		add_child(load("res://tests/smoke.gd").new())
+		return
+	# A first launch: the game finds the graphics settings this computer can hold, before the menu.
+	if Game.args.has("benchmark") or (not Game.opts.read("graphics", "tuned") and not Game._checking() and DisplayServer.get_name() != "headless"):
+		_benchmark(false)
 
 
 # --- Menus -------------------------------------------------------------------------
@@ -217,6 +222,31 @@ func _photo() -> void:
 		_open_menu("pause"))
 
 
+## The benchmark: the menu and the HUD step aside while it tries the scenes, then come back.
+func _benchmark(can_cancel: bool) -> void:
+	var in_orchard := menu.in_orchard and hud != null
+	menu.root.visible = false
+	if hud:
+		hud.root.visible = false
+	benchmark = BenchmarkView.new()
+	add_child(benchmark)
+	var said: String = await benchmark.run(world, can_cancel)
+	benchmark.queue_free()
+	benchmark = null
+	menu.root.visible = true
+	if hud:
+		hud.root.visible = true
+	if not can_cancel:
+		menu.show_main()
+		return
+	if in_orchard:
+		menu.show_pause()
+	else:
+		menu.show_main()
+	menu.benchmark_said = said
+	menu.show_settings("graphics")
+
+
 func _resume() -> void:
 	menu.shut()
 	Game.paused = false
@@ -246,6 +276,8 @@ func _on_chosen(what: String, slot: int) -> void:
 			_resume()
 		"photo":
 			_photo()
+		"benchmark":
+			_benchmark(true)
 		"leave":
 			Game.save()
 			_to_menu()
@@ -617,7 +649,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 
 # --- Screenshots for checking the look -------------------------------------------------
 # godot --path game -- --shot=out.png --season=autumn --rings=30,25,18,12 --card=refinery
-# godot --path game -- --shot=out.png --menu=main|load|pause|settings-audio
+# godot --path game -- --shot=out.png --menu=main|load|pause|settings-audio [--scroll=400]
 
 func _stage() -> void:
 	sim = Game.sim
@@ -730,6 +762,10 @@ func _shoot() -> void:
 			_open_menu("pause")
 		"settings":
 			menu.show_settings(a.menu.get_slice("-", 1))
+			if a.has("scroll"):
+				# --scroll=400: the rest of a long tab.
+				await get_tree().process_frame
+				(menu.root.find_children("", "ScrollContainer", true, false)[0] as ScrollContainer).scroll_vertical = int(a.scroll)
 	if a.has("card"):
 		hud.select(a.card)
 	if a.has("tab"):
