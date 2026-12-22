@@ -2,9 +2,9 @@
 
 The build name has one source: `application/config/version` in game/project.godot, shown as "Pre Release Beta <version>" (Game.CHANNEL). The window title, the main menu, the pause menu, saves and the Ledger all read it. The Windows file version in export_presets.cfg must match it with plain numbers (0.0.1.02 becomes 0.0.1.2); the smoke test checks that.
 
-## Pre Release Beta 0.0.1.13 (in progress)
+## Pre Release Beta 0.0.1.13
 
-Windows file version 0.0.1.13. Not built yet.
+Windows file version 0.0.1.13. Built and signed on 2026-12-22 from 3cbfbe3.
 
 - **Ledger:** the identity reads "Non-Binary" on screen (`Ledger.shown`). Saves still hold "Non-binary", so older orchards load unchanged.
 - **Full-text grammar check (Rob):** every string in the game, not only the dialogue (list in the project files, plans/beta-0.0.1.13-grammar-check.md). Multipliers use × everywhere, the Refinery's hand action is always its valve, and Prune, Marked Fruit and Keeper are always capitalized.
