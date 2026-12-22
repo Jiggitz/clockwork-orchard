@@ -9,7 +9,7 @@ under `keeping`). Panels: `keeping_panel.gd`. On the tree: `keeping_view.gd`.
 | The Leaning | second Prune | Industry, Seasons or Warmth. Own-style Graft traits keep their price, the others cost 3 times as many Grafts. Free to change after any Prune. Industry: the Wind Streak holds through one missed strike. Seasons: once a Year, hold the season a quarter longer. Warmth: frost creeps slower, and slower again with a Hillside Lantern lit. |
 | The Year Ahead | third winter (for the fourth Year), after Thaw Ring 1 | One of three Years: two gentle, one hard. A harder Year pays a better Music Box when it ends. |
 | The Seed-Works | after the Night Visitor has been talked over | Four parts to mend: the Cradle (Gears and Oil), the Seed-Spring (a Wind Streak of 30), then the Winter Heart (a Hard Frost with no branch frozen) and the Pip (a Fruit with two Marks). All four grow the first Heartseed, which ends Act I. |
-| Punch Cards | with the Seed-Works; slot 2 at two parts, slot 3 with the Heartseed | One small job done for you, at 70% of doing it by hand. |
+| Punch Cards | the season after the Seed-Works is found; slot 2 at two parts, slot 3 with the Heartseed | One small job done for you, at 70% of doing it by hand. |
 | Binding | two seed-works parts mended | The tree carries three hybrids at a time, each half again as strong. Bind afresh after each Prune. |
 
 Each has a Bink's Lesson with a gift (`text.json`: lean, year, seedworks, cards, binding,

@@ -25,7 +25,7 @@ static func fresh() -> Dictionary:
 		"leaning": "", "lean_open": false, "slip": false, "hold_year": -1, "hold_extra": 0.0,
 		"year": "", "year_offer": [], "year_pick": "", "years_kept": 0,
 		"cards": [], "card_t": {},
-		"seed_found": false, "seed_parts": [], "seed_paid": {}, "seed_ask": {}, "heartseed": false,
+		"seed_found": false, "seed_season": -1, "seed_parts": [], "seed_paid": {}, "seed_ask": {}, "heartseed": false,
 		"bound": [], "bind_open": false, "bind_free": false,
 		"winter_clean": true,
 		"leans": 0, "year_picks": 0, "card_sets": 0, "feeds": 0, "bind_keeps": 0,
@@ -242,7 +242,9 @@ func card_def(id: String) -> Dictionary:
 
 func card_slots() -> int:
 	var n := 0
-	if bool(k.seed_found):
+	# Bink has the card reader wired up by the season after she finds the Seed-Works, so its
+	# Lesson does not come on top of the Seed-Works' own.
+	if bool(k.seed_found) and (int(sim.s.seasons_seen) > int(k.seed_season) or seed_half()):
 		n += 1
 	if seed_half():
 		n += 1
@@ -332,6 +334,7 @@ func _check_seed(_dt: float) -> void:
 	if not k.seed_found:
 		if _seed_ready():
 			k.seed_found = true
+			k.seed_season = int(sim.s.seasons_seen)
 			# The cradle asks for a while of what the tree makes now, never less than its floor.
 			var c := part("cradle")
 			for y: String in c.get("ask", {}):
