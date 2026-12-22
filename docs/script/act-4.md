@@ -45,7 +45,7 @@ BINK (neutral): Ottilie's notes call it purifying. Run a root to it and wind unt
 
 *The player purifies the pool. The drip lands. The moth finishes its wingbeat and flies up into the dark.*
 
-BINK (happy): Oh! It went on. It just went on, as if nothing had happened. Twelve years for one flap.
+BINK (happy): Oh! It went on. It just went on, as if nothing had happened. All that time for one flap.
 
 ## 4.3 The Warden, face to face
 
@@ -153,7 +153,7 @@ BINK (worried): Free a wheel and its winter goes home. All of it. I hope the val
 
 *If ledger_valley = 1 or 0:*
 MARROW (annoyed): {name}! You get up here!
-MARROW (annoyed): It snowed. In my yard. In August. On my bees. I've had twelve years of gray and one of your tree, and now this, and I want to know what you're doing under that floor.
+MARROW (annoyed): It snowed. In my yard. In August. On my bees. I've had eleven years of summer, then the gray, then one of your tree, and now this, and I want to know what you're doing under that floor.
 
 > A. "Sit down, Marrow. It's a long story, and you're in it." [ledger_valley = 2]
 > MARROW (neutral): ...Go on, then.

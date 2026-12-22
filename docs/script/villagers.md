@@ -62,7 +62,7 @@ MARROW (sad): I've been owing somebody an apology all year and I couldn't think 
 *Marrow is at the glasshouse door at dawn with something wrapped in a cloth.*
 
 MARROW (neutral): I don't make speeches. You'll have noticed.
-MARROW (happy): It's the first comb off the living hive. I cut it this morning. Nobody's had honey out of this valley in twelve years, and I wanted it to be you.
+MARROW (happy): It's the first comb off the living hive. I cut it this morning. Nobody's had honey out of this valley since the gray came, and I wanted it to be you.
 *The player tastes it.*
 MARROW (happy): Well?
 

@@ -36,7 +36,9 @@ The player now knows three things the villagers don't: Ottilie went down the hat
 
 Twelve years ago a brutal winter took Ottilie's husband, Aldous. Grieving, she swore the valley would never have another winter. Under the hill she built **the Regulator**, a vast clock-engine that wound the valley's seasons like a spring and held them in an endless, perfect summer. For years Hollowmere had record harvests and nobody asked questions.
 
-But time can't be wound forever. The Regulator jammed. The seasons it had been holding back leaked out not as winter but as **Stillness**: time simply stopping. The Stillness is the Regulator's frozen gears, spreading.
+But time can't be wound forever. After eleven summers the Regulator jammed. The seasons it had been holding back leaked out not as winter but as **Stillness**: time simply stopping. The Stillness is the Regulator's frozen gears, spreading.
+
+**Timeline (keep every line to this).** Aldous died twelve years ago. The Regulator then gave the valley eleven summers with no frost; the Fair, the honey and the ferry all carried on through them. The Stillness (the gray) is recent: under two years old when the apprentice arrives, which is what Hesk's weekly tally on the barrel lid counts. So "twelve years" is right for things that date from Aldous's death (Hesk's guilt and his winding, the last real winter, Ottilie's secret) and wrong for anything frozen, closed or gray.
 
 The clockwork tree is Ottilie's attempt to fix her mistake: a machine that turns time forward again, one tick at a time. She meant it as the first of an orchard: one tree could only hold the frost back, but enough ticking trees could turn the Regulator's gears forward and push the Stillness home.
 
