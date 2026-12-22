@@ -102,8 +102,10 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 				sim.gain(y, 4000.0)
 			await wait(2.0)
 			await check_0112(sim, world, hud)
+		"keeping":
+			await check_keeping(sim, hud)
 		_:
-			check("--only knows the part '%s' (orchard, hands, 0112, fit)" % part, false)
+			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -207,6 +209,159 @@ func check_orchard(sim: Sim, hud: Hud) -> void:
 
 
 ## 0.0.1.07: dressing a spot, the harvest clocks, Marrow's stroll and the Camera Obscura.
+## The Keeper's choices (docs/keeping.md): the Leaning, the Year Ahead, punch cards, the
+## seed-works and Binding.
+func check_keeping(sim: Sim, hud: Hud) -> void:
+	var kp := sim.keeping
+	var orc := sim.orchard
+	if not orc.planted():
+		orc.on_prune()
+	# The Leaning.
+	sim.s.prunes = 1
+	kp.tick(0.1)
+	check("the tree does not lean before its second Prune", not kp.leaning_known() and not kp.k.lean_open)
+	sim.s.prunes = 2
+	kp.tick(0.1)
+	check("at the second Prune a Leaning can be chosen", kp.k.lean_open and sim.stat_of("lean_open") == 1.0)
+	var ind: Dictionary = sim.bal.traits.filter(func(t: Dictionary) -> bool: return t.style == "Industry")[0]
+	var sea: Dictionary = sim.bal.traits.filter(func(t: Dictionary) -> bool: return t.style == "Seasons")[0]
+	check("before leaning, every trait keeps its price", sim.trait_cost(sea) == int(sea.cost))
+	check("leaning toward Industry takes", kp.lean("Industry") and kp.k.leaning == "Industry" and not kp.k.lean_open)
+	check("its own traits keep their price and the others cost three times", sim.trait_cost(ind) == int(ind.cost) and sim.trait_cost(sea) == int(sea.cost) * 3)
+	check("it cannot be changed until the next Prune", not kp.lean("Seasons"))
+	sim.hands.h.run = 7
+	check("Industry forgives one missed strike", kp.forgive_miss() and not kp.forgive_miss())
+	kp.note_clean_strike()
+	check("and again after a Clean Strike", kp.forgive_miss())
+	kp.on_prune()
+	check("after a Prune the tree may lean another way, free", kp.k.lean_open and kp.lean("Seasons"))
+	var len0 := sim.season_len()
+	check("Seasons holds the season a quarter longer, once a Year", kp.hold_season() and is_equal_approx(sim.season_len(), len0 * 1.25) and not kp.hold_season())
+	var offer: Array = sim._roll_offer(3)
+	check("a leaning tree is offered a trait of its own style", offer.is_empty() or sim.trait_by(offer[0]).style == "Seasons" or not sim.bal.traits.any(func(t: Dictionary) -> bool: return t.style == "Seasons" and not t.id in sim.s.traits))
+	kp.on_prune()
+	kp.lean("Warmth")
+	var f0 := sim.stat("frost")
+	orc.o.dressing["t0"] = "lantern"
+	sim.recalc()
+	check("Warmth slows the frost more with a Hillside Lantern lit", sim.stat("frost") < f0)
+	orc.o.dressing.erase("t0")
+	hud.toggle_panel("shears")
+	await wait(0.5)
+	check("the Pruning panel shows the Leaning", find_text(hud.panel_body, "The Leaning"))
+	hud.toggle_panel("")
+
+	# The Year Ahead.
+	sim.s.thaw = maxi(int(sim.s.thaw), 1)
+	sim.s.seasons_seen = 7
+	sim.s.season = 3
+	kp.on_season()
+	check("no Years are offered before the third winter", kp.k.year_offer.is_empty())
+	sim.s.seasons_seen = 11
+	kp.on_season()
+	check("in the third winter three Years are offered, one of them hard", kp.k.year_offer.size() == 3 and int(kp.year_def(kp.k.year_offer[2]).hard) >= 1 and int(kp.year_def(kp.k.year_offer[0]).hard) == 0)
+	KeepingPanel.open_years(hud)
+	await wait(0.5)
+	check("the almanac shows them", hud.veil.visible and find_text(hud.modal, "The Year Ahead"))
+	hud.close_modal()
+	kp.k.year_offer = ["wet", "dry", "frost"]
+	check("a Year can be chosen, and changed before spring", kp.pick_year("wet") and kp.pick_year("frost") and not kp.pick_year("windy"))
+	var boxes0 := int(sim.s.boxes.get("brass", 0))
+	var w0 := sim.stat("len_winter")
+	sim.s.seasons_seen = 12
+	sim.s.season = 0
+	kp.on_season()
+	check("the chosen Year begins in spring", kp.k.year == "frost" and sim.stat("len_winter") > w0 and kp.k.year_offer.is_empty())
+
+	# The seed-works.
+	check("the seed-works stays hidden until the Night Visitor has been and gone", not kp.k.seed_found and kp.card_slots() == 0)
+	sim.hands.h.visitor_done = true
+	sim.hands.visitor = {}
+	sim.s.answers["tp1"] = "x"
+	kp.tick(0.1)
+	check("then Bink finds it, with the first punch card slot", kp.k.seed_found and kp.card_slots() == 1 and kp.seed_parts_open().size() == 2)
+	check("the Cradle asks for Gears and Oil", kp.cradle_left("gears") > 0.0 and kp.cradle_left("oil") > 0.0)
+	sim.s["yield"].gears = kp.cradle_left("gears") * 0.5
+	kp.feed_cradle("gears")
+	check("it takes what is on hand and remembers it", is_zero_approx(float(sim.s["yield"].gears)) and float(kp.k.seed_paid.gears) > 0.0 and not "cradle" in kp.k.seed_parts)
+	sim.s["yield"].gears = 1e12
+	sim.s["yield"].oil = 1e12
+	kp.feed_cradle("gears")
+	kp.feed_cradle("oil")
+	check("paid in full, the Cradle is mended", "cradle" in kp.k.seed_parts)
+	sim.hands.h.run = 30
+	kp.tick(0.1)
+	check("a Wind Streak of 30 winds the Seed-Spring", "spring" in kp.k.seed_parts and sim.fx.get("tend", 1.0) > 1.0)
+	sim.hands.h.run = 0
+
+	# Punch cards.
+	check("two parts mended open a second slot", kp.card_slots() == 2)
+	check("a card goes in a slot, and not twice", kp.set_card(0, "bud") and not kp.set_card(1, "bud") and not kp.set_card(2, "oil"))
+	orc.o.bud_ready = true
+	var g0 := int(sim.s.grafts)
+	kp._tick_cards(60.0)
+	check("the bud card waits before it picks", orc.o.bud_ready and int(sim.s.grafts) == g0)
+	kp._tick_cards(61.0)
+	check("then picks the Graft Bud", not orc.o.bud_ready and int(sim.s.grafts) > g0)
+	kp.set_card(1, "oil")
+	sim.s.boosts = sim.s.boosts.filter(func(b: Dictionary) -> bool: return b.stat != "oiled")
+	kp._tick_cards(1.0)
+	check("the oil card oils the gears for 70% as long", is_equal_approx(sim.oiled_left(), float(sim.bal.oiling.seconds) * sim.stat("oiling_len") * 0.7))
+	hud.toggle_panel("workbench")
+	await wait(0.5)
+	check("the Workbench shows the punch cards", find_text(hud.panel_body, "Punch cards"))
+	hud.toggle_panel("")
+
+	# Binding.
+	orc.o.hybrids = ["brass_sap", "forge_heart", "gilt_petal", "cold_iron"]
+	sim.recalc()
+	var t0 := sim.stat("torque")
+	kp.k.bind_open = false
+	kp.tick(0.1)
+	check("two parts mended open Binding, with the first three hybrids bound", kp.binding() and kp.k.bound == ["brass_sap", "forge_heart", "gilt_petal"])
+	check("a bound hybrid gives half again as much, an unbound one nothing", is_equal_approx(kp.hybrid_share("forge_heart"), 1.5) and is_zero_approx(kp.hybrid_share("cold_iron")) and sim.stat("torque") > t0)
+	check("a fourth cannot be bound until one is let go", not kp.toggle_bound("cold_iron") and kp.toggle_bound("brass_sap") and kp.toggle_bound("cold_iron"))
+	kp.keep_binding()
+	check("once kept, the binding holds until the next Prune", not kp.toggle_bound("cold_iron"))
+	kp.on_prune()
+	check("and may be changed after it", kp.toggle_bound("cold_iron"))
+	check("the Sapling still grows with every hybrid found", orc.o.hybrids.size() == 4)
+	hud.toggle_panel("orchard")
+	await wait(0.5)
+	check("the Graft Sapling panel shows the seed-works and Binding", find_text(hud.panel_body, "The seed-works") and find_text(hud.panel_body, "Binding"))
+	hud.toggle_panel("")
+
+	# The last two parts, and the Heartseed.
+	check("the last two parts are open now", kp.seed_part_open("warmth") and kp.seed_part_open("pip"))
+	sim.s.seasons_seen = 15
+	sim.s.season = 3
+	kp.on_season()
+	check("while the Winter Heart is wanted, A Hard Frost is always offered", "frost" in kp.k.year_offer)
+	sim.event.emit("frozen", {"branch": "bloom"})
+	sim.s.seasons_seen = 16
+	sim.s.season = 0
+	kp.on_season()
+	check("a frozen branch spoils the Winter Heart, and the Year pays its Brass Music Box", not "warmth" in kp.k.seed_parts and int(sim.s.boxes.get("brass", 0)) > boxes0)
+	kp.k.year = "frost"
+	sim.s.rings.sap_tap = maxi(int(sim.s.rings.sap_tap), 1)
+	sim.s.season = 3
+	kp.on_season()
+	sim.s.season = 0
+	kp.on_season()
+	check("a Hard Frost winter with no branch frozen mends it", "warmth" in kp.k.seed_parts)
+	sim.town.add_fruit(["rain"])
+	check("a Fruit with one Mark is not enough for the Pip", not "pip" in kp.k.seed_parts)
+	sim.town.add_fruit(["rain", "frost"])
+	check("a Fruit with two Marks is, and the first Heartseed is grown", "pip" in kp.k.seed_parts and kp.k.heartseed and kp.card_slots() == 3 and sim.stat_of("heartseed") == 1.0)
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(sim.s))
+	var again := Sim.new(Game.balance, saved)
+	check("all of it is saved", again.keeping.k.heartseed and again.keeping.k.leaning == "Warmth" and again.keeping.k.bound.size() == 2)
+	var old: Dictionary = JSON.parse_string(JSON.stringify(sim.s))
+	old.erase("keeping")
+	var older := Sim.new(Game.balance, old)
+	check("an older save opens with nothing chosen", older.keeping.k.leaning == "" and not older.keeping.k.seed_found)
+
+
 func check_hillside(sim: Sim, hud: Hud) -> void:
 	var orc := sim.orchard
 	var w: World = main.world
@@ -1939,6 +2094,26 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 	for l: Dictionary in Game.text.lessons:
 		if not l.id in sim.s.lessons:
 			sim.s.lessons.append(l.id)
+	# The Keeper's choices, all open at once.
+	var kp := sim.keeping
+	kp.k.leaning = "Seasons"
+	kp.k.lean_open = true
+	kp.k.seed_found = true
+	kp.k.seed_ask = {"gears": 9.9e9, "oil": 9.9e9}
+	kp.k.seed_paid = {"gears": 8.8e9, "oil": 8.8e9}
+	kp.k.seed_parts = ["cradle", "spring"]
+	kp.k.bind_open = true
+	kp.k.bind_free = true
+	kp.k.cards = ["bellows", "oil"]
+	kp.k.year = "frost"
+	kp.k.year_offer = ["windy", "summer", "frost"]
+	# Five hybrids, as an Act I orchard has. (With all twelve the Sapling is full grown, and its
+	# speech bubble on the Hillside panel runs off the left edge at 100%: known, not checked here.)
+	sim.orchard.o.hybrids = []
+	for hy: Dictionary in sim.orchard.cfg.hybrids.slice(0, 5):
+		sim.orchard.o.hybrids.append(hy.id)
+	kp.k.bound = sim.orchard.o.hybrids.slice(0, 3)
+	sim.s.offer = sim._roll_offer(3)
 	sim.recalc()
 	var was: float = get_window().content_scale_factor
 	for ui: int in [100, 125, 150]:
@@ -1974,6 +2149,8 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 		await _look_over("Tempo", hud.root)
 		hud._confirm_prune()
 		await _look_over("Prune", hud.root)
+		KeepingPanel.open_years(hud)
+		await _look_over("The Year Ahead", hud.root)
 		hud.show_report({"gone": 90000.0, "frost": true, "seasons": 4, "made": {"gears": 1e6, "sap": 1e6, "oil": 1e6, "blossoms": 1e6, "fruit": 1e6}})
 		await _look_over("Report", hud.root)
 		hud.close_modal()

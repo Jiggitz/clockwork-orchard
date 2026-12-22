@@ -60,6 +60,7 @@ const TOAST_MAX := 3
 var _toast_wait: Array = []      ## toasts waiting for room: [text, colour]
 var watch_panel: PanelContainer
 var year_panel: PanelContainer
+var year_pick: Button            ## opens the three Years on offer, in winter
 var veil: ColorRect
 var modal: PanelContainer
 var modal_mid: CenterContainer
@@ -220,6 +221,9 @@ func _build_year() -> void:
 	season_key = button("Turn the Season Key", func() -> void: sim.use_item("season_key"))
 	season_key.tooltip_text = "Winds the calendar on to the next season."
 	v.add_child(season_key)
+	year_pick = button("The Year Ahead", func() -> void: KeepingPanel.open_years(self))
+	year_pick.tooltip_text = "Choose the Year that follows this winter."
+	v.add_child(year_pick)
 	year = Dial.new()
 	year.mode = "year"
 	year.custom_minimum_size = Vector2(132, 138)
@@ -636,6 +640,7 @@ func _panel_workbench() -> void:
 			continue
 		shown += 1
 		_row(f.name, "%s\n%s" % [f.text, need]).modulate = Color(1, 1, 1, 0.55)
+	KeepingPanel.cards_section(self)
 	if not drawn.is_empty():
 		panel_body.add_child(label("Drawn up  %d of %d" % [drawn.size(), sim.bal.schematics.size()], 19, TEAL, true))
 		for f: Dictionary in drawn:
@@ -824,9 +829,10 @@ func _panel_prune() -> void:
 		_live.append(func() -> void: g.text = "%d Graft%s to spend" % [sim.s.grafts, "" if sim.s.grafts == 1 else "s"])
 		for id: String in sim.s.offer:
 			var t := sim.trait_by(id)
-			var b := button("%d Grafts" % int(t.cost), func() -> void: sim.take_trait(id))
+			var b := button("%d Grafts" % sim.trait_cost(t), func() -> void: sim.take_trait(id))
 			_row("%s (%s)" % [t.name, t.style], t.text, b)
-			_live.append(func() -> void: b.disabled = int(sim.s.grafts) < int(t.cost))
+			_live.append(func() -> void: b.disabled = int(sim.s.grafts) < sim.trait_cost(t))
+	KeepingPanel.lean_section(self)
 	var head := label("Cut the tree back", 18, TEAL, true)
 	panel_body.add_child(head)
 	panel_body.add_child(para("You lose your Yield, Rings and Fittings. You keep Grafts, Graft traits, Schematics, the Movement, the Satchel and the Thaw.", 420))
@@ -1660,6 +1666,32 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			say(season_word(d.season, "bark"))
 		"frozen":
 			say("The %s has stopped! Quick, brush it." % sim.bal.branches[d.branch].name)
+		"leaned":
+			toast("The tree leans toward %s" % d.name, KeepingPanel.TINTS[d.id])
+		"streak_held":
+			toast("A slip, but the Wind Streak holds", KeepingPanel.TINTS["Industry"])
+		"season_held":
+			toast("You hold the %s a while longer" % d.season, KeepingPanel.TINTS["Seasons"])
+		"year_offer":
+			toast("The almanac is open: choose the Year Ahead", KeepingPanel.GOLD)
+		"year_picked":
+			toast("Next Year: %s" % d.name, KeepingPanel.GOLD)
+		"year_began":
+			toast("%s begins. %s" % [d.name, d.text], KeepingPanel.GOLD)
+		"year_paid":
+			toast("%s is over. It pays a %s." % [d.name, sim.bal.boxes[d.box].name], KeepingPanel.GOLD)
+		"card_ran":
+			toast("Punch card: %s" % d.name, SOFT)
+		"seed_part":
+			toast("The seed-works: %s mended, %d of 4" % [d.name, d.n], KeepingPanel.GOLD)
+			if panel_open == "orchard":
+				_fill_panel()
+		"heartseed":
+			toast("The first Heartseed is grown", KeepingPanel.GOLD)
+			Game.sfx.tune([12, 16, 19, 24, 28], 0.14, 0.5)
+		"card_set", "bind_open", "seed_found", "lean_open":
+			if panel_open in ["workbench", "orchard", "shears"]:
+				_fill_panel()
 		"grow", "fitting", "brushed", "oiled":
 			_refresh_card()
 		"schematic", "jewel", "trait", "used", "favor":
@@ -1881,7 +1913,11 @@ func refresh() -> void:
 	var se := sim.season()
 	season_l.text = txt.seasons[se].name
 	season_note.text = "%s %s left" % [season_word(se, "note"), Sim.clock(sim.season_len() - sim.s.season_t)]
+	if KeepingPanel.year_note(self) != "":
+		season_note.text += "\n" + KeepingPanel.year_note(self)
 	season_key.visible = int(sim.s.items.get("season_key", 0)) > 0
+	year_pick.visible = not sim.keeping.k.year_offer.is_empty()
+	year_pick.text = "The Year Ahead" if sim.keeping.year_choice_waits() else "Year chosen  ✓"
 	for y: String in res:
 		res[y].cell.visible = y == "gears" or sim.s.total[y] > 0.0
 		var n: float = sim.net[y]
@@ -2088,8 +2124,12 @@ func _resolve(at: String) -> Dictionary:
 			return _ctl(card_w[p[0]])
 		"medal":
 			return _ctl(medals[p[1]].b) if medals[p[1]].b.visible else {"gone": true}
-		"wind", "schematic", "dial", "prune", "join":
-			var home: String = {"wind": "satchel", "schematic": "workbench", "dial": "movement", "prune": "shears", "join": "orchard"}[p[0]]
+		"year_pick":
+			return _ctl(year_pick) if year_pick.visible else {"gone": true}
+		"year_card":
+			return _ctl(targets["year_card"]) if veil.visible and targets.has("year_card") and is_instance_valid(targets["year_card"]) else _resolve("year_pick")
+		"wind", "schematic", "dial", "prune", "join", "lean", "card", "cradle", "bind":
+			var home: String = {"wind": "satchel", "schematic": "workbench", "dial": "movement", "prune": "shears", "join": "orchard", "lean": "shears", "card": "workbench", "cradle": "orchard", "bind": "orchard"}[p[0]]
 			if p[0] == "dial" and int(sim.s.jewels) <= 0:
 				return {"gone": true}
 			if p[0] == "join":

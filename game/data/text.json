@@ -234,6 +234,55 @@
         { "mood": "neutral", "text": "And at the end of every season the evening draws in. That's when the lanterns are loveliest. Here, have your Pennies back for your first piece, and I've filled the basket." }
       ]
     },
+    {
+      "id": "lean", "title": "The Leaning", "who": "bink", "teach": true, "stat": "lean_open", "target": 1,
+      "lines": [
+        { "mood": "happy", "text": "Two Prunes, and the tree has started to lean! Every Brass Apple does, Ottilie wrote. Toward Industry, toward Seasons, or toward Warmth." },
+        { "mood": "neutral", "text": "Each Leaning comes with a gift of its own. Graft traits of that style keep their price, and the other two styles cost three times as many Grafts.", "do": [ { "at": "lean", "stat": "keeping:leans", "more": 1, "hint": "Choose a Leaning" } ] },
+        { "mood": "happy", "text": "A good choice. It isn't forever: after any Prune you may lean another way, for nothing. Here are two Grafts to start you off." }
+      ]
+    },
+    {
+      "id": "year", "title": "The Year Ahead", "who": "bink", "teach": true, "stat": "year_offer", "target": 1,
+      "lines": [
+        { "mood": "happy", "text": "I found Aldous's almanac under the Workbench! He read it every winter and chose what kind of Year would come next.", "look": "year" },
+        { "mood": "neutral", "text": "There are three Years on offer. Two are gentle. One is hard, and a hard Year pays a better Music Box when it ends. Choose one before spring.", "do": [ { "at": "year_card", "stat": "keeping:year_picks", "more": 1, "hint": "Open the Year Ahead and choose a Year" } ] },
+        { "mood": "happy", "text": "Then that's the Year we'll have. You may change your mind until the snow melts. A new choice comes every winter, and I've tucked a Tin Music Box in the Satchel for luck." }
+      ]
+    },
+    {
+      "id": "seedworks", "title": "The seed-works", "who": "bink", "teach": true, "stat": "seed_found", "target": 1,
+      "lines": [
+        { "mood": "worried", "text": "After that visitor left, I climbed to the very top of the crown to be sure it was gone. There's something up there. Brass, and old, and broken." },
+        { "mood": "happy", "text": "It's a cradle for a seed! Ottilie's notes call it the seed-works. A seed grown there could carry the Thaw to places the tree can't reach." },
+        { "mood": "neutral", "text": "Four parts need mending. I can reach two of them now: the Cradle and the Seed-Spring. I've carried up some Gears to begin. Give them to the Cradle.", "do": [ { "at": "medal:orchard", "until": "panel:orchard", "hint": "Open the Graft Sapling" }, { "at": "cradle", "stat": "keeping:feeds", "more": 1, "hint": "Give Gears or Oil to the Cradle" } ] },
+        { "mood": "determined", "text": "Nothing you give is ever lost, so give a little whenever you can spare it. The Seed-Spring wants a Wind Streak of 30. I know you have it in you." }
+      ]
+    },
+    {
+      "id": "cards", "title": "Punch cards", "who": "bink", "teach": true, "stat": "seed_found", "target": 1,
+      "lines": [
+        { "mood": "happy", "text": "There was a card reader bolted under the cradle, and a tin of punch cards beside it. I've wired it to the Workbench." },
+        { "mood": "neutral", "text": "A punch card does one small job by itself, like pumping the Bellows when frost bites. It never does the job as well as you do, but it never forgets. Set one in the slot.", "do": [ { "at": "card", "stat": "keeping:card_sets", "more": 1, "hint": "Choose a punch card at the Workbench" } ] },
+        { "mood": "happy", "text": "Swap the card whenever you like. More slots open as we mend the seed-works, and here's a swap token so the right Pocket Tool is ready for it." }
+      ]
+    },
+    {
+      "id": "binding", "title": "Binding", "who": "bink", "teach": true, "stat": "bind_open", "target": 1,
+      "lines": [
+        { "mood": "worried", "text": "The seed-works is waking, and it draws on the grafts. The Brass Apple can carry only three hybrids at a time now." },
+        { "mood": "neutral", "text": "The three you bind grow half again as strong, so choose the ones that suit how you keep the tree. The others wait safe on the Sapling.", "do": [ { "at": "medal:orchard", "until": "panel:orchard", "hint": "Open the Graft Sapling" }, { "at": "bind", "stat": "keeping:bind_keeps", "more": 1, "hint": "Bind up to three hybrids, then keep your choice" } ] },
+        { "mood": "happy", "text": "Bound tight. You may bind them afresh after every Prune, and I saved a cutting for you while you worked." }
+      ]
+    },
+    {
+      "id": "heartseed", "who": "bink", "stat": "heartseed", "target": 1,
+      "lines": [
+        { "mood": "happy", "text": "Listen. Do you hear it? It's ticking. The first Heartseed, grown in Ottilie's own cradle!" },
+        { "mood": "neutral", "text": "A seed like this could wake a whole orchard somewhere the frost still holds. I don't know where it belongs yet. I'll keep it warm until we do." },
+        { "mood": "happy", "text": "The cradle left a Brass Music Box behind, and the card reader has a third slot now. You did this, Keeper." }
+      ]
+    },
     { "id": "golden",    "title": "Golden Hour", "who": "bink", "teach": true, "stat": "skies:golden_seen", "target": 1, "lines": [
       { "mood": "happy", "text": "Golden Hour! It comes when any three of these overlap: autumn, a Tonic, a Time Dilation, the Tuning Fork, a Gilded boon or a storm. While they last, everything grows faster." }] }
   ],

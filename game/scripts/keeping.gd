@@ -1,0 +1,457 @@
+class_name Keeping
+## The Keeper's own choices through Act I (docs/keeping.md): the Leaning, the Year Ahead,
+## punch cards, Binding and the seed-works. Rules only: KeepingPanel and KeepingView draw
+## them. Saved state lives in sim.s.keeping. Every number is in balance.json "keeping".
+
+var sim: Sim
+var cfg: Dictionary
+var k: Dictionary            ## saved state, sim.s.keeping
+
+
+func _init(owner: Sim) -> void:
+	sim = owner
+	cfg = sim.bal.keeping
+	if not sim.s.has("keeping") or not sim.s.keeping is Dictionary:
+		sim.s.keeping = {}
+	k = sim.s.keeping
+	for key: String in fresh():
+		if not k.has(key):
+			k[key] = fresh()[key]
+	sim.event.connect(_on_event)
+
+
+static func fresh() -> Dictionary:
+	return {
+		"leaning": "", "lean_open": false, "slip": false, "hold_year": -1, "hold_extra": 0.0,
+		"year": "", "year_offer": [], "year_pick": "", "years_kept": 0,
+		"cards": [], "card_t": {},
+		"seed_found": false, "seed_parts": [], "seed_paid": {}, "seed_ask": {}, "heartseed": false,
+		"bound": [], "bind_open": false, "bind_free": false,
+		"winter_clean": true,
+		"leans": 0, "year_picks": 0, "card_sets": 0, "feeds": 0, "bind_keeps": 0,
+	}
+
+
+func tick(dt: float) -> void:
+	_check_leaning()
+	_check_seed(dt)
+	if not sim.away:
+		_tick_cards(dt)
+
+
+func _on_event(kind: String, d: Dictionary) -> void:
+	match kind:
+		"frozen":
+			k.winter_clean = false
+		"marked":
+			if seed_part_open("pip") and d.get("marks", []).size() >= int(part("pip").marks):
+				_finish_part("pip")
+
+
+## Everything the Keeper's choices change, for Sim.recalc().
+func fx() -> Dictionary:
+	var d := {}
+	var l := leaning_def()
+	for key in l.get("fx", {}):
+		d[key] = float(l.fx[key])
+	if l.get("id", "") == "Warmth" and "lantern" in sim.orchard.dressed_kinds():
+		for key in l.get("lantern_fx", {}):
+			d[key] = float(d.get(key, 1.0)) * float(l.lantern_fx[key])
+	var y := year_def()
+	for key in y.get("fx", {}):
+		d[key] = float(d.get(key, 1.0)) * float(y.fx[key])
+	if "spring" in k.seed_parts:
+		for key in part("spring").get("fx", {}):
+			d[key] = float(d.get(key, 1.0)) * float(part("spring").fx[key])
+	return d
+
+
+# --- The Leaning ---------------------------------------------------------------------
+
+func leanings() -> Array:
+	return cfg.leanings
+
+
+func leaning_def(id := "") -> Dictionary:
+	if id == "":
+		id = String(k.leaning)
+	for d: Dictionary in cfg.leanings:
+		if d.id == id:
+			return d
+	return {}
+
+
+## The tree may lean from its second Prune.
+func leaning_known() -> bool:
+	return int(sim.s.prunes) >= int(cfg.lean_from_prunes)
+
+
+func _check_leaning() -> void:
+	if leaning_known() and k.leaning == "" and not k.lean_open:
+		k.lean_open = true
+		sim.event.emit("lean_open", {})
+
+
+func can_lean(id: String) -> bool:
+	return leaning_known() and bool(k.lean_open) and id != String(k.leaning) and not leaning_def(id).is_empty()
+
+
+## Chosen freely once, and again after each Prune.
+func lean(id: String) -> bool:
+	if not can_lean(id):
+		return false
+	k.leaning = id
+	k.lean_open = false
+	k.slip = false
+	k.leans = int(k.leans) + 1
+	sim.recalc()
+	sim.event.emit("leaned", {"id": id, "name": leaning_def(id).name})
+	return true
+
+
+## A trait of another style costs more Grafts once the tree leans.
+func trait_cost(t: Dictionary) -> int:
+	if k.leaning == "" or String(t.get("style", "")) == String(k.leaning):
+		return int(t.cost)
+	return int(t.cost) * int(cfg.lean_other_cost)
+
+
+## Industry: the Wind Streak holds through one missed strike, then wants a Clean Strike
+## before it will hold again. True when the miss is forgiven.
+func forgive_miss() -> bool:
+	if not leaning_def().get("streak_slip", false) or bool(k.slip) or int(sim.hands.h.run) <= 0:
+		return false
+	k.slip = true
+	sim.event.emit("streak_held", {})
+	return true
+
+
+func note_clean_strike() -> void:
+	k.slip = false
+
+
+## Seasons: once a Year, the season in hand runs a while longer.
+func can_hold_season() -> bool:
+	return leaning_def().has("hold_share") and int(k.hold_year) != year_index()
+
+
+func hold_season() -> bool:
+	if not can_hold_season():
+		return false
+	k.hold_year = year_index()
+	k.hold_extra = float(k.hold_extra) + float(sim.bal.season_seconds) * sim.stat("len_" + sim.season()) * float(leaning_def().hold_share)
+	sim.event.emit("season_held", {"season": sim.season()})
+	return true
+
+
+func season_extra() -> float:
+	return float(k.hold_extra)
+
+
+# --- The Year Ahead ------------------------------------------------------------------
+
+func year_index() -> int:
+	return int(sim.s.seasons_seen) / 4
+
+
+func year_def(id := "") -> Dictionary:
+	if id == "":
+		id = String(k.year)
+	for d: Dictionary in cfg.years:
+		if d.id == id:
+			return d
+	return {}
+
+
+func year_choice_waits() -> bool:
+	return not k.year_offer.is_empty() and k.year_pick == ""
+
+
+func pick_year(id: String) -> bool:
+	if not id in k.year_offer:
+		return false
+	k.year_pick = id
+	k.year_picks = int(k.year_picks) + 1
+	sim.event.emit("year_picked", {"name": year_def(id).name})
+	return true
+
+
+## The Music Box a Year pays when it has run its course.
+func year_box(id: String) -> String:
+	var tiers: Array = cfg.year_boxes
+	return tiers[clampi(int(year_def(id).get("hard", 0)), 0, tiers.size() - 1)]
+
+
+## The sky a Year favors, if any.
+func year_sky() -> String:
+	return String(year_def().get("sky", ""))
+
+
+func on_season() -> void:
+	k.hold_extra = 0.0
+	match sim.season():
+		"winter":
+			k.winter_clean = true
+			if year_index() + 2 >= int(cfg.year_from) and int(sim.s.thaw) >= int(cfg.year_need_thaw):
+				_roll_years()
+		"spring":
+			_winter_over()
+			# The Year that has just ended pays its Music Box.
+			if k.year != "":
+				k.years_kept = int(k.years_kept) + 1
+				sim.give_box(year_box(k.year))
+				sim.event.emit("year_paid", {"name": year_def().name, "box": year_box(k.year)})
+			k.year = String(k.year_pick)
+			k.year_pick = ""
+			k.year_offer = []
+			sim.recalc()
+			if k.year != "":
+				sim.event.emit("year_began", {"name": year_def().name, "text": year_def().text})
+
+
+func _roll_years() -> void:
+	var gentle: Array = []
+	var hard: Array = []
+	for d: Dictionary in cfg.years:
+		if int(d.get("hard", 0)) >= int(cfg.year_hard_from):
+			hard.append(d.id)
+		else:
+			gentle.append(d.id)
+	var offer: Array = []
+	while offer.size() < 2 and not gentle.is_empty():
+		offer.append(gentle.pop_at(sim.rng.randi() % gentle.size()))
+	# While the seed-works wants a hard winter, the hard card is always the one it needs.
+	var want := String(part("warmth").get("year", ""))
+	if seed_part_open("warmth") and want in hard:
+		offer.append(want)
+	elif not hard.is_empty():
+		offer.append(hard[sim.rng.randi() % hard.size()])
+	k.year_offer = offer
+	k.year_pick = ""
+	sim.event.emit("year_offer", {})
+
+
+# --- Punch cards ---------------------------------------------------------------------
+
+func card_def(id: String) -> Dictionary:
+	for d: Dictionary in cfg.cards:
+		if d.id == id:
+			return d
+	return {}
+
+
+func card_slots() -> int:
+	var n := 0
+	if bool(k.seed_found):
+		n += 1
+	if seed_half():
+		n += 1
+	if bool(k.heartseed):
+		n += 1
+	return n
+
+
+func set_card(slot: int, id: String) -> bool:
+	if slot < 0 or slot >= card_slots() or (id != "" and (card_def(id).is_empty() or id in k.cards)):
+		return false
+	while k.cards.size() <= slot:
+		k.cards.append("")
+	k.cards[slot] = id
+	k.card_sets = int(k.card_sets) + 1
+	sim.event.emit("card_set", {"id": id})
+	return true
+
+
+func _tick_cards(dt: float) -> void:
+	for id: String in k.cards:
+		if id == "":
+			continue
+		var d := card_def(id)
+		var share := float(cfg.card_share)
+		match String(d.when):
+			"frost":
+				if Sim.LIMBS.any(func(b: String) -> bool: return float(sim.s.frost[b]) >= float(d.at)) and sim.skies.use_tool("bellows"):
+					_card_ran(d)
+			"oil":
+				if sim.oiled_left() <= 0.0 and float(sim.s["yield"].oil) >= sim.oiling_cost() * float(d.at) and sim.oil_gears():
+					sim.s.boosts[-1].left = float(sim.s.boosts[-1].left) * share
+					_card_ran(d)
+			"autumn":
+				if sim.season() == "autumn" and int(k.card_t.get(id, -1)) != int(sim.s.seasons_seen):
+					var n: int = sim.s.boosts.size()
+					if sim.skies.use_tool("fork"):
+						k.card_t[id] = int(sim.s.seasons_seen)
+						for i in range(n, sim.s.boosts.size()):
+							sim.s.boosts[i].left = float(sim.s.boosts[i].left) * share
+						_card_ran(d)
+			"bud":
+				if bool(sim.orchard.o.bud_ready):
+					k.card_t[id] = float(k.card_t.get(id, 0.0)) + dt
+					if float(k.card_t[id]) >= float(d.at):
+						k.card_t[id] = 0.0
+						sim.orchard.pick_bud()
+						_card_ran(d)
+				else:
+					k.card_t[id] = 0.0
+
+
+func _card_ran(d: Dictionary) -> void:
+	sim.event.emit("card_ran", {"id": d.id, "name": d.name})
+
+
+# --- The seed-works ------------------------------------------------------------------
+
+func part(id: String) -> Dictionary:
+	for d: Dictionary in cfg.seed_parts:
+		if d.id == id:
+			return d
+	return {}
+
+
+## Bink finds the seed-works once the Night Visitor has come and gone and been talked over.
+func _seed_ready() -> bool:
+	return bool(sim.hands.h.visitor_done) and sim.hands.visitor.is_empty() and sim.s.answers.has("tp1")
+
+
+## The first two parts are done: the last two open, and so does Binding.
+func seed_half() -> bool:
+	return k.seed_parts.size() >= 2
+
+
+func seed_part_open(id: String) -> bool:
+	if not bool(k.seed_found) or id in k.seed_parts or part(id).is_empty():
+		return false
+	return int(part(id).get("stage", 0)) == 0 or seed_half()
+
+
+func seed_parts_open() -> Array:
+	return cfg.seed_parts.filter(func(d: Dictionary) -> bool: return seed_part_open(d.id))
+
+
+func _check_seed(_dt: float) -> void:
+	if not k.seed_found:
+		if _seed_ready():
+			k.seed_found = true
+			# The cradle asks for a while of what the tree makes now, never less than its floor.
+			var c := part("cradle")
+			for y: String in c.get("ask", {}):
+				k.seed_ask[y] = ceilf(maxf(float(c.least.get(y, 0.0)), _made(y) * float(c.ask[y])))
+			sim.event.emit("seed_found", {})
+		return
+	if seed_part_open("spring") and int(sim.hands.h.run) >= int(part("spring").run):
+		_finish_part("spring")
+	if seed_half() and not k.bind_open:
+		k.bind_open = true
+		k.bind_free = true
+		_first_binding()
+		sim.recalc()
+		sim.event.emit("bind_open", {})
+
+
+func _made(y: String) -> float:
+	for b: String in sim.bal.branch_order:
+		if sim.bal.branches[b].makes == y:
+			return sim.potential(b)
+	return 0.0
+
+
+## What the cradle still wants of a Yield.
+func cradle_left(y: String) -> float:
+	return maxf(0.0, float(k.seed_ask.get(y, 0.0)) - float(k.seed_paid.get(y, 0.0)))
+
+
+## Gives the cradle as much of a Yield as is on hand. Nothing given is ever lost.
+func feed_cradle(y: String) -> float:
+	if not seed_part_open("cradle"):
+		return 0.0
+	var n := minf(cradle_left(y), float(sim.s["yield"].get(y, 0.0)))
+	if n <= 0.0:
+		return 0.0
+	sim.s["yield"][y] -= n
+	k.seed_paid[y] = float(k.seed_paid.get(y, 0.0)) + n
+	k.feeds = int(k.feeds) + 1
+	if k.seed_ask.keys().all(func(key: String) -> bool: return cradle_left(key) <= 0.0):
+		_finish_part("cradle")
+	return n
+
+
+func _winter_over() -> void:
+	if seed_part_open("warmth") and bool(k.winter_clean) and String(k.year) == String(part("warmth").year) and int(sim.s.rings.sap_tap) > 0:
+		_finish_part("warmth")
+
+
+func _finish_part(id: String) -> void:
+	if id in k.seed_parts:
+		return
+	k.seed_parts.append(id)
+	var d := part(id)
+	if d.has("box"):
+		sim.give_box(d.box)
+	sim.add_craft(float(d.get("craft", 0.0)))
+	sim.recalc()
+	sim.event.emit("seed_part", {"id": id, "name": d.name, "n": k.seed_parts.size()})
+	if k.seed_parts.size() >= cfg.seed_parts.size() and not k.heartseed:
+		k.heartseed = true
+		sim.give_box(String(cfg.heartseed_box))
+		sim.event.emit("heartseed", {})
+
+
+# --- Binding -------------------------------------------------------------------------
+
+func binding() -> bool:
+	return bool(k.bind_open)
+
+
+func bind_slots() -> int:
+	return int(cfg.bind_slots)
+
+
+## While the seed-works draws on the grafts, the first hybrids found stay bound.
+func _first_binding() -> void:
+	k.bound = []
+	for id: String in sim.orchard.o.hybrids:
+		if k.bound.size() < bind_slots():
+			k.bound.append(id)
+
+
+func is_bound(id: String) -> bool:
+	return not binding() or id in k.bound
+
+
+## Hybrids are bound and unbound freely until the first choice is kept, then at each Prune.
+func can_rebind() -> bool:
+	return binding() and bool(k.bind_free)
+
+
+func toggle_bound(id: String) -> bool:
+	if not can_rebind() or not id in sim.orchard.o.hybrids:
+		return false
+	if id in k.bound:
+		k.bound.erase(id)
+	elif k.bound.size() < bind_slots():
+		k.bound.append(id)
+	else:
+		return false
+	sim.recalc()
+	sim.event.emit("bound", {})
+	return true
+
+
+func keep_binding() -> void:
+	k.bind_free = false
+	k.bind_keeps = int(k.bind_keeps) + 1
+	sim.event.emit("bound", {"kept": true})
+
+
+## How much of a hybrid's gift the tree carries: none unbound, and more than before bound.
+func hybrid_share(id: String) -> float:
+	if not binding():
+		return 1.0
+	return float(cfg.bind_mul) if id in k.bound else 0.0
+
+
+func on_prune() -> void:
+	if leaning_known() and k.leaning != "":
+		k.lean_open = true
+	if binding():
+		k.bind_free = true
