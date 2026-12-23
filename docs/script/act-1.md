@@ -165,7 +165,7 @@ PART 3: THE FIRST YEAR
 [L0073] BINK (neutral): Spend Blossoms before autumn if you need them. Whatever is left will ripen.
 
 --- Gilded Gears ---
-[L0074] BINK (happy): A Gilded Gear! The tree shakes one loose when it's running sweetly. Catch it before it hits the grass.
+[L0074] BINK (happy): A Gilded Gear! The tree shakes one loose when it's running sweetly. Catch it before it hits the floor.
 
 --- Squeaky joints ---
 [L0075] BINK (worried): Hear that squeak? A joint between two branches is running dry. Click it to oil it, and both branches pick up.
