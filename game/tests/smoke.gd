@@ -153,6 +153,16 @@ func clear_popups() -> void:
 		await wait(0.1)
 
 
+## Reads every journal page that Chimes have brought, so none opens over what is checked next.
+func read_pages() -> void:
+	await wait(0.6)
+	for i in 20:
+		if main.hud._pages_waiting == 0 and not main.hud.veil.visible:
+			return
+		await clear_popups()
+		await wait(0.6)
+
+
 ## Keeps new talks from starting while something else is checked. Give what it returns to
 ## release_lessons, and every talk that came due meanwhile is had after all.
 func hold_lessons() -> Dictionary:
@@ -291,6 +301,10 @@ func check_tutor(sim: Sim, hud: Hud) -> void:
 	var orc := sim.orchard
 	sim.s.lessons_mode = "teach"
 	var held := hold_lessons()
+	# By the time these Lessons come, Bink has told of every menu they lead to.
+	for id: String in Hud.MEDAL_LESSON.values():
+		if not id in sim.s.lessons:
+			sim.s.lessons.append(id)
 	for b: String in ["trunk", "sap_tap", "refinery", "bloom"]:
 		sim.s.rings[b] = maxi(int(sim.s.rings[b]), 12)
 	main.world.tree.set_rings(sim.s.rings, true)
@@ -327,14 +341,15 @@ func check_tutor(sim: Sim, hud: Hud) -> void:
 	sim.s.time = maxf(float(sim.s.time), Hud.LESSON_GAP_FROM + 1.0)
 	hud.lesson_gap = 3.0
 	hud._talk_ended = Time.get_ticks_msec()
-	hud._queue = [talk("town"), talk("pruned")]
+	sim.s.lessons.erase("tools")   # (one no menu waits on, which would not wait its turn)
+	hud._queue = [talk("tools"), talk("pruned")]
 	await wait(0.5)
 	check("a story talk does not wait for the breath between Lessons", hud.lesson.visible and hud._talk.id == "pruned")
 	await clear_popups()
 	await wait(0.5)
 	check("a taught Lesson waits for it", not hud.lesson.visible and hud._queue.size() == 1)
 	await wait(3.2)
-	check("and comes when it is over", (hud.lesson.visible and hud._talk.id == "town") or "town" in sim.s.lessons)
+	check("and comes when it is over", (hud.lesson.visible and hud._talk.id == "tools") or "tools" in sim.s.lessons)
 	await clear_popups()
 	hud.lesson_gap = 0.0
 	sim.s.lesson_gifts.erase("fork")
@@ -1435,6 +1450,7 @@ func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	sim.catch_fruit(false)
 	check("Fruit caught in the rain is Rain-kissed", sim.town.t.fruit.size() >= 2 and "rain" in sim.town.t.fruit[-1].marks)
 	sim.gain("fruit", sim.town.crate() * 3.0)
+	await read_pages()   # (that much Fruit rings a Chime with a page)
 	hud.toggle_panel("town")
 	await wait(0.5)
 	var pen := int(sim.town.t.pennies)
@@ -3195,6 +3211,8 @@ func check_almanac(sim: Sim, hud: Hud) -> void:
 			sim.valley.v.keeps.append(k.id)
 	sim.valley.pin.v.sightings = ["roof"]
 	hud.refresh()
+	await read_pages()
+	AlmanacPanel.open(hud, "lessons")
 	for t: String in AlmanacPanel.tabs(hud):
 		await press(find(ta.tabs[t], hud.panel_tabs))
 		await wait(0.2)
@@ -4318,11 +4336,7 @@ func check_rings(sim: Sim, world: World, hud: Hud) -> void:
 	hud.toggle_panel("")
 	await wait(1.0)
 	# The Chimes met above may have brought journal pages: read them first.
-	for i in 20:
-		if hud._pages_waiting == 0 and not hud.veil.visible:
-			break
-		await clear_popups()
-		await wait(0.6)
+	await read_pages()
 	sim.s.lessons_mode = "teach"
 	hud.start_talk(talk("sap"))
 	await wait(0.3)
