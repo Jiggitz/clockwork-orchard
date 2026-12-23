@@ -71,6 +71,7 @@ var modal_mid: CenterContainer
 
 var _queue: Array = []          ## conversations waiting to be had
 var _seen: Dictionary = {}      ## ids already queued this session
+var _due_stats: Dictionary = {} ## lesson id -> {stat: its value when the Lesson came due}
 var _talk: Dictionary = {}      ## the conversation in the box now
 var _lines: Array = []
 var _replies: Array = []
@@ -560,6 +561,8 @@ func toggle_panel(id: String) -> void:
 		return   # no panels in the small window
 	if id == panel_open:
 		id = ""
+	if id != "" and not introduced(id):
+		return   # Bink has not told of it yet
 	# ...and a menu closes the branch's card.
 	if id != "" and selected != "":
 		select("")
@@ -802,7 +805,7 @@ func _panel_satchel() -> void:
 		if n > 0:
 			any = true
 			var d: Dictionary = sim.bal.items[id]
-			_row("%s ×%d" % [d.name, n], d.text, null if id in ["wax_seal", "graft_cutting"] else button("Use", func() -> void: sim.use_item(id)))
+			targets["item_" + id] = _row("%s ×%d" % [d.name, n], d.text, null if id in ["wax_seal", "graft_cutting"] else button("Use", func() -> void: sim.use_item(id)))
 	any = any or not sim.town.t.fruit.is_empty() or sim.skies.tools_open()
 	TownPanel.fruit_section(self)
 	any = StraysPanel.fruit_section(self) or any
@@ -919,7 +922,9 @@ func _panel_settings() -> void:
 	panel_body.add_child(para("A Tempo can only be eased, never hastened. You can lower it whenever you like, but it can never be raised again.", 420, 15))
 	panel_body.add_child(label(String(txt.windowsill.title), 18, TEAL, true))
 	panel_body.add_child(para(String(txt.windowsill.note), 420, 15))
-	panel_body.add_child(button(String(txt.windowsill.go), func() -> void: sill.enter()))
+	var sill_b := button(String(txt.windowsill.go), func() -> void: sill.enter())
+	panel_body.add_child(sill_b)
+	targets["sill"] = sill_b
 	panel_body.add_child(button("Settings", func() -> void: menu_wanted.emit("settings")))
 	panel_body.add_child(ghost(button("Main menu, saves and quitting", func() -> void: menu_wanted.emit("pause"))))
 	panel_body.add_child(para("%s. Character portraits were made with AI tools." % Game.BUILD, 420, 14))
@@ -1230,6 +1235,13 @@ func lesson_by(id: String) -> Dictionary:
 ## if Lessons are skipped).
 func _come_due(l: Dictionary) -> void:
 	_seen[l.id] = true
+	# Remember where its counts stood, so what the player does before Bink gets to it counts.
+	var at_due := {}
+	for line: Dictionary in l.get("lines", []):
+		for st: Dictionary in line.get("do", []):
+			if st.has("stat") and st.has("more"):
+				at_due[String(st.stat)] = sim.stat_of(st.stat)
+	_due_stats[l.id] = at_due
 	# A Lesson's gift is given once, even if the orchard is closed before Bink gets to it.
 	if not l.id in sim.s.lesson_gifts:
 		sim.s.lesson_gifts.append(l.id)
@@ -1263,15 +1275,74 @@ func _check_lessons() -> void:
 		# After the first ten minutes, taught Lessons come one at a time with a breath between
 		# them, so a Prune or a Thaw Ring does not bury the player in talk. Story talks never wait.
 		var resting: bool = float(sim.s.time) > LESSON_GAP_FROM and Time.get_ticks_msec() - _talk_ended < lesson_gap * 1000.0
+		# First in line: a Lesson about something on screen now, or one a menu is waiting on.
+		var order: Array = []
 		for i in _queue.size():
+			if _urgent(_queue[i]):
+				order.append(i)
+		for i in _queue.size():
+			if not i in order:
+				order.append(i)
+		for i: int in order:
 			# ("now": a Lesson about something already happening on screen, such as Rust Mites.)
-			if resting and bool(_queue[i].get("teach", false)) and not bool(_queue[i].get("now", false)):
+			if resting and bool(_queue[i].get("teach", false)) and not _urgent(_queue[i]):
+				continue
+			# A Lesson waits while what it speaks of is not there to be seen or done.
+			if not _timely(_queue[i]):
 				continue
 			if world.bink.is_home() or not needs_bink(_queue[i]):
 				start_talk(_queue.pop_at(i))
 				break
 	elif story_done() and not sim.s.demo_end and not lesson.visible and not veil.visible and _pages_waiting == 0:
 		show_demo_end()
+
+
+## A Lesson that does not wait its turn: it is about something happening now, or a menu
+## stays shut until it is told.
+func _urgent(l: Dictionary) -> bool:
+	return bool(l.get("now", false)) or String(l.id) in MEDAL_LESSON.values()
+
+
+## Can this Lesson be told now and still match the screen? A "now" Lesson needs its
+## subject still there (a Gilded Gear that has not landed yet), and a Lesson that asks
+## for something to be bought waits until it can be bought, so Bink never asks for what
+## can't be done. What the player did while it waited counts as done (see _next_step).
+func _timely(l: Dictionary) -> bool:
+	# The menu a Lesson introduces stays hidden until it is told, so it never waits for that.
+	var own := "medal:%s" % MEDAL_LESSON.find_key(String(l.id))
+	for line: Dictionary in l.get("lines", []):
+		if bool(l.get("now", false)) and line.has("look") and String(line.look) != own and _resolve(String(line.look)).has("gone"):
+			return false
+		for st: Dictionary in line.get("do", []):
+			if _step_done(st, _due_base(l, st)):
+				continue
+			if not step_doable(st):
+				return false
+			break
+	return true
+
+
+## Whether the thing a step rings can be done this moment (paid for, and allowed).
+func step_doable(st: Dictionary) -> bool:
+	var p := String(st.get("at", "")).split(":")
+	match p[0]:
+		"grow":
+			return sim.stat_of("afford:" + p[1]) > 0.0
+		"fit":
+			return sim.stat_of("afford_fit:" + p[1]) > 0.0
+		"oil":
+			return sim.stat_of("afford_oil") > 0.0
+		"schematic":
+			return sim.stat_of("afford_schematic") > 0.0
+		"dial":
+			return int(sim.s.jewels) > 0
+	return true
+
+
+## What a step's count stood at when its Lesson came due.
+func _due_base(l: Dictionary, st: Dictionary) -> float:
+	var now := _stat_now(st)
+	return minf(now, float(_due_stats.get(String(l.get("id", "")), {}).get(String(st.get("stat", "")), now)))
 
 
 ## Whether Bink says any of a talk's lines.
@@ -1320,6 +1391,11 @@ func start_talk(l: Dictionary, then := Callable(), replay := false) -> void:
 	lesson.modulate.a = 0.0
 	create_tween().tween_property(lesson, "modulate:a", 1.0, 0.35)
 	lesson_pic.texture = null
+	# The menu this Lesson introduces opens with its first word. Waiting for the next refresh
+	# left nothing to ring yet, and the Lesson passed itself over as done.
+	for id: String in MEDAL_LESSON:
+		if MEDAL_LESSON[id] == String(l.id):
+			medals[id].b.visible = medals[id].get("due", false) and introduced(id)
 	_next_line()
 
 
@@ -1350,6 +1426,7 @@ func _next_line() -> void:
 	lesson_more.visible = true
 	lesson_more.text = "Right" if _lines.is_empty() and _replies.is_empty() else "Next"
 	_look = "" if _replay else str(line.get("look", ""))
+	_faced = ""
 	_steps = [] if _replay else line.get("do", []).duplicate()
 	_next_step()
 	if who == "bink":
@@ -2257,8 +2334,23 @@ static func _lower_the(name: String) -> String:
 	return "the " + name.substr(4) if name.begins_with("The ") else name
 
 
+## The Lesson that introduces each menu. A menu stays shut until Bink has told of it, so
+## nothing opens ahead of its Lesson (Rob, 0.0.1.14: the Commission Board, the Movement).
+const MEDAL_LESSON := {"board": "board", "movement": "jewel", "workbench": "workbench", "town": "town", "orchard": "sapling", "hillside": "hillside", "shears": "prune"}
+
+
+## Has Bink told of this menu yet? Always yes when Lessons are skipped, and while she is
+## telling of it, so her ring can point at its medallion.
+func introduced(id: String) -> bool:
+	var l := String(MEDAL_LESSON.get(id, ""))
+	if l == "" or String(sim.s.lessons_mode) != "teach" or l in sim.s.lessons:
+		return true
+	return lesson.visible and String(_talk.get("id", "")) == l
+
+
 func _medal(id: String, on: bool, n: int, mark := false) -> void:
-	medals[id].b.visible = on
+	medals[id].due = on
+	medals[id].b.visible = on and introduced(id)
 	medals[id].badge.visible = n > 0
 	medals[id].badge.text = "!" if mark else str(n)
 
@@ -2286,6 +2378,9 @@ func _next_step() -> void:
 	_step_stuck = 0.0
 	while not _steps.is_empty():
 		var st: Dictionary = _steps.pop_front()
+		# Done already, now or while the Lesson waited its turn: Bink doesn't ask again.
+		if _step_done(st, _due_base(_talk, st)) and not _replay:
+			continue
 		if _step_done(st, _stat_now(st)):
 			continue
 		_step = st
@@ -2359,12 +2454,18 @@ func _guide_tick(dt: float) -> void:
 			if r.has("shape"):
 				guide.also.append(_bounds(r.shape))
 		guide.open = [_local(lesson.get_global_rect())]
-		guide.show_at(at.get("shape", {}), not veil.visible and _step_stuck < 15.0)
+		# The ring holds the rest of the screen back only while the step can be done.
+		guide.show_at(at.get("shape", {}), not veil.visible and _step_stuck < 2.0 and step_doable(_step))
 		guide.visible = guide.visible and not veil.visible
 		lesson_hint.text = tx(str(_step.get("hint", ""))) + _count_text()
 		return
-	var lk := _resolve(_look)
-	guide.show_at(lk.get("shape", {}), false)
+	var lk := _scroll_to_look(_resolve(_look))
+	if _look != "" and not (lk.has("shape") and _on_screen(lk.shape)):
+		# Bink is pointing at something the view is turned away from.
+		_face_look()
+		lk = {}
+	guide.open = [_local(lesson.get_global_rect())]
+	guide.show_at(lk.get("shape", {}), false, true)
 	guide.visible = guide.visible and not veil.visible
 
 
@@ -2384,6 +2485,52 @@ func _bounds(sh: Dictionary) -> Rect2:
 	if sh.has("c"):
 		return Rect2(sh.c - Vector2.ONE * float(sh.r), Vector2.ONE * float(sh.r) * 2.0)
 	return sh.rect
+
+
+var _faced := ""
+
+
+func _on_screen(shape: Dictionary) -> bool:
+	return Rect2(Vector2.ZERO, guide.size).has_point(_bounds(shape).get_center())
+
+
+var _scrolled := ""             ## what the open menu was last scrolled to for Bink's ring
+
+
+## Something lower down in the open menu: the menu scrolls to it once, and the Keeper can
+## still scroll away. Out of the menu's window it has no ring, as nothing would be in it.
+func _scroll_to_look(lk: Dictionary) -> Dictionary:
+	var c: Control = lk.get("node")
+	if c == null or not panel_scroll.is_ancestor_of(c):
+		_scrolled = ""
+		return lk
+	var seen := panel_scroll.get_global_rect().grow(2.0)
+	if seen.encloses(c.get_global_rect()):
+		_scrolled = _look
+	elif _scrolled != _look:
+		panel_scroll.ensure_control_visible(c)
+	return lk if seen.has_point(c.get_global_rect().get_center()) else {}
+
+
+## Something out in the glasshouse that Bink is pointing at, and the view is turned away
+## from: the view comes round to it once, and the Keeper can still turn it as they like.
+func _face_look() -> void:
+	if _faced == _look or world.town_view or world.hill_view:
+		return
+	var at: Variant = null
+	match _look.get_slice(":", 0):
+		"hatch": at = world.hatch_pos
+		"shelf": at = ValleyView.SHELF_AT
+		"sapling":
+			if orchard_view and sim.orchard.planted():
+				at = orchard_view.sapling_pos()
+		"pinboard":
+			var vv: ValleyView = get_tree().get_first_node_in_group("valley_view")
+			if vv and vv.pins.spots.has("pin"):
+				at = vv.pins.spots.pin.at
+	if at != null:
+		_faced = _look
+		world.face(at)
 
 
 func _ctl(c: Control) -> Dictionary:
@@ -2429,13 +2576,64 @@ func _resolve(at: String) -> Dictionary:
 			return {"gone": true} if worst == "" else _resolve("limb:" + worst)
 		"grow", "fit", "oil":
 			var b := "trunk" if p[0] == "oil" else p[1]
-			if p[0] == "fit" and sim.next_fitting(b).is_empty():
+			# No Fitting left, or the next one needs a Ring the branch doesn't have: nothing to ask for.
+			if p[0] == "fit" and (sim.next_fitting(b).is_empty() or int(sim.s.rings[b]) < int(sim.next_fitting(b).ring)):
 				return {"gone": true}
 			if selected != b or not card_w.has(p[0]):
 				return _resolve("limb:" + b)
 			return _ctl(card_w[p[0]])
+		"res":
+			# One Yield on the brass ribbon, or the whole ribbon if that Yield is not shown yet.
+			return _ctl(res[p[1]].cell) if res.has(p[1]) and res[p[1]].cell.visible else _resolve("ribbon")
+		"purse":
+			return _ctl(purse) if purse.visible else {"gone": true}
+		"sky":
+			# The line that names the weather, while there is weather to name.
+			# A Golden Hour names itself under the Year; a spell of weather has a plate under the Chime Clock.
+			if skies_view and skies_view._label.visible and skies_view._label.text != "":
+				return _ctl(skies_view._label)
+			return _ctl(boosts_box) if boosts_box.get_child_count() > 0 and boosts_box.is_visible_in_tree() else {"gone": true}
+		"tool":
+			# One Pocket Tool, or the whole row when that one is not carried.
+			if skies_view and skies_view._tool_b.has(p[1]) and is_instance_valid(skies_view._tool_b[p[1]]) and (skies_view._tool_b[p[1]] as Control).is_visible_in_tree():
+				return _ctl(skies_view._tool_b[p[1]])
+			return _resolve("tools")
+		"fruit":
+			# A Fruit on its way down, or the Blossoms it ripens from when none is falling.
+			if not world.town_view and not world.hill_view:
+				for f: Dictionary in world.falling:
+					var f_at: Vector3 = (f.node as Node3D).global_position
+					if not world.cam.is_position_behind(f_at):
+						return {"shape": {"c": world.cam.unproject_position(f_at), "r": maxf(26.0, _pixel_radius(f_at, 0.2) + 8.0)}}
+			return _resolve("res:blossoms")
+		"bink":
+			if not world.bink.visible or world.town_view or world.hill_view:
+				return {}
+			var b_at := world.bink.hit_center()
+			if world.cam.is_position_behind(b_at):
+				return {}
+			return {"shape": {"c": world.cam.unproject_position(b_at), "r": maxf(30.0, _pixel_radius(b_at, 0.3) + 8.0)}}
+		"hatch":
+			if world.town_view or world.hill_view or world.cam.is_position_behind(world.hatch_pos):
+				return {}
+			return {"shape": {"c": world.cam.unproject_position(world.hatch_pos), "r": maxf(30.0, _pixel_radius(world.hatch_pos, 0.8) + 8.0)}}
+		"tab", "page", "item", "sill":
+			# Something inside a menu: its medallion while the menu is shut, then the thing itself.
+			var menu: String = {"tab": "almanac", "page": "town", "item": "satchel", "sill": "settings"}[p[0]]
+			if panel_open != menu:
+				return _resolve("medal:" + menu)
+			var key := "sill" if p[0] == "sill" else "%s_%s" % [p[0], p[1]]
+			if targets.has(key) and is_instance_valid(targets[key]):
+				return _ctl(targets[key])
+			return {"gone": true}
 		"stray":
-			# A Knot or the Stray in it, out on the Trunk.
+			# A Knot or the Stray in it, out on the Trunk. "stray:bitter" is the first Bitter one.
+			if p[1] == "bitter":
+				for i in sim.strays.st.knots.size():
+					var sid := String(sim.strays.st.knots[i].id)
+					if sid != "" and String(sim.strays.kind(sid).sort) == "bitter":
+						return _resolve("stray:%d" % i)
+				return _resolve("medal:almanac")
 			if strays_view == null or int(p[1]) >= sim.strays.st.knots.size():
 				return {"gone": true}
 			if world.town_view or world.hill_view:

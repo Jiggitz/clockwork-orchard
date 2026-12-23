@@ -10,11 +10,20 @@ const UNDONE := 3   ## something waiting that the Keeper can do and has not
 const NEXT := 4     ## what they are working toward
 const STORY := 5    ## something to wonder about
 
+## The Lesson that has to be told before each hint is given (hint id -> Lesson id).
+const TOLD_FIRST := {"jewels": "jewel", "schematic": "workbench", "pace_schematic": "workbench", "orders": "board", "fitting": "fitting", "prune": "prune", "pace_first_prune": "prune", "traits": "prune", "boxes": "box", "valve": "valve", "squeak": "squeak", "mites": "mites", "surge": "surge", "gilded": "gilded"}
+
+
 
 ## Every hint that holds true now, each {id, tier, with}: "with" fills the line's [blanks].
 static func due(sim: Sim) -> Array:
 	var out: Array = []
-	var add := func(id: String, tier: int, with := {}) -> void: out.append({"id": id, "tier": tier, "with": with})
+	# Bink never points at something she has not told of yet (Rob, 0.0.1.14).
+	var teach := String(sim.s.lessons_mode) == "teach"
+	var add := func(id: String, tier: int, with := {}) -> void:
+		if teach and TOLD_FIRST.has(id) and not String(TOLD_FIRST[id]) in sim.s.lessons:
+			return
+		out.append({"id": id, "tier": tier, "with": with})
 	var hd := sim.hands
 	var v := sim.valley
 	var kp := sim.keeping
@@ -31,7 +40,7 @@ static func due(sim: Sim) -> Array:
 		add.call("visitor", NOW)
 	if hd.squeak != "":
 		add.call("squeak", SOON)
-	if "valve" in sim.s.lessons and int(sim.s.rings.get("refinery", 0)) > 0 and hd.valve_left() <= 0.0 and not sim.frozen("refinery"):
+	if int(sim.s.rings.get("refinery", 0)) > 0 and hd.valve_left() <= 0.0 and not sim.frozen("refinery"):
 		add.call("valve", SOON)
 	if v.view_open():
 		if v.moments_waiting() > 0:
@@ -117,7 +126,7 @@ static func due(sim: Sim) -> Array:
 		add.call("story_new", UNDONE)
 	if sim.s.pages.size() > sim.s.read.size():
 		add.call("pages", UNDONE)
-	if sim.stat_of("afford_oil") > 0.0 and "oil" in sim.s.lessons:
+	if sim.stat_of("afford_oil") > 0.0 and ("oil" in sim.s.lessons or not teach):
 		add.call("oil", UNDONE)
 	for b: String in sim.bal.branches:
 		var name := String(sim.bal.branches[b].name)

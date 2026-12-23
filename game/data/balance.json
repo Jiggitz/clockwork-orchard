@@ -63,7 +63,6 @@
       { "name": "What Aldous Left",            "stat": "hands:visitors", "target": 1, "need": "This page is missing. Something will shake it loose." }
     ]
   },
-  "chime_gap": 20,
   "schematics": [
     { "id": "self_winder",   "name": "Self-Winder",      "set": 2, "build": 420, "earn": {"stat": "hands:strikes", "target": 150, "text": "Wind 150 Clean Strikes by hand"}, "cost": {"blossoms": 300, "gears": 2200},  "fx": { "auto_tend": 1 },     "text": "A contraption that winds the mainspring once every tick." },
     { "id": "fruit_catcher", "name": "Fruit Catcher",    "set": 3, "build": 420, "earn": {"stat": "hands:caught", "target": 40, "text": "Catch 40 falling Fruit by hand"}, "cost": {"blossoms": 720, "gears": 6000},  "fx": { "auto_catch": 1 },    "text": "A contraption that catches falling Fruit before it rolls away." },
@@ -222,7 +221,7 @@
     {"text": "Ripen 25 Fruit", "stat": "total:fruit", "target": 25, "craft": 50, "page": "summer"},
     {"text": "Ripen 630 Fruit, enough to Prune", "stat": "made:fruit", "target": 630, "craft": 60},
     {"text": "Prune the tree", "stat": "prunes", "target": 1, "craft": 80, "box": "copper", "page": "bark"},
-    {"text": "Regrow the Bloom to Ring 5", "stat": "rings:bloom", "target": 5, "craft": 60, "box": "tin"},
+    {"text": "Regrow the Bloom to Ring 5", "stat": "regrown:bloom", "target": 5, "craft": 60, "box": "tin"},
     {"text": "Wind 150 Clean Strikes", "stat": "hands:strikes", "target": 150, "craft": 60},
     {"text": "Thaw the first Ring of the valley", "stat": "thaw", "target": 1, "craft": 100, "box": "copper", "page": "hatch"},
     {"text": "Reach Keeper Level 5", "stat": "level", "target": 5, "craft": 70},

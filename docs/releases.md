@@ -2,9 +2,35 @@
 
 The build name has one source: `application/config/version` in game/project.godot, shown as "Pre Release Beta <version>" (Game.CHANNEL). The window title, the main menu, the pause menu, saves and the Ledger all read it. The Windows file version in export_presets.cfg must match it with plain numbers (0.0.1.02 becomes 0.0.1.2); the smoke test checks that.
 
+## Publishing an update
+
+Players' games offer an update as soon as its GitHub release is published, so publishing is the last step, and Rob's to do. A release needs:
+
+1. **Tag:** the version alone, higher than every one before it, such as `0.0.1.16`. It must equal `config/version` in that build.
+2. **File:** the signed installer from build\, under the name it was built with ("Clockwork Orchard Beta 0.0.1.16 Setup.exe"; GitHub turns the spaces into dots). GitHub works out its checksum by itself.
+3. **Notes (optional):** shown to players under "What's new". Plain sentences or a simple list read best.
+
+- A draft is never offered, so a release can be prepared at leisure. One marked "pre-release" is offered like any other.
+- A release without its installer, or whose installer carries another number, is passed over.
+- To take an update back, delete the release or make it a draft again. Games that already have it keep it.
+- The repository must stay public: the game reads it without signing in.
+- 0.0.1.15 is the first version that looks, so older ones are updated by hand.
+- The installer opens the game again only when the updater runs it (`/SILENT /UPDATE=1`, `IsUpdate` in installer/clockwork-orchard.iss).
+- For Steam, add the custom feature `steam` to its export preset. That build then never looks, since Steam does the updating.
+
+## Pre Release Beta 0.0.1.15
+
+Windows file version 0.0.1.15. Built and signed on 2026-12-22 from 8035d90, and published on GitHub the same day.
+
+- **The tutorial and the game in step (Rob):** fixes from the 0.0.1.14 playtest, in the two entries below.
+- **Bink's golden ring is on everything she names (Rob):** the ring dims the rest of the screen while she points, and stays until Next. The view turns to anything behind the camera. An open menu scrolls to it once (`Hud._scroll_to_look`). Test: `--only=rings`.
+- **No grass in the dome (Rob):** a Gilded Gear is to be caught "before it hits the floor".
+- **The game updates itself (Rob):** when it opens, the installed game asks this repository's GitHub releases for a newer version. If there is one, a plate on the main menu names it, with the release's notes, and offers "Update now" or "Not now" (asked again at the next launch). Update now downloads the installer with a progress bar, checks it against GitHub's SHA-256 checksum, closes the game, installs and opens the new version. Offline, or if GitHub does not answer, nothing is shown. Rules: scripts/updater.gd; plates: `Menu.show_update`. Test: `--only=updates` (half a minute, plays GitHub with a server of its own, never the network). Pictures: `--shot=file --menu=update|update-bar|update-failed`.
+- **Bink speaks when it fits (Rob):** every Chime rings the moment its goal is met, in any order, with no timer between them. A menu (the Commission Board, the Movement, the Workbench, Hollowmere, the shears, the Graft Sapling, the Hillside) stays shut until Bink has told of it, and those Lessons no longer wait their turn. Bink never asks for something that can't be done: a Fitting the branch is too thin for, a purchase that can't be paid for, or a step the Keeper already took while the Lesson waited. A Lesson about something on screen (a Gilded Gear) is told only while it is there. Her click hints wait for her Lessons too. A menu comes out with the first word of its Lesson (`Hud.MEDAL_LESSON`). The Chime to regrow the Bloom waits for a Prune (the stat `regrown:<branch>`). Tests: `--only=sync`, and `--only=pacing` compares every Chime's words with its number.
+
 ## Pre Release Beta 0.0.1.14
 
-Windows file version 0.0.1.14. Not built yet.
+Windows file version 0.0.1.14. Built and signed on 2026-12-22 from 6ce1f9d.
 
 - **One slot for each playthrough (Rob):** New Game takes slot 1, then 2, then 3, and every save of that playthrough stays in its slot's folder: the current save and nine rotating backups about ten minutes of play apart. With every slot full, New Game asks which to overwrite. Load Game has Backups (go back to an older save) and Delete (the whole folder). Saves from older versions move into the folders by themselves. Full note: docs/saves.md.
 - **Nothing in the air is lost on closing:** Rust Mites, a jam, a Stillness surge, the Night Visitor and a Gilded Gear are saved and come back (`Hands.keep_air`).
