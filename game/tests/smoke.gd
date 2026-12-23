@@ -137,7 +137,7 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"sync":
 			await check_sync(sim, hud)
 		_:
-			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, sill, pacing, sync)" % part, false)
+			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, sill, pacing, sync, updates)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -2275,8 +2275,14 @@ func _run() -> void:
 		await arrive_short(false)
 		done()
 		return
+	if Game.args.get("only", "") == "updates":
+		# All of it happens on the main menu, so no orchard is opened.
+		await check_updates()
+		done()
+		return
 	if not Game.args.has("from_orchard"):
 		await check_main_menu()
+		await check_updates()
 		await check_dev()
 		await check_slots()
 		await check_settings()
@@ -4181,3 +4187,113 @@ func check_sync(sim: Sim, hud: Hud) -> void:
 	sim.s.lessons.erase("jewel")
 	sim.s.lessons_mode = "skip"
 	check("with Lessons skipped her hints don't wait", "jewels" in ids.call())
+
+
+# --- Updates (--only=updates): finding, fetching and starting a newer version ------------------
+# GitHub is played by a small server on this computer, so nothing here reaches the network.
+
+func _release(v: String, more := {}) -> Dictionary:
+	var a := {"name": "Clockwork.Orchard.Beta.%s.Setup.exe" % v, "size": 2000000, "digest": "sha256:" + "a".repeat(64),
+		"browser_download_url": Updater.FILES + "%s/Clockwork.Orchard.Beta.%s.Setup.exe" % [v, v]}
+	a.merge(more.get("asset", {}), true)
+	var r := {"tag_name": v, "draft": false, "prerelease": false, "body": "", "assets": [a]}
+	r.merge(more.get("release", {}), true)
+	return r
+
+
+func check_updates() -> void:
+	check("checks never look for updates themselves", not Updater.wanted() and main.menu.updater == null)
+	check("versions are compared number by number", Updater.compare("0.0.1.10", "0.0.1.9") == 1 and Updater.compare("0.0.1.02", "0.0.1.2") == 0 and Updater.compare("0.0.1.99", "0.1.2.01") == -1 and Updater.compare("1.0", "1.0.0.1") == -1)
+	var pick := func(list: Variant) -> String: return Updater.newest(list, "0.0.1.15").get("version", "")
+	check("the newest release is found wherever it stands in the list", pick.call([_release("0.0.1.16"), _release("0.0.1.18"), _release("0.0.1.17"), _release("0.0.1.9")]) == "0.0.1.18")
+	check("the same or an older version is no update", pick.call([_release("0.0.1.15"), _release("0.0.1.14")]) == "")
+	check("a release marked pre-release counts, a draft does not", pick.call([_release("0.0.1.16", {"release": {"prerelease": true}}), _release("0.0.1.17", {"release": {"draft": true}})]) == "0.0.1.16")
+	for bad: Array in [["no installer yet", {"release": {"assets": []}}], ["an old installer under a new number", {"asset": {"name": "Clockwork.Orchard.Beta.0.0.1.15.Setup.exe"}}],
+			["no checksum", {"asset": {"digest": null}}], ["a file from elsewhere", {"asset": {"browser_download_url": "https://example.com/Setup.exe"}}], ["a tag that is no number", {"release": {"tag_name": "demo"}}]]:
+		check("passed over: " + bad[0], pick.call([_release("0.0.1.17", bad[1]), _release("0.0.1.16")]) == "0.0.1.16")
+	check("an answer that makes no sense is no update", pick.call({"message": "rate limited"}) == "" and pick.call(null) == "" and pick.call([1, "x", {}]) == "")
+	check("notes lose GitHub's marks", Updater.plain("## New\r\n- **Bink** naps\n* `More`") == "New\n• Bink naps\n• More")
+
+	var srv: Node = load("res://tests/update_server.gd").new()
+	add_child(srv)
+	var setup := PackedByteArray()
+	setup.resize(3000000)
+	setup.fill(7)
+	srv.file = setup
+	var hash := HashingContext.new()
+	hash.start(HashingContext.HASH_SHA256)
+	hash.update(setup)
+	var sum := hash.finish().hex_encode()
+	var at: String = "http://127.0.0.1:%d/" % srv.port
+	srv.list = [_release("0.0.1.99", {"release": {"body": "- A test"}, "asset": {"size": setup.size(), "digest": "sha256:" + sum, "browser_download_url": at + "file/setup"}})]
+	var menu: Menu = main.menu
+	var ran: Array = []
+	var quits: Array = []
+	var fresh := func(feed: String) -> Updater:
+		if menu.updater:
+			menu.updater.queue_free()
+		menu._offered = false
+		menu.show_main()
+		var u := Updater.new()
+		u.feed = feed
+		u.files = at
+		u.version = "0.0.1.15"
+		u.start_setup = func(path: String) -> bool:
+			ran.append(FileAccess.get_sha256(path))
+			return true
+		main.look_for_update(u)
+		u.ready_to_install.disconnect(Game.quit)
+		u.ready_to_install.connect(func() -> void: quits.append(true))
+		return u
+
+	for silent: String in ["http://127.0.0.1:1/", at + "missing", at + "nonsense"]:
+		fresh.call(silent)
+		await wait(1.0)
+		check("no word when GitHub can't be read (%s)" % silent.get_file(), menu.page == "main" and menu.updater.offer.is_empty())
+
+	fresh.call(at + "list")
+	menu.show_settings("audio")
+	await wait(1.0)
+	check("away from the main menu, the news waits", menu.page == "settings" and not menu.updater.offer.is_empty())
+	menu.show_main()
+	await wait(0.1)
+	check("and is told on the way back", menu.page == "update" and find_text(menu.root, "Beta 0.0.1.99 is out. You are playing Beta 0.0.1.15.") and find_text(menu.root, "• A test"))
+	await press(in_menu("Not now"))
+	check("Not now closes it for this launch", menu.page == "main")
+	menu.show_settings("audio")
+	await wait(0.1)
+	menu.show_main()
+	await wait(0.1)
+	check("and it stays closed", menu.page == "main")
+
+	var u: Updater = fresh.call(at + "list")
+	await wait(1.0)
+	check("on the main menu it opens by itself", menu.page == "update" and in_menu("Update now") != null)
+	srv.slow = true
+	await press(in_menu("Update now"))
+	await wait(0.6)
+	var bar: ProgressBar = menu.root.find_child("UpdateBar", true, false)
+	check("the bar follows the download", bar != null and bar.value > 0.0 and bar.value < 1.0)
+	await press(in_menu("Cancel"))
+	check("Cancel stops it, back on the main menu, with nothing left behind", menu.page == "main" and not u.fetching() and DirAccess.get_files_at(u.folder).is_empty() and ran.is_empty())
+	srv.slow = false
+
+	srv.file = setup.slice(0, setup.size() - 1) + PackedByteArray([8])
+	menu._fetch_update()
+	await wait(1.5)
+	check("a damaged download is never run", ran.is_empty() and quits.is_empty() and find_text(menu.root, "The download arrived damaged") and DirAccess.get_files_at(u.folder).is_empty())
+	srv.file = setup.slice(0, 1000000)
+	srv.cut = true
+	await press(in_menu("Try again"))
+	await wait(1.5)
+	check("a broken-off download says so", ran.is_empty() and find_text(menu.root, "The update did not finish") and find_text(menu.root, "The download stopped partway"))
+	srv.cut = false
+	srv.file = setup
+	await press(in_menu("Try again"))
+	await wait(1.5)
+	check("a whole one starts the installer, and the game closes", ran == [sum] and quits.size() == 1)
+	u.queue_free()
+	srv.queue_free()
+	menu.updater = null
+	menu._offered = false
+	menu.show_main()

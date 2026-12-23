@@ -215,7 +215,7 @@
       { "mood": "neutral", "text": "Finish one and hand it in for a Music Box. I half-did the first one for you. Don't tell anyone.",
         "do": [{ "at": "medal:board", "until": "panel:board", "hint": "Open the Commission Board" }] }] },
     { "id": "gilded",    "now": true, "title": "Gilded Gears", "who": "bink", "teach": true, "stat": "hands:gilded_seen", "target": 1, "lines": [
-      { "mood": "happy", "text": "A Gilded Gear! The tree shakes one loose when it's running sweetly. Catch it before it hits the grass.", "look": "hand:gilded" }] },
+      { "mood": "happy", "text": "A Gilded Gear! The tree shakes one loose when it's running sweetly. Catch it before it hits the floor.", "look": "hand:gilded" }] },
     { "id": "squeak",    "now": true, "title": "Squeaky joints", "who": "bink", "teach": true, "stat": "hands:squeaks_seen", "target": 1, "lines": [
       { "mood": "worried", "text": "Hear that squeak? A joint between two branches is running dry. Click it to oil it, and both branches pick up.", "look": "hand:joint" }] },
     { "id": "mites",     "now": true, "title": "Rust Mites", "who": "bink", "teach": true, "stat": "hands:mites_seen", "target": 1, "lines": [
@@ -404,7 +404,7 @@
     "mites": ["Rust Mites are chewing on the tree right now, {name}. Flick them off before they slow the branch down."],
     "jam": ["The mainspring is jammed. Give it a moment to settle, and then it will wind again."],
     "surge": ["The cold is gathering on one of the branches. Click that branch before the cold lands!"],
-    "gilded": ["Look up! A Gilded Gear is falling. Catch it before it hits the grass."],
+    "gilded": ["Look up! A Gilded Gear is falling. Catch it before it hits the floor."],
     "visitor": ["It's on the roof again, {name}. Keep winding, and keep the tree ticking loudly until it goes."],
     "squeak": ["I can hear a joint squeaking between two branches. Click it to oil it, and both branches will pick up."],
     "valve": ["The Refinery's valve has slipped out of the green. Click it while the needle swings through the green, and the Oil will run faster."],

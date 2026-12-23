@@ -10,6 +10,7 @@ Everything is in `%APPDATA%\Clockwork Orchard`. Paste that into the address bar 
 | `saves\slot1\damaged.save` | A damaged save that was set aside |
 | `saves\before 0.0.1.14\` | The original slot files from 0.0.1.13 and before, kept after they were copied into the folders |
 | `settings.cfg` | All settings except the Ledger, which belongs to each orchard. Includes the chosen music track |
+| `updates\` | The installer of a newer version while it is fetched and run. Cleared at the next launch |
 | `logs\` | The last few runs, for finding faults |
 
 Each save also notes the build that wrote it (for example "Pre Release Beta 0.0.1.01") and the act it has reached.

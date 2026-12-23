@@ -2,12 +2,29 @@
 
 The build name has one source: `application/config/version` in game/project.godot, shown as "Pre Release Beta <version>" (Game.CHANNEL). The window title, the main menu, the pause menu, saves and the Ledger all read it. The Windows file version in export_presets.cfg must match it with plain numbers (0.0.1.02 becomes 0.0.1.2); the smoke test checks that.
 
+## Publishing an update
+
+Players' games offer an update as soon as its GitHub release is published, so publishing is the last step, and Rob's to do. A release needs:
+
+1. **Tag:** the version alone, higher than every one before it, such as `0.0.1.16`. It must equal `config/version` in that build.
+2. **File:** the signed installer from build\, under the name it was built with ("Clockwork Orchard Beta 0.0.1.16 Setup.exe"; GitHub turns the spaces into dots). GitHub works out its checksum by itself.
+3. **Notes (optional):** shown to players under "What's new". Plain sentences or a simple list read best.
+
+- A draft is never offered, so a release can be prepared at leisure. One marked "pre-release" is offered like any other.
+- A release without its installer, or whose installer carries another number, is passed over.
+- To take an update back, delete the release or make it a draft again. Games that already have it keep it.
+- The repository must stay public: the game reads it without signing in.
+- 0.0.1.15 is the first version that looks, so older ones are updated by hand.
+- The installer opens the game again only when the updater runs it (`/SILENT /UPDATE=1`, `IsUpdate` in installer/clockwork-orchard.iss).
+- For Steam, add the custom feature `steam` to its export preset. That build then never looks, since Steam does the updating.
+
 ## Pre Release Beta 0.0.1.15
 
 Windows file version 0.0.1.15. Not built yet.
 
 - **The tutorial and the game in step (Rob):** fixes from the 0.0.1.14 playtest. In progress.
 - **Bink speaks when it fits (Rob):** every Chime rings the moment its goal is met, in any order, with no timer between them. A menu (the Commission Board, the Movement, the Workbench, Hollowmere, the shears, the Graft Sapling, the Hillside) stays shut until Bink has told of it, and those Lessons no longer wait their turn. Bink never asks for something that can't be done: a Fitting the branch is too thin for, a purchase that can't be paid for, or a step the Keeper already took while the Lesson waited. A Lesson about something on screen (a Gilded Gear) is told only while it is there. Her click hints wait for her Lessons too. Tests: `--only=sync`, and `--only=pacing` compares every Chime's words with its number.
+- **The game updates itself (Rob):** when it opens, the installed game asks this repository's GitHub releases for a newer version. If there is one, a plate on the main menu names it, with the release's notes, and offers "Update now" or "Not now" (asked again at the next launch). Update now downloads the installer with a progress bar, checks it against GitHub's SHA-256 checksum, closes the game, installs and opens the new version. Offline, or if GitHub does not answer, nothing is shown. Rules: scripts/updater.gd; plates: `Menu.show_update`. Test: `--only=updates` (half a minute, plays GitHub with a server of its own, never the network). Pictures: `--shot=file --menu=update|update-bar|update-failed`.
 
 ## Pre Release Beta 0.0.1.14
 
