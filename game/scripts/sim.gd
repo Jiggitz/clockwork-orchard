@@ -30,7 +30,6 @@ var _share := 1.0              ## how much of the tick rate holds while away
 
 var bench_job := ""            ## the small job waiting on the Workbench now, or ""
 var _job_t := 0.0
-var _chime_t := 0.0
 
 var _drop_t := 0.0
 var _auto_t := 0.0
@@ -44,6 +43,10 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 		_merge(s, saved)
 		if not saved.has("played"):
 			s.played = s.time
+		# Chimes used to ring in order: an older orchard has rung the first so many.
+		if not saved.has("chimes"):
+			for i in mini(int(s.chime), bal.chimes.size()):
+				s.chimes.append(chime_key(bal.chimes[i]))
 		_bring_up_to_date()
 		# Saves already past the first Night Visitor get Turning Point 1 (talk "tp1") on their
 		# next load, since its stat is already met (Rob).
@@ -70,7 +73,7 @@ func fresh_state() -> Dictionary:
 		"fittings": [], "schematics": [], "traits": [], "offer": [],
 		"grafts": 0, "prunes": 0, "season": 0, "season_t": 0.0, "seasons_seen": 0,
 		"frost": {}, "ward": 0, "boosts": [], "items": {}, "boxes": {"tin": 0, "copper": 0},
-		"craft": 0.0, "level": 1, "jewels": 0, "skills": {}, "chime": 0, "endless": 0,
+		"craft": 0.0, "level": 1, "jewels": 0, "skills": {}, "chime": 0, "chimes": [], "endless": 0,
 		"tends": 0, "oilings": 0, "boxes_got": 0, "boxes_wound": 0, "brushes": 0, "golden_miss": 0, "frost_max": 0.0,
 		"hatch_clicks": 0, "lessons": [], "pages": ["note"], "warmth": 0.0, "thaw": 0, "thaw_scale": 1.0,
 		"season_oil": 0.0, "season_blossoms": 0.0, "favors": [], "saved_at": 0.0,
@@ -273,7 +276,6 @@ func tick(dt: float) -> void:
 		net[y] = lerpf(net[y], (s["yield"][y] - before[y]) / maxf(dt, 0.0001), k)
 	_auto(dt)
 	_tick_bench(dt)
-	_chime_t = maxf(0.0, _chime_t - dt)
 	skies.tick(dt)
 	town.tick(dt)
 	orchard.tick(dt)
@@ -1160,9 +1162,20 @@ func stat_of(k: String) -> float:
 	return float(s.get(k, 0.0))
 
 
+## A Chime is known in the save by what completes it.
+static func chime_key(c: Dictionary) -> String:
+	return "%s=%s" % [c.stat, str(int(c.target))]
+
+
+func chime_rung(c: Dictionary) -> bool:
+	return chime_key(c) in s.chimes
+
+
+## The Next Chime on the watch: the first in the list that has not rung yet.
 func chime() -> Dictionary:
-	if int(s.chime) < bal.chimes.size():
-		return bal.chimes[int(s.chime)]
+	for c: Dictionary in bal.chimes:
+		if not chime_rung(c):
+			return c
 	var e: Dictionary = bal.endless_chime
 	var t := float(e.start) * pow(float(e.mul), int(s.endless))
 	return {"text": e.text % fmt(t), "stat": e.stat, "target": t, "craft": e.craft, "box": e.box}
@@ -1221,24 +1234,27 @@ func _check_progress() -> void:
 			grow_roots(f.who, int(bal.roots.favor))
 			event.emit("favor", {"name": f.name})
 	_check_learned()
-	var guard := 0
-	# One Chime at a time, with a breath between them, so each one is heard.
-	while chime_progress() >= 1.0 and guard < 1 and _chime_t <= 0.0:
-		guard += 1
-		_chime_t = float(bal.chime_gap)
-		var c := chime()
-		if int(s.chime) < bal.chimes.size():
-			s.chime = int(s.chime) + 1
-		else:
-			s.endless = int(s.endless) + 1
-		event.emit("chime", {"text": c.text})
-		add_craft(float(c.craft))
-		if c.has("box"):
-			give_box(c.box)
-		if c.has("item"):
-			give_item(c.item)
-		if c.has("page"):
-			find_page(c.page)
+	# A Chime rings the moment its goal is met, whichever one it is: none waits its turn
+	# behind the Next Chime, and none waits on a clock (Rob, 0.0.1.14).
+	var due: Array = []
+	for ch: Dictionary in bal.chimes:
+		if not chime_rung(ch) and stat_of(ch.stat) >= float(ch.target):
+			due.append(ch)
+	if due.is_empty() and s.chimes.size() >= bal.chimes.size() and chime_progress() >= 1.0:
+		due.append(chime())
+		s.endless = int(s.endless) + 1
+	for ch: Dictionary in due:
+		if ch in bal.chimes:
+			s.chimes.append(chime_key(ch))
+			s.chime = s.chimes.size()
+		event.emit("chime", {"text": ch.text})
+		add_craft(float(ch.craft))
+		if ch.has("box"):
+			give_box(ch.box)
+		if ch.has("item"):
+			give_item(ch.item)
+		if ch.has("page"):
+			find_page(ch.page)
 
 
 ## A Favor counts only what is made after it is asked, and is sized to the tree as it

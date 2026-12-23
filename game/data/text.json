@@ -211,7 +211,7 @@
       { "mood": "happy", "text": "Blossoms open on the Bloom branch now and then. Pick the pink ones before the next ones crowd in.",
         "do": [{ "at": "hand:bloom", "stat": "hands:picks", "more": 1, "hint": "Click a pink blossom when one opens" }] }] },
     { "id": "board",     "title": "The Commission Board", "who": "bink", "teach": true, "stat": "fittings", "target": 1, "lines": [
-      { "mood": "happy", "text": "Folk down in the valley have heard the tree ticking. They've started pinning requests to the Commission Board." },
+      { "mood": "happy", "text": "Folk down in the valley have heard the tree ticking. They've started pinning requests to the Commission Board.", "look": "medal:board" },
       { "mood": "neutral", "text": "Finish one and hand it in for a Music Box. I half-did the first one for you. Don't tell anyone.",
         "do": [{ "at": "medal:board", "until": "panel:board", "hint": "Open the Commission Board" }] }] },
     { "id": "gilded",    "now": true, "title": "Gilded Gears", "who": "bink", "teach": true, "stat": "hands:gilded_seen", "target": 1, "lines": [
