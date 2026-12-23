@@ -2,9 +2,15 @@
 
 The build name has one source: `application/config/version` in game/project.godot, shown as "Pre Release Beta <version>" (Game.CHANNEL). The window title, the main menu, the pause menu, saves and the Ledger all read it. The Windows file version in export_presets.cfg must match it with plain numbers (0.0.1.02 becomes 0.0.1.2); the smoke test checks that.
 
+## Pre Release Beta 0.0.1.15
+
+Windows file version 0.0.1.15. Not built yet.
+
+- **The tutorial and the game in step (Rob):** fixes from the 0.0.1.14 playtest. In progress.
+
 ## Pre Release Beta 0.0.1.14
 
-Windows file version 0.0.1.14. Not built yet.
+Windows file version 0.0.1.14. Built and signed on 2026-12-22 from 6ce1f9d.
 
 - **One slot for each playthrough (Rob):** New Game takes slot 1, then 2, then 3, and every save of that playthrough stays in its slot's folder: the current save and nine rotating backups about ten minutes of play apart. With every slot full, New Game asks which to overwrite. Load Game has Backups (go back to an older save) and Delete (the whole folder). Saves from older versions move into the folders by themselves. Full note: docs/saves.md.
 - **Nothing in the air is lost on closing:** Rust Mites, a jam, a Stillness surge, the Night Visitor and a Gilded Gear are saved and come back (`Hands.keep_air`).

@@ -3,8 +3,8 @@ config_version=5
 [application]
 
 config/name="Clockwork Orchard"
-config/version="0.0.1.14"
-config/description="Pre Release Beta 0.0.1.14"
+config/version="0.0.1.15"
+config/description="Pre Release Beta 0.0.1.15"
 run/main_scene="res://main.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Clockwork Orchard"
