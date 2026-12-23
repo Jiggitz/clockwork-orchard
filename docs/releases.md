@@ -7,6 +7,7 @@ The build name has one source: `application/config/version` in game/project.godo
 Windows file version 0.0.1.15. Not built yet.
 
 - **The tutorial and the game in step (Rob):** fixes from the 0.0.1.14 playtest. In progress.
+- **Bink speaks when it fits (Rob):** every Chime rings the moment its goal is met, in any order, with no timer between them. A menu (the Commission Board, the Movement, the Workbench, Hollowmere, the shears, the Graft Sapling, the Hillside) stays shut until Bink has told of it, and those Lessons no longer wait their turn. Bink never asks for something that can't be done: a Fitting the branch is too thin for, a purchase that can't be paid for, or a step the Keeper already took while the Lesson waited. A Lesson about something on screen (a Gilded Gear) is told only while it is there. Her click hints wait for her Lessons too. Tests: `--only=sync`, and `--only=pacing` compares every Chime's words with its number.
 
 ## Pre Release Beta 0.0.1.14
 

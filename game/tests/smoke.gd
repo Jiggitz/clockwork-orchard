@@ -2440,7 +2440,9 @@ func _run() -> void:
 				for y: String in Sim.YIELDS:
 					sim.gain(y, 8000.0)
 				for f: Dictionary in sim.bal.schematics:
-					if sim.can_draw(f):
+					# (One that is on the page: a later page can be open while an earlier one is not.)
+					if sim.can_draw(f) and find(hud.cost_text(sim.schematic_cost(f)), hud.panel) != null:
+						print("      (drawing %s; prunes %d, thaw %d, pages open %d)" % [f.id, int(sim.s.prunes), int(sim.s.thaw), sim.sets_open()])
 						await press(find(hud.cost_text(sim.schematic_cost(f)), hud.panel))
 						break
 			check("Schematic drawn up, and on the Workbench", sim.bench_busy() or not sim.s.schematics.is_empty())
@@ -4169,4 +4171,13 @@ func check_sync(sim: Sim, hud: Hud) -> void:
 	sim.s.rings.refinery = 1
 	await wait(0.4)
 	hud._end_talk()
+	# Bink's hints wait for her Lessons too.
+	sim.s.jewels = 2
+	sim.s.lessons.erase("jewel")
+	var ids := func() -> Array: return BinkHints.due(sim).map(func(h: Dictionary) -> String: return String(h.id))
+	check("Bink doesn't hint at Jewels before she has told of the Movement", not "jewels" in ids.call())
+	sim.s.lessons.append("jewel")
+	check("and does afterwards", "jewels" in ids.call())
+	sim.s.lessons.erase("jewel")
 	sim.s.lessons_mode = "skip"
+	check("with Lessons skipped her hints don't wait", "jewels" in ids.call())
