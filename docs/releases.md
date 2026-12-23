@@ -20,7 +20,7 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 
 ## Pre Release Beta 0.0.1.15
 
-Windows file version 0.0.1.15. Not built yet.
+Windows file version 0.0.1.15. Built and signed on 2026-12-22 from 8035d90, and published on GitHub the same day.
 
 - **The tutorial and the game in step (Rob):** fixes from the 0.0.1.14 playtest, in the two entries below.
 - **Bink's golden ring is on everything she names (Rob):** the ring dims the rest of the screen while she points, and stays until Next. The view turns to anything behind the camera. An open menu scrolls to it once (`Hud._scroll_to_look`). Test: `--only=rings`.
