@@ -295,6 +295,30 @@ func _ready() -> void:
 		print("LOOK-DONE fails=", fails)
 		get_tree().quit()
 		return
+	if only == "ring":
+		# Bink's golden ring on a thing she only points at: the Chime watch, then the brass ribbon.
+		await get_tree().create_timer(6.0).timeout
+		sim.s.lessons_mode = "teach"
+		for pair: Array in [["grow", "watch"], ["sap", "ribbon"]]:
+			for l: Dictionary in Game.text.lessons:
+				if l.id == pair[0]:
+					hud.start_talk(l)
+			for i in 6:
+				await get_tree().create_timer(0.4).timeout
+				if hud._look == pair[1]:
+					break
+				hud._steps = []
+				hud._step = {}
+				hud.lesson_text.visible_ratio = 1.0
+				hud._next_line()
+			hud.lesson_text.visible_ratio = 1.0
+			await get_tree().create_timer(1.0).timeout
+			await _shot("%s-ring-%s" % [tag, pair[1]])
+			hud._end_talk()
+			await get_tree().create_timer(0.5).timeout
+		print("LOOK-DONE fails=", fails)
+		get_tree().quit()
+		return
 	if only == "hint":
 		# Bink's pointer when clicked: her longest line, in her bubble at the tree.
 		await get_tree().create_timer(6.0).timeout

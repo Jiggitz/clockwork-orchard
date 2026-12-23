@@ -9,6 +9,7 @@ const GOLD := Color(1.0, 0.80, 0.30)
 const GOLD_HI := Color(1.0, 0.95, 0.70)
 
 var lock := false
+var soft := false                  ## something Bink only points at: dimmed a little, nothing blocked
 var shape := {}                    ## {"c": Vector2, "r": float} or {"rect": Rect2}
 var also: Array[Rect2] = []        ## more places a click may go while locked
 var open: Array[Rect2] = []        ## always clickable (the conversation box)
@@ -21,15 +22,17 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
-func show_at(s: Dictionary, locked: bool) -> void:
+func show_at(s: Dictionary, locked: bool, pointing := false) -> void:
 	shape = s
 	lock = locked and not s.is_empty()
+	soft = pointing and not lock and not s.is_empty()
 	visible = not s.is_empty()
 
 
 func clear() -> void:
 	shape = {}
 	lock = false
+	soft = false
 	also.clear()
 	visible = false
 
@@ -120,6 +123,9 @@ func _draw() -> void:
 	var c := _centre()
 	if lock:
 		_dim(Color(0.03, 0.02, 0.01, 0.5))
+	elif soft:
+		# So the ring cannot be missed against a brass frame (the Chime watch, the Year).
+		_dim(Color(0.03, 0.02, 0.01, 0.42))
 	# The ring: a soft glow, a bright band, and brass teeth turning round it.
 	var shake := Vector2(sin(_t * 60.0) * 6.0 * _nudge, 0.0)
 	var ring := _outline((10.0 if shape.has("c") else 5.0) + 3.0 * pulse + 6.0 * _nudge)
