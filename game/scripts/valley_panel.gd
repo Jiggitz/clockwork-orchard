@@ -48,6 +48,7 @@ static func head(hud: Hud) -> bool:
 				hud._fill_panel())
 			if id != tab:
 				hud.ghost(b)
+			hud.targets["page_" + id] = b
 			row.add_child(b)
 		hud.panel_body.add_child(row)
 	match tab:

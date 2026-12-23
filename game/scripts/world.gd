@@ -89,6 +89,8 @@ var close_up := Vector3.ZERO      ## screenshots: a camera offset from Bink, or 
 var at_desk := false            ## look at the Ledger on Ottilie's workbench
 var _desk := 0.0
 var _yaw_v := 0.0
+var _yaw_to := 0.0              ## where the view is coming round to, for something Bink is pointing at
+var _facing := false
 var _pitch_goal := 0.15
 var _zoom_goal := 1.0
 var _size := 0.0
@@ -1487,6 +1489,7 @@ func drag(rel: Vector2) -> void:
 		_hill_yaw_goal = clampf(_hill_yaw_goal - rel.x * 0.004 * turn_speed, -1.25, 1.25)
 		_hill_pitch_goal = clampf(_hill_pitch_goal + rel.y * 0.003 * turn_speed * (-1.0 if invert else 1.0), 0.22, 1.15)
 		return
+	_facing = false   # the Keeper's own hand always wins
 	_yaw_v = -rel.x * 0.0035 * turn_speed
 	yaw += _yaw_v
 	_pitch_goal = clampf(_pitch_goal + rel.y * 0.003 * turn_speed * (-1.0 if invert else 1.0), -0.10, 0.85)
@@ -1507,6 +1510,22 @@ func away() -> float:
 	return maxf(maxf(_hill, _desk), maxf(_town, _sweep_k))
 
 
+## Brings the view round the tree until a place on the glasshouse floor or wall is in sight,
+## for something Bink is pointing at. It looks from the far side, a little off the trunk.
+func face(at: Vector3) -> void:
+	var across := atan2(-at.x, -at.z)
+	var a := across + 0.5
+	var b := across - 0.5
+	_yaw_to = a if absf(angle_difference(yaw, a)) <= absf(angle_difference(yaw, b)) else b
+	_facing = true
+	_pitch_goal = clampf(_pitch_goal, 0.12, 0.4)
+	_zoom_goal = maxf(_zoom_goal, 1.0)
+
+
+func face_done() -> void:
+	_facing = false
+
+
 ## Straight across the glasshouse from Hollowmere, as an angle for the camera.
 static func menu_side() -> float:
 	return atan2(13.0, 42.0)
@@ -1516,6 +1535,10 @@ func _advance_cam(dt: float) -> void:
 	_size = lerpf(_size, tree.size(), 1.0 - exp(-dt * 0.9))
 	# The camera turns only when the player turns it: no glide after a drag, no sway.
 	_yaw_v = 0.0
+	if _facing:
+		yaw = lerp_angle(yaw, _yaw_to, 1.0 - exp(-dt * 4.0))
+		if absf(angle_difference(yaw, _yaw_to)) < 0.004:
+			_facing = false
 	pitch = lerpf(pitch, _pitch_goal, 1.0 - exp(-dt * 8.0))
 	zoom = lerpf(zoom, _zoom_goal, 1.0 - exp(-dt * 6.0))
 	var target := Vector3(0, lerpf(2.45, 4.75, _size), 0)

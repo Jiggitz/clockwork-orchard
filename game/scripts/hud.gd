@@ -802,7 +802,7 @@ func _panel_satchel() -> void:
 		if n > 0:
 			any = true
 			var d: Dictionary = sim.bal.items[id]
-			_row("%s ×%d" % [d.name, n], d.text, null if id in ["wax_seal", "graft_cutting"] else button("Use", func() -> void: sim.use_item(id)))
+			targets["item_" + id] = _row("%s ×%d" % [d.name, n], d.text, null if id in ["wax_seal", "graft_cutting"] else button("Use", func() -> void: sim.use_item(id)))
 	any = any or not sim.town.t.fruit.is_empty() or sim.skies.tools_open()
 	TownPanel.fruit_section(self)
 	any = StraysPanel.fruit_section(self) or any
@@ -919,7 +919,9 @@ func _panel_settings() -> void:
 	panel_body.add_child(para("A Tempo can only be eased, never hastened. You can lower it whenever you like, but it can never be raised again.", 420, 15))
 	panel_body.add_child(label(String(txt.windowsill.title), 18, TEAL, true))
 	panel_body.add_child(para(String(txt.windowsill.note), 420, 15))
-	panel_body.add_child(button(String(txt.windowsill.go), func() -> void: sill.enter()))
+	var sill_b := button(String(txt.windowsill.go), func() -> void: sill.enter())
+	panel_body.add_child(sill_b)
+	targets["sill"] = sill_b
 	panel_body.add_child(button("Settings", func() -> void: menu_wanted.emit("settings")))
 	panel_body.add_child(ghost(button("Main menu, saves and quitting", func() -> void: menu_wanted.emit("pause"))))
 	panel_body.add_child(para("%s. Character portraits were made with AI tools." % Game.BUILD, 420, 14))
@@ -1350,6 +1352,7 @@ func _next_line() -> void:
 	lesson_more.visible = true
 	lesson_more.text = "Right" if _lines.is_empty() and _replies.is_empty() else "Next"
 	_look = "" if _replay else str(line.get("look", ""))
+	_faced = ""
 	_steps = [] if _replay else line.get("do", []).duplicate()
 	_next_step()
 	if who == "bink":
@@ -2364,7 +2367,12 @@ func _guide_tick(dt: float) -> void:
 		lesson_hint.text = tx(str(_step.get("hint", ""))) + _count_text()
 		return
 	var lk := _resolve(_look)
-	guide.show_at(lk.get("shape", {}), false)
+	if _look != "" and not (lk.has("shape") and _on_screen(lk.shape)):
+		# Bink is pointing at something the view is turned away from.
+		_face_look()
+		lk = {}
+	guide.open = [_local(lesson.get_global_rect())]
+	guide.show_at(lk.get("shape", {}), false, true)
 	guide.visible = guide.visible and not veil.visible
 
 
@@ -2384,6 +2392,34 @@ func _bounds(sh: Dictionary) -> Rect2:
 	if sh.has("c"):
 		return Rect2(sh.c - Vector2.ONE * float(sh.r), Vector2.ONE * float(sh.r) * 2.0)
 	return sh.rect
+
+
+var _faced := ""
+
+
+func _on_screen(shape: Dictionary) -> bool:
+	return Rect2(Vector2.ZERO, guide.size).has_point(_bounds(shape).get_center())
+
+
+## Something out in the glasshouse that Bink is pointing at, and the view is turned away
+## from: the view comes round to it once, and the Keeper can still turn it as they like.
+func _face_look() -> void:
+	if _faced == _look or world.town_view or world.hill_view:
+		return
+	var at: Variant = null
+	match _look.get_slice(":", 0):
+		"hatch": at = world.hatch_pos
+		"shelf": at = ValleyView.SHELF_AT
+		"sapling":
+			if orchard_view and sim.orchard.planted():
+				at = orchard_view.sapling_pos()
+		"pinboard":
+			var vv: ValleyView = get_tree().get_first_node_in_group("valley_view")
+			if vv and vv.pins.spots.has("pin"):
+				at = vv.pins.spots.pin.at
+	if at != null:
+		_faced = _look
+		world.face(at)
 
 
 func _ctl(c: Control) -> Dictionary:
@@ -2434,8 +2470,58 @@ func _resolve(at: String) -> Dictionary:
 			if selected != b or not card_w.has(p[0]):
 				return _resolve("limb:" + b)
 			return _ctl(card_w[p[0]])
+		"res":
+			# One Yield on the brass ribbon, or the whole ribbon if that Yield is not shown yet.
+			return _ctl(res[p[1]].cell) if res.has(p[1]) and res[p[1]].cell.visible else _resolve("ribbon")
+		"purse":
+			return _ctl(purse) if purse.visible else {"gone": true}
+		"sky":
+			# The line that names the weather, while there is weather to name.
+			# A Golden Hour names itself under the Year; a spell of weather has a plate under the Chime Clock.
+			if skies_view and skies_view._label.visible and skies_view._label.text != "":
+				return _ctl(skies_view._label)
+			return _ctl(boosts_box) if boosts_box.get_child_count() > 0 and boosts_box.is_visible_in_tree() else {"gone": true}
+		"tool":
+			# One Pocket Tool, or the whole row when that one is not carried.
+			if skies_view and skies_view._tool_b.has(p[1]) and is_instance_valid(skies_view._tool_b[p[1]]) and (skies_view._tool_b[p[1]] as Control).is_visible_in_tree():
+				return _ctl(skies_view._tool_b[p[1]])
+			return _resolve("tools")
+		"fruit":
+			# A Fruit on its way down, or the Blossoms it ripens from when none is falling.
+			if not world.town_view and not world.hill_view:
+				for f: Dictionary in world.falling:
+					var f_at: Vector3 = (f.node as Node3D).global_position
+					if not world.cam.is_position_behind(f_at):
+						return {"shape": {"c": world.cam.unproject_position(f_at), "r": maxf(26.0, _pixel_radius(f_at, 0.2) + 8.0)}}
+			return _resolve("res:blossoms")
+		"bink":
+			if not world.bink.visible or world.town_view or world.hill_view:
+				return {}
+			var b_at := world.bink.hit_center()
+			if world.cam.is_position_behind(b_at):
+				return {}
+			return {"shape": {"c": world.cam.unproject_position(b_at), "r": maxf(30.0, _pixel_radius(b_at, 0.3) + 8.0)}}
+		"hatch":
+			if world.town_view or world.hill_view or world.cam.is_position_behind(world.hatch_pos):
+				return {}
+			return {"shape": {"c": world.cam.unproject_position(world.hatch_pos), "r": maxf(30.0, _pixel_radius(world.hatch_pos, 0.8) + 8.0)}}
+		"tab", "page", "item", "sill":
+			# Something inside a menu: its medallion while the menu is shut, then the thing itself.
+			var menu: String = {"tab": "almanac", "page": "town", "item": "satchel", "sill": "settings"}[p[0]]
+			if panel_open != menu:
+				return _resolve("medal:" + menu)
+			var key := "sill" if p[0] == "sill" else "%s_%s" % [p[0], p[1]]
+			if targets.has(key) and is_instance_valid(targets[key]):
+				return _ctl(targets[key])
+			return {"gone": true}
 		"stray":
-			# A Knot or the Stray in it, out on the Trunk.
+			# A Knot or the Stray in it, out on the Trunk. "stray:bitter" is the first Bitter one.
+			if p[1] == "bitter":
+				for i in sim.strays.st.knots.size():
+					var sid := String(sim.strays.st.knots[i].id)
+					if sid != "" and String(sim.strays.kind(sid).sort) == "bitter":
+						return _resolve("stray:%d" % i)
+				return _resolve("medal:almanac")
 			if strays_view == null or int(p[1]) >= sim.strays.st.knots.size():
 				return {"gone": true}
 			if world.town_view or world.hill_view:

@@ -111,6 +111,8 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			await check_keeping(sim, hud)
 		"tutor":
 			await check_tutor(sim, hud)
+		"rings":
+			await check_rings(sim, world, hud)
 		"valley":
 			await check_valley(sim, world, hud)
 		"wayside":
@@ -3839,7 +3841,7 @@ func check_strays_page(sim: Sim, hud: Hud) -> void:
 	AlmanacPanel.tab = "lessons"
 	await press(hud.medals["almanac"].b)
 	await wait(0.6)
-	check("the Almanac has a seventh tab, in two even rows", hud.panel_tabs.get_child_count() == 7 and hud.panel_tabs.columns == 4)
+	check("the Almanac has its Strays tab, in two even rows of four", hud.panel_tabs.get_child_count() == AlmanacPanel.TABS.size() and AlmanacPanel.TABS.size() == 8 and hud.panel_tabs.columns == 4)
 	await press(find(Game.text.almanac.tabs.strays, hud.panel_tabs))
 	await wait(0.4)
 	check("it opens the Stray Book", hud.panel_open == "almanac" and AlmanacPanel.tab == "strays" and find_text(hud.panel_body, "The Stray Book"))
@@ -4167,3 +4169,147 @@ func check_updates() -> void:
 	menu.updater = null
 	menu._offered = false
 	menu.show_main()
+
+# --- Bink's ring (--only=rings): everything she names in a Lesson is ringed on screen ---------
+
+## Taught lines that name nothing on screen. Every other line of a taught Lesson needs a
+## "look" or a "do", so a new line can't be written without saying what it points at.
+const PLAIN_LINES := ["refit:0", "star:0", "board:0", "mites:1", "fork:1", "lean:2", "seedworks:0", "seedworks:1", "seedworks:3", "binding:2", "spyglass:1", "spyglass:3", "sightings:1"]
+## Targets that are only there while something is happening; the others must always resolve.
+const PASSING := ["hand", "frosted", "benchjob", "harvest", "moment", "spot", "bud", "fork", "year_card", "year_pick", "lean", "cradle", "bind", "card", "join", "schematic", "wind", "dial", "oil", "fit", "prune", "fruit", "sky", "tools", "tool"]
+const IN_MENU := {"tab": "almanac", "page": "town", "item": "satchel", "sill": "settings"}
+
+
+func _ring_ok(hud: Hud, at: String) -> String:
+	var r := hud._resolve(at)
+	if not r.has("shape"):
+		return "" if at.get_slice(":", 0) in PASSING else "nothing to ring"
+	var b: Rect2 = hud._bounds(r.shape)
+	var view := Rect2(Vector2.ZERO, hud.guide.size)
+	return "" if view.grow(4.0).encloses(b) or view.has_point(b.get_center()) else "off the screen at %s" % b
+
+
+func check_rings(sim: Sim, world: World, hud: Hud) -> void:
+	# The rule: no taught line without something to point at.
+	var bare: Array = []
+	var ats := {}
+	for l: Dictionary in Game.text.lessons:
+		for i in l.lines.size():
+			var line: Dictionary = l.lines[i]
+			if line.has("look"):
+				ats[String(line.look)] = "%s:%d" % [l.id, i]
+			for st: Dictionary in line.get("do", []):
+				ats[String(st.at)] = "%s:%d" % [l.id, i]
+			if bool(l.get("teach", false)) and not line.has("look") and not line.has("do") and not "%s:%d" % [l.id, i] in PLAIN_LINES:
+				bare.append("%s:%d" % [l.id, i])
+	check("every taught line rings something, or is listed as naming nothing %s" % [bare], bare.is_empty())
+	# Everything on, so each thing Bink can name is there to be ringed.
+	var held := hold_lessons()
+	sim.s.thaw = 2
+	sim.s.prunes = 3
+	sim.s.level = maxi(int(sim.s.level), 3)
+	for b: String in sim.bal.branch_order:
+		sim.s.rings[b] = 45
+	world.tree.set_rings(sim.s.rings, true)
+	for y: String in Sim.YIELDS:
+		sim.gain(y, 1e9)
+	fill_almanac(sim)
+	if not sim.orchard.planted():
+		sim.orchard.on_prune()
+	sim.s.items["seed_packet"] = 1
+	for place: String in ["bakehouse", "mill"]:
+		if not sim.valley.mended(place):
+			sim.valley.v.mended.append(place)
+	sim.town.t.pennies = 50
+	sim.s.warmth = float(sim.bal.thaw.rings[1]) + 1.0
+	sim.valley.tick(0.1)
+	for k: Dictionary in sim.valley.cfg.keepsakes.slice(0, 2):
+		if not sim.valley.has_keep(k.id):
+			sim.valley.v.keeps.append(k.id)
+	sim.valley.pin.v.sightings = ["roof"]
+	sim.valley.v.meets = {"1": "old", "2": "old"}
+	sim.strays.st.knots = [{"id": "lantern_plum", "grown": 1.0, "wait": 0.0, "ask": false, "asked": 0.0}, {"id": "magpie_thorn", "grown": 1.0, "wait": 0.0, "ask": false, "asked": 0.0}]
+	sim.strays.st.book = ["lantern_plum", "magpie_thorn"]
+	sim.tick(0.5)
+	hud.refresh()
+	await wait(1.5)
+	hud.toggle_panel("")
+	hud.select("")
+	await wait(2.5)
+	for at: String in ats:
+		var kind := at.get_slice(":", 0)
+		if hud.panel_open != "":
+			hud.toggle_panel("")
+			await wait(0.2)
+		if kind in ["hatch", "shelf", "pinboard", "sapling"]:
+			# Out in the glasshouse: wherever the Keeper was looking, the view comes round to it.
+			for from: float in [0.57, 2.2, 3.9, 5.4]:
+				world.yaw = from
+				world.face_done()
+				await wait(0.2)
+				hud._look = at
+				hud._faced = ""
+				hud._face_look()
+				await wait(1.6)
+				var seen := _ring_ok(hud, at)
+				check("the view comes round to %s from %.1f %s" % [at, from, seen], seen == "" and hud._resolve(at).has("shape"))
+			hud._look = ""
+		var why := _ring_ok(hud, at)
+		check("Bink's ring finds %s (%s) %s" % [at, ats[at], why], why == "")
+		if IN_MENU.has(kind):
+			# Shut, the ring is on the menu's medallion. Open, it is on the thing itself.
+			var on_medal: Rect2 = hud._bounds(hud._resolve("medal:" + IN_MENU[kind]).get("shape", {"rect": Rect2()}))
+			var shut: Dictionary = hud._resolve(at)
+			check("with its menu shut, %s rings the way in" % at, shut.has("shape") and hud._bounds(shut.shape).is_equal_approx(on_medal))
+			if kind == "tab":
+				AlmanacPanel.open(hud, "lessons")
+			elif kind == "page":
+				ValleyPanel.tab = "market"
+				hud.toggle_panel("town")
+			else:
+				hud.toggle_panel(IN_MENU[kind])
+			await wait(1.2 if kind == "page" else 0.5)
+			var open: Dictionary = hud._resolve(at)
+			check("with its menu open, %s rings the thing itself" % at, open.has("shape") and not hud._bounds(open.shape).is_equal_approx(on_medal))
+			hud.toggle_panel("")
+			await wait(1.2 if kind == "page" else 0.3)
+	# A thing Bink only points at is ringed, with the rest dimmed, until Next is pressed.
+	hud.toggle_panel("")
+	await wait(1.0)
+	sim.s.lessons_mode = "teach"
+	hud.start_talk(talk("sap"))
+	await wait(0.3)
+	hud._steps = []
+	hud._step = {}
+	hud.lesson_text.visible_ratio = 1.0
+	hud._next_line()
+	await wait(0.4)
+	check("\"Look at the brass ribbon\": the ribbon is ringed and the rest dimmed", hud.guide.visible and hud.guide.soft and not hud.guide.lock and hud.guide.shape.has("rect") and Rect2(hud.guide.shape.rect).is_equal_approx(hud._bounds(hud._resolve("ribbon").shape)))
+	check("the ring blocks no click", not hud.guide._has_point(Vector2(400, 300)))
+	await wait(1.0)
+	check("and it stays until Next is pressed", hud.guide.visible and hud.guide.soft)
+	hud.lesson_text.visible_ratio = 1.0
+	await press(hud.lesson_more)
+	await wait(0.3)
+	check("then it moves on with Bink", hud.lesson.visible and hud._look == "ribbon")
+	hud._end_talk()
+	await wait(0.2)
+	check("and goes when she has finished", not hud.guide.visible)
+	hud.start_talk(talk("grow"))
+	await wait(0.3)
+	hud._steps = []
+	hud._step = {}
+	hud.lesson_text.visible_ratio = 1.0
+	hud._next_line()
+	await wait(0.4)
+	check("\"See the watch up in the corner?\": the Chime watch is ringed", hud.guide.visible and hud.guide.soft and Rect2(hud.guide.shape.rect).is_equal_approx(hud._bounds(hud._resolve("watch").shape)))
+	hud._end_talk()
+	hud.start_talk(talk("seeds"))
+	await wait(0.4)
+	check("the Seed Packet Lesson rings Bink's Satchel", hud.guide.visible and Rect2(hud.guide.shape.rect).is_equal_approx(hud._bounds(hud._resolve("medal:satchel").shape)))
+	hud.toggle_panel("satchel")
+	await wait(0.6)
+	check("and the Seed Packet itself once the Satchel is open", hud.guide.visible and hud.targets.has("item_seed_packet") and Rect2(hud.guide.shape.rect).get_center().distance_to(hud._local((hud.targets["item_seed_packet"] as Control).get_global_rect()).get_center()) < 4.0)
+	hud._end_talk()
+	hud.toggle_panel("")
+	release_lessons(held)
