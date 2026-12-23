@@ -116,6 +116,6 @@ func button(s: String, f: Callable) -> Button:
 func ghost(b: Button) -> Button:
 	for st: String in ["normal", "hover", "pressed", "disabled"]:
 		b.add_theme_stylebox_override(st, box(Color(0.3, 0.2, 0.1, 0.9 if st == "hover" else 0.5), BRASS, 9, 1, 12))
-	for c: String in ["font_color", "font_hover_color", "font_pressed_color"]:
+	for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(c, CREAM)
 	return b

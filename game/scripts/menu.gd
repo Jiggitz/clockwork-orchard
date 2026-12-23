@@ -7,7 +7,9 @@ signal chosen(what: String, slot: int)
 
 const TAB_NAMES := {"audio": "Audio", "video": "Video", "graphics": "Graphics", "gameplay": "Gameplay", "controls": "Controls"}
 
-var page := ""                  ## "", "main", "pause", "load", "new", "settings" or "confirm"
+var page := ""                  ## "", "main", "pause", "load", "new", "settings", "update" or "confirm"
+var updater: Updater            ## looks for a newer version of the game; null when this build doesn't
+var _offered := false           ## the player has been told about it, so not again until the next launch
 var tab := "audio"
 var benchmark_said := ""        ## what the last benchmark found, shown once on the Graphics tab
 var in_orchard := false         ## opened over a running orchard
@@ -152,6 +154,7 @@ func show_main() -> void:
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)
 	ver.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_focus(go if last > 0 else fresh)
+	offer_update.call_deferred()
 
 
 ## The build name, small, in a corner. Every build shows it, read from Game.BUILD.
@@ -200,6 +203,100 @@ func show_pause() -> void:
 	ver.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 2)
 	ver.position.x = 14
 	_focus(first)
+
+
+# --- Updates --------------------------------------------------------------------------
+
+## Tells of a newer version, once, and only on the main menu. If the player is elsewhere, or
+## the first launch's benchmark is running, it waits for the main menu to come back.
+func offer_update() -> void:
+	if updater == null or updater.offer.is_empty() or _offered or page != "main" or not root.visible or dev_box != null:
+		return
+	_offered = true
+	show_update()
+
+
+func show_update() -> void:
+	_clear("update")
+	_back = show_main
+	var o := updater.offer
+	var v := _plate("A new version is ready", 540)
+	v.add_child(para("Beta %s is out. You are playing Beta %s." % [o.version, updater.version], 540, 18, CREAM))
+	if o.notes != "":
+		v.add_child(label("What's new", 17, SOFT, true))
+		var sc := ScrollContainer.new()
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		var notes := para(o.notes, 516, 16, CREAM)
+		sc.add_child(notes)
+		v.add_child(sc)
+		# As tall as the notes, up to a limit, and then they scroll.
+		var fit := func() -> void: sc.custom_minimum_size.y = minf(notes.get_combined_minimum_size().y, 220.0)
+		notes.minimum_size_changed.connect(fit)
+		fit.call()
+	v.add_child(para("The download is %s. The game will close to install it, then open again by itself. Your saves will not be touched." % _mb(o.size), 540))
+	# The plate opens by itself, so a key meant for the menu must not start the update.
+	var no := ghost(_b("Not now", _back, 120))
+	_row(v, [no, _b("Update now", _fetch_update, 140)])
+	_focus(no)
+
+
+func _fetch_update() -> void:
+	show_download()
+	updater.fetch()
+
+
+func show_download() -> void:
+	_clear("update")
+	_back = func() -> void:
+		updater.cancel()
+		show_main()
+	var v := _plate("Updating to Beta %s" % updater.offer.version, 540)
+	var bar := ProgressBar.new()
+	bar.name = "UpdateBar"
+	bar.max_value = 1.0
+	bar.step = 0.001
+	bar.show_percentage = false
+	bar.custom_minimum_size.y = 22
+	bar.add_theme_stylebox_override("background", box(Color(0.25, 0.17, 0.08), BRASS, 8, 1, 0))
+	bar.add_theme_stylebox_override("fill", box(Color(0.88, 0.69, 0.32), BRASS, 8, 1, 0))
+	v.add_child(bar)
+	var said := para("", 540, 17, CREAM)
+	v.add_child(said)
+	var show := func() -> void:
+		bar.value = updater.share()
+		said.text = "%s of %s" % [_mb(updater.share() * float(updater.offer.size)), _mb(updater.offer.size)]
+	show.call()
+	var beat := Timer.new()
+	beat.wait_time = 0.1
+	beat.autostart = true
+	beat.timeout.connect(show)
+	v.add_child(beat)
+	var stop := ghost(_b("Cancel", _back, 120))
+	_row(v, [stop])
+	_focus(stop)
+
+
+func update_failed(why: String) -> void:
+	_clear("update")
+	_back = show_main
+	var v := _plate("The update did not finish", 540)
+	v.add_child(para(why, 540, 17, CREAM))
+	v.add_child(para("Your game and your saves are as they were.", 540))
+	var again := _b("Try again", _fetch_update, 140)
+	_row(v, [ghost(_b("Not now", _back, 120)), again])
+	_focus(again)
+
+
+func _row(v: VBoxContainer, buttons: Array) -> void:
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_END
+	for b: Button in buttons:
+		h.add_child(b)
+	v.add_child(h)
+
+
+func _mb(bytes: float) -> String:
+	return "%d MB" % ceili(bytes / 1048576.0)
 
 
 # --- Save slots -----------------------------------------------------------------------
