@@ -298,6 +298,13 @@ func _ready() -> void:
 	if only == "ring":
 		# Bink's golden ring on a thing she only points at: the Chime watch, then the brass ribbon.
 		await get_tree().create_timer(6.0).timeout
+		# The filled orchard rings its Chimes at once: put their journal pages away first.
+		for i in 20:
+			if hud._pages_waiting == 0 and not hud.veil.visible:
+				break
+			if hud.veil.visible:
+				hud.close_modal()
+			await get_tree().create_timer(0.8).timeout
 		sim.s.lessons_mode = "teach"
 		for pair: Array in [["grow", "watch"], ["sap", "ribbon"]]:
 			for l: Dictionary in Game.text.lessons:
