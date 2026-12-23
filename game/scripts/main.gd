@@ -60,9 +60,21 @@ func _ready() -> void:
 	if Game.args.has("test") and ResourceLoader.exists("res://tests/smoke.gd"):
 		add_child(load("res://tests/smoke.gd").new())
 		return
+	if Updater.wanted():
+		look_for_update(Updater.new())
 	# A first launch: the game finds the graphics settings this computer can hold, before the menu.
 	if Game.args.has("benchmark") or (not Game.opts.read("graphics", "tuned") and not Game._checking() and DisplayServer.get_name() != "headless"):
 		_benchmark(false)
+
+
+## Asks GitHub for a newer version while the menu carries on. No answer, no word of it.
+func look_for_update(u: Updater) -> void:
+	menu.updater = u
+	add_child(u)
+	u.found.connect(menu.offer_update)
+	u.failed.connect(menu.update_failed)
+	u.ready_to_install.connect(Game.quit)
+	u.look()
 
 
 # --- Menus -------------------------------------------------------------------------
@@ -762,6 +774,19 @@ func _shoot() -> void:
 			menu.show_load()
 		"pause":
 			_open_menu("pause")
+		"update":
+			# --menu=update, update-bar, update-failed: the plates with a made-up version.
+			menu.updater = Updater.new()
+			add_child(menu.updater)
+			menu.updater.offer = {"version": "0.0.1.99", "url": "", "size": 123567600, "notes": Updater.plain(str(a.get("notes", "- Something new\\n- Something mended")).c_unescape())}
+			match str(a.menu).get_slice("-", 1):
+				"bar":
+					menu.show_download()
+					menu.updater._bytes = 48000000
+				"failed":
+					menu.update_failed("The download stopped partway. Check your internet connection and try again.")
+				_:
+					menu.show_update()
 		"settings":
 			menu.show_settings(a.menu.get_slice("-", 1))
 			if a.has("scroll"):

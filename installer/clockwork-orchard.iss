@@ -45,3 +45,12 @@ Name: "{autodesktop}\Clockwork Orchard"; Filename: "{app}\ClockworkOrchard.exe";
 
 [Run]
 Filename: "{app}\ClockworkOrchard.exe"; Description: "Play Clockwork Orchard"; Flags: nowait postinstall skipifsilent
+; The game's own updater runs this setup with /SILENT /UPDATE=1 (scripts/updater.gd), and the
+; new version opens by itself when it is done.
+Filename: "{app}\ClockworkOrchard.exe"; Flags: nowait; Check: IsUpdate
+
+[Code]
+function IsUpdate: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:UPDATE|0}') = '1');
+end;
