@@ -71,6 +71,7 @@ var modal_mid: CenterContainer
 
 var _queue: Array = []          ## conversations waiting to be had
 var _seen: Dictionary = {}      ## ids already queued this session
+var _due_stats: Dictionary = {} ## lesson id -> {stat: its value when the Lesson came due}
 var _talk: Dictionary = {}      ## the conversation in the box now
 var _lines: Array = []
 var _replies: Array = []
@@ -560,6 +561,8 @@ func toggle_panel(id: String) -> void:
 		return   # no panels in the small window
 	if id == panel_open:
 		id = ""
+	if id != "" and not introduced(id):
+		return   # Bink has not told of it yet
 	# ...and a menu closes the branch's card.
 	if id != "" and selected != "":
 		select("")
@@ -1230,6 +1233,13 @@ func lesson_by(id: String) -> Dictionary:
 ## if Lessons are skipped).
 func _come_due(l: Dictionary) -> void:
 	_seen[l.id] = true
+	# Remember where its counts stood, so what the player does before Bink gets to it counts.
+	var at_due := {}
+	for line: Dictionary in l.get("lines", []):
+		for st: Dictionary in line.get("do", []):
+			if st.has("stat") and st.has("more"):
+				at_due[String(st.stat)] = sim.stat_of(st.stat)
+	_due_stats[l.id] = at_due
 	# A Lesson's gift is given once, even if the orchard is closed before Bink gets to it.
 	if not l.id in sim.s.lesson_gifts:
 		sim.s.lesson_gifts.append(l.id)
@@ -1263,15 +1273,72 @@ func _check_lessons() -> void:
 		# After the first ten minutes, taught Lessons come one at a time with a breath between
 		# them, so a Prune or a Thaw Ring does not bury the player in talk. Story talks never wait.
 		var resting: bool = float(sim.s.time) > LESSON_GAP_FROM and Time.get_ticks_msec() - _talk_ended < lesson_gap * 1000.0
+		# First in line: a Lesson about something on screen now, or one a menu is waiting on.
+		var order: Array = []
 		for i in _queue.size():
+			if _urgent(_queue[i]):
+				order.append(i)
+		for i in _queue.size():
+			if not i in order:
+				order.append(i)
+		for i: int in order:
 			# ("now": a Lesson about something already happening on screen, such as Rust Mites.)
-			if resting and bool(_queue[i].get("teach", false)) and not bool(_queue[i].get("now", false)):
+			if resting and bool(_queue[i].get("teach", false)) and not _urgent(_queue[i]):
+				continue
+			# A Lesson waits while what it speaks of is not there to be seen or done.
+			if not _timely(_queue[i]):
 				continue
 			if world.bink.is_home() or not needs_bink(_queue[i]):
 				start_talk(_queue.pop_at(i))
 				break
 	elif story_done() and not sim.s.demo_end and not lesson.visible and not veil.visible and _pages_waiting == 0:
 		show_demo_end()
+
+
+## A Lesson that does not wait its turn: it is about something happening now, or a menu
+## stays shut until it is told.
+func _urgent(l: Dictionary) -> bool:
+	return bool(l.get("now", false)) or String(l.id) in MEDAL_LESSON.values()
+
+
+## Can this Lesson be told now and still match the screen? A "now" Lesson needs its
+## subject still there (a Gilded Gear that has not landed yet), and a Lesson that asks
+## for something to be bought waits until it can be bought, so Bink never asks for what
+## can't be done. What the player did while it waited counts as done (see _next_step).
+func _timely(l: Dictionary) -> bool:
+	for line: Dictionary in l.get("lines", []):
+		if bool(l.get("now", false)) and line.has("look") and _resolve(String(line.look)).has("gone"):
+			return false
+		for st: Dictionary in line.get("do", []):
+			if _step_done(st, _due_base(l, st)):
+				continue
+			if not step_doable(st):
+				return false
+			break
+	return true
+
+
+## Whether the thing a step rings can be done this moment (paid for, and allowed).
+func step_doable(st: Dictionary) -> bool:
+	var p := String(st.get("at", "")).split(":")
+	match p[0]:
+		"grow":
+			return sim.stat_of("afford:" + p[1]) > 0.0
+		"fit":
+			return sim.stat_of("afford_fit:" + p[1]) > 0.0
+		"oil":
+			return sim.stat_of("afford_oil") > 0.0
+		"schematic":
+			return sim.stat_of("afford_schematic") > 0.0
+		"dial":
+			return int(sim.s.jewels) > 0
+	return true
+
+
+## What a step's count stood at when its Lesson came due.
+func _due_base(l: Dictionary, st: Dictionary) -> float:
+	var now := _stat_now(st)
+	return minf(now, float(_due_stats.get(String(l.get("id", "")), {}).get(String(st.get("stat", "")), now)))
 
 
 ## Whether Bink says any of a talk's lines.
@@ -2257,8 +2324,22 @@ static func _lower_the(name: String) -> String:
 	return "the " + name.substr(4) if name.begins_with("The ") else name
 
 
+## The Lesson that introduces each menu. A menu stays shut until Bink has told of it, so
+## nothing opens ahead of its Lesson (Rob, 0.0.1.14: the Commission Board, the Movement).
+const MEDAL_LESSON := {"board": "board", "movement": "jewel", "workbench": "workbench", "town": "town", "orchard": "sapling", "hillside": "hillside", "shears": "prune"}
+
+
+## Has Bink told of this menu yet? Always yes when Lessons are skipped, and while she is
+## telling of it, so her ring can point at its medallion.
+func introduced(id: String) -> bool:
+	var l := String(MEDAL_LESSON.get(id, ""))
+	if l == "" or String(sim.s.lessons_mode) != "teach" or l in sim.s.lessons:
+		return true
+	return lesson.visible and String(_talk.get("id", "")) == l
+
+
 func _medal(id: String, on: bool, n: int, mark := false) -> void:
-	medals[id].b.visible = on
+	medals[id].b.visible = on and introduced(id)
 	medals[id].badge.visible = n > 0
 	medals[id].badge.text = "!" if mark else str(n)
 
@@ -2286,6 +2367,9 @@ func _next_step() -> void:
 	_step_stuck = 0.0
 	while not _steps.is_empty():
 		var st: Dictionary = _steps.pop_front()
+		# Done already, now or while the Lesson waited its turn: Bink doesn't ask again.
+		if _step_done(st, _due_base(_talk, st)) and not _replay:
+			continue
 		if _step_done(st, _stat_now(st)):
 			continue
 		_step = st
@@ -2359,7 +2443,8 @@ func _guide_tick(dt: float) -> void:
 			if r.has("shape"):
 				guide.also.append(_bounds(r.shape))
 		guide.open = [_local(lesson.get_global_rect())]
-		guide.show_at(at.get("shape", {}), not veil.visible and _step_stuck < 15.0)
+		# The ring holds the rest of the screen back only while the step can be done.
+		guide.show_at(at.get("shape", {}), not veil.visible and _step_stuck < 2.0 and step_doable(_step))
 		guide.visible = guide.visible and not veil.visible
 		lesson_hint.text = tx(str(_step.get("hint", ""))) + _count_text()
 		return
@@ -2429,7 +2514,8 @@ func _resolve(at: String) -> Dictionary:
 			return {"gone": true} if worst == "" else _resolve("limb:" + worst)
 		"grow", "fit", "oil":
 			var b := "trunk" if p[0] == "oil" else p[1]
-			if p[0] == "fit" and sim.next_fitting(b).is_empty():
+			# No Fitting left, or the next one needs a Ring the branch doesn't have: nothing to ask for.
+			if p[0] == "fit" and (sim.next_fitting(b).is_empty() or int(sim.s.rings[b]) < int(sim.next_fitting(b).ring)):
 				return {"gone": true}
 			if selected != b or not card_w.has(p[0]):
 				return _resolve("limb:" + b)

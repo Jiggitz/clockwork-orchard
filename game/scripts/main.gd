@@ -671,6 +671,9 @@ func _stage() -> void:
 	sim.s.jewels = 3
 	sim.s.skills = {"torque": 2, "fruit": 1, "dilation": 1}
 	sim.s.chime = int(a.get("chime", "12"))
+	sim.s.chimes = []
+	for i in mini(int(sim.s.chime), sim.bal.chimes.size()):
+		sim.s.chimes.append(Sim.chime_key(sim.bal.chimes[i]))
 	sim.s.pages = ["note", "summer"]
 	sim.s.read = {"note": 1, "summer": 1}
 	sim.s.roots = {"marrow": 5}

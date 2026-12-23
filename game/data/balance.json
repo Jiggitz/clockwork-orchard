@@ -63,7 +63,6 @@
       { "name": "What Aldous Left",            "stat": "hands:visitors", "target": 1, "need": "This page is missing. Something will shake it loose." }
     ]
   },
-  "chime_gap": 20,
   "schematics": [
     { "id": "self_winder",   "name": "Self-Winder",      "set": 2, "build": 420, "earn": {"stat": "hands:strikes", "target": 150, "text": "Wind 150 Clean Strikes by hand"}, "cost": {"blossoms": 300, "gears": 2200},  "fx": { "auto_tend": 1 },     "text": "A contraption that winds the mainspring once every tick." },
     { "id": "fruit_catcher", "name": "Fruit Catcher",    "set": 3, "build": 420, "earn": {"stat": "hands:caught", "target": 40, "text": "Catch 40 falling Fruit by hand"}, "cost": {"blossoms": 720, "gears": 6000},  "fx": { "auto_catch": 1 },    "text": "A contraption that catches falling Fruit before it rolls away." },
