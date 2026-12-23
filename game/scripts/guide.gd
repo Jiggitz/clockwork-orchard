@@ -125,7 +125,7 @@ func _draw() -> void:
 		_dim(Color(0.03, 0.02, 0.01, 0.5))
 	elif soft:
 		# So the ring cannot be missed against a brass frame (the Chime watch, the Year).
-		_dim(Color(0.03, 0.02, 0.01, 0.3))
+		_dim(Color(0.03, 0.02, 0.01, 0.42))
 	# The ring: a soft glow, a bright band, and brass teeth turning round it.
 	var shake := Vector2(sin(_t * 60.0) * 6.0 * _nudge, 0.0)
 	var ring := _outline((10.0 if shape.has("c") else 5.0) + 3.0 * pulse + 6.0 * _nudge)
