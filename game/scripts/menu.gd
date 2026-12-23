@@ -234,9 +234,10 @@ func show_update() -> void:
 		notes.minimum_size_changed.connect(fit)
 		fit.call()
 	v.add_child(para("The download is %s. The game will close to install it, then open again by itself. Your saves will not be touched." % _mb(o.size), 540))
-	var yes := _b("Update now", _fetch_update, 140)
-	_row(v, [ghost(_b("Not now", _back, 120)), yes])
-	_focus(yes)
+	# The plate opens by itself, so a key meant for the menu must not start the update.
+	var no := ghost(_b("Not now", _back, 120))
+	_row(v, [no, _b("Update now", _fetch_update, 140)])
+	_focus(no)
 
 
 func _fetch_update() -> void:
