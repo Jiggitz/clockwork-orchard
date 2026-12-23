@@ -4368,11 +4368,27 @@ func check_rings(sim: Sim, world: World, hud: Hud) -> void:
 	hud.start_talk(talk("seeds"))
 	await wait(0.4)
 	check("the Seed Packet Lesson rings Bink's Satchel", hud.guide.visible and Rect2(hud.guide.shape.rect).is_equal_approx(hud._bounds(hud._resolve("medal:satchel").shape)))
+	# A full Satchel, so the Seed Packet starts below what the menu shows.
+	var boxes_were: Dictionary = sim.s.boxes.duplicate()
+	var items_were: Dictionary = sim.s.items.duplicate()
+	for tier: String in sim.bal.boxes:
+		sim.s.boxes[tier] = 4
+	for id: String in sim.bal.items:
+		sim.s.items[id] = 1
 	hud.toggle_panel("satchel")
 	await wait(0.6)
+	var row: Control = hud.targets.get("item_seed_packet")
+	check("a full Satchel scrolls down to the Seed Packet", hud.panel_scroll.scroll_vertical > 0 and hud.panel_scroll.get_global_rect().grow(2.0).encloses(row.get_global_rect()))
+	hud.panel_scroll.scroll_vertical = 0
+	await wait(0.3)
+	check("the Keeper can scroll away, and the ring waits", hud.panel_scroll.scroll_vertical == 0 and not hud.guide.visible)
+	hud.panel_scroll.ensure_control_visible(row)
+	await wait(0.3)
 	check("and the Seed Packet itself once the Satchel is open", hud.guide.visible and hud.targets.has("item_seed_packet") and Rect2(hud.guide.shape.rect).get_center().distance_to(hud._local((hud.targets["item_seed_packet"] as Control).get_global_rect()).get_center()) < 4.0)
 	hud._end_talk()
 	hud.toggle_panel("")
+	sim.s.boxes = boxes_were
+	sim.s.items = items_were
 	release_lessons(held)
 
 

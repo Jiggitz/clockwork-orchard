@@ -2459,7 +2459,7 @@ func _guide_tick(dt: float) -> void:
 		guide.visible = guide.visible and not veil.visible
 		lesson_hint.text = tx(str(_step.get("hint", ""))) + _count_text()
 		return
-	var lk := _resolve(_look)
+	var lk := _scroll_to_look(_resolve(_look))
 	if _look != "" and not (lk.has("shape") and _on_screen(lk.shape)):
 		# Bink is pointing at something the view is turned away from.
 		_face_look()
@@ -2492,6 +2492,24 @@ var _faced := ""
 
 func _on_screen(shape: Dictionary) -> bool:
 	return Rect2(Vector2.ZERO, guide.size).has_point(_bounds(shape).get_center())
+
+
+var _scrolled := ""             ## what the open menu was last scrolled to for Bink's ring
+
+
+## Something lower down in the open menu: the menu scrolls to it once, and the Keeper can
+## still scroll away. Out of the menu's window it has no ring, as nothing would be in it.
+func _scroll_to_look(lk: Dictionary) -> Dictionary:
+	var c: Control = lk.get("node")
+	if c == null or not panel_scroll.is_ancestor_of(c):
+		_scrolled = ""
+		return lk
+	var seen := panel_scroll.get_global_rect().grow(2.0)
+	if seen.encloses(c.get_global_rect()):
+		_scrolled = _look
+	elif _scrolled != _look:
+		panel_scroll.ensure_control_visible(c)
+	return lk if seen.has_point(c.get_global_rect().get_center()) else {}
 
 
 ## Something out in the glasshouse that Bink is pointing at, and the view is turned away
