@@ -1308,8 +1308,10 @@ func _urgent(l: Dictionary) -> bool:
 ## for something to be bought waits until it can be bought, so Bink never asks for what
 ## can't be done. What the player did while it waited counts as done (see _next_step).
 func _timely(l: Dictionary) -> bool:
+	# The menu a Lesson introduces stays hidden until it is told, so it never waits for that.
+	var own := "medal:%s" % MEDAL_LESSON.find_key(String(l.id))
 	for line: Dictionary in l.get("lines", []):
-		if bool(l.get("now", false)) and line.has("look") and _resolve(String(line.look)).has("gone"):
+		if bool(l.get("now", false)) and line.has("look") and String(line.look) != own and _resolve(String(line.look)).has("gone"):
 			return false
 		for st: Dictionary in line.get("do", []):
 			if _step_done(st, _due_base(l, st)):
@@ -1389,6 +1391,11 @@ func start_talk(l: Dictionary, then := Callable(), replay := false) -> void:
 	lesson.modulate.a = 0.0
 	create_tween().tween_property(lesson, "modulate:a", 1.0, 0.35)
 	lesson_pic.texture = null
+	# The menu this Lesson introduces opens with its first word. Waiting for the next refresh
+	# left nothing to ring yet, and the Lesson passed itself over as done.
+	for id: String in MEDAL_LESSON:
+		if MEDAL_LESSON[id] == String(l.id):
+			medals[id].b.visible = medals[id].get("due", false) and introduced(id)
 	_next_line()
 
 
@@ -2342,6 +2349,7 @@ func introduced(id: String) -> bool:
 
 
 func _medal(id: String, on: bool, n: int, mark := false) -> void:
+	medals[id].due = on
 	medals[id].b.visible = on and introduced(id)
 	medals[id].badge.visible = n > 0
 	medals[id].badge.text = "!" if mark else str(n)

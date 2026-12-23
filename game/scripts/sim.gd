@@ -1103,6 +1103,8 @@ func stat_of(k: String) -> float:
 	if k.begins_with("afford_fit:"):
 		var f := next_fitting(k.trim_prefix("afford_fit:"))
 		return 1.0 if not f.is_empty() and int(s.rings[f.branch]) >= int(f.ring) and can_pay(fitting_cost(f)) else 0.0
+	if k.begins_with("regrown:"):   # a branch's Rings, counted only once the tree has been Pruned
+		return float(s.rings.get(k.trim_prefix("regrown:"), 0)) if int(s.prunes) > 0 else 0.0
 	if k.begins_with("meeting:"):
 		return valley.hearth.stat(k)
 	match k:

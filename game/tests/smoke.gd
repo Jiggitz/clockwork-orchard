@@ -4025,6 +4025,14 @@ func check_pacing(_sim: Sim, world: World, hud: Hud) -> void:
 	old_g.chime = 4
 	var g3 := Sim.new(Game.balance, old_g)
 	check("an older orchard keeps the Chimes it had rung", g3.s.chimes.size() >= 4 and g3.chime_rung(g3.bal.chimes[3]))
+	# "Regrow" is only true of a tree that has been cut back.
+	var rg: Array = g.bal.chimes.filter(func(x: Dictionary) -> bool: return String(x.text).begins_with("Regrow"))
+	g.s.rings.bloom = 5
+	g.tick(0.25)
+	check("a Chime to regrow a branch waits for a Prune", not rg.is_empty() and not rg.any(g.chime_rung))
+	g.s.prunes = 1
+	g.tick(0.25)
+	check("and rings after one", rg.all(g.chime_rung))
 	# The Fruit a first Prune needs, as the Chime says it.
 	for chm: Dictionary in g.bal.chimes:
 		if String(chm.stat) == "made:fruit":
@@ -4309,6 +4317,12 @@ func check_rings(sim: Sim, world: World, hud: Hud) -> void:
 	# A thing Bink only points at is ringed, with the rest dimmed, until Next is pressed.
 	hud.toggle_panel("")
 	await wait(1.0)
+	# The Chimes met above may have brought journal pages: read them first.
+	for i in 20:
+		if hud._pages_waiting == 0 and not hud.veil.visible:
+			break
+		await clear_popups()
+		await wait(0.6)
 	sim.s.lessons_mode = "teach"
 	hud.start_talk(talk("sap"))
 	await wait(0.3)
@@ -4359,12 +4373,12 @@ func check_sync(sim: Sim, hud: Hud) -> void:
 		sim.s.lessons.erase(pair[1])
 	sim.s.fittings = ["escapement"]
 	sim.s.level = maxi(int(sim.s.level), 2)
+	# (Bink is kept from telling of them at once.)
+	var quiet := hold_lessons()
 	hud.refresh()
 	check("the Commission Board is shut until Bink tells of it", sim.hands.board_open() and not hud.medals.board.b.visible)
 	check("and so is the Movement", not hud.medals.movement.b.visible)
-	# (Bink may have begun telling of it at once: put that talk aside for this check.)
-	if hud.lesson.visible:
-		hud._end_talk()
+	release_lessons(quiet)
 	hud._queue.clear()
 	sim.s.lessons.erase("board")
 	hud.toggle_panel("board")
@@ -4381,6 +4395,21 @@ func check_sync(sim: Sim, hud: Hud) -> void:
 	check("with Lessons skipped nothing waits for Bink", hud.medals.board.b.visible and hud.medals.movement.b.visible)
 	sim.s.lessons_mode = "teach"
 	check("a Lesson a menu waits on doesn't wait its turn", hud._urgent(hud.lesson_by("board")) and hud._urgent(hud.lesson_by("jewel")) and not hud._urgent(hud.lesson_by("season")))
+	# Each menu's Lesson can start while its medallion is hidden, and brings it out at once:
+	# otherwise the Lesson and the medallion wait for each other, or the Lesson passes itself over.
+	var told: Array = sim.s.lessons.duplicate()
+	for id: String in Hud.MEDAL_LESSON:
+		var ml: Dictionary = hud.lesson_by(Hud.MEDAL_LESSON[id])
+		sim.s.lessons.erase(ml.id)
+		hud.medals[id].due = true
+		hud.medals[id].b.visible = false
+		var hidden_look: bool = ml.lines[0].get("look", "") == "medal:" + id
+		check("the Lesson for %s doesn't wait for its own medallion" % id, not hidden_look or hud._timely(ml))
+		hud.start_talk(ml)
+		check("and brings it out with its first word", hud.medals[id].b.visible and hud._resolve("medal:" + id).has("shape"))
+		hud._end_talk()
+	sim.s.lessons = told
+	hud.refresh()
 	# Bink never asks for a Fitting the Trunk can't take.
 	var fit_l := hud.lesson_by("fitting")
 	sim.s.lessons.erase("fitting")

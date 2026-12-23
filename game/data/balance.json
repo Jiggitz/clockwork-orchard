@@ -221,7 +221,7 @@
     {"text": "Ripen 25 Fruit", "stat": "total:fruit", "target": 25, "craft": 50, "page": "summer"},
     {"text": "Ripen 630 Fruit, enough to Prune", "stat": "made:fruit", "target": 630, "craft": 60},
     {"text": "Prune the tree", "stat": "prunes", "target": 1, "craft": 80, "box": "copper", "page": "bark"},
-    {"text": "Regrow the Bloom to Ring 5", "stat": "rings:bloom", "target": 5, "craft": 60, "box": "tin"},
+    {"text": "Regrow the Bloom to Ring 5", "stat": "regrown:bloom", "target": 5, "craft": 60, "box": "tin"},
     {"text": "Wind 150 Clean Strikes", "stat": "hands:strikes", "target": 150, "craft": 60},
     {"text": "Thaw the first Ring of the valley", "stat": "thaw", "target": 1, "craft": 100, "box": "copper", "page": "hatch"},
     {"text": "Reach Keeper Level 5", "stat": "level", "target": 5, "craft": 70},
