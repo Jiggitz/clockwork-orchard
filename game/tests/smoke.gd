@@ -4860,7 +4860,7 @@ func check_sync_things(sim: Sim, hud: Hud) -> void:
 	sim.s.time = maxf(float(sim.s.time), Hud.LESSON_GAP_FROM + 1.0)
 	sim.s.prunes = maxi(int(sim.s.prunes), 2)
 	sim.s.lessons.erase("windowsill")
-	hud.lesson_gap = 0.0
+	hud.lesson_gap = 0.6
 	hud._talk = talk("almanac")
 	hud._replay = false
 	hud._end_talk()
@@ -4873,6 +4873,15 @@ func check_sync_things(sim: Sim, hud: Hud) -> void:
 	await wait(1.2)
 	check("once it is shut the next Lesson comes", hud.lesson.visible and hud._talk.id == "windowsill" and hud._exploring == "")
 	hud._end_talk()
+	hud._talk = talk("almanac")
+	hud._end_talk()
+	hud.toggle_panel("almanac")
+	hud._queue = [talk("windowsill")]
+	sim.s.lessons.erase("windowsill")
+	await wait(3.2)
+	check("a menu left open for a long while stops holding Bink back", hud.lesson.visible and hud._talk.id == "windowsill")
+	hud._end_talk()
+	hud.toggle_panel("")
 	hud._talk = talk("almanac")
 	hud._end_talk()
 	hud._queue = [talk("windowsill")]
