@@ -1760,9 +1760,23 @@ func _build_toasts() -> void:
 	root.add_child(toasts)
 
 
+## Words that belong to a menu. A notice that uses one before Bink has told of that menu speaks
+## of something the Keeper can't see yet, so it is not shown: her Lesson brings the news.
+const MENU_WORDS := {"Hollowmere": "town", "the market": "town", "Workbench": "workbench", "the Movement": "movement", "Hillside": "hillside", "Commission Board": "board", "Almanac": "almanac", "Graft Sapling": "orchard", "Grafting Bench": "orchard"}
+
+
+func ahead_of_bink(s: String) -> bool:
+	for w: String in MENU_WORDS:
+		if s.contains(w) and not introduced(MENU_WORDS[w]):
+			return true
+	return false
+
+
 ## Toasts stack down the top, between the Chime Clock and whatever is on the right, three at
 ## a time; more wait their turn. If the gap is too narrow they drop below the panels.
 func toast(s: String, col := CREAM) -> void:
+	if ahead_of_bink(s):
+		return
 	if sill != null and sill.on:
 		sill.tell(s)
 		return
@@ -2017,7 +2031,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			Game.sfx.tune([12, 16, 19, 24], 0.11, 0.4)
 		"level":
 			var got := int(d.get("jewels", 1))
-			toast("Keeper Level %d. %s for the Movement." % [d.level, "A Jewel" if got == 1 else "%d Jewels" % got], TEAL)
+			toast("Keeper Level %d. %s%s." % [d.level, "A Jewel" if got == 1 else "%d Jewels" % got, " for the Movement" if introduced("movement") else ""], TEAL)
 		"box":
 			toast("%s, in Bink's Satchel" % sim.bal.boxes[d.tier].name, SOFT)
 		"page":

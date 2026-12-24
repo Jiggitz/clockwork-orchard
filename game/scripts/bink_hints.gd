@@ -11,7 +11,9 @@ const NEXT := 4     ## what they are working toward
 const STORY := 5    ## something to wonder about
 
 ## The Lesson that has to be told before each hint is given (hint id -> Lesson id).
-const TOLD_FIRST := {"pages": "almanac", "story_new": "almanac", "pace_summer_page": "almanac", "keepsake": "almanac", "knot": "almanac", "jewels": "jewel", "schematic": "workbench", "pace_schematic": "workbench", "orders": "board", "fitting": "fitting", "prune": "prune", "pace_first_prune": "prune", "traits": "prune", "boxes": "box", "valve": "valve", "squeak": "squeak", "mites": "mites", "surge": "surge", "gilded": "gilded"}
+const TOLD_FIRST := {"moment": "town", "sighting": "town", "creature": "town", "meeting": "town", "day": "town", "kindle": "town", "mending": "town", "home": "town", "hollow": "town",
+	"pace_spyglass": "town", "pace_meeting": "town", "pace_moment": "town", "sapling": "sapling", "bind": "sapling", "pace_binding": "sapling", "cards": "workbench", "pace_card": "workbench", "story": "almanac",
+	"pages": "almanac", "story_new": "almanac", "pace_summer_page": "almanac", "keepsake": "almanac", "knot": "almanac", "jewels": "jewel", "schematic": "workbench", "pace_schematic": "workbench", "orders": "board", "fitting": "fitting", "prune": "prune", "pace_first_prune": "prune", "traits": "prune", "boxes": "box", "valve": "valve", "squeak": "squeak", "mites": "mites", "surge": "surge", "gilded": "gilded"}
 
 
 

@@ -8,7 +8,7 @@ extends "res://tests/smoke.gd"
 ## the Lessons told in the ten minutes after that are counted.
 ## --hasty: the keeper buys everything the moment it can be paid for, ahead of Bink.
 
-const LATE := 180.0          ## seconds of play a Lesson may wait after its moment before it is named
+const LATE := 360.0          ## seconds of play a Lesson may wait after its turn before it is named (two of Rob's one to three minute breaths)
 const RING_WAIT := 90        ## frames a ring has to appear in
 const STEP_TRIES := 40       ## clicks in the ring before a step counts as stuck
 
@@ -131,11 +131,30 @@ func _watch(sim: Sim, hud: Hud) -> void:
 	if hud.chime_l.text != last_chime:
 		last_chime = hud.chime_l.text
 		note("Chime asked: " + last_chime)
+	for l: Label in hud.toasts.find_children("*", "Label", true, false):
+		_too_soon(hud, String(l.get_meta("full_text", l.text)), "a notice")
+	for l: Label in hud.bark.find_children("*", "Label", true, false):
+		if hud.bark.visible:
+			_too_soon(hud, l.text, "Bink's bubble")
+	_too_soon(hud, last_chime, "the Chime")
 	for l: Dictionary in Game.text.lessons:
 		if not moment.has(l.id) and not l.id in sim.s.lessons and sim.stat_of(l.stat) >= float(l.target):
 			moment[l.id] = float(sim.s.time)
 		if not due.has(l.id) and not l.id in sim.s.lessons and sim.stat_of(l.stat) >= float(l.target) and sim.pace.talk_ready(l.id):
 			due[l.id] = float(sim.s.time)
+
+
+## Words that belong to a menu. A notice, a remark or a hint of Bink's that uses one before she
+## has told of that menu speaks of something the player can't see yet.
+const NAMES := {"Hollowmere": "town", "market": "town", "Workbench": "workbench", "Movement": "movement", "Hillside": "hillside", "Commission": "board", "Almanac": "almanac", "Grafting Bench": "orchard", "Graft Sapling": "orchard"}
+var _named := {}
+
+
+func _too_soon(hud: Hud, said: String, how: String) -> void:
+	for w: String in NAMES:
+		if said.contains(w) and not hud.introduced(NAMES[w]) and not _named.has(said):
+			_named[said] = true
+			note("TOO SOON  %s names '%s', not yet told of: \"%s\"" % [how, w, said.left(110)])
 
 
 ## Hears out one talk, line by line.
@@ -213,6 +232,7 @@ func _do(hud: Hud, id: String) -> void:
 
 ## An attentive keeper. Leaves alone every menu Bink has not told of.
 func _keep(sim: Sim, hud: Hud) -> void:
+	_too_soon(hud, String(BinkHints.pick(sim, Game.text.get("bink_hints", {}), "").get("text", "")), "a hint")
 	var hd := sim.hands
 	# A menu Bink has just told of is looked over for half a minute and then shut, as a
 	# player would: no talk begins while it is open.
