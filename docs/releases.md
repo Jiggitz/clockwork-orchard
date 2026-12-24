@@ -18,6 +18,12 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 - The installer opens the game again only when the updater runs it (`/SILENT /UPDATE=1`, `IsUpdate` in installer/clockwork-orchard.iss).
 - For Steam, add the custom feature `steam` to its export preset. That build then never looks, since Steam does the updating.
 
+## Pre Release Beta 0.0.1.17
+
+Windows file version 0.0.1.17.
+
+- **Graphics settings run from least to most (Rob):** every row on the Graphics page has its lowest choice on the left and its highest on the right, so Off stands left of On. The other Settings pages are unchanged (`Menu._switch`). The smoke test checks every row.
+
 ## Pre Release Beta 0.0.1.16
 
 Windows file version 0.0.1.16.
