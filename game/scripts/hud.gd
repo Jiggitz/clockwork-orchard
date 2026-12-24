@@ -1255,7 +1255,11 @@ func _come_due(l: Dictionary) -> void:
 		sim.s.lessons.append(l.id)
 
 
-const LESSON_GAP_FROM := 600.0   ## seconds played before taught Lessons are spaced out
+const LESSON_GAP_FROM := 1200.0  ## seconds played before the breath between taught Lessons is its full length
+## Until then the breath is this share of it (about twenty seconds to a minute). Rob,
+## 0.0.1.19: "Slow down the first few lessons in the first 10 minutes. Give the player some
+## time to explore a bit."
+const EARLY_GAP := 0.3
 var lesson_gap := 60.0           ## the shortest breath, in seconds, between one talk ending and the next taught Lesson
 ## The longest breath, as a multiple of the shortest. Rob, 0.0.1.18: "anywhere between
 ## 1 minute and 3 minutes", so Lessons do not come like clockwork.
@@ -1310,7 +1314,13 @@ func _check_lessons() -> void:
 	var looking := _exploring != "" and panel_open == _exploring
 	# The breath is a different length each time, and it is also kept after time away,
 	# however early in the game that is.
-	var resting: bool = (float(sim.s.time) > LESSON_GAP_FROM or _back) and Time.get_ticks_msec() - _talk_ended < lesson_gap * _gap_roll * 1000.0
+	# The breath is counted from the end of the last talk (_end_talk), whatever kind of talk
+	# it was, and from the first minute of a new orchard.
+	var share := 1.0 if float(sim.s.time) > LESSON_GAP_FROM or _back else EARLY_GAP
+	# (Winding and growing are one opening lesson: the Keeper is left to explore after both.)
+	if not "grow" in sim.s.lessons:
+		share = 0.0
+	var resting: bool = Time.get_ticks_msec() - _talk_ended < lesson_gap * _gap_roll * share * 1000.0
 	# Nothing new opens (StoryPace) until Bink is ready to tell of it, so the thing and its
 	# Lesson arrive together.
 	sim.pace.set("hold", looking or resting or lesson.visible)

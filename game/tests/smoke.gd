@@ -375,6 +375,28 @@ func check_tutor(sim: Sim, hud: Hud) -> void:
 	await wait(3.2)
 	check("and comes when it is over", (hud.lesson.visible and hud._talk.id == "windowsill") or "windowsill" in sim.s.lessons)
 	await clear_popups()
+	# In the first ten minutes there is a breath too, a shorter one, counted from the talk's end.
+	var time_was := float(sim.s.time)
+	var spread_was := Hud.gap_spread
+	Hud.gap_spread = 1.0
+	sim.s.time = Hud.LESSON_GAP_FROM * 0.5
+	hud._back = false
+	hud.lesson_gap = 4.0
+	sim.s.lessons.erase("windowsill")
+	hud._seen["windowsill"] = true
+	hud._queue = [talk("pruned")]
+	await wait(0.5)
+	var began := hud.lesson.visible
+	await wait(4.0 * Hud.EARLY_GAP + 0.5)   # longer than the early breath, with Bink still talking
+	hud._queue.append(talk("windowsill"))
+	await clear_popups()
+	await wait(0.5)
+	check("early in a new orchard a taught Lesson waits a shorter breath, from the end of the talk before it", began and not hud.lesson.visible and hud._queue.size() == 1)
+	await wait(4.0 * Hud.EARLY_GAP + 0.3)
+	check("and comes when that is over", (hud.lesson.visible and hud._talk.id == "windowsill") or "windowsill" in sim.s.lessons)
+	await clear_popups()
+	sim.s.time = time_was
+	Hud.gap_spread = spread_was
 	hud.lesson_gap = 0.0
 	sim.s.lesson_gifts.erase("fork")
 	sim.s.lessons.erase("fork")
@@ -1753,7 +1775,7 @@ func check_main_menu() -> void:
 	presets.load("res://export_presets.cfg")
 	var win := ".".join(Array(ver.split(".")).map(func(p: String) -> String: return str(int(p))))
 	check("the build name comes from project.godot (%s), and Windows says the same" % ver, Game.BUILD == Game.CHANNEL + " " + ver and str(presets.get_value("preset.0.options", "application/file_version", "")) == win)
-	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.18" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
+	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.19" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
 	var bink: BinkBody = main.world.bink
 	check("music at 80 is as loud as 30 used to be, and silent at 0", is_equal_approx(Game.slider_gain("Music", 80), 0.30) and Game.slider_gain("Music", 0) == 0.0 and is_equal_approx(Game.slider_gain("Effects", 80), 0.8))
 	check("Bink is a whole cat: bones (%d), coat, two eyes and collar gears" % bink._bones.size(), bink._bones.size() >= 25 and bink._coat.get_shader_parameter("coat") != null and bink._lids.size() == 2 and bink._gears.size() == 3)
@@ -3880,6 +3902,10 @@ func check_strays_rules() -> void:
 	sim.tick(0.1)
 	check("no Knot before the first Thaw Ring", sy.st.knots.is_empty() and not sy.open())
 	sim.s.thaw = 1
+	sim.s.prunes = int(cfg.need_prunes) - 1
+	sim.tick(0.1)
+	check("nor before the fifth Prune", int(cfg.need_prunes) == 5 and sy.st.knots.is_empty() and not sy.open())
+	sim.s.prunes = int(cfg.need_prunes)
 	sim.tick(0.1)
 	check("the first Knot opens at Trunk Ring 30", sy.st.knots.size() == 1 and sy.st.knots[0].id == "" and not sy.st.knots[0].ask)
 	sim.tick(float(cfg.first_wait) + 1.0)
@@ -3988,9 +4014,11 @@ func check_strays_rules() -> void:
 	sim.tick(float(cfg.choose_wait) + float(cfg.wild_wait) + 2.0)
 	sim.tick(0.1)
 	check("back at the tree, the wait runs again", sy.st.knots[0].id != "")
-	var old := Sim.new(Game.balance, {"time": 50.0, "thaw": 1, "rings": {"trunk": 44, "sap_tap": 20, "refinery": 10, "bloom": 5}})
+	var old := Sim.new(Game.balance, {"time": 50.0, "thaw": 1, "prunes": 5, "rings": {"trunk": 44, "sap_tap": 20, "refinery": 10, "bloom": 5}})
 	old.tick(0.1)
-	check("an older save picks up its Knots", old.strays.st.knots.size() == 2)
+	# (A thing an older save has never been told of takes its turn in the line: tests/pace.gd.)
+	old.tick(0.1)
+	check("an older save picks up its Knots, once their turn in the line has come", old.strays.st.knots.size() == 2)
 
 
 func check_strays_page(sim: Sim, hud: Hud) -> void:
@@ -4458,7 +4486,10 @@ func check_report() -> void:
 		check("an answer of %d is told, and the words are kept" % bad[0], r.form.visible and r.note.text.contains(bad[1]) and r.text.text != "" and not r.submit.disabled)
 	r.relay = "http://127.0.0.1:1/report"
 	await press(r.submit)
-	await wait(1.0)
+	# Windows takes two real seconds to refuse a closed port, however fast the checks run.
+	var asked := Time.get_ticks_msec()
+	while not r.note.text.contains("internet connection") and Time.get_ticks_msec() - asked < 25000:
+		await wait(0.25)
 	check("offline is told, and the words are kept", r.form.visible and r.note.text.contains("internet connection") and r.text.text != "" and not r.submit.disabled)
 	r.relay = "http://127.0.0.1:%d/report" % srv.port
 	srv.code = 200

@@ -52,6 +52,9 @@ func kind(id: String) -> Dictionary:
 func knots_due() -> int:
 	if int(sim.s.thaw) < int(cfg.need_thaw):
 		return 0
+	# Rob, 0.0.1.19: "I want strays to BEGIN appearing after the 5th prune."
+	if int(sim.s.prunes) < int(cfg.get("need_prunes", 0)):
+		return 0
 	var n := 0
 	for r: int in cfg.knots:
 		if int(sim.s.rings.trunk) >= r:
