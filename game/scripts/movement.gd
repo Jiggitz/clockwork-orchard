@@ -304,6 +304,8 @@ func _icon(p: Vector2, s: float, path: int, col: Color) -> void:
 # --- The tooltip --------------------------------------------------------------------------
 
 func effect_text(k: Dictionary, r: int) -> String:
+	if k.has("hours"):
+		return str(k.say).replace("{h}", Sim.span(float(k.hours) * r * 3600.0)) + "."
 	var p := absf(float(k.per)) * r * 100.0
 	var num := str(int(round(p))) if absf(p - round(p)) < 0.05 else "%.1f" % p
 	return str(k.say).replace("{p}", num) + "."

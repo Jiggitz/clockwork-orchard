@@ -172,7 +172,7 @@ Four paths. Each will have about 20 skills when the full game is done, with a bi
 |  |  | Pruning Shears (3, Every branch's Rings cost 4% less) | Clean Cuts (2, Every branch's Rings cost a further 3% less) |
 | Timekeeping | Slow Pour (5, Time Dilations and Tonics last 12% longer) | Chronometer (3, Time Dilations and Tonics last a further 15% longer) | Hourglass Sand (2, The Bloom opens 6% more Blossoms) |
 |  |  | Pendulum Swing (3, The Trunk turns out 9% more Gears) | Compensated Pendulum (2, The Trunk turns out a further 6% more Gears) |
-|  | Longer Spring (5, Your mainspring keeps the tree ticking 12% longer while you're away) | Mainspring Barrel (3, Your mainspring holds a further 20% longer) | Power Reserve (2, Your mainspring holds a further 15% longer, on top of the Barrel) |
+|  | Longer Spring (5, Your mainspring keeps the tree ticking 1 hour longer while you're away) | Barrel Arbor (3, Your mainspring holds 1 hour more) | Power Reserve (2, Your mainspring holds 2 hours more, on top of the Barrel Arbor) |
 |  |  | Balance Wheel (3, +7% Torque on every branch, on top of Steady Hands) | Blued Hairspring (2, +4% Torque on every branch, on top of the Balance Wheel) |
 | Wardcraft | Warm Gloves (5, Frost creeps over your branches 8% slower) | Ward Lantern (3, Frost creeps a further 8% slower) | Lamplighter (2, Winter is 4% shorter) |
 |  |  | Copper Kettle (3, The Refinery cooks 12% more Oil) | Warming Pan (2, The Sap Tap draws 8% more Sap) |
@@ -245,7 +245,7 @@ Rewards are stacked at every timescale, so there is always one about to land:
 - **Journal and archive:** every page collected in the Almanac, rereadable. Missing pages hint where to find them.
 - **Bink's outfits (later, Rob):** things Bink can wear, chosen by the player, each properly designed to suit her before it goes in. The first try, a plain brass scarf, was taken out in 0.0.1.10.
 - **Hallmarks and Finishes:** glass colors, gear finishes, Bink outfits. Finishes are earned only.
-- **The Long Tick:** capped at 8 hours at first, raised to 24 hours by Lore. Coming back opens **Bink's Report**: what seasons passed, any frost that formed, harvests waiting on matured trees, and what Bink's Errands brought back.
+- **The Long Tick:** capped at 1 hour at first, raised to 24 hours by the Movement (Longer Spring, Barrel Arbor, Power Reserve: 13 hours), the five Mainspring Barrels (2 hours each) and the mended Clock Tower (1 hour). Coming back opens **Bink's Report**: what seasons passed, any frost that formed, harvests waiting on matured trees, and what Bink's Errands brought back.
 
 ## Timeline at a glance
 

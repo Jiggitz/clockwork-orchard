@@ -1,29 +1,43 @@
 class_name Updater
 extends Node
 ## Looks for a newer version among the game's own GitHub releases when it opens, and fetches
-## and starts its installer when the player asks. The menu does the showing (Menu.show_update).
+## and installs it when the player asks. The menu does the showing (Menu.show_update).
+## The installer works out of sight while the game stays open: it puts the new version beside
+## the old one, and the game closes only for the swap. They speak through small files in
+## `folder` (the installer's side is in installer/clockwork-orchard.iss):
+##   asked     the game wants this update. Taken away, the installer changes nothing.
+##   progress  from the installer: how far it is, 0 to 100
+##   ready     from the installer: only the swap is left, so the game must close
+##   leaving   the game is closing for the swap, and wants to be opened again
+##   failed    from the installer: the swap could not be made, and the old version was opened
 ## What a release needs to be found: docs/releases.md, "Publishing an update".
 ## Anything that goes wrong while looking is silent: offline, the game simply opens.
 
 signal found                        ## a newer version is out: `offer` says which
-signal ready_to_install             ## the installer has started, so the game must close
-signal failed(why: String)          ## the download ended badly, in words for the player
+signal ready_to_swap                ## the new version waits beside this one, so the game must close
+signal failed(why: String)          ## the update ended badly, in words for the player
 
 const FEED := "https://api.github.com/repos/Jiggitz/clockwork-orchard/releases?per_page=20"
 const FILES := "https://github.com/Jiggitz/clockwork-orchard/releases/download/"
 const LOOK_FOR := 15.0              ## seconds to wait for GitHub's answer
 const STALLED := 45.0               ## seconds without a single new byte before giving up
+const HUNG := 180.0                 ## seconds without a word from the installer before giving up
+const DOWNLOAD_PART := 0.85         ## how much of the progress bar the download fills
 const NOTES_MAX := 1500             ## letters of a release's notes that are shown
 
 var feed := FEED
 var files := FILES                  ## downloads may only come from here
 var version: String = ProjectSettings.get_setting("application/config/version", "0")
 var folder: String = Game.home + "updates/"
-var start_setup := _start_setup     ## checks put their own here
+var start_setup := _start_setup     ## checks put their own here, and in the next line
+var setup_runs := func() -> bool: return OS.is_process_running(_setup)
+var fell_through := false           ## the last update got as far as the swap, and no further
 var offer: Dictionary = {}          ## version, url, size, sha256 and notes of the newer version
 var _web: HTTPRequest
 var _bytes := 0
 var _still := 0.0
+var _setup := 0                     ## the installer's process, while it works
+var _done := 0.0                    ## its share of the work, from 0 to 1
 
 
 ## Only the installed Windows game looks for updates: not the editor, the checks or a Steam
@@ -34,6 +48,9 @@ static func wanted() -> bool:
 
 
 func look() -> void:
+	fell_through = _told("failed")
+	if _told("leaving"):
+		_come_forward()
 	tidy()
 	_web = HTTPRequest.new()
 	_web.timeout = LOOK_FOR
@@ -138,16 +155,29 @@ func share() -> float:
 	return clampf(float(_bytes) / float(offer.size), 0.0, 1.0) if offer.has("size") else 0.0
 
 
+## How far the whole update is, download and installation together, from 0 to 1.
+func progress() -> float:
+	return DOWNLOAD_PART + (1.0 - DOWNLOAD_PART) * _done if installing() else DOWNLOAD_PART * share()
+
+
 func fetching() -> bool:
 	return _web != null
 
 
+func installing() -> bool:
+	return _setup > 0
+
+
 func cancel() -> void:
 	_hang_up()
+	_setup = 0
 	tidy()
 
 
 func _process(dt: float) -> void:
+	if installing():
+		_watch_setup(dt)
+		return
 	if _web == null or _web.download_file == "":
 		return
 	var now := _web.get_downloaded_bytes()
@@ -170,16 +200,49 @@ func _on_file(result: int, code: int, _headers: PackedStringArray, _body: Packed
 		_fail("The download arrived damaged, so it was not installed. Please try again.")
 		return
 	var setup := folder + "Clockwork Orchard Setup.exe"
-	if DirAccess.rename_absolute(_abs(folder + "setup.part"), _abs(setup)) != OK or not start_setup.call(_abs(setup)):
+	_still = 0.0
+	_done = 0.0
+	if DirAccess.rename_absolute(_abs(folder + "setup.part"), _abs(setup)) == OK and _tell("asked"):
+		_setup = start_setup.call(_abs(setup))
+	if not installing():
 		_fail("The installer could not start. Please try again.")
+
+
+## Starts the installer with no window at all, and returns its process (0 or less: it did not start).
+func _start_setup(path: String) -> int:
+	return OS.create_process(path, ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/NOCLOSEAPPLICATIONS", "/UPDATE=2"])
+
+
+func _watch_setup(dt: float) -> void:
+	if _told("ready"):
+		_setup = 0
+		_done = 1.0
+		_tell("leaving")
+		ready_to_swap.emit()
 		return
-	ready_to_install.emit()
+	# Read while the installer may be writing it: an empty or older word does no harm.
+	var now := maxf(_done, clampf(FileAccess.get_file_as_string(folder + "progress").to_float() / 100.0, 0.0, 1.0)) if _told("progress") else _done
+	_still = 0.0 if now > _done else _still + minf(dt, 1.0)
+	_done = now
+	# Its last word may have come just before it ended, so "ready" is looked for once more.
+	if (not setup_runs.call() and not _told("ready")) or _still > HUNG:
+		_fail("The new version could not be installed. Check that the disk isn't full, then try again.")
 
 
-## Installs over the game with only a progress window, then opens the new version
-## (the /UPDATE part is read by installer/clockwork-orchard.iss).
-func _start_setup(path: String) -> bool:
-	return OS.create_process(path, ["/SILENT", "/NORESTART", "/UPDATE=1"]) > 0
+func _tell(word: String) -> bool:
+	var f := FileAccess.open(folder + word, FileAccess.WRITE)
+	return f != null
+
+
+func _told(word: String) -> bool:
+	return FileAccess.file_exists(folder + word)
+
+
+## Opened by the installer and not by a click, the game could come up behind other windows.
+func _come_forward() -> void:
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP, true)
+	DisplayServer.window_move_to_foreground()
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP, false)
 
 
 func _fail(why: String) -> void:

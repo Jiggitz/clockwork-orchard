@@ -19,6 +19,7 @@ func _initialize() -> void:
 	bal = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
 	text = JSON.parse_string(FileAccess.get_file_as_string("res://data/text.json"))
 	_old_saves()
+	_away_kept()
 	var busy = _busy_orchard()
 	_round_trip(busy)
 	_absences(busy)
@@ -154,7 +155,7 @@ func _old_saves() -> void:
 		var old: Dictionary = states[name]
 		var sim = _load(old)
 		var why := _wrong(sim)
-		var kept: bool = int(sim.s.v) == 4
+		var kept: bool = int(sim.s.v) == 5
 		for b: String in old.rings:
 			kept = kept and int(sim.s.rings[b]) == int(old.rings[b])
 		for y: String in old["yield"]:
@@ -163,6 +164,14 @@ func _old_saves() -> void:
 		kept = kept and int(sim.s.level) == int(old.get("level", sim.s.level)) and sim.s.traits.size() == old.traits.size() and sim.s.fittings.size() == old.fittings.size()
 		check("%s opens with its rings, Yields, Grafts and Fittings %s" % [name, why], kept and why == "")
 		check("%s: Fittings on the tree are remembered for the next Prune" % name, old.fittings.all(func(id: String) -> bool: return id in sim.s.fitted))
+		# Away time: never less than it was, and a new step still adds to it (0.0.1.18).
+		var had := _old_hold(old)
+		check("%s still holds its %.1f hours away (%.1f)" % [name, had, sim.hold_seconds() / 3600.0], sim.hold_seconds() / 3600.0 >= had - 0.001 and is_equal_approx(sim.hold_seconds() / 3600.0, maxf(had, 1.0)))
+		if had < 23.0 and int(sim.s.skills.get("hold", 0)) < 5:
+			var more = _load(old)
+			more.s.jewels = 9
+			more.set_jewel("hold")
+			check("%s: a Jewel in Longer Spring adds an hour" % name, is_equal_approx(more.hold_seconds() / 3600.0, had + 1.0))
 		# Twice through the door changes nothing more.
 		var again = _load(sim.s)
 		var diff: Array = []
@@ -177,6 +186,39 @@ func _old_saves() -> void:
 		check("%s plays on, sleeps a night and plays on %s" % [name, why], why == "" and float(sim.s.total.gears) > total0 and float(r.made.gears) >= 0.0)
 		if name.ends_with("-240") and int(old.thaw) >= 1:
 			check("%s: past the first Thaw Ring, its Knots open as the Trunk allows" % name, sim.strays.st.knots.size() == sim.strays.knots_due())
+
+
+## The hours a save from before 0.0.1.18 held: 4, 4 more a Barrel, then the wheels and the
+## Clock Tower in percent.
+func _old_hold(old: Dictionary) -> float:
+	var h := 4.0
+	for i in range(1, 6):
+		if "barrel_%d" % i in old.schematics:
+			h += 4.0
+	var sk: Dictionary = old.get("skills", {})
+	h *= (1.0 + 0.12 * int(sk.get("hold", 0))) * (1.0 + 0.2 * int(sk.get("barrel", 0))) * (1.0 + 0.15 * int(sk.get("power_reserve", 0)))
+	return h * (1.15 if "tower" in old.get("valley", {}).get("mended", []) else 1.0)
+
+
+## An orchard that had bought everything keeps all 92 hours; one with nothing keeps its 4.
+func _away_kept() -> void:
+	var old: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/old_saves/01-240.json"))
+	old.v = 4
+	old.schematics = ["barrel_1", "barrel_2", "barrel_3", "barrel_4", "barrel_5"]
+	old.skills = {"hold": 5, "barrel": 3, "power_reserve": 2}
+	old.valley = {"mended": ["tower"]}
+	var had := _old_hold(old)
+	var sim = _load(_load(old).s)
+	check("an old orchard with every step keeps its %.1f hours, and nothing more is offered" % had, had > 90.0 and is_equal_approx(sim.hold_seconds() / 3600.0, had) and sim.hold_next().is_empty())
+	old.schematics = ["barrel_1", "barrel_2", "barrel_3", "barrel_4"]
+	old.skills = {}
+	old.valley = {}
+	sim = _load(old)
+	sim.s.schematics.append("barrel_5")
+	check("an old orchard with 20 hours gains 2 from the last Barrel", is_equal_approx(sim.hold_seconds(), 22.0 * 3600.0))
+	sim.s.skills = {"hold": 5}
+	check("and more wheels bring it to 24 and no further", is_equal_approx(sim.hold_seconds(), 24.0 * 3600.0))
+	check("a new orchard holds 1 hour", is_equal_approx(SimScript.new(bal).hold_seconds(), 3600.0))
 
 
 # --- Every system in use -----------------------------------------------------------------
