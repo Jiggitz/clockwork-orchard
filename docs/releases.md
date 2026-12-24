@@ -8,14 +8,14 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 
 1. **Tag:** the version alone, higher than every one before it, such as `0.0.1.16`. It must equal `config/version` in that build.
 2. **File:** the signed installer from build\, under the name it was built with ("Clockwork Orchard Beta 0.0.1.16 Setup.exe"; GitHub turns the spaces into dots). GitHub works out its checksum by itself.
-3. **Notes (optional):** shown to players under "What's new". Plain sentences or a simple list read best.
+3. **Notes (always, Rob):** shown to players under "What's new" when the game offers the update, so they must list everything it brings that a player would notice. Six to ten short lines beginning with "- ", the most noticeable first, in plain words. Links, tables and pictures don't show. At most 1,500 letters; about ten lines of 55 letters are seen before the list scrolls.
 
 - A draft is never offered, so a release can be prepared at leisure. One marked "pre-release" is offered like any other.
 - A release without its installer, or whose installer carries another number, is passed over.
 - To take an update back, delete the release or make it a draft again. Games that already have it keep it.
 - The repository must stay public: the game reads it without signing in.
 - 0.0.1.15 is the first version that looks, so older ones are updated by hand.
-- The installer opens the game again only when the updater runs it (`/SILENT /UPDATE=1`, `IsUpdate` in installer/clockwork-orchard.iss).
+- From 0.0.1.18 the installer is never seen: the game stays open under "Updating now" while the installer puts the new version beside it (`/VERYSILENT /UPDATE=2`), then closes for the swap and opens again. How the two speak is told at the top of game/scripts/updater.gd, so keep that file and installer/clockwork-orchard.iss in step. An installer must go on answering every `/UPDATE` number an earlier version sends: 0.0.1.15 to 0.0.1.17 close first and send `/SILENT /UPDATE=1`, which shows the installer's progress window.
 - For Steam, add the custom feature `steam` to its export preset. That build then never looks, since Steam does the updating.
 
 ## Pre Release Beta 0.0.1.18
@@ -34,6 +34,7 @@ Windows file version 0.0.1.18. In progress: entries are added as each piece is m
   - Lines that send you to Hollowmere ring its medallion even when the step is already done. A Gilded Gear hangs in the air while Bink tells of it.
   - Words: "The season has turned!" (it said "The Year turned!" at the first change of season); the Seed Packet line no longer says "Until then" when the first Prune is past; the watch is "the Chime Clock" in the harvest clock lines. Checked by the grammar thread.
   - Tests: `--only=sync` (new checks at its end), `--only=tutor`, `--only=rings`, and the play-through above.
+- **Seamless updates (Rob):** Update now shows "Updating now" with one bar for the download and the installation, and "The game will restart when the update is complete. Please wait." No installer window appears. The old version is replaced in one move once the new one is whole, and until then nothing about it changes: an installation that fails says so and the game goes on, and a swap that fails opens the old version again, which tells of it. Closing the game halfway lets the installation finish without opening it again. The first update to run this way is the one after 0.0.1.18. Test: `--only=updates`. Pictures: `--shot=file --menu=update|update-bar|update-install|update-failed`.
 - **A new game played through by itself:** `godot --headless --path game -- --play [--minutes=80] [--speed=30] [--hasty]` starts a new orchard, hears every Lesson by clicking, and names any that points at nothing, asks for what can't be done or is done already, or comes long after its moment (tests/play.gd). For the build, not for players.
 
 ## Pre Release Beta 0.0.1.17

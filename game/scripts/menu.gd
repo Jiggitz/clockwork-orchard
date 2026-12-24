@@ -223,6 +223,8 @@ func show_update() -> void:
 	var o := updater.offer
 	var v := _plate("A new version is ready", 540)
 	v.add_child(para("Beta %s is out. You are playing Beta %s." % [o.version, updater.version], 540, 18, CREAM))
+	if updater.fell_through:
+		v.add_child(para("The last update could not be finished, so your game is as it was.", 540))
 	if o.notes != "":
 		v.add_child(label("What's new", 17, SOFT, true))
 		var sc := ScrollContainer.new()
@@ -234,7 +236,7 @@ func show_update() -> void:
 		var fit := func() -> void: sc.custom_minimum_size.y = minf(notes.get_combined_minimum_size().y, 220.0)
 		notes.minimum_size_changed.connect(fit)
 		fit.call()
-	v.add_child(para("The download is %s. The game will close to install it, then open again by itself. Your saves will not be touched." % _mb(o.size), 540))
+	v.add_child(para("The download is %s. The game will restart when the update is complete. Your saves will not be touched." % _mb(o.size), 540))
 	# The plate opens by itself, so a key meant for the menu must not start the update.
 	var no := ghost(_b("Not now", _back, 120))
 	_row(v, [no, _b("Update now", _fetch_update, 140)])
@@ -246,12 +248,19 @@ func _fetch_update() -> void:
 	updater.fetch()
 
 
+## An update is on its way in, so nothing else may open over it.
+func updating() -> bool:
+	return updater != null and (updater.fetching() or updater.installing())
+
+
 func show_download() -> void:
 	_clear("update")
 	_back = func() -> void:
-		updater.cancel()
-		show_main()
-	var v := _plate("Updating to Beta %s" % updater.offer.version, 540)
+		# Once the installer works there is no turning back halfway, and it takes only seconds.
+		if not updater.installing():
+			updater.cancel()
+			show_main()
+	var v := _plate("Updating now", 540)
 	var bar := ProgressBar.new()
 	bar.name = "UpdateBar"
 	bar.max_value = 1.0
@@ -263,16 +272,18 @@ func show_download() -> void:
 	v.add_child(bar)
 	var said := para("", 540, 17, CREAM)
 	v.add_child(said)
+	v.add_child(para("The game will restart when the update is complete. Please wait.", 540))
+	var stop := ghost(_b("Cancel", _back, 120))
 	var show := func() -> void:
-		bar.value = updater.share()
-		said.text = "%s of %s" % [_mb(updater.share() * float(updater.offer.size)), _mb(updater.offer.size)]
+		bar.value = updater.progress()
+		stop.visible = not updater.installing()
+		said.text = "Installing Beta %s" % updater.offer.version if updater.installing() else "Downloading: %s of %s" % [_mb(updater.share() * float(updater.offer.size)), _mb(updater.offer.size)]
 	show.call()
 	var beat := Timer.new()
 	beat.wait_time = 0.1
 	beat.autostart = true
 	beat.timeout.connect(show)
 	v.add_child(beat)
-	var stop := ghost(_b("Cancel", _back, 120))
 	_row(v, [stop])
 	_focus(stop)
 

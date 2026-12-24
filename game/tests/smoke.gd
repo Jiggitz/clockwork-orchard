@@ -4187,6 +4187,7 @@ func check_updates() -> void:
 	var menu: Menu = main.menu
 	var ran: Array = []
 	var quits: Array = []
+	var setup_up := [true]
 	var fresh := func(feed: String) -> Updater:
 		if menu.updater:
 			menu.updater.queue_free()
@@ -4196,12 +4197,13 @@ func check_updates() -> void:
 		u.feed = feed
 		u.files = at
 		u.version = "0.0.1.15"
-		u.start_setup = func(path: String) -> bool:
+		u.start_setup = func(path: String) -> int:
 			ran.append(FileAccess.get_sha256(path))
-			return true
+			return 1
+		u.setup_runs = func() -> bool: return setup_up[0]
 		main.look_for_update(u)
-		u.ready_to_install.disconnect(Game.quit)
-		u.ready_to_install.connect(func() -> void: quits.append(true))
+		u.ready_to_swap.disconnect(Game.quit)
+		u.ready_to_swap.connect(func() -> void: quits.append(true))
 		return u
 
 	for silent: String in ["http://127.0.0.1:1/", at + "missing", at + "nonsense"]:
@@ -4231,7 +4233,8 @@ func check_updates() -> void:
 	await press(in_menu("Update now"))
 	await wait(0.6)
 	var bar: ProgressBar = menu.root.find_child("UpdateBar", true, false)
-	check("the bar follows the download", bar != null and bar.value > 0.0 and bar.value < 1.0)
+	check("the bar follows the download", bar != null and bar.value > 0.0 and bar.value < 1.0 and find_text(menu.root, "Updating now") and find_text(menu.root, "The game will restart when the update is complete. Please wait."))
+	check("no bug report opens over an update", not main.reports.allowed.call())
 	await press(in_menu("Cancel"))
 	check("Cancel stops it, back on the main menu, with nothing left behind", menu.page == "main" and not u.fetching() and DirAccess.get_files_at(u.folder).is_empty() and ran.is_empty())
 	srv.slow = false
@@ -4249,7 +4252,40 @@ func check_updates() -> void:
 	srv.file = setup
 	await press(in_menu("Try again"))
 	await wait(1.5)
-	check("a whole one starts the installer, and the game closes", ran == [sum] and quits.size() == 1)
+	check("a whole one starts the installer, and the game stays open", ran == [sum] and quits.is_empty() and u.installing() and FileAccess.file_exists(u.folder + "asked"))
+	# The installer's side is played here, word by word (installer/clockwork-orchard.iss).
+	var say := func(word: String, what := "") -> void:
+		FileAccess.open(u.folder + word, FileAccess.WRITE).store_string(what)
+	bar = menu.root.find_child("UpdateBar", true, false)
+	var before := bar.value
+	say.call("progress", "50")
+	await wait(0.3)
+	check("the same bar goes on with the installation", bar.value > before and bar.value < 1.0 and find_text(menu.root, "Installing Beta 0.0.1.99"))
+	say.call("progress", "")
+	await wait(0.3)
+	check("and never falls back", bar.value > before)
+	check("there is no turning back halfway", not menu.root.find_children("*", "Button", true, false).any(func(b: Button) -> bool: return b.is_visible_in_tree()))
+	menu._back.call()
+	check("nor with Esc", menu.page == "update" and u.installing())
+	setup_up[0] = false
+	await wait(0.3)
+	check("an installer that gives up says so, and the game goes on", quits.is_empty() and not u.installing() and find_text(menu.root, "The new version could not be installed") and DirAccess.get_files_at(u.folder).is_empty())
+	setup_up[0] = true
+	await press(in_menu("Try again"))
+	await wait(1.5)
+	say.call("ready")
+	setup_up[0] = false
+	await wait(0.3)
+	check("once the new version is ready the game closes for it, once", quits.size() == 1 and FileAccess.file_exists(u.folder + "leaving") and FileAccess.file_exists(u.folder + "asked"))
+	setup_up[0] = true
+	say.call("failed")
+	u = fresh.call(at + "list")
+	await wait(1.0)
+	check("a swap that failed is told when the old version opens again", find_text(menu.root, "The last update could not be finished") and DirAccess.get_files_at(u.folder).is_empty())
+	fresh.call(at + "list")
+	await wait(1.0)
+	check("and only that once", menu.page == "update" and not find_text(menu.root, "The last update could not be finished"))
+	u = menu.updater
 	u.queue_free()
 	srv.queue_free()
 	menu.updater = null
