@@ -13,6 +13,8 @@ class_name StoryPace
 var sim: Sim
 var p: Dictionary            ## sim.s.pace
 var off := false             ## the story-check dev slot walks the beats itself
+var hold := false            ## the Hud sets this whenever it would not begin a taught Lesson just now
+var _heard := 0              ## how many Lessons had been heard at the last tick
 
 
 func _init(owner: Sim) -> void:
@@ -20,17 +22,52 @@ func _init(owner: Sim) -> void:
 	if not sim.s.has("pace") or not sim.s.pace is Dictionary:
 		sim.s.pace = {}
 	p = sim.s.pace
-	# An orchard from before features opened one at a time keeps everything it already has.
+	# An orchard from before features opened one at a time keeps what Bink has already told
+	# it of. Whatever it has not heard of yet comes through the line, one thing at a time,
+	# so an update never buries a returning Keeper in Lessons.
 	if not p.has("open") and float(sim.s.get("time", 0.0)) > 0.0:
-		open_all()
+		p["open"] = []
+		for d: Dictionary in cfg().get("unlocks", []):
+			if d.lessons.all(func(t: String) -> bool: return t in sim.s.lessons):
+				p.open.append(d.id)
+	# The waits were once counted on the orchard's own clock, which runs on while the Keeper
+	# is away. An older save carries its marks over to the clock of time actually played.
+	if not p.has("clock"):
+		p["clock"] = float(sim.s.get("time", 0.0))
 	var f := fresh()
 	for k: String in f:
 		if not p.has(k):
 			p[k] = f[k]
+	_heard = sim.s.lessons.size()
 
 
 static func fresh() -> Dictionary:
-	return {"due": {}, "open": [], "want": [], "opened_at": -100000.0}
+	return {"due": {}, "open": [], "want": [], "opened_at": -100000.0, "clock": 0.0, "rest_until": 0.0}
+
+
+## Seconds the Keeper has actually spent at the orchard. Every wait here is counted in it, so
+## that hours away use none of them up.
+func now() -> float:
+	return float(p.clock)
+
+
+## A talk has just ended. Nothing new opens for `unlock_gap` seconds of play after it. That
+## is only a floor: the Hud draws the real breath between Lessons (one to three minutes,
+## longer while the Keeper looks over a menu Bink has just shown them) and holds the line
+## with `hold` until it is ready to tell the next one, so a new thing and its Lesson arrive
+## together and the two waits never add up.
+func talk_ended() -> void:
+	p.rest_until = now() + float(cfg().unlock_gap)
+
+
+## Whether the next new thing may open.
+func rested() -> bool:
+	return off or (not hold and now() >= float(p.rest_until))
+
+
+## Seconds of rest still to go.
+func rest_left() -> float:
+	return maxf(float(p.rest_until) - now(), 0.0)
 
 
 func cfg() -> Dictionary:
@@ -108,10 +145,10 @@ func ready(id: String) -> bool:
 	if off or b.is_empty() or done(b):
 		return true
 	if not p.due.has(id):
-		p.due[id] = float(sim.s.time)
+		p.due[id] = now()
 	if not missing(b, "must").is_empty():
 		return false
-	return float(sim.s.time) >= float(p.due[id]) + wait(b)
+	return now() >= float(p.due[id]) + wait(b)
 
 
 func talk_ready(talk: String) -> bool:
@@ -125,7 +162,7 @@ func talk_ready(talk: String) -> bool:
 		return false
 	# Let through: until it has been heard, nothing new opens behind it.
 	if not off and not _pending.has(talk):
-		_pending[talk] = float(sim.s.time)
+		_pending[talk] = now()
 	return true
 
 
@@ -182,7 +219,7 @@ func busy() -> bool:
 		if id in sim.s.lessons:
 			_pending.erase(id)
 	for id: String in _pending:
-		if float(sim.s.time) - float(_pending[id]) < float(cfg().block_most):
+		if now() - float(_pending[id]) < float(cfg().block_most):
 			return true
 	return false
 
@@ -197,7 +234,11 @@ func line() -> Array:
 
 
 func _tick_unlocks() -> void:
-	if p.want.is_empty() or busy() or float(sim.s.time) - float(p.opened_at) < float(cfg().unlock_gap):
+	# Nothing opens while the Keeper is away: what was reached in an absence waits in line
+	# and comes one thing at a time once they are back.
+	if sim.away:
+		return
+	if p.want.is_empty() or busy() or not rested():
 		return
 	for id: String in line():
 		var heard := true
@@ -207,7 +248,7 @@ func _tick_unlocks() -> void:
 			continue
 		p.open.append(id)
 		p.want.erase(id)
-		p.opened_at = float(sim.s.time)
+		p.opened_at = now()
 		sim.event.emit("unlock", {"id": id})
 		return
 
@@ -248,7 +289,14 @@ func record(act: int) -> Dictionary:
 	return {"of": all.size(), "met": all.filter(func(d: Dictionary) -> bool: return met(d.id)).size()}
 
 
-func tick(_dt: float) -> void:
+func tick(dt: float) -> void:
+	if not sim.away:
+		p.clock = now() + dt
+	# A Lesson heard since the last look starts the rest, whoever told it.
+	if sim.s.lessons.size() != _heard:
+		if sim.s.lessons.size() > _heard and not sim.away:
+			talk_ended()
+		_heard = sim.s.lessons.size()
 	if off:
 		return
 	_tick_unlocks()
