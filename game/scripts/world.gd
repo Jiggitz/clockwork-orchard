@@ -1522,6 +1522,12 @@ func face(at: Vector3) -> void:
 	_zoom_goal = maxf(_zoom_goal, 1.0)
 
 
+## Draws the view back and levels it until the whole tree is in sight.
+func frame_tree() -> void:
+	_pitch_goal = clampf(_pitch_goal, 0.05, 0.45)
+	_zoom_goal = maxf(_zoom_goal, 1.2)
+
+
 func face_done() -> void:
 	_facing = false
 

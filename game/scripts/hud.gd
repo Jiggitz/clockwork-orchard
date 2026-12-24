@@ -1253,7 +1253,7 @@ func _come_due(l: Dictionary) -> void:
 
 
 const LESSON_GAP_FROM := 600.0   ## seconds played before taught Lessons are spaced out
-var lesson_gap := 60.0           ## seconds between one talk ending and the next taught Lesson
+var lesson_gap := 40.0           ## seconds between one talk ending and the next taught Lesson
 var _talk_ended := -1000000      ## when the last talk ended, in ticks
 
 
@@ -2490,6 +2490,9 @@ func _step_done(st: Dictionary, base: float) -> bool:
 
 
 func _guide_tick(dt: float) -> void:
+	# A Gilded Gear hangs in the air while Bink is telling of it, so it can't land mid-sentence.
+	if lesson.visible and String(_talk.get("id", "")) == "gilded" and not _replay and sim.hands.gilded >= 0.0:
+		sim.hands.gilded = maxf(sim.hands.gilded, 3.0)
 	if not lesson.visible or (_step.is_empty() and _look == ""):
 		guide.clear()
 		return
@@ -2507,6 +2510,10 @@ func _guide_tick(dt: float) -> void:
 				else:
 					_next_line()
 			return
+		# Something on the tree that the view is too close in, or too far round, to show.
+		if at.has("shape") and not _on_screen(at.shape) and not _step.get("framed", false) and str(_step.at).get_slice(":", 0) in ["limb", "hand", "stray", "fruit", "frosted", "bud", "fork", "grow", "fit", "oil"]:
+			_step["framed"] = true
+			world.frame_tree()
 		# A step that can't be taken yet (a greyed-out button) lets go after a while,
 		# so nobody is ever stuck; the ring stays until it's done.
 		var btn: Control = at.get("node")
@@ -2577,8 +2584,24 @@ func _scroll_to_look(lk: Dictionary) -> Dictionary:
 
 ## Something out in the glasshouse that Bink is pointing at, and the view is turned away
 ## from: the view comes round to it once, and the Keeper can still turn it as they like.
+## Things Bink can point at that are in the glasshouse itself, not on the screen's frame.
+const IN_GLASSHOUSE := ["limb", "hand", "bink", "hatch", "shelf", "pinboard", "sapling", "bud", "stray", "fruit", "frosted", "benchjob", "fork"]
+
+
+## Out on the Hillside or down in the Spyglass View, nothing of the glasshouse can be seen.
+## When Bink points at something there, the view comes home first (the open menu shuts).
+func _come_home_for(at: String) -> void:
+	if not (world.town_view or world.hill_view) or not at.get_slice(":", 0) in IN_GLASSHOUSE:
+		return
+	if panel_open != "":
+		toggle_panel(panel_open)
+
+
 func _face_look() -> void:
-	if _faced == _look or world.town_view or world.hill_view:
+	if _faced == _look:
+		return
+	if world.town_view or world.hill_view:
+		_come_home_for(_look)
 		return
 	var at: Variant = null
 	match _look.get_slice(":", 0):
@@ -2591,6 +2614,10 @@ func _face_look() -> void:
 			var vv: ValleyView = get_tree().get_first_node_in_group("valley_view")
 			if vv and vv.pins.spots.has("pin"):
 				at = vv.pins.spots.pin.at
+		"limb", "hand", "stray", "fruit", "frosted", "bud", "fork":
+			# Something on the tree that the view is too close in to show: it draws back.
+			_faced = _look
+			world.frame_tree()
 	if at != null:
 		_faced = _look
 		world.face(at)

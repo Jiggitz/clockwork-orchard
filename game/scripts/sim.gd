@@ -1185,7 +1185,8 @@ func stat_of(k: String) -> float:
 		"gold_star": return 1.0 if "gold_star" in s.trinkets else 0.0
 		"favors": return s.favors.size()
 		"prune_ready": return 1.0 if can_prune() else 0.0
-		"fruit_lesson": return 1.0 if can_fruit() and float(s.total.fruit) >= 1.0 else 0.0
+		# (Only in autumn, while Fruit is ripening and dropping: Bink speaks of it as it happens.)
+		"fruit_lesson": return 1.0 if can_fruit() and float(s.total.fruit) >= 1.0 and season() == "autumn" else 0.0
 		"skies_seen": return s.skies.seen.size() if s.has("skies") else 0.0
 	return float(s.get(k, 0.0))
 
