@@ -246,7 +246,7 @@
       { "mood": "neutral", "text": "Pennies are the valley's money. You'll get them from the market, from Commission orders, and from visitors you help. Your purse sits on the bar at the bottom now.", "look": "purse" },
       { "mood": "neutral", "text": "I can run errands too, even while you're away. And there's a Seasonal Trial each Year, for medals that last.",
         "do": [{ "at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere" }] }] },
-    { "id": "cart",      "title": "Marrow's Honey Cart", "who": "bink", "teach": true, "stat": "favors", "target": 1, "lines": [
+    { "id": "cart", "now": true,      "title": "Marrow's Honey Cart", "who": "bink", "teach": true, "stat": "favors", "target": 1, "lines": [
       { "mood": "happy", "text": "Marrow's opened his Honey Cart for you. It's in Hollowmere, and it sells Wax Seals, Tonics, Frost Wards and the Oil Can, if you have the Pennies.", "look": "medal:town" }] },
     {
       "id": "sapling", "title": "The Graft Sapling", "who": "bink", "teach": true, "stat": "sapling", "target": 1,

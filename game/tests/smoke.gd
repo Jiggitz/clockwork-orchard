@@ -2327,6 +2327,7 @@ func done() -> void:
 
 
 func _run() -> void:
+	Hud.gap_spread = 1.0   # the checks time the breath; its random length has a check of its own
 	if Game.args.has("change"):
 		scramble()
 		done()
@@ -4844,21 +4845,48 @@ func check_sync_things(sim: Sim, hud: Hud) -> void:
 	sim.s.level = maxi(int(sim.s.level), 2)
 	check("a count that has been reached never waits", hud._still_so(talk("jewel")))
 	check("a story talk never waits on it", hud._still_so(talk("pruned")))
-	# A long line of Lessons is told with a shorter breath between them.
+	# The breath between Lessons is a different length each time, one to three times the shortest.
 	await clear_popups()
+	Hud.gap_spread = 3.0
+	var rolls: Array = []
+	for i in 40:
+		hud._take_breath()
+		rolls.append(hud._gap_roll)
+	check("the breath is between one and three times its shortest", rolls.min() >= 1.0 and rolls.max() <= 3.0 and rolls.max() - rolls.min() > 0.5)
+	check("and the shortest is a minute", is_equal_approx(Hud.new().lesson_gap, 60.0))
+	Hud.gap_spread = 1.0
+	hud._take_breath()
+	# A menu Bink has just told of is the Keeper's to look over: no talk begins while it is open.
 	sim.s.time = maxf(float(sim.s.time), Hud.LESSON_GAP_FROM + 1.0)
 	sim.s.prunes = maxi(int(sim.s.prunes), 2)
 	sim.s.lessons.erase("windowsill")
-	hud.lesson_gap = 5.0
-	hud._talk_ended = Time.get_ticks_msec()
-	hud._queue = [talk("windowsill")]
-	await wait(2.5)
-	check("one Lesson waiting takes the whole breath", not hud.lesson.visible)
-	hud._queue = [talk("windowsill"), talk("windowsill"), talk("windowsill"), talk("windowsill")]
-	hud._talk_ended = Time.get_ticks_msec()
-	await wait(3.2)
-	check("four waiting take a shorter one", hud.lesson.visible and hud._talk.id == "windowsill")
+	hud.lesson_gap = 0.0
+	hud._talk = talk("almanac")
+	hud._replay = false
 	hud._end_talk()
+	check("the menu a Lesson brought out is noted", hud._exploring == "almanac")
+	hud.toggle_panel("almanac")
+	hud._queue = [talk("windowsill")]
+	await wait(1.2)
+	check("no Lesson begins while that menu is open", hud.panel_open == "almanac" and not hud.lesson.visible and hud._queue.size() == 1)
+	hud.toggle_panel("")
+	await wait(1.2)
+	check("once it is shut the next Lesson comes", hud.lesson.visible and hud._talk.id == "windowsill" and hud._exploring == "")
+	hud._end_talk()
+	hud._talk = talk("almanac")
+	hud._end_talk()
+	hud._queue = [talk("windowsill")]
+	sim.s.lessons.erase("windowsill")
+	await wait(1.2)
+	check("a menu left unopened holds nothing up", hud.lesson.visible and hud._talk.id == "windowsill")
+	hud._end_talk()
+	hud._exploring = ""
+	# Back after time away, what happened meanwhile is not told "at once".
+	var mites := talk("mites")
+	check("a Lesson about something on screen goes first", hud._urgent(mites))
+	hud._stale["mites"] = true
+	check("but not when it happened before the orchard was opened", not hud._urgent(mites))
+	hud._stale.clear()
 	hud._queue.clear()
 	hud.lesson_gap = 0.0
 	# The Graft Bud is on the Sapling, so the view does not draw back from it as for the tree.

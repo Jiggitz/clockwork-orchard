@@ -116,6 +116,9 @@ func setup(w: World) -> void:
 	# The report comes first, so no conversation starts underneath it.
 	if not Game.report.is_empty() and Game.opts.read("gameplay", "report"):
 		show_report(Game.report)
+	# Back after time away: what happened meanwhile is told one thing at a time, after a
+	# breath, and never "at once" (see _check_lessons).
+	_back = not Game.report.is_empty()
 	Game.report = {}
 	refresh()
 	_arrive()
@@ -1253,7 +1256,16 @@ func _come_due(l: Dictionary) -> void:
 
 
 const LESSON_GAP_FROM := 600.0   ## seconds played before taught Lessons are spaced out
-var lesson_gap := 40.0           ## seconds between one talk ending and the next taught Lesson
+var lesson_gap := 60.0           ## the shortest breath, in seconds, between one talk ending and the next taught Lesson
+## The longest breath, as a multiple of the shortest. Rob, 0.0.1.18: "anywhere between
+## 1 minute and 3 minutes", so Lessons do not come like clockwork.
+static var gap_spread := 3.0
+var _gap_roll := 1.0             ## how many times the shortest breath this one lasts, drawn anew each time
+var _back := false               ## this sitting began with Bink's Report, after time away
+var _first_pass := true          ## no Lesson has come due yet in this sitting
+var _stale := {}                 ## Lessons whose moment came before this sitting: id -> true
+var _exploring := ""             ## the menu Bink told of last, until the Keeper has looked it over
+var _explored := false           ## ...and has opened it
 var _talk_ended := -1000000      ## when the last talk ended, in ticks
 
 
@@ -1270,15 +1282,35 @@ func _check_lessons() -> void:
 			if not first.is_empty() and not first.id in sim.s.lessons and not _seen.has(first.id):
 				_come_due(first)
 			_come_due(l)
+			# Whatever was already so when the orchard was opened is not happening "now".
+			if _first_pass:
+				_stale[l.id] = true
+	if _first_pass:
+		_first_pass = false
+		# Coming back, Bink's Report and the Keeper's own first moves come before any Lesson.
+		if _back and not _queue.is_empty():
+			_take_breath()
 	_pass_known()
+	# A menu Bink has just told of is the Keeper's to look over: while it is open no other
+	# talk begins, and the breath is counted from when it is shut (Rob, 0.0.1.18: "Don't
+	# give them another lesson until the Almanac is closed").
+	if _exploring != "" and not lesson.visible:
+		if panel_open == _exploring:
+			_explored = true
+			_talk_ended = Time.get_ticks_msec()
+		elif _explored or panel_open != "":
+			_exploring = ""
+	var looking := _exploring != "" and panel_open == _exploring
+	sim.pace.set("hold", looking)
+	if looking:
+		return
 	if not lesson.visible and not veil.visible and not _queue.is_empty():
 		# While Bink is out on an errand, her talks wait for her to come home.
 		# After the first ten minutes, taught Lessons come one at a time with a breath between
 		# them, so a Prune or a Thaw Ring does not bury the player in talk. Story talks never wait.
-		# With more than three waiting (a first Thaw and a first Prune together), the breath is
-		# shorter, so the last of them is not told ten minutes after its moment.
-		var breath := lesson_gap * (0.4 if _queue.size() > 3 else 1.0)
-		var resting: bool = float(sim.s.time) > LESSON_GAP_FROM and Time.get_ticks_msec() - _talk_ended < breath * 1000.0
+		# The breath is a different length each time, and it is also kept after time away,
+		# however early in the game that is.
+		var resting: bool = (float(sim.s.time) > LESSON_GAP_FROM or _back) and Time.get_ticks_msec() - _talk_ended < lesson_gap * _gap_roll * 1000.0
 		# First in line: a Lesson about something on screen now, or one a menu is waiting on.
 		var order: Array = []
 		for i in _queue.size():
@@ -1347,7 +1379,13 @@ func _pass_known() -> void:
 
 ## A Lesson that does not wait its turn: it is about something happening on screen now.
 func _urgent(l: Dictionary) -> bool:
-	return bool(l.get("now", false)) and not unlocks(l)
+	return bool(l.get("now", false)) and not unlocks(l) and not _stale.has(l.id)
+
+
+## Starts the breath before the next taught Lesson: a different length each time.
+func _take_breath() -> void:
+	_talk_ended = Time.get_ticks_msec()
+	_gap_roll = randf_range(1.0, maxf(1.0, gap_spread))
 
 
 ## Does this Lesson bring something new onto the screen (a menu, the Pocket Tools, the harvest
@@ -1603,7 +1641,12 @@ func _end_talk() -> void:
 	if not _replay and not _talk.id in sim.s.lessons:
 		sim.s.lessons.append(_talk.id)
 	if not _replay:
-		_talk_ended = Time.get_ticks_msec()
+		_take_breath()
+		# The menu this Lesson brought out is now the Keeper's to look over.
+		for id: String in MEDAL_LESSON:
+			if MEDAL_LESSON[id] == String(_talk.id):
+				_exploring = id
+				_explored = false
 	lesson.visible = false
 	lesson_text.text = ""
 	if _then.is_valid():
