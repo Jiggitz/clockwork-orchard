@@ -12,6 +12,7 @@ var updater: Updater            ## looks for a newer version of the game; null w
 var _offered := false           ## the player has been told about it, so not again until the next launch
 var tab := "audio"
 var benchmark_said := ""        ## what the last benchmark found, shown once on the Graphics tab
+var covered := false            ## the bug report window is open over the menu, so news of an update waits
 var in_orchard := false         ## opened over a running orchard
 var _f1: Array[int] = []        ## when F1 was last pressed on the main menu, for the dev menu
 var dev_box: Control            ## the developer code box, while it is open
@@ -210,7 +211,7 @@ func show_pause() -> void:
 ## Tells of a newer version, once, and only on the main menu. If the player is elsewhere, or
 ## the first launch's benchmark is running, it waits for the main menu to come back.
 func offer_update() -> void:
-	if updater == null or updater.offer.is_empty() or _offered or page != "main" or not root.visible or dev_box != null:
+	if updater == null or updater.offer.is_empty() or _offered or page != "main" or not root.visible or dev_box != null or covered:
 		return
 	_offered = true
 	show_update()
@@ -731,7 +732,7 @@ func _tab_controls(b: VBoxContainer) -> void:
 		_refresh.append(func() -> void: kb.text = "Press a key..." if _catching == k else key_name(Game.opts.read("controls", k)))
 		_line(b, Settings.KEYS[k], kb)
 	b.add_child(ghost(_b("Reset keys", Game.opts.reset_keys)))
-	b.add_child(para("The mouse does everything else: click a gear to select it, hold the Trunk or any grown branch to wind it, click Fruit to catch it, and use the wheel to move closer. A gamepad works in the menus, and its Start button opens this one.", 820, 15))
+	b.add_child(para("The mouse does everything else: click a gear to select it, hold the Trunk or any grown branch to wind it, click Fruit to catch it, and use the wheel to move closer. A gamepad works in the menus, and its Start button opens this one. F8 opens the bug report window.", 820, 15))
 
 
 static func key_name(k: int) -> String:

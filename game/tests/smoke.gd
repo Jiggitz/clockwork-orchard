@@ -139,7 +139,7 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"sync":
 			await check_sync(sim, hud)
 		_:
-			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, sill, pacing, updates, sync, rings)" % part, false)
+			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, sill, pacing, updates, report, sync, rings)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -1672,7 +1672,7 @@ func check_main_menu() -> void:
 	presets.load("res://export_presets.cfg")
 	var win := ".".join(Array(ver.split(".")).map(func(p: String) -> String: return str(int(p))))
 	check("the build name comes from project.godot (%s), and Windows says the same" % ver, Game.BUILD == Game.CHANNEL + " " + ver and str(presets.get_value("preset.0.options", "application/file_version", "")) == win)
-	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.15" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
+	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.16" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
 	var bink: BinkBody = main.world.bink
 	check("music at 80 is as loud as 30 used to be, and silent at 0", is_equal_approx(Game.slider_gain("Music", 80), 0.30) and Game.slider_gain("Music", 0) == 0.0 and is_equal_approx(Game.slider_gain("Effects", 80), 0.8))
 	check("Bink is a whole cat: bones (%d), coat, two eyes and collar gears" % bink._bones.size(), bink._bones.size() >= 25 and bink._coat.get_shader_parameter("coat") != null and bink._lids.size() == 2 and bink._gears.size() == 3)
@@ -2298,8 +2298,13 @@ func _run() -> void:
 		await check_updates()
 		done()
 		return
+	if Game.args.get("only", "") == "report":
+		await check_report()
+		done()
+		return
 	if not Game.args.has("from_orchard"):
 		await check_main_menu()
+		await check_report()
 		await check_updates()
 		await check_dev()
 		await check_slots()
@@ -4228,6 +4233,84 @@ func check_updates() -> void:
 	menu.updater = null
 	menu._offered = false
 	menu.show_main()
+
+
+# --- Bug reports (--only=report): F8, the window, and sending ----------------------------------
+# The relay is played by a small server on this computer, so no check ever reaches Rob.
+
+func check_report() -> void:
+	var r: BugReport = main.reports
+	var menu: Menu = main.menu
+	var srv: Node = load("res://tests/report_server.gd").new()
+	add_child(srv)
+	r.relay = "http://127.0.0.1:%d/report" % srv.port
+	await wait(0.1)
+	check("the main menu says to press F8", r.hint.is_visible_in_tree() and r.hint.text == "Press F8 to submit a bug report")
+	var full := get_viewport().get_visible_rect()
+	check("the words are whole, in the corner", full.encloses(r.hint.get_global_rect()) and r.hint.get_global_rect().end.x > full.size.x - 40.0)
+	await tap(KEY_F8)
+	check("F8 opens a window that fills the screen, ready to write the subject", r.on and r.root.visible and r.root.get_child(0).get_global_rect().is_equal_approx(full) and r.subject.has_focus() and not r.hint.visible)
+	check("nothing written, nothing to send", r.submit.disabled)
+	for i in 3:
+		await tap(KEY_F1)
+	check("the menus behind it don't hear the keys", menu.dev_box == null)
+	r.subject.text = "Apples"
+	r.text.grab_focus()
+	r.text.insert_text_at_caret("They float.\nEvery time.")
+	await wait(0.1)
+	check("Submit wakes up once there is something to say", not r.submit.disabled)
+	await tap(KEY_ESCAPE)
+	check("Esc closes it, and only it", not r.on and not r.root.visible and menu.page == "main")
+	await tap(KEY_F8)
+	check("what was written is still there", r.on and r.text.text == "They float.\nEvery time." and r.subject.text == "Apples")
+	r.text.text = "x".repeat(BugReport.TEXT_MAX + 1)
+	r._look()
+	check("too long a report can't be sent, and the count says why", r.submit.disabled and r.count.text == "4001 of 4000 letters")
+	r.text.text = "They float.\nEvery time."
+	r._look()
+
+	for bad: Array in [[429, "Please wait a minute"], [503, "could not be delivered"]]:
+		srv.code = bad[0]
+		await press(r.submit)
+		await wait(0.5)
+		check("an answer of %d is told, and the words are kept" % bad[0], r.form.visible and r.note.text.contains(bad[1]) and r.text.text != "" and not r.submit.disabled)
+	r.relay = "http://127.0.0.1:1/report"
+	await press(r.submit)
+	await wait(1.0)
+	check("offline is told, and the words are kept", r.form.visible and r.note.text.contains("internet connection") and r.text.text != "" and not r.submit.disabled)
+	r.relay = "http://127.0.0.1:%d/report" % srv.port
+	srv.code = 200
+	srv.got.clear()
+	await press(r.submit)
+	await wait(0.5)
+	check("a sent report says thank you", r.thanks.is_visible_in_tree() and not r.form.visible and srv.got.size() == 1)
+	var sent: Dictionary = srv.got[0] if srv.got.size() == 1 else {}
+	check("it carries the version, the words and nothing about the player", sent.get("version") == Game.BUILD and sent.get("subject") == "Apples" and sent.get("text") == "They float.\nEvery time." and sent.keys().size() == 5 and sent.has("graphics") and sent.get("level") == "At the main menu")
+	await press(r._done)
+	check("Close goes back to the main menu", not r.on and menu.page == "main")
+	await tap(KEY_F8)
+	check("the next report starts empty", r.form.visible and r.text.text == "" and r.subject.text == "")
+	await press(find("Cancel", r.root))
+	check("Cancel closes it", not r.on)
+
+	# In the orchard: it pauses, and F8 over the pause menu leaves it paused.
+	Game.start({})
+	Game.sim.s.level = 7
+	main._enter()
+	await wait(0.5)
+	check("the orchard says it too, whole", r.hint.is_visible_in_tree() and full.encloses(r.hint.get_global_rect()))
+	await tap(KEY_F8)
+	check("F8 pauses the orchard, and knows the Keeper Level", r.on and Game.paused and r.report().level == "7")
+	await tap(KEY_ESCAPE)
+	check("closing it lets the orchard run on", not Game.paused and menu.page == "")
+	main._open_menu("pause")
+	await tap(KEY_F8)
+	await tap(KEY_ESCAPE)
+	check("over the pause menu, closing it goes back there", Game.paused and menu.page == "pause" and not r.on)
+	main._to_menu()
+	await wait(0.2)
+	srv.queue_free()
+
 
 # --- Bink's ring (--only=rings): everything she names in a Lesson is ringed on screen ---------
 
