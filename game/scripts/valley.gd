@@ -180,10 +180,14 @@ func _mend(b: Dictionary) -> void:
 
 
 ## How many lines the player could hand over right now, for the medallion's badge.
-## The spyglass has something to show: the Thaw has reached the first Stilled Moment.
+## The spyglass has something to show: Hollowmere is open and the Thaw has reached the first Stilled Moment.
 func view_open() -> bool:
 	if int(v.visits) > 0 or not v.moments.is_empty():
 		return true
+	# Not before Hollowmere itself is open (Thaw Ring 1): the Thaw creeps over the nearest
+	# Moment a little ahead of the ring, and nothing about the town may come before the town.
+	if int(sim.s.thaw) < 1:
+		return false
 	for m: Dictionary in cfg.moments:
 		if moment_reached(m.id):
 			return true
