@@ -247,7 +247,7 @@ func _cast(dir: String) -> void:
 
 
 ## Bink's full 3D model (0.0.1.13): from the game's own camera, then close up in every pose
-## she has: standing, sitting, mid-hop, trotting, talking, and each moment of her play.
+## she has: standing, sitting, leaping, walking, talking, and each moment of her play.
 ## --poses=a,b picks some of them.
 func _bink(dir: String, hud: Hud) -> void:
 	var w: World = main.world
@@ -272,7 +272,7 @@ func _bink(dir: String, hud: Hud) -> void:
 	w.add_child(cam)
 	cam.make_current()
 	# name, pose (or ""), sitting, seconds to settle, extra
-	var all := [["stand", "", 0.0, 1.2, ""], ["blink", "", 0.0, 1.2, "blink"], ["sit", "", 1.0, 1.6, ""], ["hop", "", 0.0, 0.2, "hop"], ["trot-a", "", 0.0, 0.6, "trot0"], ["trot-b", "", 0.0, 0.6, "trot1"],
+	var all := [["stand", "", 0.0, 1.2, ""], ["blink", "", 0.0, 1.2, "blink"], ["sit", "", 1.0, 1.6, ""], ["leap", "", 0.0, 0.2, "leap"], ["land", "", 0.0, 0.2, "land"], ["walk-a", "", 0.0, 0.6, "walk0"], ["walk-b", "", 0.0, 0.6, "walk1"], ["cheer", "", 0.0, 0.2, "cheer"],
 		["talk", "", 1.0, 1.2, "talk"], ["sniff", "sniff", 0.0, 1.4, ""], ["look-back", "look_back", 0.0, 1.4, ""], ["crouch", "crouch", 0.0, 1.4, ""],
 		["bat", "bat", 0.0, 0.5, ""], ["watch-up", "watch_up", 1.0, 1.5, ""], ["swat-up", "swat_up", 1.0, 1.35, ""], ["sit-tuck", "sit_tuck", 1.0, 1.6, ""],
 		["knead", "knead", 1.0, 1.5, ""], ["stretch", "stretch", 0.0, 1.4, ""], ["yawn", "yawn", 1.0, 1.0, ""], ["wash", "wash", 1.0, 1.8, ""],
@@ -283,27 +283,33 @@ func _bink(dir: String, hud: Hud) -> void:
 			continue
 		get_tree().paused = false
 		play.stop()
-		play.extra = {}
 		b.talking = q[4] == "talk"
 		b.hold(q[2] > 0.5, 0)
-		b._walk = 0.0
 		if q[1] != "":
 			play.running = "shot"
-			play.feet = b.position + Vector3(0, BinkBody.STAND, 0)
 			play._steps = [{"k": "pose", "p": q[1], "t": 2.8 if q[1] in ["stretch", "yawn", "bat"] else 1.0e6, "sit": q[2]}]
 			play._st = 0.0
+			play._begun = false
 			if q[1] == "bat":
 				play._steps[0].t = 1.0
 		await get_tree().create_timer(float(q[3])).timeout
+		if q[4] in ["leap", "land"]:
+			# A leap to her next spot, caught stretched out in the air, or as her front paws
+			# come down.
+			b.motion.jump(b._spot(BinkBody.SPOTS[2]), 0.20, 0.3)
+			for n in 400:
+				await get_tree().process_frame
+				if (q[4] == "leap" and b.motion.stage == "air" and b.motion.vel.y < 0.4) or (q[4] == "land" and b.motion.stage == "land"):
+					break
+		elif str(q[4]).begins_with("walk"):
+			b.motion.walk(b._spot(BinkBody.SPOTS[1]), 0.55)
+			await get_tree().create_timer(0.7 if q[4] == "walk0" else 0.95).timeout
+		elif q[4] == "cheer":
+			b.cheer()
+			await get_tree().create_timer(0.55).timeout
 		get_tree().paused = true
-		if q[4] == "hop":
-			b._hop = 0.5
-			b._place(b.angle, 0.13)
-			b._mood_and_parts(0.001, 0.0, 1.0)
-		elif str(q[4]).begins_with("trot"):
-			b._walk = 1.0
-			b._stride = PI * (0.0 if q[4] == "trot0" else 0.5)
-			b._mood_and_parts(0.001, 0.0, 0.0)
+		if false:
+			pass
 		elif q[4] == "talk":
 			b._jaw(1.0)
 		elif q[4] == "blink":
@@ -336,29 +342,38 @@ func _bink_trip(dir: String, b: BinkBody, cam: Camera3D, w: World) -> void:
 	await get_tree().create_timer(1.0).timeout
 	get_tree().paused = true
 	var c := w.cam.global_position
-	var you := atan2(c.x, c.z)
-	var t := 0.0
 	b.away = true
-	var marks := [[0.35, "1-leap-down"], [1.2, "2-trot-out-a"], [1.5, "3-trot-out-b"]]
+	# name, and the moment it waits for
+	var marks := [["1-gather", func() -> bool: return b.motion.verb == "jump" and b.motion.stage == "gather"],
+		["2-leap-down", func() -> bool: return b.motion.flying() and b.motion.vel.y < -0.3],
+		["3-landing", func() -> bool: return b.motion.verb == "jump" and b.motion.stage == "land"],
+		["4-trot-out", func() -> bool: return b.motion.verb == "walk" and b.motion.spd > 1.3]]
 	for m: Array in marks:
-		while t < float(m[0]):
-			b._advance_trip(0.05, you)
-			t += 0.05
+		for n in 600:
+			b.advance(0.033, c)
+			if (m[1] as Callable).call():
+				break
 		var at: Vector3 = b.global_position + Vector3(0, -0.2, 0)
 		cam.look_at_from_position(at + (c - at).normalized() * 3.2, at)
-		await _shot(dir, "bink-trip-%s" % m[1])
-	b._trip = "gone"
+		await _shot(dir, "bink-trip-%s" % m[0])
+	for n in 600:
+		b.advance(0.033, c)
+		if b._trip == "gone":
+			break
+	print("bink trip: gone = %s" % (b._trip == "gone"))
 	b.away = false
-	var walk_s := (b._trip_down.distance_to(b._trip_dir * BinkBody.GONE_AT)) / BinkBody.TROT
-	t = 0.0
-	marks = [[walk_s - 0.6, "4-trot-back"], [walk_s + 0.4, "5-leap-up"], [walk_s + 1.2, "6-home"]]
+	marks = [["5-trot-back", func() -> bool: return b.motion.pos.length() < 5.0],
+		["6-gather", func() -> bool: return b.motion.verb == "jump" and b.motion.stage == "gather"],
+		["7-leap-up", func() -> bool: return b.motion.flying() and b.motion.vel.y < 0.5],
+		["8-home", func() -> bool: return b.is_home() and not b.moving()]]
 	for m: Array in marks:
-		while t < float(m[0]):
-			b._advance_trip(0.05, you)
-			t += 0.05
+		for n in 900:
+			b.advance(0.033, c)
+			if (m[1] as Callable).call():
+				break
 		var at: Vector3 = b.global_position + Vector3(0, -0.2, 0)
 		cam.look_at_from_position(at + (c - at).normalized() * 3.2, at)
-		await _shot(dir, "bink-trip-%s" % m[1])
+		await _shot(dir, "bink-trip-%s" % m[0])
 	print("bink trip: home again = %s" % b.is_home())
 	b.come_home_now()
 	get_tree().paused = false

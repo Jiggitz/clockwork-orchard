@@ -123,6 +123,8 @@ func show_model(who: String) -> void:
 				return
 			_model = scene.instantiate()
 		_stand.add_child(_model)
+		if _model is BinkBody:
+			(_model as BinkBody).on_stand()
 		shown = who
 	if _model == null:
 		return
@@ -143,7 +145,7 @@ func show_model(who: String) -> void:
 
 func _process(dt: float) -> void:
 	if _model is BinkBody:
-		(_model as BinkBody)._mood_and_parts(dt, 0.0, 0.0)
+		(_model as BinkBody)._mood_and_parts(minf(dt, 0.05), 0.0)
 
 
 func triangles() -> int:

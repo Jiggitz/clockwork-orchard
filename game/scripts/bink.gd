@@ -2,12 +2,13 @@ class_name BinkBody
 extends Node3D
 ## Bink's 3D body: a small charcoal cat in brass harness. Since 0.0.1.13 the coat, harness,
 ## whiskers, wind-up key and skeleton are the sculpted model in art/models/bink.glb (a
-## game-weight copy with 25 bones, her face kept fine, her fur grayed and her whiskers
-## matte gray). Built here: the copper-orange glass eyes with their lids, the mouth she
+## game-weight copy, her face kept fine, her fur grayed and her whiskers matte gray; since
+## 0.0.1.18 with 34 bones, so that her back, shoulders, wrists, hocks and toes all bend). Built here: the copper-orange glass eyes with their lids, the mouth she
 ## talks with, and the collar window with its turning gears.
-## The planter bed at the foot of the tree is hers: she stands, leaps from one spot to
-## another, sits down for a while and gets up again. She looks about, blinks, flicks her
-## ears and tail, fluffs up now and then, and talks.
+## The planter bed at the foot of the tree is hers: she stands, strolls or leaps from one
+## spot to another, sits down for a while and gets up again. She looks about, blinks, flicks
+## her ears and tail, fluffs up now and then, and talks.
+## This script decides what she does. How her body does it is scripts/bink_motion.gd.
 
 const MODEL := preload("res://art/models/bink.glb")
 const FURRY := preload("res://shaders/coat.gdshader")
@@ -25,21 +26,12 @@ const GOLD := Color(0.95, 0.66, 0.27)
 const COPPER := Color(0.78, 0.38, 0.18)
 const FUR := Color(0.21, 0.185, 0.185)   ## the fur round her eyes, for the lids
 
-## How far each bone turns when she sits, and how far her hips drop.
-const SITTING := {
-	"hips": Vector3(-0.95, 0, 0),
-	"chest": Vector3(0.40, 0, 0),
-	"head": Vector3(0.50, 0, 0),
-	"front_l": Vector3(0.55, 0, 0),
-	"front_r": Vector3(0.55, 0, 0),
-	"back_l": Vector3(-1.50, 0.22, 0),
-	"back_r": Vector3(-1.50, -0.22, 0),
-	"back_low_l": Vector3(2.40, 0, 0),
-	"back_low_r": Vector3(2.40, 0, 0),
-	"tail0": Vector3(0.95, 0, 0),   # her tail stays up behind her
-}
-const SIT_DROP := -0.253
-const SIT_BACK := 0.0
+## Sitting: her hips come forward and down between her hocks, her chest stays up over
+## her fore paws, and her hind paws step up beside them.
+const SITTING := {"hy": -0.225, "ch": -0.075, "hz": 0.105, "arch": 0.10, "ff": -0.02, "bf": 0.20}
+## The rim of the planter, which her paws may stand on: how far out, and how high.
+const RIM := [Vector2(0.0, 0.968), Vector2(1.05, 0.962), Vector2(1.28, 0.98), Vector2(1.36, 1.03), Vector2(1.41, 1.09), Vector2(1.45, 1.09), Vector2(1.50, 1.03)]
+const EDGE := 1.15            ## where she stands to leap off, fore paws up on the rim
 
 ## How each mood sits: ears turned out, ears laid back, head down, tail lift, eyes shut a
 ## little, brows slanted (frowning is up, pleading is down), and how far her smile curls.
@@ -53,9 +45,9 @@ const MOODS := {
 
 var angle := 2.35            ## which way from the trunk Bink is
 var talking := false         ## set by the HUD while her words are being typed out
-var _from := 2.35
-var _to := 2.35
-var _hop := 1.0
+var motion := BinkMotion.new()
+var perch = null              ## something she is on besides the floor and her planter
+var _plan: Array[Callable] = []   ## what she does next, one movement after another
 var _wait := 8.0
 var _seated := false         ## whether she means to sit
 var _sit := 0.0              ## 1 sitting, 0 on all fours
@@ -70,28 +62,22 @@ var _flick := 0.0            ## an ear flick, and which ear
 var _flick_wait := 3.0
 var _flick_side := 0
 var _open := 0.0             ## how far her mouth is open
-var _look := 0.0             ## which way her head is turned
-var _aim := 0.0              ## where it is turning to; following twice keeps it soft
-var _tilt := 0.0
-var _tilt_aim := 0.0
 var _glance := 0.0           ## a look to one side, and a tilt of the head, now and then
 var _glance_tilt := 0.0
 var _glance_wait := 2.0
 var _chat := 0.0             ## how much she is talking, eased
-var _swing := 0.0            ## where her tail is in its sway
 var _placed := false
-var _yaw_from := 0.0         ## her heading only changes in mid-air, so her feet never slide
-var _yaw_to := 0.0
+var _rear := 0.0             ## seconds left of a glad little rear up on her hind legs
+var _slow := 0.0             ## a slow blink, the way a cat says it is fond of you
+var _slow_wait := 14.0
 var _off := 0.0              ## how long she has been facing well away from you
 var _mood: Array = MOODS.neutral.duplicate()
 var _want: Array = MOODS.neutral
 var _body: Node3D
 var _skel: Skeleton3D
 var _bones := {}
-var _key: Node3D
 var _key_turn := 0.0
 var _window: Node3D
-var _hips := Vector3.ZERO
 var _mouth: Node3D
 var _smile: Node3D
 var _lids: Array[Node3D] = []
@@ -104,15 +90,11 @@ var play: BinkPlay           ## her idle life (scripts/bink_play.gd)
 var _trip_down := Vector3.ZERO
 var away := false            ## set each frame from the errand: whether she should be out
 var _trip := ""              ## "", "out", "gone" or "back"
-var _trip_t := 0.0
 var _trip_dir := Vector3.FORWARD
 var _trip_spot := 2.35
-var _walk := 0.0             ## how much of the walking gait is in her legs
-var _stride := 0.0
 const DOWN_AT := 2.35        ## where she lands on the floor, from the trunk
 const GONE_AT := 15.0        ## far side of the glasshouse, out of view
 const TROT := 1.6            ## metres a second
-const LEAP := 0.85           ## seconds for the leap off the planter or back on
 
 
 func _ready() -> void:
@@ -127,7 +109,8 @@ func _ready() -> void:
 	_skel = model.find_children("*", "Skeleton3D", true, false)[0]
 	for i in _skel.get_bone_count():
 		_bones[String(_skel.get_bone_name(i))] = i
-	_hips = _skel.get_bone_rest(_bones.hips).origin
+	motion.setup(_skel)
+	motion.ground = _ground_at
 	_coat = ShaderMaterial.new()
 	_coat.shader = FURRY
 	for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
@@ -141,9 +124,9 @@ func _ready() -> void:
 		m.extra_cull_margin = 0.5
 	_build_eyes()
 	_build_mouth()
-	_build_key(plain)
 	_build_window(plain)
-	_place(angle, 0.0)
+	motion.put(_spot(angle), 0.0)
+	_follow()
 
 
 # --- Parts --------------------------------------------------------------------------------
@@ -315,12 +298,8 @@ func _curve(points: Array) -> Array:
 	return out
 
 
-func _build_key(_plain: Material) -> void:
-	# The wind-up key is part of the sculpted model and rides on its own bone, so it turns
-	# as one piece: see _turn_key().
-	_key = _on("key")
-
-
+## The wind-up key is part of the sculpted model and rides on its own bone, so it turns as
+## one piece.
 func _turn_key(by: float) -> void:
 	_key_turn = fposmod(_key_turn + by, TAU)
 	_skel.set_bone_pose_rotation(_bones.key, Quaternion(Vector3.UP, _key_turn))
@@ -359,11 +338,12 @@ func _build_window(plain: Material) -> void:
 
 # --- Moving -------------------------------------------------------------------------------
 
-## A glad little hop, if she is up; sitting, she only perks up.
+## Glad: if she is up on her feet she rears up a little, as a cat does to be petted;
+## sitting, she only perks up.
 func cheer() -> void:
 	_cheer = 1.2
-	if _sit <= 0.0 and _hop >= 1.0 and _to == angle:
-		_start_hop(angle)
+	if _sit <= 0.0 and not moving():
+		_rear = 1.3
 
 
 ## A short remark, for lines that aren't typed out.
@@ -375,21 +355,66 @@ func feel(mood: String) -> void:
 	_want = MOODS.get(mood, MOODS.neutral)
 
 
-## Every so often she leaps to another spot, sits down, or gets up.
+## On a flat stand by herself, at her node's own middle: the cast viewer and pictures.
+func on_stand() -> void:
+	motion.ground = Callable()
+	motion.put(Vector3.ZERO, 0.0)
+
+
+## Whether she is in the middle of getting somewhere.
+func moving() -> bool:
+	return motion.busy() or not _plan.is_empty()
+
+
+## Up on her planter, not down on the floor.
+func on_bed() -> bool:
+	return motion.pos.y > 0.5
+
+
+## Height of whatever is under a paw: the bed and its brass rim, a perch, or the floor.
+func _ground_at(p: Vector3) -> float:
+	var r := Vector2(p.x, p.z).length()
+	if perch != null and Vector2(p.x - perch.x, p.z - perch.z).length() < 0.5:
+		return perch.y
+	if r > RIM[-1].x:
+		return 0.0
+	for i in range(1, RIM.size()):
+		if r <= RIM[i].x:
+			return lerpf(RIM[i - 1].y, RIM[i].y, (r - RIM[i - 1].x) / (RIM[i].x - RIM[i - 1].x))
+	return SPOT_Y
+
+
+## Off the planter and onto the floor: up to the rim, a look down, and over.
+func leap_down(to: Vector3, hurry := false) -> void:
+	var out := Vector3(to.x, 0, to.z).normalized()
+	var edge := out * EDGE + Vector3(0, SPOT_Y, 0)
+	_plan = [motion.walk.bind(edge, 1.2 if hurry else 0.75), motion.jump.bind(to, 0.27, 0.2 if hurry else 0.42)]
+
+
+## Up onto the planter, coming round in the air to land along it.
+func leap_home(spot: float, you: float, hurry := false) -> void:
+	var out := atan2(cos(spot), sin(spot))
+	var want := you + TURN
+	var along := out + PI * 0.5
+	if absf(angle_difference(along, want)) > PI * 0.5:
+		along = out - PI * 0.5
+	along = lerp_angle(along, want, 0.35)
+	_plan = [motion.jump.bind(_spot(spot), 0.36, 0.26 if hurry else 0.5, along), func() -> void: angle = spot, motion.turn.bind(want)]
+
+
+## Every so often she goes to another spot, sits down, or gets up.
 func _wander(dt: float, you: float) -> void:
-	if _hop < 1.0:
-		_hop = minf(1.0, _hop + dt * (1.9 if _to == _from else 1.45))
-		angle = lerpf(_from, _to, smoothstep(0.14, 0.86, _hop)) if _hop < 1.0 else _to
+	if moving() or _rear > 0.0:
 		return
-	# The view has moved round to her side: one small hop to face it again.
-	_off = _off + dt if absf(angle_difference(rotation.y, you + TURN)) > 0.7 else 0.0
+	# The view has moved round to her side: she steps round to face it again.
+	_off = _off + dt if absf(angle_difference(motion.yaw, you + TURN)) > 0.7 else 0.0
 	_wait -= dt
 	if _off > 1.5:
 		if _sit > 0.0:
 			_seated = false
 		else:
-			_yaw_to = you + TURN
-			_start_hop(angle)
+			_off = 0.0
+			motion.turn(you + TURN)
 		return
 	if _wait > 0.0:
 		return
@@ -400,101 +425,99 @@ func _wander(dt: float, you: float) -> void:
 		_seated = true
 		_wait = randf_range(12.0, 22.0)
 	elif _sit <= 0.0:
-		_yaw_to = you + TURN
-		_start_hop(SPOTS.filter(func(p: float) -> bool: return not is_equal_approx(p, angle)).pick_random())
+		_go_to(SPOTS.filter(func(p: float) -> bool: return not is_equal_approx(p, angle)).pick_random(), you)
 		_wait = randf_range(7.0, 13.0)
 
 
-func _start_hop(to: float) -> void:
-	_yaw_from = rotation.y
-	_from = angle
-	_to = to
-	_hop = 0.0
+## Along the planter to another spot: a few steps if it is near, a leap if it is not.
+func _go_to(spot: float, you: float) -> void:
 	_off = 0.0
+	if absf(spot - angle) < 0.6:
+		_plan = [motion.walk.bind(_spot(spot), 0.6)]
+	else:
+		_plan = [motion.jump.bind(_spot(spot), 0.20, 0.5)]
+	_plan.append(func() -> void: angle = spot)
+	_plan.append(motion.turn.bind(you + TURN))
 
 
 ## Screenshots: stays put in one spot, sitting or standing.
 func hold(sitting: bool, spot: int) -> void:
+	_plan.clear()
 	_seated = sitting
 	_sit = float(sitting)
 	angle = SPOTS[spot]
-	_from = angle
-	_to = angle
+	motion.put(_spot(angle), motion.yaw)
+	_follow()
 	_wait = 1.0e9
 
 
 func _spot(a: float) -> Vector3:
-	return Vector3(cos(a) * SPOT_R, 0, sin(a) * SPOT_R)
+	return Vector3(cos(a) * SPOT_R, SPOT_Y, sin(a) * SPOT_R)
 
 
-func _place(a: float, lift: float) -> void:
-	position = Vector3(cos(a) * SPOT_R, SPOT_Y - STAND + lift, sin(a) * SPOT_R)
+## Her node goes where her body has gone.
+func _follow() -> void:
+	position = motion.pos - Vector3(0, STAND, 0)
+	rotation.y = motion.yaw
 
 
-## Turns a bone. SITTING adds its own turn on top as she sits down.
+## Turns a bone that isn't part of how she moves: her ears and jaw.
 func _pose(bone: String, x: float, y := 0.0, z := 0.0) -> void:
-	var q := Quaternion.from_euler(Vector3(x, y, z))
-	if SITTING.has(bone):
-		q = Quaternion.IDENTITY.slerp(Quaternion.from_euler(SITTING[bone]), smoothstep(0.0, 1.0, _sit)) * q
-	if play and play.extra.has(bone):
-		q = q * Quaternion.from_euler(play.extra[bone])
-	_skel.set_bone_pose_rotation(_bones[bone], q)
+	_skel.set_bone_pose_rotation(_bones[bone], Quaternion.from_euler(Vector3(x, y, z)))
 
 
 func advance(dt: float, look_at_pos: Vector3) -> void:
+	# A long frame is taken in short steps, so she never jumps ahead.
+	var n := clampi(ceili(dt / 0.034), 1, 8)
+	for i in n:
+		_advance(minf(dt / n, 0.05), look_at_pos)
+
+
+func _advance(dt: float, look_at_pos: Vector3) -> void:
 	_t += dt
 	_cheer = maxf(0.0, _cheer - dt)
 	_say = maxf(0.0, _say - dt)
-	var to := look_at_pos - global_position
+	_rear = maxf(0.0, _rear - dt)
+	var here: Vector3 = (get_parent() as Node3D).global_transform * motion.pos if get_parent() is Node3D else motion.pos
+	var to := look_at_pos - here
 	var you := atan2(to.x, to.z)
 	if not _placed:
 		_placed = true
-		_yaw_from = you + TURN
-		_yaw_to = _yaw_from
+		motion.put(_spot(angle), you + TURN)
 	if play:
 		play.tick(dt, you)
-	if away and play and play.running != "":
-		# Sent off in the middle of playing: she sets out from wherever she is.
-		var from_floor := play.on_ground
-		var at := position + Vector3(0, STAND, 0)
-		play.stop()
-		play.on_ground = false
-		if from_floor:
-			_trip_down = Vector3(at.x, 0, at.z)
-			_trip = "floor"
+		if away and play.running != "":
+			# Sent off in the middle of playing: she sets out from wherever she is.
+			play.stop()
+			_plan.clear()
+			motion.halt()
 	if _trip != "" or away:
-		_advance_trip(dt, you)
-		return
-	var air := 0.0
-	if play and play.running != "":
-		air = play.drive(dt, you)
-		_mood_and_parts(dt, you, air)
-		return
-	if play:
-		play.think(dt)
-	_wander(dt, you)
-	var flight := clampf((_hop - 0.14) / 0.72, 0.0, 1.0)
-	air = sin(flight * PI) if _hop < 1.0 else 0.0
-	_place(angle, air * (0.13 if _to == _from else 0.30))
-	_sit = move_toward(_sit, 1.0 if _seated else 0.0, dt * 1.3)
-	# She stands three-quarter on to you and stays put. In a leap she leans into it.
-	var lean := 0.0
-	if _to != _from:
-		var way := _spot(_to) - _spot(_from)
-		lean = clampf(angle_difference(_yaw_to, atan2(way.x, way.z)), -0.45, 0.45)
-	rotation.y = lerp_angle(_yaw_from, _yaw_to, smoothstep(0.0, 1.0, flight)) + lean * air * air
-	if _hop >= 1.0:
-		rotation.y = _yaw_to
-		_yaw_from = _yaw_to
-	_mood_and_parts(dt, you, air)
+		_advance_trip(you)
+		if _trip == "gone":
+			return
+	elif play and play.running != "":
+		play.drive(dt, you)
+	else:
+		if play:
+			play.think(dt)
+		_wander(dt, you)
+		_sit = move_toward(_sit, 1.0 if _seated and not moving() else 0.0, dt * 1.5)
+	if not _plan.is_empty() and not motion.busy() and _sit < 0.35:
+		(_plan.pop_front() as Callable).call()
+	_mood_and_parts(dt, you)
+	_follow()
 
 
-func _mood_and_parts(dt: float, you: float, air: float) -> void:
+## Everything about her but where she is: used by the cast viewer too.
+func _mood_and_parts(dt: float, you: float) -> void:
 	for i in _mood.size():
 		_mood[i] = lerpf(_mood[i], _want[i], 1.0 - exp(-dt * 6.0))
-	_advance_body(air)
+	_ask_body()
 	_advance_head(dt, you)
-	_advance_tail(dt, air)
+	_ask_tail()
+	motion.step(dt)
+	# The collar window hangs plumb whichever way her chest tips.
+	_window.rotation.x = motion.chest_pitch * 0.85
 	_turn_key(dt * (0.9 + smoothstep(0.0, 1.2, _cheer) * 3.0 + (play.key_spin if play else 0.0)))
 	for i in _gears.size():
 		_gears[i].rotation.z += dt * [1.5, -2.0, 2.8][i]
@@ -515,147 +538,102 @@ func hit_center() -> Vector3:
 func come_home_now() -> void:
 	if play:
 		play.stop()
-		play.on_ground = false
-		play.extra.clear()
 	away = false
 	_trip = ""
-	_walk = 0.0
+	_plan.clear()
+	perch = null
+	_sit = 0.0
+	_rear = 0.0
 	visible = true
-	_hop = 1.0
-	_body.position.y = STAND
+	motion.put(_spot(angle), motion.yaw)
+	_follow()
 
 
 ## Out when the game opens with an errand under way: she is simply not there.
 func leave_now() -> void:
 	_trip_down = _trip_dir * DOWN_AT
+	_plan.clear()
 	away = true
 	_trip = "gone"
 	visible = false
 
 
 ## The errand walk: a leap down, a trot out of sight; then back the same way.
-func _advance_trip(dt: float, you: float) -> void:
-	if _trip == "floor":
-		# Leaving from the floor, mid-game: straight into the walk out.
-		_trip = "out"
-		_trip_t = LEAP
-		_trip_spot = angle
-		_seated = false
-		var side := you + PI * 0.5
-		_trip_dir = (Vector3(sin(side), 0, cos(side)) + Vector3(_trip_down.x, 0, _trip_down.z).normalized() * 0.8).normalized()
-	elif _trip == "" and away:
-		# Pick the way out: off to the side of the view, so she leaves the picture soon.
-		_trip = "out"
-		_trip_t = 0.0
-		_trip_spot = angle
-		_seated = false
-		_sit = 0.0
-		var side := you + PI * 0.5
-		_trip_dir = Vector3(sin(side), 0, cos(side))
-		var out := Vector3(cos(angle), 0, sin(angle))
-		_trip_dir = (_trip_dir + out * 0.8).normalized()
-		_trip_down = _trip_dir * DOWN_AT
-	elif _trip == "gone" and not away:
-		_trip = "back"
-		_trip_t = 0.0
-		visible = true
-	_trip_t += dt
-	var bed := Vector3(cos(_trip_spot) * SPOT_R, SPOT_Y, sin(_trip_spot) * SPOT_R)
-	var down := _trip_down
-	var gone := _trip_dir * GONE_AT
-	var walk_s := down.distance_to(gone) / TROT
-	var at := Vector3.ZERO
-	var head := 0.0
-	var air := 0.0
-	var walking := false
-	var t := _trip_t
+func _advance_trip(you: float) -> void:
+	_seated = false
+	_sit = 0.0
 	match _trip:
+		"":
+			if motion.verb == "jump":
+				return    # in mid-leap: she lands first
+			perch = null
+			_trip = "out"
+			_trip_spot = angle
+			# Pick the way out: off to the side of the view, so she leaves the picture soon.
+			var side := you + PI * 0.5
+			var out := Vector3(cos(angle), 0, sin(angle)) if on_bed() else Vector3(motion.pos.x, 0, motion.pos.z).normalized()
+			_trip_dir = (Vector3(sin(side), 0, cos(side)) + out * 0.8).normalized()
+			_plan.clear()
+			if on_bed():
+				_trip_down = _trip_dir * DOWN_AT
+				leap_down(_trip_down)
+			else:
+				_trip_down = motion.pos
+			_plan.append(motion.walk.bind(_trip_dir * GONE_AT, TROT))
 		"out":
-			if t < LEAP:
-				var k := smoothstep(0.0, 1.0, t / LEAP)
-				air = sin(k * PI)
-				at = bed.lerp(down, k) + Vector3(0, air * 0.55, 0)
-				head = atan2(down.x - bed.x, down.z - bed.z)
-				_hop = 0.14 + 0.72 * k
-			else:
-				_hop = 1.0
-				var k := clampf((t - LEAP) / walk_s, 0.0, 1.0)
-				at = down.lerp(gone, k)
-				head = atan2(_trip_dir.x, _trip_dir.z)
-				walking = true
-				# Gone once she is out of the picture, or at the far glass.
-				var cam := get_viewport().get_camera_3d()
-				var seen := cam != null and cam.is_position_in_frustum(global_position)
-				if k >= 1.0 or (k > 0.15 and not seen):
-					_trip = "gone"
-					visible = false
-					_trip_t = 0.0
-		"back":
-			if t < walk_s:
-				var k := clampf(t / walk_s, 0.0, 1.0)
-				at = gone.lerp(down, k)
-				head = atan2(-_trip_dir.x, -_trip_dir.z)
-				walking = true
-			else:
-				var k := smoothstep(0.0, 1.0, clampf((t - walk_s) / LEAP, 0.0, 1.0))
-				air = sin(k * PI)
-				at = down.lerp(bed, k) + Vector3(0, air * 0.55, 0)
-				head = atan2(bed.x - down.x, bed.z - down.z)
-				_hop = 0.14 + 0.72 * k
-				if k >= 1.0:
-					_trip = ""
-					_hop = 1.0
-					angle = _trip_spot
-					_from = angle
-					_to = angle
-					_yaw_from = you + TURN
-					_yaw_to = _yaw_from
-					_wait = randf_range(3.0, 6.0)
+			# Gone once she is out of the picture, or at the far glass.
+			var far := Vector2(motion.pos.x - _trip_down.x, motion.pos.z - _trip_down.z).length()
+			var cam := get_viewport().get_camera_3d()
+			var seen := cam != null and cam.is_position_in_frustum(global_position)
+			if not on_bed() and motion.verb != "jump" and ((far > 1.9 and not seen) or not moving()):
+				_trip = "gone"
+				visible = false
+				_plan.clear()
+				motion.halt()
 		"gone":
-			return
-	position = at - Vector3(0, STAND, 0)
-	rotation.y = lerp_angle(rotation.y, head, 1.0 - exp(-dt * 10.0))
-	_walk = move_toward(_walk, 1.0 if walking else 0.0, dt * 4.0)
-	_stride += dt * TROT * 5.2
-	for i in _mood.size():
-		_mood[i] = lerpf(_mood[i], _want[i], 1.0 - exp(-dt * 6.0))
-	_advance_body(air)
-	_advance_head(dt, you)
-	_advance_tail(dt, air)
-	_turn_key(dt * 1.6)
-	for i in _gears.size():
-		_gears[i].rotation.z += dt * [1.5, -2.0, 2.8][i]
+			if not away:
+				_trip = "back"
+				visible = true
+				motion.put(_trip_dir * GONE_AT, atan2(-_trip_dir.x, -_trip_dir.z))
+				# Back to just below her spot, round the planter if she left by its side.
+				var foot := Vector3(cos(_trip_spot), 0, sin(_trip_spot)) * DOWN_AT
+				_plan = [motion.walk.bind(_trip_dir * (DOWN_AT + 0.5), TROT), motion.walk.bind(foot, TROT), _up_from_trip.bind(you)]
+		"back":
+			if not moving():
+				_trip = ""
+				angle = _trip_spot
+				_wait = randf_range(3.0, 6.0)
 
 
-## Breathing, and the hop: crouch, spring with legs stretched, land soft.
-func _advance_body(air: float) -> void:
-	var crouch := 0.0
-	if _hop < 1.0:
-		# Squared, so it starts and ends gently.
-		crouch = pow(sin(clampf(_hop / 0.26, 0.0, 1.0) * PI), 2.0) + pow(sin(clampf((_hop - 0.74) / 0.26, 0.0, 1.0) * PI), 2.0)
-		crouch *= 0.6 if _to == _from else 1.0
-	var pitch := 0.0
-	if _hop < 1.0:
-		pitch = cos(clampf((_hop - 0.14) / 0.72, 0.0, 1.0) * PI) * air * air * (0.15 if _to == _from else 0.40)
-		air *= air * (0.35 if _to == _from else 0.85)  # legs and spine ease into it
-	var breath := sin(_t * 2.2)
-	_body.scale = Vector3(1.0 + crouch * 0.05, 1.0 - crouch * 0.13 + breath * 0.006, 1.0 + crouch * 0.05)
-	_pose("hips", -pitch)
-	_skel.set_bone_pose_position(_bones.hips, _hips + Vector3(0, SIT_DROP, SIT_BACK) * smoothstep(0.0, 1.0, _sit))
-	_window.rotation.x = -(float(SITTING.hips.x) + float(SITTING.chest.x)) * 0.85 * _sit
-	_pose("chest", breath * 0.012 - air * 0.06)
-	for s: String in ["l", "r"]:
-		var off := 0.08 if s == "l" else -0.08
-		# The trot: opposite corners swing together, lower legs fold as each paw lifts.
-		var ph := _stride + (0.0 if s == "l" else PI)
-		var swing := sin(ph) * 0.55 * _walk
-		var lift := maxf(0.0, cos(ph)) * 0.6 * _walk
-		var lift_b := maxf(0.0, -cos(ph)) * 0.6 * _walk
-		_pose("front_" + s, -air * (0.75 + off) - crouch * 0.10 + swing)
-		_pose("front_low_" + s, air * 0.35 + crouch * 0.12 - lift)
-		_pose("back_" + s, air * (0.70 - off) - crouch * 0.10 - swing)
-		_pose("back_low_" + s, air * 0.25 + crouch * 0.12 + lift_b)
-	_body.position.y = STAND - (play.drop if play else 0.0) + absf(sin(_stride)) * 0.025 * _walk
+func _up_from_trip(you: float) -> void:
+	leap_home(_trip_spot, you)
+
+
+## The pose asked of her body this frame: standing or sitting, whatever she is playing at,
+## and a glad rear up. The springs in BinkMotion take her there.
+func _ask_body() -> void:
+	motion.want = {}
+	motion.paw_want = {}
+	motion.tail_want = {}
+	motion.tail_tip = 0.0
+	var s := smoothstep(0.0, 1.0, _sit)
+	for k: String in SITTING:
+		motion.want[k] = float(SITTING[k]) * s
+	if play:
+		for k: String in play.pose:
+			motion.want[k] = float(motion.want.get(k, 0.0)) + float(play.pose[k])
+		motion.paw_want = play.paws.duplicate()
+	if _rear > 0.0 and not motion.busy() and _sit <= 0.0:
+		var up := smoothstep(1.3, 1.05, _rear) * smoothstep(0.2, 0.55, _rear)
+		motion.want.ch = float(motion.want.get("ch", 0.0)) + 0.115 * up
+		motion.want.hy = float(motion.want.get("hy", 0.0)) - 0.045 * up
+		motion.want.hz = 0.045 * up
+		motion.want.arch = -0.10 * up
+		motion.want.head_x = -0.15 * up
+		motion.tail_want.high = 1.0
+		if up > 0.2:
+			motion.paw_want[0] = [Vector3(0.060, -0.270, 0.235), 0.7]
+			motion.paw_want[1] = [Vector3(-0.055, -0.245, 0.245), 0.7]
 
 
 func _advance_head(dt: float, you: float) -> void:
@@ -668,21 +646,23 @@ func _advance_head(dt: float, you: float) -> void:
 		_glance_wait = randf_range(3.0, 7.0)
 		_glance = [0.0, 0.0, -0.35, 0.35].pick_random() if not speaking else 0.0
 		_glance_tilt = [0.0, 0.0, -0.12, 0.12].pick_random()
-	var ease_in := 1.0 - exp(-dt * 5.0)
-	var aim := clampf(angle_difference(rotation.y, you) * 0.8 + _glance, -1.0, 1.0)
+	var aim := clampf(angle_difference(motion.yaw, you) * 0.8 + _glance, -1.0, 1.0)
 	var up := 0.0
+	if motion.verb == "walk":
+		# On her way somewhere she looks where she is going, with a glance at you.
+		aim = clampf(motion.yaw_v * 0.25 + _glance * 0.6, -0.6, 0.6)
+		up = 0.05
 	if play and play.gaze_w > 0.01:
 		# Watching something: the cog, a moth, the gear you're winding, Marrow.
 		var g := play.gaze - (global_position + Vector3(0, 0.1, 0))
-		var g_aim := clampf(angle_difference(rotation.y, atan2(g.x, g.z)), -1.2, 1.2)
+		var g_aim := clampf(angle_difference(motion.yaw, atan2(g.x, g.z)), -1.2, 1.2)
 		aim = lerpf(aim, g_aim, play.gaze_w)
-		up = clampf(-atan2(g.y, Vector2(g.x, g.z).length()) * 0.75, -0.85, 0.5) * play.gaze_w
-	_aim = lerpf(_aim, aim, ease_in)
-	_look = lerpf(_look, _aim, ease_in)
-	_tilt_aim = lerpf(_tilt_aim, _glance_tilt, ease_in)
-	_tilt = lerpf(_tilt, _tilt_aim, ease_in)
+		up = lerpf(up, clampf(-atan2(g.y, Vector2(g.x, g.z).length()) * 0.75, -0.85, 0.5), play.gaze_w)
 	var nod := sin(_t * 4.0) * 0.03 * _chat
-	_pose("head", sin(_t * 0.9) * 0.03 + float(_mood[2]) + nod - 0.06 + up, _look, _tilt)
+	var w := motion.want
+	w.head_x = float(w.get("head_x", 0.0)) + sin(_t * 0.9) * 0.03 + float(_mood[2]) + nod - 0.06 + up
+	w.head_y = clampf(float(w.get("head_y", 0.0)) + aim * (play.look_w if play else 1.0), -1.35, 1.35)
+	w.head_z = float(w.get("head_z", 0.0)) + _glance_tilt
 	# Ears: the mood, and a quick flick now and then.
 	_flick_wait -= dt
 	if _flick_wait <= 0.0:
@@ -699,7 +679,14 @@ func _advance_head(dt: float, you: float) -> void:
 		_blink_wait = randf_range(2.2, 6.0)
 		_blink = 1.0
 	_blink = maxf(0.0, _blink - dt * 5.5)
-	var shut := clampf(maxf(maxf(sin(_blink * PI), float(_mood[4])), play.doze if play else 0.0), 0.0, 1.0)
+	# Settled and content, she now and then shuts her eyes slowly at you and opens them.
+	_slow_wait -= dt * (1.0 if _sit >= 1.0 and not speaking else 0.0)
+	if _slow_wait <= 0.0:
+		_slow_wait = randf_range(16.0, 32.0)
+		_slow = 1.0
+	_slow = maxf(0.0, _slow - dt / 1.7)
+	var fond := smoothstep(0.0, 0.35, _slow) * smoothstep(1.0, 0.65, _slow)
+	var shut := clampf(maxf(maxf(maxf(sin(_blink * PI), fond), float(_mood[4])), play.doze if play else 0.0), 0.0, 1.0)
 	for i in 2:
 		_lids[i].rotation = Vector3(lerpf(-0.52, 1.35, shut), 0, float(_mood[5]) * (1.0 if i == 0 else -1.0))
 
@@ -715,17 +702,24 @@ func _jaw(open: float) -> void:
 	_mouth.scale = Vector3(0.6 + open * 0.2 + wide * 0.25, maxf(0.08, open) + wide * 0.75, 1.0)
 
 
-func _advance_tail(dt: float, air: float) -> void:
-	_swing += dt * (1.3 + smoothstep(0.0, 1.2, _cheer) * 1.2)
-	for i in 5:
-		var late := _swing - i * 0.65
-		_pose("tail%d" % i, float(_mood[3]) * 0.3 + (play.tail_up * 0.22 if play else 0.0) - air * 0.12 + sin(late * 0.8) * 0.03, sin(late) * 0.09 * (1.0 + i * 0.25), 0.0)
+## Her tail tells how she is: up when she is glad, low when she is not, out behind at a trot.
+func _ask_tail() -> void:
+	var t := motion.tail_want
+	var mood := float(_mood[3])
+	t.low = maxf(0.0, -mood) * 1.3 + 0.35 * clampf(motion.pace, 0.0, 1.0)
+	t.stream = 0.45 * clampf(motion.pace - 1.0, 0.0, 1.0)
+	t.high = maxf(0.0, mood) * 0.8 + 0.7 * smoothstep(0.0, 0.5, _cheer)
+	if play:
+		for k: String in play.tail:
+			t[k] = float(t.get(k, 0.0)) + float(play.tail[k])
+		motion.tail_tip = play.tail_tip
+	motion.tail_sway = 1.0 + smoothstep(0.0, 1.2, _cheer) * 0.8
 
 
 ## Every so often Bink fluffs up: her coat swells, then settles.
 func _advance_ruffle(dt: float) -> void:
 	_ruffle_wait -= dt
-	if _ruffle_wait <= 0.0 and _hop >= 1.0:
+	if _ruffle_wait <= 0.0 and not moving():
 		_ruffle_wait = randf_range(7.0, 15.0)
 		_ruffle = 1.6
 	_ruffle = maxf(0.0, _ruffle - dt)
