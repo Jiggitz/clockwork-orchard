@@ -47,6 +47,13 @@ Windows file version 0.0.1.18. In progress: entries are added as each piece is m
   - An orchard from an earlier version keeps the hours it had, and new steps add to them, up to 24. One that already held more than 24 keeps that (`hold_kept` and `hold_least`, save version 5).
   - Bink's Report says when the tree stopped and names the next step that would hold more, and tells times in words ("9 hours and 12 minutes").
   - The numbers are in game/data/balance.json (`mainspring_hold_hours`, `barrel_hours`, `hold_most_hours`, and `hours` on a wheel or building); the rules are `Sim.hold_earned`, `hold_seconds` and `hold_next`. Tests: `--test --from_orchard --only=away`, and tests/saves.gd for older saves.
+- **Bink moves like a cat (Rob: "very stiff and rigid", "her jumps are more like hops"):** what she does, when she does it and what she says are unchanged; how she moves is new.
+  - Her model has 34 joints, up from 25: a back that bends, shoulder blades, wrists, hocks and toes (game/art/models/bink.glb; her shape, fur and brass are untouched). The tools that add them are kept in the project files under models/bink-rig (rerig34.py).
+  - A paw on the ground stays where it was put, and her legs bend to reach it. She walks one paw at a time (hind left, fore left, hind right, fore right) and trots only when she hurries. Turning on the spot, she steps round in pairs.
+  - A leap is a leap: she looks, crouches and gathers (with a wiggle before a pounce), pushes off with her hind legs, stretches out, lands on her front paws first and brings her hind paws in under her. She leaps off her planter from its rim and back up onto it.
+  - Her back curves into a turn, her shoulders roll, her head stays level while her body moves under it, and her tail trails and settles after her. Sitting, stretching, washing, kneading, loafing, curling up and her games are all redone on the new joints. New: a slow blink now and then, a twitch at the tip of her tail, and a small rear up on her hind legs when she cheers.
+  - `scripts/bink_motion.gd` (BinkMotion) is how she moves; `bink.gd` and `bink_play.gd` still say what she does. It costs about 0.3 to 0.5 ms a frame in the cloud's test machine.
+  - Tests: four checks in the smoke test's menu part watch her for ten minutes (no part jolts, no planted paw slides or sinks, every leg reaches its paw, front paws land first, she stays on her planter). `godot --path game --rendering-driver opengl3 -s tests/bink_film.gd -- --do=walk|trot|turn|down|home|spot|trip|sit|<pose>|play:<game> --out=film.png` takes a sheet of frames of any movement and prints how far paws slipped. `--screens --only=bink` has new leap, landing, walk, cheer and errand pictures.
 
 ## Pre Release Beta 0.0.1.17
 
