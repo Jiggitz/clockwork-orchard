@@ -22,6 +22,8 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 
 Windows file version 0.0.1.18. In progress: entries are added as each piece is merged.
 
+- **The Spyglass and Almanac Lessons come when they should (Rob):** a Lesson that points into a menu (Hollowmere, the Almanac, the Workbench and the rest) waits until Bink has told of that menu, so she no longer says "This is the Spyglass View" before Hollowmere is open. The Almanac stays shut until the first thing is found that goes into it (a journal page, a Hallmark, a person, a keepsake, a Stilled Moment or a Stray), and Bink tells of it at once. Her hints about the Almanac wait for that Lesson too. Test: `--only=sync`.
+
 ## Pre Release Beta 0.0.1.17
 
 Windows file version 0.0.1.17.

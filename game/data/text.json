@@ -83,8 +83,8 @@
     { "id": "box",       "title": "Music Boxes", "teach": true, "who": "bink", "stat": "boxes_got", "target": 1, "lines": [
       { "mood": "happy", "text": "A Music Box! I've put it in my Satchel, bottom right. Wind the key and see what's inside.",
         "do": [{ "at": "wind", "stat": "boxes_wound", "more": 1, "hint": "Open Bink's Satchel and wind the Music Box" }] }] },
-    { "id": "almanac",   "title": "The Almanac", "teach": true, "who": "bink", "stat": "pages_new", "target": 1, "lines": [
-      { "mood": "happy", "text": "That page needs somewhere safe to live, {name}. I've stitched us a book for everything we find out. I call it the Almanac!",
+    { "id": "almanac",   "title": "The Almanac", "teach": true, "who": "bink", "stat": "almanac_found", "target": 1, "lines": [
+      { "mood": "happy", "text": "We've found something worth remembering, {name}, and it needs somewhere safe to live. I've stitched us a book for everything we find out. I call it the Almanac!",
         "do": [{ "at": "medal:almanac", "until": "panel:almanac", "hint": "Open the Almanac at the bottom right" }] },
       { "mood": "neutral", "text": "The tabs along the top are its chapters: my lessons, Hallmarks, Ottilie's journal, the story so far, the people we meet, our collections, and the tree itself.", "look": "almanac_tabs" },
       { "mood": "happy", "text": "If you ever forget something I taught you, look under Lessons and I'll tell you again. The rest fills itself in as we go. I've put a Tin Music Box in the Satchel to celebrate!", "look": "tab:lessons" }] },
