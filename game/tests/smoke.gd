@@ -1646,6 +1646,11 @@ func check_0112(sim: Sim, world: World, hud: Hud) -> void:
 		await wait(1.5)
 		play.force("cog")
 		await wait(2.0)
+	# She walks to the rim, gathers herself and leaps (0.0.1.18): give her the time it takes.
+	guard = 0
+	while play.running == "cog" and not play.on_ground and guard < 60:
+		guard += 1
+		await wait(0.1)
 	if play.running != "cog" or not play.on_ground:
 		print("      (she is doing '%s', on the ground: %s, may play: %s)" % [play.running, play.on_ground, play.idle_ok])
 	check("Bink hops down to play with the cog", play.running == "cog" and play.on_ground)
