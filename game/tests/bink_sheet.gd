@@ -44,6 +44,8 @@ func _go() -> void:
 	floor_at.mesh = disc
 	floor_at.position.y = BinkBody.STAND - 0.01
 	bink.add_child(floor_at)
+	bink.on_stand()
+	bink._placed = true
 	await process_frame
 	cam.current = true
 	# mood, camera turn about her, height, distance, what she's doing
@@ -59,15 +61,18 @@ func _go() -> void:
 		for k in 45:
 			bink._wait = 5.0
 			bink._seated = q[4] == "sit"
-			bink._hop = 1.0
 			bink._blink_wait = 5.0
 			bink._blink = 0.0
 			bink._ruffle_wait = 5.0
 			bink.advance(0.033, bink.global_position + Vector3(0, 0.3, 5))
 		if q[4] == "hop":
+			bink._seated = false
 			bink._sit = 0.0
-			bink._hop = 0.5
-			bink.advance(0.001, bink.global_position + Vector3(0, 0.3, 5))
+			bink.motion.jump(bink.motion.pos + BinkMotion.ahead(bink.motion.yaw) * 0.5, 0.2, 0.2)
+			for k in 60:
+				bink.advance(0.016, bink.global_position + Vector3(0, 0.3, 5))
+				if bink.motion.flying() and bink.motion.vel.y < 0.3:
+					break
 		if q[4] == "talk":
 			bink._open = 1.0
 			bink._jaw(1.0)

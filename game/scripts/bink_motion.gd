@@ -99,6 +99,7 @@ var _clock := 0.0
 var _chest_yaw := 0.0
 var _last_dt := 0.016
 var _lean := 0.0
+var _turn_err := 0.0             # how far she still has to turn, this frame
 var _over := [false, false, false, false]   # planted farther off than the leg can follow
 var _heel := [0.0, 0.0, 0.0, 0.0]   # how far each heel is lifted to let its leg reach
 var _walk_left := 0.0
@@ -204,6 +205,7 @@ func grounded() -> bool:
 func step(dt: float) -> void:
 	_last_dt = dt
 	_clock += dt
+	_turn_err = 0.0
 	_move(dt)
 	_paws(dt)
 	_springs(dt)
@@ -237,9 +239,12 @@ func _face(goal: float, rate: float, dt: float) -> float:
 	var lag := 0.0
 	if spd < 0.3:
 		for i in 4:
-			if down[i]:
-				lag = maxf(lag, paw[i].distance_to(_home(i, pos, yaw)))
-	rate = minf(rate, lerpf(rate, 2.0, clampf(1.0 - spd / 0.3, 0.0, 1.0))) * (1.0 - smoothstep(0.04, 0.11, lag))
+			# Only a paw left behind holds her back: one put down ahead is waiting for her.
+			var home := _home(i, pos, yaw)
+			if down[i] and ((paw[i] as Vector3) - home).dot(_home(i, pos, yaw + signf(err) * 0.02) - home) < 0.0:
+				lag = maxf(lag, paw[i].distance_to(home))
+	rate = minf(rate, lerpf(rate, 2.7, clampf(1.0 - spd / 0.3, 0.0, 1.0))) * (1.0 - smoothstep(0.05, 0.13, lag))
+	_turn_err = err
 	yaw_v = lerpf(yaw_v, clampf(err * 6.0, -rate, rate), 1.0 - exp(-dt * 7.0))
 	yaw = wrapf(yaw + yaw_v * dt, -PI, PI)
 	return absf(angle_difference(yaw, goal))
@@ -562,7 +567,10 @@ func _shuffle(dt: float) -> void:
 	for i in 4:
 		if not down[i]:
 			lone = i
-	if up >= 2 or (up == 1 and absf(yaw_v) < 0.5) or (_rest_step > 0.0 and up == 0) or (verb == "jump" and stage == "gather" and _t > float(_j.gather) * 0.5):
+	if up >= 2 or (up == 1 and absf(yaw_v) < 0.5 and absf(_turn_err) < 0.3) or (_rest_step > 0.0 and up == 0) or (verb == "jump" and stage == "gather" and _t > float(_j.gather) * 0.5):
+		return
+	# Its partner goes with it or waits its turn: the other pair must get theirs.
+	if lone >= 0 and float(_st[lone]) > float(_dur[lone]) * 0.4:
 		return
 	var worst := -1
 	var by := 0.026 if absf(yaw_v) < 0.3 else 0.035
@@ -570,6 +578,11 @@ func _shuffle(dt: float) -> void:
 		if not down[i] or (lone >= 0 and i != 3 - lone) or (i < 2 and (_held[0] > 0.05 or _held[1] > 0.05)):
 			continue
 		var off: float = paw[i].distance_to(_home(i, pos, yaw)) + absf(angle_difference(paw_yaw[i], yaw)) * 0.10
+		# A paw put down ahead of a turn is where it should be.
+		if absf(_turn_err) > 0.05:
+			var home := _home(i, pos, yaw)
+			if ((paw[i] as Vector3) - home).dot(_home(i, pos, yaw + signf(_turn_err) * 0.02) - home) > 0.0:
+				off *= 0.3
 		if _over[i]:
 			off += 1.0
 		if off > by:
@@ -598,7 +611,8 @@ func _swing(i: int, dt: float) -> void:
 		at += ahead(turned) * _travel() * 0.38 * clampf(spd / 0.4, 0.0, 1.0)
 		turned += clampf(yaw_v * 0.12, -0.25, 0.25)
 	else:
-		turned += clampf(yaw_v * 0.10, -0.3, 0.3)
+		# Turning on the spot, each paw is put down a little ahead of the turn.
+		turned += clampf(yaw_v * 0.10, -0.3, 0.3) + clampf(_turn_err * 0.6, -0.25, 0.25)
 	var goal := _home(i, at, turned)
 	var e := s * s * (3.0 - 2.0 * s)
 	var p := (_from[i] as Vector3).lerp(goal, e)
