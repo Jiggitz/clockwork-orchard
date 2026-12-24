@@ -164,6 +164,7 @@ func _unlocks(cfg: Dictionary, talks: Array) -> void:
 	# The things themselves wait too, not only Bink's words.
 	var early = _new()
 	early.s.thaw = 1
+	early.s.prunes = 5
 	early.s.rings.trunk = 60
 	early.pace.talk_ready("grow")
 	early.tick(0.5)
