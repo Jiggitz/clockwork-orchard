@@ -1672,7 +1672,7 @@ func check_main_menu() -> void:
 	presets.load("res://export_presets.cfg")
 	var win := ".".join(Array(ver.split(".")).map(func(p: String) -> String: return str(int(p))))
 	check("the build name comes from project.godot (%s), and Windows says the same" % ver, Game.BUILD == Game.CHANNEL + " " + ver and str(presets.get_value("preset.0.options", "application/file_version", "")) == win)
-	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.16" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
+	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.17" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
 	var bink: BinkBody = main.world.bink
 	check("music at 80 is as loud as 30 used to be, and silent at 0", is_equal_approx(Game.slider_gain("Music", 80), 0.30) and Game.slider_gain("Music", 0) == 0.0 and is_equal_approx(Game.slider_gain("Effects", 80), 0.8))
 	check("Bink is a whole cat: bones (%d), coat, two eyes and collar gears" % bink._bones.size(), bink._bones.size() >= 25 and bink._coat.get_shader_parameter("coat") != null and bink._lids.size() == 2 and bink._gears.size() == 3)
@@ -2116,6 +2116,15 @@ func check_settings() -> void:
 	check("Restore defaults puts this tab back", Game.opts.read("audio", "music") == 80 and s.value == 80.0)
 	await press(menu.root.find_child("Tab_graphics", true, false))
 	await wait(0.1)
+	var order_wrong: Array = []
+	for k: String in Settings.PRESETS.high:
+		var row: Node = menu.root.find_child(k, true, false)
+		if row is HBoxContainer and row.get_child_count() > 1 and row.get_child(0) is Button:
+			var first: String = (row.get_child(0) as Button).text
+			var last: String = (row.get_child(row.get_child_count() - 1) as Button).text
+			if not first in ["Off", "Low"] or not last in ["On", "High", "Ultra", "Fine", "MSAA 4x"]:
+				order_wrong.append("%s: %s to %s" % [k, first, last])
+	check("every Graphics row runs from least on the left to most on the right %s" % [order_wrong], order_wrong.is_empty())
 	await press(in_menu("Low", "preset"))
 	check("a preset moves the rest", Game.opts.read("graphics", "shadows") == "low" and Game.opts.read("graphics", "render_scale") == 75)
 	await press(in_menu("Off", "glow"))

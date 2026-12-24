@@ -562,7 +562,8 @@ func _pick(body: VBoxContainer, text: String, t: String, key: String, options: A
 
 
 func _switch(body: VBoxContainer, text: String, t: String, key: String, hint := "") -> void:
-	_pick(body, text, t, key, [["On", true], ["Off", false]], hint)
+	# On the Graphics tab every row runs from least on the left to most on the right (Rob).
+	_pick(body, text, t, key, [["Off", false], ["On", true]] if t == "graphics" else [["On", true], ["Off", false]], hint)
 
 
 ## Earlier and later buttons around the current answer, for long lists.
