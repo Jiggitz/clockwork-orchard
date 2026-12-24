@@ -777,10 +777,12 @@ func _solve() -> void:
 	var up := "hips"
 	for k in 5:
 		var n := "tail%d" % k
-		# Each length points where its spring has it, and keeps the side of the one before,
-		# so the tail never twists or flips over.
+		# Each length takes the turn of the one before and swings the least it can to point
+		# where its spring has it, so the tail never twists or flips over.
 		var to := _spin(_tail_d[k], -yaw).normalized()
-		_bone(n, up, _turned(_tail_rest[k], Vector3.RIGHT, to, (_q[up] as Quaternion) * Vector3.RIGHT))
+		var was: Vector3 = ((_q[up] as Quaternion) * _tail_rest[k]).normalized()
+		var swing := Quaternion(was, to) if was.dot(to) > -0.999 else Quaternion(Vector3.UP, PI)
+		_bone(n, up, swing * (_q[up] as Quaternion))
 		up = n
 
 
