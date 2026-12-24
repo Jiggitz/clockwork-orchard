@@ -145,6 +145,13 @@ func _process(dt: float) -> void:
 			_spin.rotation.y = _t * 0.9
 
 
+## The seed-works and the emblem hang on the tree, which outlives this view.
+func _exit_tree() -> void:
+	for n: Node3D in [_seed, _emblem]:
+		if is_instance_valid(n):
+			n.queue_free()
+
+
 ## Industry: a small flywheel. Seasons: a wreath of four leaves, one for each season.
 ## Warmth: a little lit lantern.
 func _make_emblem(id: String) -> void:

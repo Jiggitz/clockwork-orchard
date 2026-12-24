@@ -54,6 +54,13 @@ func setup(s: Sim, w: World) -> void:
 	sync()
 
 
+func _exit_tree() -> void:
+	if is_instance_valid(town):
+		town.forget(self)
+	if is_instance_valid(_bell_glint):
+		_bell_glint.queue_free()   # it hangs in the town, not under this view
+
+
 var _brass_mat: StandardMaterial3D
 
 ## Plain brass for the ready-made gear meshes, which carry no colors of their own.
