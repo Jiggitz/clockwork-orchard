@@ -17,6 +17,7 @@ var moment := {}             ## Lesson id -> when its count was first reached, w
 var shown := {}              ## menu -> when its medallion first showed
 var last_chime := ""
 var hasty := false
+var looked_from := -1.0      ## when the keeper began looking over a newly told menu
 var back_at := -1.0          ## when the orchard was opened again after a time away
 var since_back := 0
 var _think := 0.0
@@ -213,6 +214,16 @@ func _do(hud: Hud, id: String) -> void:
 ## An attentive keeper. Leaves alone every menu Bink has not told of.
 func _keep(sim: Sim, hud: Hud) -> void:
 	var hd := sim.hands
+	# A menu Bink has just told of is looked over for half a minute and then shut, as a
+	# player would: no talk begins while it is open.
+	if hud._exploring != "" and hud.panel_open == hud._exploring and not hud.lesson.visible:
+		if looked_from < 0.0:
+			looked_from = float(sim.s.time)
+		elif float(sim.s.time) - looked_from > 30.0:
+			hud.toggle_panel("")
+			looked_from = -1.0
+	else:
+		looked_from = -1.0
 	for i in (3 if float(sim.s.time) < 300.0 else 1):
 		hd.strike(0.9 if sim.rng.randf() < 0.8 else 0.5)
 	hd.pump_tap()
