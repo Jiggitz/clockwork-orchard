@@ -341,15 +341,16 @@ func check_tutor(sim: Sim, hud: Hud) -> void:
 	sim.s.time = maxf(float(sim.s.time), Hud.LESSON_GAP_FROM + 1.0)
 	hud.lesson_gap = 3.0
 	hud._talk_ended = Time.get_ticks_msec()
-	sim.s.lessons.erase("tools")   # (one no menu waits on, which would not wait its turn)
-	hud._queue = [talk("tools"), talk("pruned")]
+	sim.s.prunes = maxi(int(sim.s.prunes), 2)
+	sim.s.lessons.erase("windowsill")   # (one nothing waits on, which would not wait its turn)
+	hud._queue = [talk("windowsill"), talk("pruned")]
 	await wait(0.5)
 	check("a story talk does not wait for the breath between Lessons", hud.lesson.visible and hud._talk.id == "pruned")
 	await clear_popups()
 	await wait(0.5)
 	check("a taught Lesson waits for it", not hud.lesson.visible and hud._queue.size() == 1)
 	await wait(3.2)
-	check("and comes when it is over", (hud.lesson.visible and hud._talk.id == "tools") or "tools" in sim.s.lessons)
+	check("and comes when it is over", (hud.lesson.visible and hud._talk.id == "windowsill") or "windowsill" in sim.s.lessons)
 	await clear_popups()
 	hud.lesson_gap = 0.0
 	sim.s.lesson_gifts.erase("fork")
@@ -377,7 +378,12 @@ func check_tutor(sim: Sim, hud: Hud) -> void:
 	check("The Workbench comes due ahead of Lending a hand", order.find("workbench") >= 0 and order.find("workbench") < order.find("bench"))
 	hud._queue = [talk("mites")]
 	await wait(0.5)
-	check("a Lesson about something on screen now does not wait", hud.lesson.visible and hud._talk.id == "mites")
+	check("a Lesson about Rust Mites waits while there are none to flick", not hud.lesson.visible)
+	sim.s.seasons_seen = maxi(int(sim.s.seasons_seen), 1)
+	sim.s.lessons.erase("season")
+	hud._queue = [talk("season")]
+	await wait(0.5)
+	check("a Lesson about something on screen now does not wait", hud.lesson.visible and hud._talk.id == "season")
 	hud.lesson_gap = 0.0
 	hud._queue.clear()
 	await clear_popups()
@@ -4524,7 +4530,7 @@ func check_sync(sim: Sim, hud: Hud) -> void:
 	hud.refresh()
 	check("with Lessons skipped nothing waits for Bink", hud.medals.board.b.visible and hud.medals.movement.b.visible)
 	sim.s.lessons_mode = "teach"
-	check("a Lesson a menu waits on doesn't wait its turn", hud._urgent(hud.lesson_by("board")) and hud._urgent(hud.lesson_by("jewel")) and not hud._urgent(hud.lesson_by("season")))
+	check("a Lesson a menu waits on doesn't wait its turn", hud._urgent(hud.lesson_by("board")) and hud._urgent(hud.lesson_by("jewel")) and not hud._urgent(hud.lesson_by("earned")))
 	# Each menu's Lesson can start while its medallion is hidden, and brings it out at once:
 	# otherwise the Lesson and the medallion wait for each other, or the Lesson passes itself over.
 	var told: Array = sim.s.lessons.duplicate()
@@ -4602,6 +4608,7 @@ func check_sync(sim: Sim, hud: Hud) -> void:
 	sim.s.lessons.erase("jewel")
 	sim.s.lessons_mode = "skip"
 	check("with Lessons skipped her hints don't wait", "jewels" in ids.call())
+	await check_sync_things(sim, hud)
 
 
 ## Rob's 0.0.1.17 notes: the Spyglass Lesson came before Hollowmere was open, and the
@@ -4658,4 +4665,109 @@ func check_sync_0117(sim: Sim, hud: Hud) -> void:
 	check("with Lessons skipped nothing waits", hud._timely(spy))
 	sim.s.lessons = told
 	sim.s.lessons_mode = mode
+	hud.refresh()
+
+
+## 0.0.1.18: things on the screen wait for Bink like the menus do, and a Lesson whose moment
+## has passed waits for the next one.
+func check_sync_things(sim: Sim, hud: Hud) -> void:
+	if hud.lesson.visible:
+		hud._end_talk()
+	var quiet := hold_lessons()
+	sim.s.lessons_mode = "teach"
+	var told: Array = sim.s.lessons.duplicate()
+	# The Pocket Tools and the harvest clocks stay out of sight until their Lessons.
+	sim.s.prunes = maxi(int(sim.s.prunes), 1)
+	sim.s.rings.trunk = maxi(int(sim.s.rings.trunk), 5)
+	for id: String in ["tools", "windfall"]:
+		sim.s.lessons.erase(id)
+	hud.refresh()
+	main.skies_view._advance_bar()
+	hud.harvest.refresh()
+	check("the Pocket Tools are out of sight until Bink tells of them", not main.skies_view._bar.visible)
+	check("and so are the harvest clocks", not hud.harvest.visible)
+	check("their Lessons do not wait their turn", hud._urgent(talk("tools")) and hud._urgent(talk("windfall")))
+	hud._queue.append(talk("windfall"))
+	hud.harvest.refresh()
+	check("the windfall clock comes out as its Lesson comes due", hud.harvest.visible)
+	hud._queue.clear()
+	sim.orchard.o.windfall_ready = true
+	check("the Windfall Lesson comes due with the first basket", sim.stat_of("windfall_known") >= 1.0)
+	hud.start_talk(talk("windfall"))
+	hud.harvest.refresh()
+	await wait(0.4)
+	check("Bink rings the windfall clock itself", hud.guide.visible and hud._resolve("harvest:apple").has("shape") and Rect2(hud.guide.shape.rect).get_center().distance_to(hud._bounds(hud._resolve("harvest:apple").shape).get_center()) < 4.0)
+	hud.lesson_text.visible_ratio = 1.0
+	hud._next_line()
+	await wait(0.3)
+	var had := int(sim.orchard.o.windfalls)
+	await do_step()
+	await wait(0.3)
+	check("and a click in the ring gathers the basket", int(sim.orchard.o.windfalls) == had + 1)
+	hud._end_talk()
+	sim.s.lessons_mode = "skip"
+	sim.s.lessons.erase("tools")
+	main.skies_view._advance_bar()
+	hud.harvest.refresh()
+	check("with Lessons skipped nothing is hidden", main.skies_view._bar.visible and hud.harvest.visible)
+	sim.s.lessons_mode = "teach"
+	# A Lesson whose moment has passed waits for the next one.
+	var kp := sim.keeping
+	var was_open: bool = kp.k.lean_open
+	sim.s.lessons.erase("lean")
+	kp.k.lean_open = false
+	check("the Leaning Lesson waits once the choice has closed", not hud._still_so(talk("lean")))
+	kp.k.lean_open = true
+	check("and is told when it opens again", sim.stat_of("lean_open") >= 1.0 and hud._still_so(talk("lean")))
+	kp.k.lean_open = was_open
+	var season: int = sim.s.season
+	sim.s.rings.bloom = maxi(int(sim.s.rings.bloom), 1)
+	sim.s.total.fruit = maxf(float(sim.s.total.fruit), 5.0)
+	sim.s.season = 2
+	check("autumn's Fruit Lesson is told in autumn", hud._still_so(talk("autumn")) and hud._urgent(talk("autumn")))
+	sim.s.season = 0
+	check("and not in spring", not hud._still_so(talk("autumn")))
+	sim.s.season = season
+	sim.s.level = maxi(int(sim.s.level), 2)
+	check("a count that has been reached never waits", hud._still_so(talk("jewel")))
+	check("a story talk never waits on it", hud._still_so(talk("pruned")))
+	# A long line of Lessons is told with a shorter breath between them.
+	await clear_popups()
+	sim.s.time = maxf(float(sim.s.time), Hud.LESSON_GAP_FROM + 1.0)
+	sim.s.prunes = maxi(int(sim.s.prunes), 2)
+	sim.s.lessons.erase("windowsill")
+	hud.lesson_gap = 5.0
+	hud._talk_ended = Time.get_ticks_msec()
+	hud._queue = [talk("windowsill")]
+	await wait(2.5)
+	check("one Lesson waiting takes the whole breath", not hud.lesson.visible)
+	hud._queue = [talk("windowsill"), talk("windowsill"), talk("windowsill"), talk("windowsill")]
+	hud._talk_ended = Time.get_ticks_msec()
+	await wait(3.2)
+	check("four waiting take a shorter one", hud.lesson.visible and hud._talk.id == "windowsill")
+	hud._end_talk()
+	hud._queue.clear()
+	hud.lesson_gap = 0.0
+	# Reacting Lessons are told at once, not a minute later.
+	for id: String in ["refit", "bench", "seeds", "season", "strays", "strays_knot", "strays_bitter", "windfall", "tools"]:
+		check("'%s' is told while it is fresh" % id, hud._urgent(talk(id)))
+	# On the Hillside, a thing in the glasshouse brings the view home.
+	hud.toggle_panel("")
+	await wait(0.3)
+	if not sim.orchard.planted():
+		sim.orchard.on_prune()
+	if not "hillside" in sim.s.lessons:
+		sim.s.lessons.append("hillside")
+	hud.refresh()
+	hud.toggle_panel("hillside")
+	await wait(1.5)
+	check("(the keeper is out on the Hillside)", main.world.hill_view and hud.panel_open == "hillside")
+	hud._look = "limb:trunk"
+	hud._faced = ""
+	hud._face_look()
+	await wait(1.5)
+	check("Bink pointing at the Trunk from the Hillside brings the view home", hud.panel_open != "hillside" and not main.world.hill_view)
+	hud._look = ""
+	sim.s.lessons = told
+	release_lessons(quiet)
 	hud.refresh()

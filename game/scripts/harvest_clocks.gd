@@ -24,7 +24,7 @@ func setup(h: Hud) -> void:
 
 func refresh() -> void:
 	var orc := hud.sim.orchard
-	visible = hud.sim.begun() and int(hud.sim.s.rings.get("trunk", 0)) > 0
+	visible = hud.sim.begun() and int(hud.sim.s.rings.get("trunk", 0)) > 0 and hud.told_of("harvest")
 	for c in _clocks:
 		if c.id == "apple":
 			c.visible = true
