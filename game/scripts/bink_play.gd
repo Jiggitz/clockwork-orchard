@@ -6,17 +6,20 @@ extends Node3D
 ## (and naps there in the evening), naps in the Fruit Catcher's basket in autumn, stretches,
 ## washes, loafs, watches the mainspring while you wind, and goes to say hello to Marrow.
 ## The moment a lesson starts or you click her, she drops it and hurries back.
-## Lives in the World; drives the BinkBody by its position, heading and a few pose knobs.
+## Lives in the World. It tells the BinkBody where to go and how to hold herself; her body's
+## own motion (scripts/bink_motion.gd) does the walking, leaping and easing in and out.
 
 const GROUND := 0.0
-const DOWN_R := 2.0           ## where she lands from the planter
+const DOWN_R := 2.3           ## where she lands from the planter
 const ZONE_A := [1.75, 2.95]  ## her bit of floor, left of the front of the tree
 const ZONE_R := [2.1, 3.4]
 const LANTERN_A := 2.78
 const LANTERN_R := 3.35
-const TROT := 1.15
-const HURRY := 2.6
-const LEAP := 0.85
+const STROLL := 0.55          ## metres a second, a paw at a time
+const HURRY := 2.1
+## Where her front paws are, standing, from her chest: held paws are placed against this,
+## level with the ground however her chest tips.
+const PAW := [Vector3(0.074, -0.405, 0.190), Vector3(-0.066, -0.405, 0.190)]
 
 var b: BinkBody
 var world: Node3D
@@ -26,29 +29,29 @@ var watch_fast := false
 var marrow: Node3D = null     ## the hillside walker, once there is one
 var quiet := false           ## tests: no play unless asked for
 var running := ""             ## the activity under way, or ""
-var on_ground := false
-var feet := Vector3.ZERO
-var extra := {}               ## bone -> extra turn, eased, read by BinkBody._pose
-var drop := 0.0               ## how far her body sinks (loafing, curling up)
+var on_ground: bool:
+	get:
+		return not b.on_bed()
+var pose := {}                ## how she holds herself: BinkMotion knobs, set each frame
+var paws := {}                ## front paws she is using, and where
+var tail := {}                ## how much of each tail shape
+var tail_tip := 0.0           ## a twitch at its end
+var look_w := 1.0             ## how much of her usual looking about she keeps up
 var doze := 0.0               ## eyes shut
 var yawn := 0.0               ## jaw wide
 var gaze_w := 0.0             ## how much her head follows `gaze` instead of you
 var gaze := Vector3.ZERO
 var key_spin := 0.0
-var tail_up := 0.0
 
 var _steps: Array = []
 var _st := 0.0                ## time in the current step
-var _from := Vector3.ZERO
+var _begun := false           ## whether the step has been set going
 var _cool := 25.0
 var _last := ""
 var _greeted := false
-var _want := {}
-var _want_drop := 0.0
 var _want_doze := 0.0
 var _want_yawn := 0.0
 var _want_gaze := 0.0
-var _want_tail := 0.0
 var _swat_wait := 3.0
 var _swat := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -144,10 +147,6 @@ func _g(a: float, r: float) -> Vector3:
 	return Vector3(cos(a) * r, GROUND, sin(a) * r)
 
 
-func _bed(a: float) -> Vector3:
-	return Vector3(cos(a) * BinkBody.SPOT_R, BinkBody.SPOT_Y, sin(a) * BinkBody.SPOT_R)
-
-
 func _zone() -> Vector3:
 	return _g(_rng.randf_range(ZONE_A[0], ZONE_A[1]), _rng.randf_range(ZONE_R[0], ZONE_R[1]))
 
@@ -196,7 +195,7 @@ func _pick() -> String:
 
 ## Called each frame by BinkBody when she is home and settled on her planter.
 func can_start() -> bool:
-	return idle_ok and running == "" and b._hop >= 1.0 and b._trip == "" and not b.away and b._wait < 1.0e8
+	return idle_ok and running == "" and not b.moving() and b._trip == "" and not b.away and b._wait < 1.0e8
 
 
 func think(dt: float) -> void:
@@ -225,7 +224,6 @@ func start(id: String) -> void:
 	_steps.clear()
 	_st = 0.0
 	b._seated = false
-	feet = b.position + Vector3(0, BinkBody.STAND, 0)
 	var spot: float = b.angle
 	var down := _g(spot, DOWN_R)
 	match id:
@@ -238,11 +236,11 @@ func start(id: String) -> void:
 		"cog":
 			var at := cog.position
 			_steps.append({"k": "leap", "to": down})
-			_steps.append({"k": "walk", "to": at + (down - at).normalized() * 0.55})
+			_steps.append({"k": "walk", "to": at + (down - at).normalized() * 0.95})
 			for i in _rng.randi_range(2, 3):
 				_steps.append({"k": "pose", "p": "crouch", "t": _rng.randf_range(1.2, 2.0), "face": "cog"})
 				_steps.append({"k": "pounce", "to": "cog"})
-				_steps.append({"k": "pose", "p": "bat", "t": 0.7, "face": "cog", "do": "kick_cog"})
+				_steps.append({"k": "pose", "p": "bat", "t": 0.9, "face": "cog", "do": "kick_cog"})
 				_steps.append({"k": "pose", "p": "look", "t": 0.9, "face": "cog"})
 			_steps.append({"k": "pose", "p": "wash", "t": 3.0, "sit": 1.0})
 			_home(spot)
@@ -268,7 +266,7 @@ func start(id: String) -> void:
 					for i in 3:
 						_steps.append({"k": "pose", "p": "crouch", "t": 1.0, "face": "toy"})
 						_steps.append({"k": "pounce", "to": "toy"})
-						_steps.append({"k": "pose", "p": "bat", "t": 0.7, "face": "toy", "do": "kick_toy"})
+						_steps.append({"k": "pose", "p": "bat", "t": 0.9, "face": "toy", "do": "kick_toy"})
 					_steps.append({"k": "pose", "p": "look", "t": 1.0, "face": "toy", "do": "toy_gone"})
 				_:
 					for i in 3:
@@ -279,9 +277,9 @@ func start(id: String) -> void:
 		"key":
 			var c := _zone()
 			_steps.append({"k": "leap", "to": down})
-			_steps.append({"k": "walk", "to": c + Vector3(0.38, 0, 0)})
+			_steps.append({"k": "walk", "to": c + Vector3(0.42, 0, 0)})
 			_steps.append({"k": "pose", "p": "look_back", "t": 1.2})
-			_steps.append({"k": "circle", "c": c, "r": 0.38, "turns": 2.2})
+			_steps.append({"k": "circle", "c": c, "r": 0.42, "turns": 2.2})
 			_steps.append({"k": "pose", "p": "wash", "t": 2.5, "sit": 1.0})
 			_home(spot)
 		"lantern", "lantern_nap":
@@ -306,10 +304,10 @@ func start(id: String) -> void:
 			for k in range(1, 4):
 				_steps.append({"k": "walk", "to": _g(lerpf(a0, a1, k / 4.0), 2.6)})
 			_steps.append({"k": "walk", "to": Vector3(basket.x, 0, basket.z) + side})
-			_steps.append({"k": "leap", "to": basket + Vector3(0, 0.12, 0), "up": 0.35, "t": 0.6})
+			_steps.append({"k": "leap", "to": basket + Vector3(0, 0.12, 0), "up": 0.22, "perch": true})
 			_steps.append({"k": "pose", "p": "curl", "t": _rng.randf_range(18.0, 30.0)})
 			_steps.append({"k": "pose", "p": "stretch", "t": 2.2})
-			_steps.append({"k": "leap", "to": Vector3(basket.x, 0, basket.z) + side, "up": 0.3, "t": 0.6})
+			_steps.append({"k": "leap", "to": Vector3(basket.x, 0, basket.z) + side, "up": 0.14})
 			for k in range(3, 0, -1):
 				_steps.append({"k": "walk", "to": _g(lerpf(a0, a1, k / 4.0), 2.6)})
 			_home(spot)
@@ -320,7 +318,7 @@ func start(id: String) -> void:
 			_steps.append({"k": "walk", "to": dir * 5.2, "speed": 1.6})
 			_steps.append({"k": "pose", "p": "greet", "t": 4.5, "sit": 1.0, "face": "marrow", "do": "chirp"})
 			_steps.append({"k": "walk", "to": down})
-			_steps.append({"k": "leap", "to": _bed(spot)})
+			_steps.append({"k": "home", "spot": spot})
 		"stretch":
 			_steps.append({"k": "pose", "p": "stretch", "t": 2.8})
 			_steps.append({"k": "pose", "p": "yawn", "t": 2.0, "sit": 1.0})
@@ -328,8 +326,6 @@ func start(id: String) -> void:
 		"wash":
 			_steps.append({"k": "pose", "p": "wash", "t": _rng.randf_range(6.0, 9.0), "sit": 1.0})
 			_steps.append({"k": "pose", "p": "wipe", "t": 3.0, "sit": 1.0})
-		"dbg":
-			_steps.append({"k": "pose", "p": "dbg", "t": 1.0e6, "sit": float(Game.args.get("dbg_sit", "0"))})
 		"loaf":
 			_steps.append({"k": "pose", "p": "loaf", "t": _rng.randf_range(18.0, 30.0)})
 			_steps.append({"k": "pose", "p": "stretch", "t": 2.4})
@@ -338,7 +334,7 @@ func start(id: String) -> void:
 
 func _home(spot: float) -> void:
 	_steps.append({"k": "walk", "to": _g(spot, DOWN_R)})
-	_steps.append({"k": "leap", "to": _bed(spot)})
+	_steps.append({"k": "home", "spot": spot})
 
 
 ## A lesson, a talk or a click: drop everything and hurry back.
@@ -346,10 +342,12 @@ func recall() -> void:
 	if running == "" or running == "recall":
 		return
 	_toy_gone()
-	if on_ground:
-		var spot: float = b.angle
-		_steps = [{"k": "walk", "to": _g(spot, DOWN_R), "speed": HURRY}, {"k": "leap", "to": _bed(spot), "t": 0.6}]
+	key_spin = 0.0
+	b._plan.clear()
+	b.motion.halt()
+	if on_ground or b.motion.verb == "jump":
 		running = "recall"
+		_steps = [{"k": "hurry"}]
 		_begin_step()
 	else:
 		_finish()
@@ -359,28 +357,31 @@ func recall() -> void:
 func stop() -> void:
 	_toy_gone()
 	running = ""
+	key_spin = 0.0
 	_steps.clear()
-	_want = {}
-	_want_drop = 0.0
+	_rest_pose()
+
+
+func _rest_pose() -> void:
+	pose = {}
+	paws = {}
+	tail = {}
+	tail_tip = 0.0
+	look_w = 1.0
 	_want_doze = 0.0
 	_want_yawn = 0.0
 	_want_gaze = 0.0
-	_want_tail = 0.0
 
 
 func _finish() -> void:
 	stop()
-	on_ground = false
-	b._hop = 1.0
-	b._from = b.angle
-	b._to = b.angle
 	b._wait = _rng.randf_range(4.0, 8.0)
 	_cool = _rng.randf_range(14.0, 30.0)
 
 
 func _begin_step() -> void:
 	_st = 0.0
-	_from = feet
+	_begun = false
 	if _steps.is_empty():
 		_finish()
 		return
@@ -395,10 +396,10 @@ func _begin_step() -> void:
 func _do(what: String) -> void:
 	match what:
 		"kick_cog":
-			_cog_v = (cog.position - feet).normalized() * _rng.randf_range(0.9, 1.4)
+			_cog_v = (cog.position - b.motion.pos).normalized() * _rng.randf_range(0.9, 1.4)
 			_cog_v = _cog_v.rotated(Vector3.UP, _rng.randf_range(-0.6, 0.6))
 		"kick_toy":
-			_toy_v = (_toy.position - feet).normalized() * _rng.randf_range(0.8, 1.2)
+			_toy_v = (_toy.position - b.motion.pos).normalized() * _rng.randf_range(0.8, 1.2)
 			_toy_v.y = 0.0
 			_toy_v = _toy_v.rotated(Vector3.UP, _rng.randf_range(-0.7, 0.7))
 		"toy_spring", "toy_summer", "toy_autumn", "toy_winter":
@@ -416,12 +417,18 @@ func _do(what: String) -> void:
 					marrow.say(s)
 
 
+## Where to come down so that her front paws land on something.
+func _short_of(p: Vector3) -> Vector3:
+	var d := Vector3(b.motion.pos.x - p.x, 0, b.motion.pos.z - p.z)
+	return Vector3(p.x, 0, p.z) + d.normalized() * 0.27
+
+
 func _target(s: Dictionary) -> Vector3:
 	var to = s.get("to")
 	if to is String:
 		match to:
-			"cog": return cog.position + (feet - cog.position).normalized() * 0.18
-			"toy": return Vector3(_toy.position.x, 0, _toy.position.z) + (feet - Vector3(_toy.position.x, 0, _toy.position.z)).normalized() * 0.15
+			"cog": return _short_of(cog.position)
+			"toy": return _short_of(_toy.position)
 	return to
 
 
@@ -431,101 +438,86 @@ func _face(s: Dictionary) -> Variant:
 		"toy": return _toy.position
 		"lantern": return lantern.position + Vector3(0, 0.2, 0)
 		"marrow": return marrow.global_position + Vector3(0, 1.4, 0) if marrow else null
-		"up": return feet + Vector3(0, 2.0, 0) + _heading_vec() * 0.6
+		"up": return b.motion.pos + Vector3(0, 2.0, 0) + _heading_vec() * 0.6
 	return null
 
 
 func _heading_vec() -> Vector3:
-	return Vector3(sin(b.rotation.y), 0, cos(b.rotation.y))
+	return BinkMotion.ahead(b.motion.yaw)
 
 
-## Drives her for this frame. Returns how high in a leap she is, 0 to 1.
-func drive(dt: float, you: float) -> float:
+## Sets a step going: her body carries it out and says when it is done.
+func _set_going(s: Dictionary, you: float) -> void:
+	var m := b.motion
+	match s.k:
+		"leap":
+			var to := _target(s)
+			if b.on_bed():
+				b.leap_down(to)
+			else:
+				b.perch = to if s.get("perch", false) else b.perch
+				m.jump(to, float(s.get("up", 0.2)), 0.45)
+		"pounce":
+			m.jump(_target(s), 0.13, 0.62, INF, 1.0)
+		"home":
+			b.leap_home(float(s.spot), you)
+		"hurry":
+			# Called back: straight home from wherever she is, or nothing if she is there.
+			if b.on_bed():
+				b.motion.turn(you + BinkBody.TURN)
+			else:
+				var spot: float = b.angle
+				b.leap_home(spot, you, true)
+				b._plan.push_front(m.walk.bind(_g(spot, DOWN_R), HURRY))
+		"walk":
+			m.walk(_target(s), float(s.get("speed", STROLL)))
+		"circle":
+			m.orbit(s.c, float(s.r), float(s.turns), 1.15)
+
+
+## Drives her for this frame.
+func drive(dt: float, you: float) -> void:
 	if _steps.is_empty():
 		_finish()
-		return 0.0
+		return
 	var s: Dictionary = _steps[0]
-	_st += dt
-	var air := 0.0
-	var walking := false
-	var head := b.rotation.y
+	var m := b.motion
+	_rest_pose()
 	var sit_goal := float(s.get("sit", 0.0))
-	_want = {}
-	_want_drop = 0.0
-	_want_doze = 0.0
-	_want_yawn = 0.0
-	_want_gaze = 0.0
-	_want_tail = 0.0
-	match s.k:
-		"leap", "pounce":
-			var dur := float(s.get("t", LEAP if s.k == "leap" else 0.45))
-			var k := smoothstep(0.0, 1.0, clampf(_st / dur, 0.0, 1.0))
-			var to := _target(s)
-			air = sin(k * PI)
-			feet = _from.lerp(to, k) + Vector3(0, air * float(s.get("up", 0.55 if s.k == "leap" else 0.16)), 0)
-			if Vector2(to.x - _from.x, to.z - _from.z).length() > 0.05:
-				head = atan2(to.x - _from.x, to.z - _from.z)
-			b._hop = 0.14 + 0.72 * k
-			sit_goal = 0.0
-			if _st >= dur:
-				feet = to
-				b._hop = 1.0
-				on_ground = to.y < 0.5
-				if not on_ground and running != "basket":
-					# Back on the planter: settled on her spot again.
-					var a := atan2(to.z, to.x)
-					b.angle = a
-					b._yaw_from = you + BinkBody.TURN
-					b._yaw_to = b._yaw_from
-					head = b._yaw_to
-				_next()
-		"walk":
-			var to := _target(s)
-			var sp := float(s.get("speed", HURRY if running == "recall" else TROT))
-			var d := Vector3(to.x - feet.x, 0, to.z - feet.z)
-			walking = true
-			if d.length() < 0.04:
-				_next()
-			else:
-				head = atan2(d.x, d.z)
-				var turn := absf(angle_difference(b.rotation.y, head))
-				feet += d.normalized() * minf(d.length(), sp * dt * (1.0 - clampf(turn - 0.6, 0.0, 0.8)))
-				feet.y = GROUND
-			b._stride += dt * sp * 5.2
-		"circle":
-			var c: Vector3 = s.c
-			var r := float(s.r)
-			var turns := float(s.turns)
-			var dur := turns * TAU * r / 1.9
-			var k := clampf(_st / dur, 0.0, 1.0)
-			var a := k * turns * TAU
-			feet = c + Vector3(cos(a), 0, -sin(a)) * r
-			var tang := Vector3(-sin(a), 0, -cos(a))
-			head = atan2(tang.x, tang.z) + 0.25
-			walking = true
-			b._stride += dt * 2.2 * 5.2
+	if s.k == "pose":
+		_st += dt
+		var f = _face(s)
+		if f != null:
+			gaze = f
+			_want_gaze = 1.0
+			if on_ground and not m.busy() and s.p in ["crouch", "bat", "look", "sniff", "sit_tuck", "watch_up", "greet"] and b._sit < 0.3:
+				var d := Vector3(f.x - m.pos.x, 0, f.z - m.pos.z)
+				if d.length() > 0.12 and absf(angle_difference(m.yaw, atan2(d.x, d.z))) > 0.25:
+					m.turn(atan2(d.x, d.z))
+		_pose(str(s.p), _st, float(s.t))
+		if _st >= float(s.t):
+			_next()
+	else:
+		if not _begun:
+			# She gets to her feet, and lands if she is in the air, before she sets off.
+			if m.verb != "jump" and b._sit < 0.35:
+				_begun = true
+				_set_going(s, you)
+		elif not b.moving():
+			if b.perch != null and m.pos.distance_to(b.perch) > 0.2:
+				b.perch = null
+			key_spin = 0.0
+			_next()
+		if _begun and s.k == "circle":
 			key_spin = 6.0
-			_want = {"head": Vector3(0, 0.9, 0), "tail0": Vector3(0, -0.6, 0)}
-			if _st >= dur:
-				key_spin = 0.0
-				_next()
-		"pose":
-			var f = _face(s)
-			if f != null and on_ground and s.p in ["crouch", "bat", "look", "sniff", "sit_tuck"]:
-				var d := Vector3(f.x - feet.x, 0, f.z - feet.z)
-				if d.length() > 0.05:
-					head = atan2(d.x, d.z)
-			if f != null:
-				gaze = f
-				_want_gaze = 1.0
-			_pose(str(s.p), _st, float(s.t))
-			if _st >= float(s.t):
-				_next()
-	b._walk = move_toward(b._walk, 1.0 if walking else 0.0, dt * 5.0)
-	b._sit = move_toward(b._sit, sit_goal, dt * 1.8)
-	b.position = feet - Vector3(0, BinkBody.STAND, 0)
-	b.rotation.y = lerp_angle(b.rotation.y, head, 1.0 - exp(-dt * 9.0))
-	return air
+			look_w = 0.0
+			pose = {"head_y": 1.05, "head_z": 0.12, "sy": 0.30, "py": -0.10}
+			tail = {"stream": 0.6}
+		elif _begun and s.k == "walk":
+			# Now and then her nose goes down to the floor as she strolls.
+			var n := smoothstep(0.35, 0.8, sin(_t * 0.7)) if running == "wander" else 0.0
+			pose = {"head_x": 0.35 * n, "reach": 0.5 * n}
+	b._sit = move_toward(b._sit, sit_goal if not m.busy() else 0.0, dt * 1.6)
 
 
 func _next() -> void:
@@ -533,142 +525,173 @@ func _next() -> void:
 	_begin_step()
 
 
-## The pose knobs for each kind of moment. e eases in and out over the moment.
+## A front paw lifted from where it stands, by so much.
+func _paw(i: int, by: Vector3, pitch := 0.5) -> void:
+	paws[i] = [PAW[i] + by, pitch]
+
+
+## How she holds herself in each kind of moment. e eases in and out over the moment; the
+## springs in her body do the rest.
 func _pose(p: String, t: float, dur: float) -> void:
 	var e := smoothstep(0.0, 0.35, t) * smoothstep(0.0, 0.35, dur - t)
 	match p:
 		"sniff":
-			_want = {"head": Vector3(0.55, sin(t * 2.0) * 0.25, 0), "chest": Vector3(0.12, 0, 0)}
-			_want_tail = 0.3
+			# Nose to the floor, little nods, working from side to side.
+			pose = {"head_x": 0.42 + 0.05 * sin(t * 11.0), "head_y": sin(t * 1.7) * 0.40, "reach": 1.0, "ch": -0.075, "hy": 0.0, "ff": 0.02}
+			look_w = 0.0
+			tail = {"low": 0.5}
+			tail_tip = 0.5
 		"look":
-			_want = {"head": Vector3(-0.1, sin(t * 0.8) * 0.4, 0.1)}
-			_want_tail = 0.5
+			pose = {"head_x": -0.12, "head_y": sin(t * 0.9) * 0.5, "head_z": sin(t * 0.63) * 0.10, "ch": 0.008}
+			look_w = 0.3
+			tail = {"high": 0.4}
+			tail_tip = 0.7
 		"sit_look":
-			_want = {"head": Vector3(-0.05, sin(t * 0.6) * 0.5, 0)}
-			_want_tail = 0.2
+			pose = {"head_x": -0.08, "head_y": sin(t * 0.7) * 0.6, "head_z": sin(t * 0.5) * 0.12}
+			look_w = 0.3
 		"look_back":
-			_want = {"head": Vector3(0, 1.1 * e, 0.15), "tail0": Vector3(0.4, 0, 0)}
-			_want_tail = 0.8
+			# What is that on my back?
+			pose = {"head_y": 1.25 * e, "head_z": 0.12 * e, "head_x": -0.05, "sy": 0.38 * e, "py": -0.12 * e}
+			look_w = 0.0
+			tail = {"high": 0.7}
+			tail_tip = 1.0
 		"crouch":
-			var w := sin(t * 15.0) * 0.12 * smoothstep(0.3, 0.8, t)
-			_want = {"front_l": Vector3(0.45, 0, 0), "front_r": Vector3(0.45, 0, 0), "front_low_l": Vector3(-0.7, 0, 0), "front_low_r": Vector3(-0.7, 0, 0),
-				"back_l": Vector3(-0.55, 0, 0), "back_r": Vector3(-0.55, 0, 0), "back_low_l": Vector3(1.0, 0, 0), "back_low_r": Vector3(1.0, 0, 0),
-				"hips": Vector3(0, w, w * 0.5), "head": Vector3(-0.2, 0, 0), "tail0": Vector3(-0.3, sin(t * 9.0) * 0.25, 0)}
-			_want_drop = 0.07 * e
+			# Stalking: flat to the floor and quite still, but for the end of her tail.
+			pose = {"hy": -0.165, "ch": -0.175, "arch": -0.04, "ff": 0.045, "bf": 0.03, "head_x": 0.05, "reach": 0.9}
+			look_w = 0.0
+			tail = {"low": 1.0}
+			tail_tip = 1.0
 		"bat":
-			var k := sin(clampf(t / dur, 0.0, 1.0) * PI)
-			_want = {"front_r": Vector3(-1.0 * k, 0, -0.5 * k), "front_low_r": Vector3(-0.8 * k, 0, 0), "head": Vector3(0.3, 0, 0), "chest": Vector3(0.1, 0, 0)}
-			_want_tail = 0.6
+			# Two quick dabs, out and across.
+			var a := sin(clampf(t / dur, 0.0, 1.0) * TAU)
+			var k := pow(absf(a), 0.7)
+			_paw(1, Vector3(-0.02 + 0.07 * a, 0.06 + 0.09 * k, 0.09 + 0.11 * k), 0.1)
+			pose = {"ch": -0.05, "hx": 0.018, "cr": -0.07, "head_x": 0.25, "reach": 0.6}
+			look_w = 0.0
+			tail = {"high": 0.4}
+			tail_tip = 0.8
 		"watch_up":
-			_want = {"head": Vector3(-0.15, 0, 0)}
-			_want_tail = 0.4
+			pose = {"head_x": -0.12, "ch": 0.012}
+			tail_tip = 0.9
 		"swat_up":
-			var k := maxf(0.0, sin(t * 7.0)) * e
-			var side := "front_r" if fmod(t, 1.8) < 0.9 else "front_l"
-			_want = {side: Vector3(-2.0 * k, 0, 0), side.replace("front", "front_low"): Vector3(-0.9 * k, 0, 0), "head": Vector3(-0.4, 0, 0), "chest": Vector3(-0.25 * k, 0, 0)}
-			_want_tail = 0.9
+			# Sitting tall, she reaches up and claps at it, one paw and then the other.
+			var i := 1 if fmod(t, 1.8) < 0.9 else 0
+			var u := fmod(t, 0.9) / 0.9
+			var k := smoothstep(0.0, 0.28, u) * (1.0 - smoothstep(0.62, 0.95, u))
+			var hook := smoothstep(0.28, 0.50, u)
+			var side := -1.0 if i == 1 else 1.0
+			if k * e > 0.12:
+				_paw(i, Vector3(side * (0.02 - 0.07 * hook), 0.48 - 0.10 * hook, 0.09 + 0.07 * hook), -0.5 + 1.1 * hook)
+			pose = {"head_x": -0.30, "ch": 0.045 * k * e, "hz": 0.012 * k, "cr": -0.12 * side * k * e, "arch": -0.06 * k}
+			tail = {"high": 0.3}
+			tail_tip = 1.0
 		"shake":
-			var k := e * exp(-t * 1.2)
-			_want = {"head": Vector3(0, sin(t * 26.0) * 0.45 * k, sin(t * 26.0) * 0.5 * k)}
-			_want_doze = 0.6 * e
+			# From the nose to the tail, as a wet cat does.
+			var k := e * exp(-t * 1.3)
+			var w := sin(t * 27.0) * k
+			pose = {"head_z": w * 1.5, "head_y": sin(t * 27.0 + 0.9) * k * 0.7, "cr": sin(t * 27.0 - 0.9) * k * 0.55, "pr": sin(t * 27.0 - 1.8) * k * 0.4}
+			look_w = 0.0
+			_want_doze = 0.7 * e
 		"sit_tuck":
-			_want = {"tail0": Vector3(0, -0.4, -0.6), "tail1": Vector3(0, -0.5, 0), "tail2": Vector3(0, -0.5, 0), "head": Vector3(-0.05, 0, 0)}
+			# Settled for the evening, with her tail brought round over her paws.
+			pose = {"head_x": 0.02, "ch": -0.012}
+			tail = {"wrap": 1.0}
+			tail_tip = 0.25
 			_want_doze = 0.35 * e
 		"knead":
-			var k := sin(t * 5.0)
-			_want = {"front_l": Vector3(-0.35 * maxf(0.0, k), 0, 0), "front_low_l": Vector3(-0.7 * maxf(0.0, k), 0, 0),
-				"front_r": Vector3(-0.35 * maxf(0.0, -k), 0, 0), "front_low_r": Vector3(-0.7 * maxf(0.0, -k), 0, 0), "head": Vector3(0.15, 0, 0)}
+			var k := sin(t * 4.2)
+			_paw(0, Vector3(0, 0.055 * maxf(0.0, k), 0.03 * maxf(0.0, k)), 0.5)
+			_paw(1, Vector3(0, 0.055 * maxf(0.0, -k), 0.03 * maxf(0.0, -k)), 0.5)
+			pose = {"head_x": 0.16, "cr": 0.05 * k, "ch": -0.012, "hx": 0.006 * k}
+			look_w = 0.4
 			_want_doze = 0.7 * e
 		"stretch":
-			var k := sin(clampf(t / dur, 0.0, 1.0) * PI)
-			_want = {"hips": Vector3(0.45 * k, 0, 0), "chest": Vector3(0.2 * k, 0, 0), "front_l": Vector3(-1.1 * k, 0, 0), "front_r": Vector3(-1.1 * k, 0, 0),
-				"front_low_l": Vector3(0.25 * k, 0, 0), "front_low_r": Vector3(0.25 * k, 0, 0), "head": Vector3(-0.55 * k, 0, 0), "tail0": Vector3(-0.6 * k, 0, 0)}
-			_want_drop = 0.04 * k
-			_want_doze = 0.6 * k
-			_want_yawn = 0.0
+			# Down in front with her paws far out and her hips high; then forward over them,
+			# long in the back, each hind leg trailing.
+			var u := clampf(t / dur, 0.0, 1.0)
+			var bow := smoothstep(0.0, 0.25, u) * (1.0 - smoothstep(0.52, 0.72, u))
+			var rise := smoothstep(0.58, 0.78, u) * (1.0 - smoothstep(0.86, 1.0, u))
+			pose = {"ch": -0.200 * bow + 0.035 * rise, "hy": 0.012 * bow - 0.045 * rise, "hz": -0.055 * bow + 0.060 * rise, "arch": -0.34 * bow - 0.12 * rise,
+				"ff": 0.105 * bow - 0.02 * rise, "bf": -0.07 * rise, "head_x": -0.25 * bow - 0.35 * rise, "reach": 0.4 * bow}
+			look_w = 0.3
+			tail = {"high": bow, "stream": 0.6 * rise}
+			_want_doze = 0.75 * bow
+			_want_yawn = 0.35 * smoothstep(0.2, 0.35, u) * (1.0 - smoothstep(0.45, 0.6, u))
 		"yawn":
-			var k := sin(clampf(t / dur, 0.0, 1.0) * PI)
-			_want = {"head": Vector3(-0.45 * k, 0, 0.1 * k)}
+			var k := pow(sin(clampf(t / dur, 0.0, 1.0) * PI), 1.4)
+			pose = {"head_x": -0.38 * k, "head_z": 0.10 * k, "ch": 0.012 * k}
+			look_w = 1.0 - 0.6 * k
 			_want_yawn = k
 			_want_doze = k
-		"wash", "wipe":
-			var lick := sin(t * 9.0)
-			if p == "wash":
-				_want = {"front_r": Vector3(-1.9, 0, 0), "front_low_r": Vector3(-1.8, 0, 0), "head": Vector3(0.5 + lick * 0.05, -0.2, 0.2), "chest": Vector3(0.05, 0, 0)}
-				_want_yawn = maxf(0.0, lick) * 0.25
-			else:
-				var arc := sin(t * 3.2)
-				_want = {"front_r": Vector3(-1.9 + arc * 0.3, 0.15 + arc * 0.25, 0), "front_low_r": Vector3(-1.9, 0, 0), "head": Vector3(0.25, -0.5, 0.5 + arc * 0.15)}
-			_want_doze = 0.75
-			for k: String in _want:
-				_want[k] = _want[k] * e
+		"wash":
+			# The paw comes up to her tongue; the head does the licking.
+			var lick := sin(t * 7.5)
+			if e > 0.1:
+				_paw(1, Vector3(0.050, 0.445 - 0.008 * lick, 0.165), 1.15)
+			pose = {"head_x": 0.36 + lick * 0.11, "head_y": -0.10, "head_z": 0.16, "cr": -0.06, "ch": -0.006}
+			look_w = 0.0
+			_want_yawn = maxf(0.0, lick) * 0.28 * e
+			_want_doze = 0.75 * e
+		"wipe":
+			# Over the ear and down past the eye, again and again, her head leaning into it.
+			var u := fmod(t, 1.05) / 1.05
+			var over := smoothstep(0.0, 0.35, u) * (1.0 - smoothstep(0.45, 0.95, u))
+			if e > 0.1:
+				_paw(1, Vector3(-0.030 + 0.045 * (1.0 - over), 0.455 + 0.125 * over, 0.150 - 0.055 * over), 0.9)
+			pose = {"head_x": 0.30 + 0.12 * (1.0 - over), "head_y": -0.25, "head_z": 0.30 - 0.16 * over, "cr": -0.06}
+			look_w = 0.0
+			_want_doze = 0.85 * e
 		"loaf", "curl":
-			var breath := sin(t * 1.4) * 0.02
-			_want = {"front_l": Vector3(1.25, 0, 0), "front_r": Vector3(1.25, 0, 0), "front_low_l": Vector3(-2.3, 0, 0), "front_low_r": Vector3(-2.3, 0, 0),
-				"back_l": Vector3(-1.2, 0.25, 0), "back_r": Vector3(-1.2, -0.25, 0), "back_low_l": Vector3(2.3, 0, 0), "back_low_r": Vector3(2.3, 0, 0),
-				"chest": Vector3(breath, 0, 0), "head": Vector3(0.1, 0, 0), "tail0": Vector3(0.3, -0.7, 0), "tail1": Vector3(0, -0.5, 0), "tail2": Vector3(0, -0.4, 0)}
-			_want_drop = 0.17 * e
-			_want_doze = 0.55 * e
+			# Down onto her folded legs, hind end last.
+			var a := smoothstep(0.0, 0.7, t) * smoothstep(0.0, 0.8, dur - t)
+			var h := smoothstep(0.25, 1.1, t) * smoothstep(0.0, 0.5, dur - t)
+			pose = {"ch": -0.225 * a, "hy": -0.225 * h, "arch": 0.05 * a, "ff": -0.035 * a, "bf": 0.055 * h, "head_x": 0.04 * a}
+			look_w = 0.6
+			tail = {"wrap": h}
+			_want_doze = 0.6 * a
 			if p == "curl":
-				_want["head"] = Vector3(0.55, 0.85, 0.35)
-				_want["chest"] = Vector3(breath, 0.35, 0)
-				_want["hips"] = Vector3(0, -0.35, 0)
-				_want["tail0"] = Vector3(0.3, -1.2, 0)
-				_want["tail1"] = Vector3(0, -0.8, 0)
-				_want["tail2"] = Vector3(0, -0.7, 0)
-				_want["tail3"] = Vector3(0, -0.6, 0)
-				_want_drop = 0.2 * e
-				_want_doze = 1.0 * smoothstep(1.0, 3.0, t) * e
-			for k: String in _want:
-				_want[k] = _want[k] * e
-		"dbg":
-			# --play=dbg --dbg=front_r:-2,0,0;head:0.3,0,0 : any pose, for tuning.
-			_want = {}
-			for part: String in str(Game.args.get("dbg", "")).split(";", false):
-				var v := part.get_slice(":", 1).split(",")
-				_want[part.get_slice(":", 0)] = Vector3(float(v[0]), float(v[1]), float(v[2]))
+				# Round to one side, chin down by her hip, tail over her nose.
+				var c := smoothstep(0.9, 2.4, t) * smoothstep(0.0, 1.0, dur - t)
+				pose.sy = -0.75 * c
+				pose.py = 0.40 * c
+				pose.ch = -0.225 * a - 0.012 * c
+				pose.head_y = -1.15 * c
+				pose.head_x = 0.30 * c
+				pose.head_z = 0.22 * c
+				pose.reach = 0.9 * c
+				pose.pr = -0.12 * c
+				look_w = 1.0 - c
+				_want_doze = a * smoothstep(1.0, 3.0, t)
 		"greet":
-			_want = {"head": Vector3(-0.2, 0, 0.15 * sin(t * 1.5)), "tail0": Vector3(-0.8, 0, 0)}
-			_want_tail = 1.0
+			pose = {"head_x": -0.12, "head_z": 0.16 * sin(t * 1.5), "ch": 0.02}
+			tail = {"high": 1.0}
+			tail_tip = 0.8
 
 
-## Every frame, playing or not: eases the pose knobs, moves the toys, and keeps an eye on
-## the gear you're winding.
-func tick(dt: float, you: float) -> void:
+## Every frame, playing or not: eases her eyes and gaze, moves the toys, and keeps an eye
+## on the gear you're winding.
+func tick(dt: float, _you: float) -> void:
 	_t += dt
 	if running == "":
-		_want = {}
-		_want_drop = 0.0
-		_want_doze = 0.0
-		_want_yawn = 0.0
-		_want_tail = 0.0
-		_want_gaze = 0.0
+		_rest_pose()
 		# Watching the mainspring while you wind, and a swipe at it when it really goes.
-		if watch_at != null and b.is_home() and idle_ok:
+		if watch_at != null and b.is_home() and idle_ok and not b.moving():
 			gaze = watch_at
 			_want_gaze = 1.0
+			tail_tip = 0.8
 			_swat_wait -= dt
 			if _swat_wait <= 0.0:
 				_swat_wait = _rng.randf_range(2.5, 6.0) * (0.6 if watch_fast else 1.0)
 				if _rng.randf() < (0.6 if watch_fast else 0.25):
 					_swat = 1.0
-		_swat = maxf(0.0, _swat - dt * 1.6)
-		if _swat > 0.0:
-			var k := sin(_swat * PI)
-			_want = {"front_r": Vector3(-1.3 * k, -0.4 * k, 0), "front_low_r": Vector3(-0.6 * k, 0, 0)}
-	var ease := 1.0 - exp(-dt * 7.0)
-	for k: String in _want:
-		extra[k] = (extra.get(k, Vector3.ZERO) as Vector3).lerp(_want[k], ease)
-	for k: String in extra.keys():
-		if not _want.has(k):
-			extra[k] = (extra[k] as Vector3).lerp(Vector3.ZERO, ease)
-			if (extra[k] as Vector3).length() < 0.002:
-				extra.erase(k)
-	drop = lerpf(drop, _want_drop, ease)
+		_swat = maxf(0.0, _swat - dt * 1.5)
+		if _swat > 0.12 and not b.moving():
+			var k := smoothstep(1.0, 0.7, _swat) * smoothstep(0.12, 0.4, _swat)
+			_paw(1, Vector3(-0.03 + 0.09 * (1.0 - _swat), 0.10 + 0.20 * k, 0.05 + 0.13 * k), 0.0)
+			pose = {"cr": -0.08 * k, "hx": 0.015 * k, "ch": 0.01 * k}
 	doze = lerpf(doze, _want_doze, 1.0 - exp(-dt * 3.0))
-	yawn = lerpf(yawn, _want_yawn, ease)
+	yawn = lerpf(yawn, _want_yawn, 1.0 - exp(-dt * 9.0))
 	gaze_w = lerpf(gaze_w, _want_gaze, 1.0 - exp(-dt * 4.0))
-	tail_up = lerpf(tail_up, _want_tail, ease)
 	_advance_cog(dt)
 	_advance_toy(dt)
 	_advance_lantern()
@@ -714,7 +737,7 @@ func _make_toy(kind: String) -> void:
 			m.albedo_color = Color(1.0, 0.78, 0.86)
 			p.material_override = m
 			_toy.add_child(p)
-			_toy.position = feet + _heading_vec() * 0.5 + Vector3(0, 1.6, 0)
+			_toy.position = b.motion.pos + _heading_vec() * 0.5 + Vector3(0, 1.6, 0)
 		"summer":
 			m.albedo_color = Color(0.95, 0.88, 0.7)
 			m.emission_enabled = true
@@ -729,18 +752,18 @@ func _make_toy(kind: String) -> void:
 				w.material_override = m
 				w.name = "wing_l" if s < 0.0 else "wing_r"
 				_toy.add_child(w)
-			_toy.position = feet + _heading_vec() * 0.4 + Vector3(0, 0.7, 0)
+			_toy.position = b.motion.pos + _heading_vec() * 0.4 + Vector3(0, 0.7, 0)
 		"autumn":
 			var a := MeshInstance3D.new()
 			a.mesh = _apple_mesh
 			a.material_override = _apple_mat
 			a.scale = Vector3.ONE * 0.8
 			_toy.add_child(a)
-			_toy.position = feet + _heading_vec() * 0.45 + Vector3(0, 0.06, 0)
+			_toy.position = b.motion.pos + _heading_vec() * 0.45 + Vector3(0, 0.06, 0)
 		_:
 			_toy.visible = false
 			_toy_kind = "winter"
-			_toy.position = feet + Vector3(0, 2.0, 0)
+			_toy.position = b.motion.pos + Vector3(0, 2.0, 0)
 
 
 func _toy_gone() -> void:
@@ -769,7 +792,7 @@ func _advance_toy(dt: float) -> void:
 				_toy.rotation.x = lerpf(_toy.rotation.x, 0.0, dt * 3.0)
 				_toy.rotation.z = lerpf(_toy.rotation.z, 0.0, dt * 3.0)
 		"summer", "moth_away":
-			var c := feet + _heading_vec() * 0.35 + Vector3(0, 0.75, 0)
+			var c := b.motion.pos + _heading_vec() * 0.35 + Vector3(0, 0.75, 0)
 			var goal := c + Vector3(sin(_toy_t * 1.7) * 0.3, sin(_toy_t * 2.9) * 0.18, sin(_toy_t * 1.1) * 0.25)
 			if _toy_kind == "moth_away":
 				goal = _toy.position + Vector3(0.3, 1.0, -0.2)

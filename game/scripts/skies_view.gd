@@ -214,7 +214,7 @@ func _petal_pos(i: int) -> Vector3:
 
 func _advance_bar() -> void:
 	var sk := sim.skies
-	_bar.visible = sk.tools_open() and not hud._arriving
+	_bar.visible = sk.tools_open() and not hud._arriving and hud.told_of("tools")
 	if not _bar.visible:
 		return
 	for id: String in _tool_b.keys():

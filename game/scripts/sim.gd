@@ -50,6 +50,7 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 		_bring_up_to_date()
 		# Saves already past the first Night Visitor get Turning Point 1 (talk "tp1") on their
 		# next load, since its stat is already met (Rob).
+	pace = StoryPace.new(self)
 	hands = Hands.new(self)
 	skies = Skies.new(self)
 	town = Town.new(self)
@@ -58,7 +59,6 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 	valley = Valley.new(self)
 	strays = Strays.new(self)
 	story = StoryBook.new(self)
-	pace = StoryPace.new(self)
 	for y in YIELDS:
 		net[y] = 0.0
 	for b: String in bal.branch_order:
@@ -67,9 +67,26 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 	recalc()
 
 
+## Parts with the helpers, once this orchard is finished with. Each helper holds the Sim and
+## the Sim holds each helper, so without this neither would ever leave the memory.
+func let_go() -> void:
+	valley.way = null
+	valley.pin = null
+	valley.hearth = null
+	hands = null
+	skies = null
+	town = null
+	orchard = null
+	keeping = null
+	valley = null
+	strays = null
+	story = null
+	pace = null
+
+
 func fresh_state() -> Dictionary:
 	var st := {
-		"v": 4, "time": 0.0, "played": 0.0, "act": 1, "build": "", "yield": {}, "made": {}, "total": {}, "rings": {},
+		"v": 5, "time": 0.0, "played": 0.0, "act": 1, "build": "", "yield": {}, "made": {}, "total": {}, "rings": {},
 		"fittings": [], "schematics": [], "traits": [], "offer": [],
 		"grafts": 0, "prunes": 0, "season": 0, "season_t": 0.0, "seasons_seen": 0,
 		"frost": {}, "ward": 0, "boosts": [], "items": {}, "boxes": {"tin": 0, "copper": 0},
@@ -91,6 +108,9 @@ func fresh_state() -> Dictionary:
 		"bench": {"id": "", "left": 0.0, "total": 0.0}, "bench_helps": 0, "bench_jobs_seen": 0, "sets_seen": 1,
 		"healing": false, "heal_at": 0, "fitted": [], "refits": 0, "fit_bought": 0, "rings_grown": 0,
 		"favor_from": {}, "peak": {},
+		# Away time an orchard from before 0.0.1.18 already had: hours on top of what it has
+		# bought, and the hours it never drops below.
+		"hold_kept": 0.0, "hold_least": 0.0,
 	}
 	for y in YIELDS:
 		st["yield"][y] = 0.0
@@ -131,7 +151,17 @@ func _bring_up_to_date() -> void:
 			if not id in s.fitted:
 				s.fitted.append(id)
 		s.sets_seen = sets_open()
-	s.v = 4
+	if int(s.v) < 5:
+		# Away time was 4 hours, 4 more a Barrel, and longer by the wheels and the Clock Tower
+		# in percent. Those hours are kept, whatever the new count comes to.
+		var had := 4.0 + 4.0 * barrels()
+		for w: Array in [["hold", 0.12], ["barrel", 0.2], ["power_reserve", 0.15]]:
+			had *= 1.0 + float(w[1]) * int(s.skills.get(w[0], 0))
+		if "tower" in s.valley.get("mended", []):
+			had *= 1.15
+		s.hold_least = had
+		s.hold_kept = maxf(0.0, had - hold_earned())
+	s.v = 5
 
 
 # --- Stats -----------------------------------------------------------------
@@ -153,7 +183,7 @@ func recalc() -> void:
 			_apply(f.fx)
 	for k: Dictionary in bal.skills:
 		var r := int(s.skills.get(k.id, 0))
-		if r > 0:
+		if r > 0 and k.has("stat"):
 			_apply({k.stat: 1.0 + float(k.per) * r})
 	if s.get("town", {}).has("medals"):
 		_apply(s.town.medals)
@@ -1062,10 +1092,42 @@ func barrels() -> int:
 	return n
 
 
-## How long the tree keeps ticking while you're away: 4 hours, 4 more for each Mainspring
-## Barrel, and longer still with the Longer Spring skill.
+## Hours of away time bought so far: 1 to start with, then the Longer Spring, Barrel Arbor
+## and Power Reserve wheels, the Mainspring Barrels and the mended Clock Tower (Rob, 0.0.1.18).
+func hold_earned() -> float:
+	var h := float(bal.mainspring_hold_hours) + float(bal.barrel_hours) * barrels()
+	for k: Dictionary in bal.skills:
+		if k.has("hours"):
+			h += float(k.hours) * int(s.skills.get(k.id, 0))
+	for b: Dictionary in bal.valley.buildings:
+		if b.has("hours") and b.id in s.valley.get("mended", []):
+			h += float(b.hours)
+	return h
+
+
+## How long the tree keeps ticking while you're away, up to a whole day. An orchard from
+## before 0.0.1.18 never holds less than it did then, and what it buys adds to that.
 func hold_seconds() -> float:
-	return (float(bal.mainspring_hold_hours) + float(bal.barrel_hours) * barrels()) * 3600.0 * stat("hold")
+	var h := minf(hold_earned() + float(s.hold_kept), float(bal.hold_most_hours))
+	return maxf(h, float(s.hold_least)) * 3600.0
+
+
+## What the Keeper could get next to hold more: {"kind": "wheel", "barrel" or "tower",
+## "name"}, {"kind": "later"} when nothing is open yet, or {} when it holds all it can.
+func hold_next(movement_open := true) -> Dictionary:
+	if hold_seconds() >= float(bal.hold_most_hours) * 3600.0:
+		return {}
+	if movement_open:
+		for k: Dictionary in bal.skills:
+			if k.has("hours") and skill_open(k.id) and int(s.skills.get(k.id, 0)) < int(k.ranks):
+				return {"kind": "wheel", "name": k.name}
+	for f: Dictionary in bal.schematics:
+		if f.fx.has("hold_add") and not f.id in s.schematics and String(s.bench.id) != f.id and schematic_known(f):
+			return {"kind": "barrel", "name": f.name}
+	for b: Dictionary in bal.valley.buildings:
+		if b.has("hours") and valley.stage(b.id) in [1, 2]:
+			return {"kind": "tower", "name": b.name}
+	return {"kind": "later"}
 
 
 ## Runs the tree without its keeper. Returns what it made.
@@ -1114,6 +1176,9 @@ func stat_of(k: String) -> float:
 				if can_draw(f):
 					return 1.0
 			return 0.0
+		# A windfall basket is waiting, or one has been gathered before (an older save).
+		"windfall_known": return 1.0 if bool(orchard.o.windfall_ready) or int(orchard.o.windfalls) > 0 else 0.0
+		"windfalls": return float(orchard.o.windfalls)
 		"healing_told": return 1.0 if s.healing and heal_seasons() <= 3 else 0.0
 		"earn_seen":
 			for f: Dictionary in bal.schematics:
@@ -1154,12 +1219,19 @@ func stat_of(k: String) -> float:
 		"fittings": return s.fittings.size()
 		"schematics": return s.schematics.size() - s.gifted.size() + (1 if bench_busy() else 0)
 		"built": return s.schematics.size() - s.gifted.size()
+		# Everything found so far that is kept in the Almanac: journal pages (not the first
+		# note, which is read on arrival), Hallmarks, people, keepsakes, Stilled Moments
+		# and Strays. The Almanac opens with the first of them. (Story hints are not
+		# counted: Bink files two from the first note, before anything is found.)
+		"almanac_found":
+			return (s.pages.size() - (1 if "note" in s.pages else 0)) + hands.h.hallmarks.size() + s.roots.size() + s.valley.keeps.size() + s.valley.moments.size() + stat_of("strays:found")
 		"pages_new": return s.read.size() - (1 if s.read.has("note") else 0)
 		"first_frost": return 1.0 if int(s.seasons_seen) >= 4 and float(s.frost_max) >= 0.25 else 0.0
 		"gold_star": return 1.0 if "gold_star" in s.trinkets else 0.0
 		"favors": return s.favors.size()
 		"prune_ready": return 1.0 if can_prune() else 0.0
-		"fruit_lesson": return 1.0 if can_fruit() and float(s.total.fruit) >= 1.0 else 0.0
+		# (Only in autumn, while Fruit is ripening and dropping: Bink speaks of it as it happens.)
+		"fruit_lesson": return 1.0 if can_fruit() and float(s.total.fruit) >= 1.0 and season() == "autumn" else 0.0
 		"skies_seen": return s.skies.seen.size() if s.has("skies") else 0.0
 	return float(s.get(k, 0.0))
 
@@ -1458,6 +1530,16 @@ func act() -> int:
 
 static func roman(n: int) -> String:
 	return ["I", "II", "III", "IV", "V"][clampi(n, 1, 5) - 1]
+
+
+## A stretch of time in words: "1 hour", "9 hours and 12 minutes".
+static func span(sec: float) -> String:
+	var m := maxi(1, roundi(sec / 60.0))
+	var parts: Array[String] = []
+	for u: Array in [[m / 60, "hour"], [m % 60, "minute"]]:
+		if u[0] > 0:
+			parts.append("%d %s%s" % [u[0], u[1], "" if u[0] == 1 else "s"])
+	return " and ".join(parts)
 
 
 static func clock(sec: float) -> String:

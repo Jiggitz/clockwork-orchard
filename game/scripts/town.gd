@@ -375,7 +375,7 @@ func _close_trial() -> void:
 
 ## The first autumn after Marrow arrives, and every autumn after.
 func fair_open() -> bool:
-	return "marrow" in sim.s.lessons and sim.season() == "autumn"
+	return "marrow" in sim.s.lessons and sim.season() == "autumn" and sim.pace.may_open("fair")
 
 
 func enter_fair(i: int) -> bool:

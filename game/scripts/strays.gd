@@ -160,7 +160,8 @@ func _on_event(what: String, d: Dictionary) -> void:
 # --- Time ------------------------------------------------------------------------------
 
 func tick(dt: float) -> void:
-	while st.knots.size() < knots_due():
+	# One new thing at a time: the first Knot waits its turn (StoryPace).
+	while st.knots.size() < knots_due() and sim.pace.may_open("strays"):
 		var ask: bool = not spare().is_empty()
 		st.knots.append({"id": "", "grown": 0.0, "wait": float(cfg.first_wait if int(st.found) == 0 else cfg.wild_wait), "ask": ask, "asked": 0.0})
 		if ask:

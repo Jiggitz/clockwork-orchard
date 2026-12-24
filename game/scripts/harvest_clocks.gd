@@ -24,7 +24,7 @@ func setup(h: Hud) -> void:
 
 func refresh() -> void:
 	var orc := hud.sim.orchard
-	visible = hud.sim.begun() and int(hud.sim.s.rings.get("trunk", 0)) > 0
+	visible = hud.sim.begun() and int(hud.sim.s.rings.get("trunk", 0)) > 0 and hud.told_of("harvest")
 	for c in _clocks:
 		if c.id == "apple":
 			c.visible = true
@@ -33,7 +33,9 @@ func refresh() -> void:
 			c.head = "Windfall"
 			c.note = "Ready: gather" if c.is_ready else Sim.clock(orc.windfall_left())
 		else:
-			c.visible = orc.planted()
+			# (The Graft Bud's clock waits for the Lesson that tells of the Sapling, or a
+			# keeper could pick the bud that Lesson is about to ask for.)
+			c.visible = orc.planted() and hud.introduced("orchard")
 			c.is_ready = bool(orc.o.bud_ready)
 			c.frac = 1.0 - orc.bud_left() * orc.sim.stat("bud_speed") / float(orc.cfg.bud_seconds)
 			c.head = "Graft Bud"

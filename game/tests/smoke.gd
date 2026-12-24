@@ -57,6 +57,20 @@ func find(text: String, root: Node) -> Button:
 
 
 ## Clicks through one step of whatever is being said or shown.
+## Hears out every talk that is waiting, as a player does: a Lesson that brings out a menu
+## takes its turn now (0.0.1.18), and no talk begins while a newly told menu is still open.
+func hear_out(most := 120) -> int:
+	var hud: Hud = main.hud
+	var n := 0
+	while (hud.lesson.visible or hud.veil.visible or not hud._queue.is_empty()) and n < most:
+		n += 1
+		if not hud.lesson.visible and hud._exploring != "" and hud.panel_open == hud._exploring:
+			hud.toggle_panel("")
+		await step()
+		await wait(0.1)
+	return n
+
+
 func step() -> void:
 	var hud: Hud = main.hud
 	if hud.lesson.visible and not hud._step.is_empty() and not hud.veil.visible:
@@ -75,6 +89,10 @@ func step() -> void:
 
 ## For --only: set up what each part of the run expects, then run just that part.
 func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
+	# A part jumps a fresh orchard straight to what it needs, so every feature is let open
+	# at once (see the note in the full run). --only=sync and --play keep the turn-taking.
+	if part != "sync":
+		sim.pace.open_all()
 	hud._arriving = false
 	if hud.lesson.visible:
 		hud._end_talk()
@@ -136,10 +154,15 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			await check_windowsill_saves(sim, world, hud)
 		"pacing":
 			await check_pacing(sim, world, hud)
+		"away":
+			check_away_time(hud)
+			hud.toggle_panel("movement")
+			await wait(0.3)
+			await check_movement(sim, hud.panel_body.find_child("Movement", true, false))
 		"sync":
 			await check_sync(sim, hud)
 		_:
-			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, sill, pacing, updates, report, sync, rings)" % part, false)
+			check("--only knows the part '%s' (away, orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, sill, pacing, updates, report, sync, rings)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -218,7 +241,7 @@ func check_orchard(sim: Sim, hud: Hud) -> void:
 	hud.select("")
 	await wait(0.5)
 	# Bink's Sapling lesson may ask for the bud itself: let her finish, then ready a fresh one.
-	await clear_popups()
+	await hear_out()
 	orc.o.bud_ready = true
 	hud.toggle_panel("")
 	hud.select("")
@@ -341,15 +364,16 @@ func check_tutor(sim: Sim, hud: Hud) -> void:
 	sim.s.time = maxf(float(sim.s.time), Hud.LESSON_GAP_FROM + 1.0)
 	hud.lesson_gap = 3.0
 	hud._talk_ended = Time.get_ticks_msec()
-	sim.s.lessons.erase("tools")   # (one no menu waits on, which would not wait its turn)
-	hud._queue = [talk("tools"), talk("pruned")]
+	sim.s.prunes = maxi(int(sim.s.prunes), 2)
+	sim.s.lessons.erase("windowsill")   # (one nothing waits on, which would not wait its turn)
+	hud._queue = [talk("windowsill"), talk("pruned")]
 	await wait(0.5)
 	check("a story talk does not wait for the breath between Lessons", hud.lesson.visible and hud._talk.id == "pruned")
 	await clear_popups()
 	await wait(0.5)
 	check("a taught Lesson waits for it", not hud.lesson.visible and hud._queue.size() == 1)
 	await wait(3.2)
-	check("and comes when it is over", (hud.lesson.visible and hud._talk.id == "tools") or "tools" in sim.s.lessons)
+	check("and comes when it is over", (hud.lesson.visible and hud._talk.id == "windowsill") or "windowsill" in sim.s.lessons)
 	await clear_popups()
 	hud.lesson_gap = 0.0
 	sim.s.lesson_gifts.erase("fork")
@@ -377,7 +401,12 @@ func check_tutor(sim: Sim, hud: Hud) -> void:
 	check("The Workbench comes due ahead of Lending a hand", order.find("workbench") >= 0 and order.find("workbench") < order.find("bench"))
 	hud._queue = [talk("mites")]
 	await wait(0.5)
-	check("a Lesson about something on screen now does not wait", hud.lesson.visible and hud._talk.id == "mites")
+	check("a Lesson about Rust Mites waits while there are none to flick", not hud.lesson.visible)
+	sim.s.seasons_seen = maxi(int(sim.s.seasons_seen), 1)
+	sim.s.lessons.erase("season")
+	hud._queue = [talk("season")]
+	await wait(0.5)
+	check("a Lesson about something on screen now does not wait", hud.lesson.visible and hud._talk.id == "season")
 	hud.lesson_gap = 0.0
 	hud._queue.clear()
 	await clear_popups()
@@ -389,9 +418,9 @@ func check_tutor(sim: Sim, hud: Hud) -> void:
 	hud._seen["pruned"] = true
 	sim.s.pace.due.clear()
 	hud._check_lessons()
-	check("Marrow's arrival is held while the first Prune is not talked over", not hud._seen.has("marrow") and not hud._seen.has("thaw") and BinkHints.due(sim).any(func(d: Dictionary) -> bool: return d.id == "pace_first_prune" and d.tier == BinkHints.SOON))
+	check("Marrow's arrival is held while the first Prune is not talked over", not hud._seen.has("marrow") and hud._seen.has("thaw") and BinkHints.due(sim).any(func(d: Dictionary) -> bool: return d.id == "pace_first_prune" and d.tier == BinkHints.SOON))
 	sim.s.lessons.append("pruned")
-	sim.s.time = float(sim.s.time) + float(sim.bal.pace.slow_most) + 1.0
+	sim.pace.tick(float(sim.bal.pace.slow_most) + 1.0)  # the story's waits count time actually played
 	hud._check_lessons()
 	check("and comes once it is", hud._seen.has("marrow") and hud._seen.has("thaw"))
 	hud._queue.clear()
@@ -741,6 +770,10 @@ func check_hillside(sim: Sim, hud: Hud) -> void:
 	await finish_guiding()
 	orc.o.windfall_ready = true
 	await wait(1.2)
+	await hear_out()
+	orc.o.windfall_ready = true
+	hud.harvest.refresh()
+	await wait(0.2)
 	var gears := float(sim.s.res.gears) if sim.s.has("res") else 0.0
 	var clocks: Array = hud.harvest.get_children()
 	await click((clocks[0] as Control).get_global_rect().get_center())
@@ -815,10 +848,7 @@ func check_0108(sim: Sim, hud: Hud) -> void:
 	var y := sim.box_yields("tin")
 	check("a Tin Music Box holds Gears and the branches' Yields", y.has("gears") and y.has("sap"))
 	# Away time.
-	var hold := sim.hold_seconds()
-	sim.s.schematics.append("barrel_1")
-	sim.recalc()
-	check("a Mainspring Barrel adds 4 hours away", is_equal_approx(sim.hold_seconds() - hold, 4.0 * 3600.0 * sim.stat("hold")))
+	check_away_time(hud)
 	check("31 schematics in all", sim.bal.schematics.size() == 31)
 	# New items.
 	sim.s.frost.bloom = 0.8
@@ -899,6 +929,51 @@ func reply_with(flag: String) -> void:
 			return
 
 
+## Away time (Rob, 0.0.1.18): 1 hour to start with, plain hours from each step, 24 at most,
+## and Bink's Report names what would hold more.
+func check_away_time(hud: Hud) -> void:
+	var a := Sim.new(Game.balance)
+	var got: Array[int] = []
+	var note := func() -> void: got.append(roundi(a.hold_seconds() / 3600.0))
+	note.call()
+	check("before the Movement opens, the report only says there are ways", a.hold_next(false).get("kind", "") == "later")
+	a.s.jewels = 100
+	var named: Array[String] = []
+	for i in 10:
+		var next := a.hold_next()
+		if not next.get("name", "") in named:
+			named.append(str(next.get("name", "")))
+		for k: Dictionary in a.bal.skills:
+			if k.name == next.get("name", ""):
+				a.set_jewel(k.id)
+		note.call()
+	check("the wheels take it from 1 hour to 13, for 18 Jewels %s" % [got], got == ([1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13] as Array[int]) and a.s.jewels == 82)
+	check("each wheel is named in turn %s" % [named], named == (["Longer Spring", "Barrel Arbor", "Power Reserve"] as Array[String]))
+	a.s.prunes = 8
+	a.s.thaw = 2
+	a.hands.h["visitors"] = 1
+	for i in range(1, 6):
+		check("then Mainspring Barrel %d is named" % i, a.hold_next() == {"kind": "barrel", "name": a.schematic_by("barrel_%d" % i).name})
+		a.s.schematics.append("barrel_%d" % i)
+	a.recalc()
+	check("five Barrels make it 23 hours", is_equal_approx(a.hold_seconds(), 23.0 * 3600.0))
+	a.valley.v.lists["tower"] = []
+	a.valley.v.given["tower"] = []
+	check("then the Clock Tower is named", a.hold_next().get("kind", "") == "tower")
+	a.valley.v.mended.append("tower")
+	a.recalc()
+	check("the mended Clock Tower makes it a whole day, and no more is offered", is_equal_approx(a.hold_seconds(), 24.0 * 3600.0) and a.hold_next().is_empty())
+	check("times read as words", Sim.span(3600) == "1 hour" and Sim.span(33120) == "9 hours and 12 minutes" and Sim.span(90) == "2 minutes")
+	# What Bink says on coming back.
+	hud.show_report({"gone": 9.0 * 3600.0, "made": {"gears": 5.0, "sap": 0.0, "oil": 0.0, "blossoms": 0.0, "fruit": 0.0}, "seasons": 0, "frost": false})
+	var said := ""
+	for l: Node in hud.root.find_children("*", "Label", true, false):
+		if (l as Label).text.begins_with("You were away"):
+			said = (l as Label).text
+	check("the report says where the tree stopped and what to do: " + said, said.contains("away for 9 hours.") and said.contains("stopped after that. "))
+	hud.close_modal()
+
+
 ## The Movement: each wheel dearer as it fills, the outer ring a little dearer,
 ## wheels that open from others, every skill doing something real, and a tooltip that says so.
 func check_movement(sim: Sim, dial: MovementDial) -> void:
@@ -920,10 +995,11 @@ func check_movement(sim: Sim, dial: MovementDial) -> void:
 	var dead: Array[String] = []
 	for k: Dictionary in sim.bal.skills:
 		var c := Sim.new(Game.balance)
-		var before := c.stat(k.stat)
+		var worth := func() -> float: return c.hold_seconds() if k.has("hours") else c.stat(k.stat)
+		var before: float = worth.call()
 		c.s.skills[k.id] = 1
 		c.recalc()
-		if is_equal_approx(c.stat(k.stat), before) or not str(k.say).contains("{p}"):
+		if is_equal_approx(worth.call(), before) or not str(k.say).contains("{h}" if k.has("hours") else "{p}"):
 			dead.append(k.id)
 	check("every skill changes the orchard %s" % [dead], dead.is_empty())
 	dial.hovered = "escapement"
@@ -1427,16 +1503,15 @@ func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	sim.s.thaw = maxi(int(sim.s.thaw), 1)
 	sim.skies.start_sky("wind", 900.0)
 	await wait(0.3)
-	var g := 0
-	while (hud.lesson.visible or hud.veil.visible or not hud._queue.is_empty()) and g < 200:
-		g += 1
-		await step()
-		await wait(0.1)
+	var g := await hear_out(200)
 	check("Bink's Skies lesson plays and gives a Rain-kissed Fruit (%d steps)" % g, "skies" in sim.s.lessons and not sim.town.t.fruit.is_empty())
 	held = hold_lessons()
 	if hud.panel_open != "":
 		hud.toggle_panel("")
 		await wait(2.5)
+	# A squeaking joint or a surging branch can stand in front of the petal and rightly take the click.
+	hd.squeak = ""
+	hd.surge = {}
 	sim.skies.petals.clear()
 	sim.skies.petals.append({"left": 3.0, "seed": 0.3})
 	await wait(0.2)
@@ -1592,6 +1667,12 @@ func check_0112(sim: Sim, world: World, hud: Hud) -> void:
 		await wait(1.5)
 		play.force("cog")
 		await wait(2.0)
+	# She walks to the rim, gathers herself and leaps (0.0.1.18): give her the time it takes,
+	# up to eleven seconds when she has the planter to cross first.
+	guard = 0
+	while play.running == "cog" and not play.on_ground and guard < 150:
+		guard += 1
+		await wait(0.1)
 	if play.running != "cog" or not play.on_ground:
 		print("      (she is doing '%s', on the ground: %s, may play: %s)" % [play.running, play.on_ground, play.idle_ok])
 	check("Bink hops down to play with the cog", play.running == "cog" and play.on_ground)
@@ -1672,48 +1753,68 @@ func check_main_menu() -> void:
 	presets.load("res://export_presets.cfg")
 	var win := ".".join(Array(ver.split(".")).map(func(p: String) -> String: return str(int(p))))
 	check("the build name comes from project.godot (%s), and Windows says the same" % ver, Game.BUILD == Game.CHANNEL + " " + ver and str(presets.get_value("preset.0.options", "application/file_version", "")) == win)
-	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.17" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
+	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.18" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
 	var bink: BinkBody = main.world.bink
 	check("music at 80 is as loud as 30 used to be, and silent at 0", is_equal_approx(Game.slider_gain("Music", 80), 0.30) and Game.slider_gain("Music", 0) == 0.0 and is_equal_approx(Game.slider_gain("Effects", 80), 0.8))
 	check("Bink is a whole cat: bones (%d), coat, two eyes and collar gears" % bink._bones.size(), bink._bones.size() >= 25 and bink._coat.get_shader_parameter("coat") != null and bink._lids.size() == 2 and bink._gears.size() == 3)
 	# Ten minutes of her day, run at once, with a word and a cheer now and then.
 	var other := BinkBody.new()
 	main.add_child(other)
+	var m := other.motion
 	var spots := {}
 	var sat := 0
 	var stood := 0
 	var strays := 0
-	var slid := 0.0     # turning or moving with her feet down
+	var leaps := 0
+	var fore_first := 0
+	var slid := 0.0     # a planted paw that moved
+	var short := 0.0    # a leg that did not reach its planted paw
+	var sunk := 0.0     # a paw under the ground
 	var jerk := {}      # the sharpest change of speed of each part, in radians a frame
 	var was := {}
 	var pace := {}
+	var paws := []
+	var stage := ""
 	for i in 36000:
 		other._flick_wait = 5.0
 		if i % 900 == 0:
 			other.cheer()
 		if i % 1300 == 0:
 			other.say(2.5)
-		var yaw := other.rotation.y
-		var at := Vector2(other.position.x, other.position.z)
 		other.advance(1.0 / 60.0, Vector3(4, 4, 9))
 		var flat := Vector2(other.position.x, other.position.z)
-		if other._hop >= 1.0 or other._hop < 0.1:
+		if not other.moving():
 			spots[snappedf(other.angle, 0.01)] = true
 			sat += int(other._sit >= 1.0)
 			stood += int(other._sit <= 0.0)
-			if i > 0 and other._hop > 0.02 and other._hop < 1.0:
-				slid = maxf(slid, absf(angle_difference(yaw, other.rotation.y)) + flat.distance_to(at))
-		strays += int(flat.length() > 1.05)
-		for b: String in ["hips", "chest", "head", "jaw", "tail0", "tail2", "tail4", "front_l", "back_l"]:
-			var q: Vector3 = other._skel.get_bone_pose_rotation(other._bones[b]).get_euler()
+		strays += int(flat.length() > 1.12)
+		short = maxf(short, m.miss)
+		var now := []
+		for k in 4:
+			now.append(m.paw[k] if m.down[k] and (k > 1 or m._held[k] < 0.01) else null)
+			if not paws.is_empty() and paws[k] != null and now[k] != null:
+				slid = maxf(slid, (paws[k] as Vector3).distance_to(now[k]))
+			sunk = maxf(sunk, other._ground_at(m.paw[k]) - m.paw[k].y)
+		paws = now
+		# Each leap: the front paws come down before the hind ones.
+		if m.stage == "air" and stage != "air":
+			leaps += 1
+		if stage == "air" and m.stage == "land":
+			fore_first += int((m.down[0] or m.down[1]) and not m.down[2] and not m.down[3])
+		stage = m.stage
+		for b: String in ["hips", "spine", "chest", "neck", "head", "jaw", "tail0", "tail2", "tail4", "front_l", "front_low_l", "paw_l", "back_l", "back_low_l", "hock_l"]:
+			var q: Quaternion = m._q[b] if m._q.has(b) else other._skel.get_bone_pose_rotation(other._bones[b])
 			if was.has(b):
-				var v: Vector3 = q - was[b]
+				var v: float = (was[b] as Quaternion).angle_to(q)
 				if pace.has(b):
-					jerk[b] = maxf(jerk.get(b, 0.0), (v - pace[b]).length())
+					jerk[b] = maxf(jerk.get(b, 0.0), absf(v - float(pace[b])))
 				pace[b] = v
 			was[b] = q
 	var worst: String = jerk.keys().reduce(func(a: String, b: String) -> String: return a if jerk[a] > jerk[b] else b)
-	check("Bink moves smoothly (sharpest: %s, %.3f) and never slides or turns with her feet down (%.4f)" % [worst, jerk[worst], slid], jerk[worst] < 0.05 and slid < 0.001)
+	var trunk := maxf(maxf(jerk.hips, jerk.spine), maxf(jerk.chest, jerk.head))
+	check("Bink moves smoothly: no part starts or stops with a jolt (body and head %.3f; sharpest %s, %.3f)" % [trunk, worst, jerk[worst]], trunk < 0.03 and jerk[worst] < 0.6)
+	check("a paw on the ground stays where it was put (%.4f), her legs reach it (%.4f), and none sinks in (%.4f)" % [slid, short, sunk], slid < 0.001 and short < 0.02 and sunk < 0.005)
+	check("she leaps like a cat: %d leaps, front paws down first in %d" % [leaps, fore_first], fore_first == leaps)
 	other.queue_free()
 	check("Bink moves about the planter bed: %d spots, sits and stands, never strays" % spots.size(), spots.size() == BinkBody.SPOTS.size() and sat > 300 and stood > 300 and strays == 0)
 	var from: Vector3 = main.world.cam.position
@@ -2269,6 +2370,7 @@ func done() -> void:
 
 
 func _run() -> void:
+	Hud.gap_spread = 1.0   # the checks time the breath; its random length has a check of its own
 	if Game.args.has("change"):
 		scramble()
 		done()
@@ -2405,6 +2507,10 @@ func _run() -> void:
 		guard += 1
 		if guard > 190:
 			print("      (stuck: %s, step %s, veil %s, more %s, panel %s)" % [hud._talk.get("id", ""), hud._step, hud.veil.visible, hud.lesson_more.visible, hud.panel_open])
+		# A menu Bink has just told of holds the next talk back while it is open: shut it,
+		# as a player does when they have looked it over.
+		if not hud.lesson.visible and hud._exploring != "" and hud.panel_open == hud._exploring:
+			hud.toggle_panel("")
 		await step()
 		await wait(0.1)
 	check("all waiting lessons and pages clear (%d steps)" % guard, guard < 200)
@@ -2448,6 +2554,10 @@ func _run() -> void:
 		guard += 1
 		await step()
 		await wait(0.1)
+	# This run has jumped the orchard forward by hand, so every feature is let open at once
+	# here, as for an orchard from an older version. The turn-taking that a real game keeps
+	# (StoryPace, one new thing at a time) is checked in tests/pace.gd and by --play.
+	sim.pace.open_all()
 	# The Graft Sapling takes root at the first Prune; plant it here so its medallion shows.
 	if not sim.orchard.planted():
 		sim.orchard.on_prune()
@@ -2455,7 +2565,9 @@ func _run() -> void:
 	while int(sim.s.level) < 2:
 		sim.add_craft(40.0)
 	await wait(0.3)
+	await hear_out()
 	for id: String in hud.medals:
+		await hear_out()
 		check("medallion shows: " + id, hud.medals[id].b.visible)
 		await finish_guiding()
 		await clear_popups()
@@ -2944,6 +3056,10 @@ func check_valley(sim: Sim, world: World, hud: Hud) -> void:
 	sim.s.warmth = float(sim.bal.thaw.rings[0]) * 0.3
 	await wait(0.5)
 	check("the Thaw reaches the kite before the first Ring", vl.moment_ready("kite") and not vl.moment_ready("coin"))
+	# ...but nothing about the town comes before the town (Rob, 0.0.1.17): the spyglass
+	# waits for Thaw Ring 1, when Hollowmere opens.
+	check("the spyglass waits for Hollowmere to open", not vl.view_open() and sim.stat_of("spyglass_ready") == 0.0)
+	sim.s.thaw = 1
 	check("the spyglass has something to show", vl.view_open())
 	check("Bink's Lessons cover the spyglass, mending and the shelf", ["spyglass", "mending", "shelf"].all(func(id: String) -> bool: return Game.text.lessons.any(func(l: Dictionary) -> bool: return l.id == id)))
 	check("the spyglass Lesson is due once a moment is in reach", sim.stat_of("spyglass_ready") == 1.0 and sim.stat_of("mending_ready") == 0.0 and sim.stat_of("keepsakes") == 0.0)
@@ -3017,7 +3133,11 @@ func check_valley(sim: Sim, world: World, hud: Hud) -> void:
 	if hud.lesson.visible:
 		hud._end_talk()
 	var fx := vl.fx()
-	check("mended buildings add their small perks", is_equal_approx(float(fx.get("sap", 1.0)), 1.12) and is_equal_approx(float(fx.get("hold", 1.0)), 1.15))
+	var held := sim.hold_earned()
+	vl.v.mended.erase("tower")
+	held -= sim.hold_earned()
+	vl.v.mended.append("tower")
+	check("mended buildings add their small perks", is_equal_approx(float(fx.get("sap", 1.0)), 1.12) and is_equal_approx(held, 1.0))
 	for m: Dictionary in vl.cfg.moments:
 		vl.release(m.id)
 	check("every Stilled Moment can be returned, and the album rows pay", vl.v.moments.size() == vl.cfg.moments.size() and vl.fx().get("gears", 1.0) > 1.0)
@@ -3051,6 +3171,9 @@ func _fill(sim: Sim, id: String) -> void:
 ## The rules of the Lamplit Road, Still Hollows, The Returning and Valley Days, on an orchard of their own.
 func check_wayside_rules() -> void:
 	var sim := Sim.new(Game.balance)
+	# These rules are tried on an orchard jumped forward by hand: its turn in the line of
+	# unlocks (StoryPace) is checked in tests/pace.gd.
+	sim.pace.open_all()
 	var w := sim.valley.way
 	for b in ["sap_tap", "refinery", "bloom"]:
 		sim.s.rings[b] = 6
@@ -3058,8 +3181,13 @@ func check_wayside_rules() -> void:
 	sim.recalc()
 	check("road shut before the spyglass", not w.road_open() and not w.can_light())
 	sim.s.warmth = 1300.0
+	# The spyglass view needs Thaw Ring 1 (0.0.1.18), so the road does too.
+	sim.s.thaw = 1
 	sim.tick(0.1)
 	check("road opens with the spyglass", w.road_open() and w.lamp_ask().size() == 1)
+	# (Reaching Ring 1 rings a Chime, which pays a box of its own: count from here.)
+	var copper0 := int(sim.s.boxes.get("copper", 0))
+	var brass0 := int(sim.s.boxes.get("brass", 0))
 	var ask: Array = w.lamp_ask()
 	sim.gain("oil", float(ask[0].n))
 	check("first lamp lights", w.can_light() and not w.light().is_empty() and w.lamps() == 1)
@@ -3070,7 +3198,7 @@ func check_wayside_rules() -> void:
 		sim.gain("oil", float(a[0].n))
 		if a.size() > 1: sim.town.add_pennies(int(a[1].n))
 		w.light()
-	check("all nine lit, gifts given", w.lamps() == 9 and int(sim.s.boxes.get("copper", 0)) == 2 and int(sim.s.boxes.get("brass", 0)) == 1 and w.lamp_ask().is_empty())
+	check("all nine lit, gifts given", w.lamps() == 9 and int(sim.s.boxes.get("copper", 0)) - copper0 == 2 and int(sim.s.boxes.get("brass", 0)) - brass0 == 1 and w.lamp_ask().is_empty())
 	check("lamp lets the hoop go early", sim.valley.moment_reached("hoop") and not sim.valley.moment_reached("swallow"))
 	check("no kindling by day", not w.can_kindle())
 	sim.s.season_t = sim.season_len() * 0.85
@@ -3268,7 +3396,7 @@ func check_almanac(sim: Sim, hud: Hud) -> void:
 	hud.toggle_panel("")
 	# Bink's Lesson about it: due with the first journal page, taught by clicking in the ring.
 	var l := talk("almanac")
-	check("the Almanac has its Lesson", l.get("teach", false) and l.stat == "pages_new")
+	check("the Almanac has its Lesson", l.get("teach", false) and l.stat == "almanac_found")
 	var tin := int(sim.s.boxes.get("tin", 0))
 	sim.hands.lesson_gift("almanac")
 	check("which brings a Tin Music Box", int(sim.s.boxes.tin) == tin + 1)
@@ -3512,11 +3640,17 @@ func check_hearth_rules() -> void:
 
 func check_pinboard_rules() -> void:
 	var sim := Sim.new(Game.balance)
+	# These rules are tried on an orchard jumped forward by hand: its turn in the line of
+	# unlocks (StoryPace) is checked in tests/pace.gd.
+	sim.pace.open_all()
 	var p := sim.valley.pin
 	sim.tick(0.1)
 	check("board empty at the start", not p.open() and p.tonight() == "")
 	sim.hands.note_curio("clock", 99)
 	sim.s.warmth = 1300.0
+	sim.tick(0.1)
+	check("the tower is not pinned before Hollowmere is open", p.has_clue("clock") and not p.has_clue("tower"))
+	sim.s.thaw = 1
 	sim.tick(0.1)
 	check("clock and tower pin themselves", p.has_clue("clock") and p.has_clue("tower") and p.pairs_waiting() == 1)
 	check("case shut before its thread", not p.secret_open("case") and p.try_secret("case") == "")
@@ -3737,6 +3871,9 @@ func check_story_page(sim: Sim, hud: Hud) -> void:
 
 func check_strays_rules() -> void:
 	var sim := Sim.new(Game.balance)
+	# Strays' own rules, on an orchard jumped forward by hand: their turn in the line of
+	# unlocks (StoryPace) is checked in tests/pace.gd.
+	sim.pace.open_all()
 	var sy := sim.strays
 	var cfg := sy.cfg
 	sim.s.rings.trunk = 35
@@ -4090,7 +4227,7 @@ func check_pacing(_sim: Sim, world: World, hud: Hud) -> void:
 	old.erase("fitted")
 	old.erase("bench")
 	var m := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(old)))
-	check("an older orchard loads, and remembers the Fittings it has", int(m.s.v) == 4 and "escapement" in m.s.fitted and not m.bench_busy())
+	check("an older orchard loads, and remembers the Fittings it has", int(m.s.v) == 5 and "escapement" in m.s.fitted and not m.bench_busy())
 	# On screen.
 	var sim := Game.sim
 	sim.s.lessons_mode = "skip"
@@ -4174,6 +4311,7 @@ func check_updates() -> void:
 	var menu: Menu = main.menu
 	var ran: Array = []
 	var quits: Array = []
+	var setup_up := [true]
 	var fresh := func(feed: String) -> Updater:
 		if menu.updater:
 			menu.updater.queue_free()
@@ -4183,12 +4321,13 @@ func check_updates() -> void:
 		u.feed = feed
 		u.files = at
 		u.version = "0.0.1.15"
-		u.start_setup = func(path: String) -> bool:
+		u.start_setup = func(path: String) -> int:
 			ran.append(FileAccess.get_sha256(path))
-			return true
+			return 1
+		u.setup_runs = func() -> bool: return setup_up[0]
 		main.look_for_update(u)
-		u.ready_to_install.disconnect(Game.quit)
-		u.ready_to_install.connect(func() -> void: quits.append(true))
+		u.ready_to_swap.disconnect(Game.quit)
+		u.ready_to_swap.connect(func() -> void: quits.append(true))
 		return u
 
 	for silent: String in ["http://127.0.0.1:1/", at + "missing", at + "nonsense"]:
@@ -4218,7 +4357,8 @@ func check_updates() -> void:
 	await press(in_menu("Update now"))
 	await wait(0.6)
 	var bar: ProgressBar = menu.root.find_child("UpdateBar", true, false)
-	check("the bar follows the download", bar != null and bar.value > 0.0 and bar.value < 1.0)
+	check("the bar follows the download", bar != null and bar.value > 0.0 and bar.value < 1.0 and find_text(menu.root, "Updating now") and find_text(menu.root, "The game will restart when the update is complete. Please wait."))
+	check("no bug report opens over an update", not main.reports.allowed.call())
 	await press(in_menu("Cancel"))
 	check("Cancel stops it, back on the main menu, with nothing left behind", menu.page == "main" and not u.fetching() and DirAccess.get_files_at(u.folder).is_empty() and ran.is_empty())
 	srv.slow = false
@@ -4236,7 +4376,40 @@ func check_updates() -> void:
 	srv.file = setup
 	await press(in_menu("Try again"))
 	await wait(1.5)
-	check("a whole one starts the installer, and the game closes", ran == [sum] and quits.size() == 1)
+	check("a whole one starts the installer, and the game stays open", ran == [sum] and quits.is_empty() and u.installing() and FileAccess.file_exists(u.folder + "asked"))
+	# The installer's side is played here, word by word (installer/clockwork-orchard.iss).
+	var say := func(word: String, what := "") -> void:
+		FileAccess.open(u.folder + word, FileAccess.WRITE).store_string(what)
+	bar = menu.root.find_child("UpdateBar", true, false)
+	var before := bar.value
+	say.call("progress", "50")
+	await wait(0.3)
+	check("the same bar goes on with the installation", bar.value > before and bar.value < 1.0 and find_text(menu.root, "Installing Beta 0.0.1.99"))
+	say.call("progress", "")
+	await wait(0.3)
+	check("and never falls back", bar.value > before)
+	check("there is no turning back halfway", not menu.root.find_children("*", "Button", true, false).any(func(b: Button) -> bool: return b.is_visible_in_tree()))
+	menu._back.call()
+	check("nor with Esc", menu.page == "update" and u.installing())
+	setup_up[0] = false
+	await wait(0.3)
+	check("an installer that gives up says so, and the game goes on", quits.is_empty() and not u.installing() and find_text(menu.root, "The new version could not be installed") and DirAccess.get_files_at(u.folder).is_empty())
+	setup_up[0] = true
+	await press(in_menu("Try again"))
+	await wait(1.5)
+	say.call("ready")
+	setup_up[0] = false
+	await wait(0.3)
+	check("once the new version is ready the game closes for it, once", quits.size() == 1 and FileAccess.file_exists(u.folder + "leaving") and FileAccess.file_exists(u.folder + "asked"))
+	setup_up[0] = true
+	say.call("failed")
+	u = fresh.call(at + "list")
+	await wait(1.0)
+	check("a swap that failed is told when the old version opens again", find_text(menu.root, "The last update could not be finished") and DirAccess.get_files_at(u.folder).is_empty())
+	fresh.call(at + "list")
+	await wait(1.0)
+	check("and only that once", menu.page == "update" and not find_text(menu.root, "The last update could not be finished"))
+	u = menu.updater
 	u.queue_free()
 	srv.queue_free()
 	menu.updater = null
@@ -4487,6 +4660,7 @@ func check_rings(sim: Sim, world: World, hud: Hud) -> void:
 # --- Lessons in step with play (--only=sync, Rob's 0.0.1.14 notes) ------------------------------
 
 func check_sync(sim: Sim, hud: Hud) -> void:
+	await check_sync_0117(sim, hud)
 	hud._end_talk() if hud.lesson.visible else null
 	hud._queue.clear()
 	sim.s.lessons_mode = "teach"
@@ -4516,7 +4690,7 @@ func check_sync(sim: Sim, hud: Hud) -> void:
 	hud.refresh()
 	check("with Lessons skipped nothing waits for Bink", hud.medals.board.b.visible and hud.medals.movement.b.visible)
 	sim.s.lessons_mode = "teach"
-	check("a Lesson a menu waits on doesn't wait its turn", hud._urgent(hud.lesson_by("board")) and hud._urgent(hud.lesson_by("jewel")) and not hud._urgent(hud.lesson_by("season")))
+	check("a Lesson a menu waits on takes its turn, and the menu waits with it", Hud.unlocks(hud.lesson_by("board")) and not hud._urgent(hud.lesson_by("board")) and not hud._urgent(hud.lesson_by("jewel")) and not hud._urgent(hud.lesson_by("earned")))
 	# Each menu's Lesson can start while its medallion is hidden, and brings it out at once:
 	# otherwise the Lesson and the medallion wait for each other, or the Lesson passes itself over.
 	var told: Array = sim.s.lessons.duplicate()
@@ -4594,3 +4768,241 @@ func check_sync(sim: Sim, hud: Hud) -> void:
 	sim.s.lessons.erase("jewel")
 	sim.s.lessons_mode = "skip"
 	check("with Lessons skipped her hints don't wait", "jewels" in ids.call())
+	await check_sync_things(sim, hud)
+
+
+## Rob's 0.0.1.17 notes: the Spyglass Lesson came before Hollowmere was open, and the
+## Almanac was open before Bink had told of it.
+func check_sync_0117(sim: Sim, hud: Hud) -> void:
+	if hud.lesson.visible:
+		hud._end_talk()
+	hud._queue.clear()
+	var fresh := Sim.new(Game.balance, {})
+	check("a new orchard has nothing in the Almanac yet", fresh.stat_of("almanac_found") == 0.0)
+	fresh.find_page("summer")
+	check("the first thing found opens it (a journal page)", fresh.stat_of("almanac_found") == 1.0)
+	var other := Sim.new(Game.balance, {})
+	other.hands.hallmark(String(other.hands.cfg.hallmarks[0].id))
+	check("or a Hallmark", other.stat_of("almanac_found") == 1.0)
+	check("the Almanac Lesson comes with the first thing found", String(hud.lesson_by("almanac").stat) == "almanac_found" and Hud.unlocks(hud.lesson_by("almanac")))
+	var mode: String = sim.s.lessons_mode
+	var told: Array = sim.s.lessons.duplicate()
+	sim.s.lessons_mode = "teach"
+	sim.s.lessons.erase("almanac")
+	hud.refresh()
+	check("the Almanac is shut until Bink tells of it", not hud.medals.almanac.b.visible)
+	hud.toggle_panel("almanac")
+	check("and can't be opened another way", hud.panel_open != "almanac")
+	check("a Lesson that points into the Almanac waits for it", not hud._timely(hud.lesson_by("story")) and not hud._timely(hud.lesson_by("strays")))
+	check("Bink doesn't hint at the Almanac before she has told of it", not BinkHints.TOLD_FIRST.values().is_empty() and String(BinkHints.TOLD_FIRST.get("pages", "")) == "almanac")
+	hud.start_talk(hud.lesson_by("almanac"))
+	hud.refresh()
+	check("its medallion shows while she tells of it", hud.medals.almanac.b.visible)
+	hud._end_talk()
+	sim.s.lessons.append("almanac") if not "almanac" in sim.s.lessons else null
+	check("and Lessons about it can follow", hud._timely(hud.lesson_by("story")))
+	# Nothing about the town comes before the town: the spyglass has nothing to show until
+	# the Thaw reaches Ring 1, however near the first Stilled Moment it has crept.
+	var early := Sim.new(Game.balance, {})
+	early.s.warmth = early.thaw_ask(0) * 0.98
+	check("the spyglass view is not open before the Thaw reaches Ring 1", int(early.s.thaw) == 0 and not early.valley.view_open() and early.stat_of("spyglass_ready") == 0.0)
+	early.s.thaw = 1
+	early.s.warmth = early.thaw_ask(0) * 1.5
+	check("it gets in line once the Thaw has reached a Stilled Moment", not early.valley.view_open() and "spyglass" in early.pace.line())
+	early.s.lessons.append("town")
+	early.pace.tick(0.1)
+	early.pace.tick(float(early.bal.pace.unlock_gap) + 1.0)  # the breath after a talk
+	early.pace.tick(0.1)
+	check("and opens when its turn comes, after Bink has told of Hollowmere", early.valley.view_open())
+	# The Spyglass Lesson waits for Hollowmere.
+	var spy := hud.lesson_by("spyglass")
+	sim.s.lessons.erase("town")
+	sim.s.lessons.erase("spyglass")
+	hud.refresh()
+	check("the Spyglass Lesson waits until Bink has told of Hollowmere", not hud._timely(spy) and not hud.medals.town.b.visible)
+	for id: String in ["mending", "cart", "road", "hollows", "returning", "kitchen"]:
+		check("and so does the Lesson '%s'" % id, not hud._timely(hud.lesson_by(id)))
+	check("Hollowmere's own Lesson doesn't wait for itself", hud._timely(hud.lesson_by("town")))
+	sim.s.lessons.append("town")
+	check("once she has, the Spyglass Lesson can be told", hud._timely(spy))
+	sim.s.lessons_mode = "skip"
+	sim.s.lessons.erase("town")
+	check("with Lessons skipped nothing waits", hud._timely(spy))
+	sim.s.lessons = told
+	sim.s.lessons_mode = mode
+	hud.refresh()
+
+
+## 0.0.1.18: things on the screen wait for Bink like the menus do, and a Lesson whose moment
+## has passed waits for the next one.
+func check_sync_things(sim: Sim, hud: Hud) -> void:
+	if hud.lesson.visible:
+		hud._end_talk()
+	var quiet := hold_lessons()
+	sim.s.lessons_mode = "teach"
+	var told: Array = sim.s.lessons.duplicate()
+	# The Pocket Tools and the harvest clocks stay out of sight until their Lessons.
+	sim.s.prunes = maxi(int(sim.s.prunes), 1)
+	sim.s.rings.trunk = maxi(int(sim.s.rings.trunk), 5)
+	for id: String in ["tools", "windfall"]:
+		sim.s.lessons.erase(id)
+	hud.refresh()
+	main.skies_view._advance_bar()
+	hud.harvest.refresh()
+	check("the Pocket Tools are out of sight until Bink tells of them", not main.skies_view._bar.visible)
+	check("and so are the harvest clocks", not hud.harvest.visible)
+	check("their Lessons take their turn, one new thing at a time", Hud.unlocks(talk("tools")) and Hud.unlocks(talk("windfall")) and not hud._urgent(talk("tools")) and not hud._urgent(talk("windfall")))
+	hud._queue.append(talk("windfall"))
+	hud.harvest.refresh()
+	check("the windfall clock stays out of sight while its Lesson waits in line", not hud.harvest.visible)
+	hud._queue.clear()
+	sim.orchard.o.windfall_ready = true
+	check("the Windfall Lesson comes due with the first basket", sim.stat_of("windfall_known") >= 1.0)
+	hud.start_talk(talk("windfall"))
+	hud.harvest.refresh()
+	await wait(0.4)
+	check("Bink rings the windfall clock itself", hud.guide.visible and hud._resolve("harvest:apple").has("shape") and Rect2(hud.guide.shape.rect).get_center().distance_to(hud._bounds(hud._resolve("harvest:apple").shape).get_center()) < 4.0)
+	hud.lesson_text.visible_ratio = 1.0
+	hud._next_line()
+	await wait(0.3)
+	var had := int(sim.orchard.o.windfalls)
+	await do_step()
+	await wait(0.3)
+	check("and a click in the ring gathers the basket", int(sim.orchard.o.windfalls) == had + 1)
+	hud._end_talk()
+	sim.s.lessons_mode = "skip"
+	sim.s.lessons.erase("tools")
+	main.skies_view._advance_bar()
+	hud.harvest.refresh()
+	check("with Lessons skipped nothing is hidden", main.skies_view._bar.visible and hud.harvest.visible)
+	sim.s.lessons_mode = "teach"
+	# A Lesson whose moment has passed waits for the next one.
+	var kp := sim.keeping
+	var was_open: bool = kp.k.lean_open
+	sim.s.lessons.erase("lean")
+	kp.k.lean_open = false
+	check("the Leaning Lesson waits once the choice has closed", not hud._still_so(talk("lean")))
+	kp.k.lean_open = true
+	check("and is told when it opens again", sim.stat_of("lean_open") >= 1.0 and hud._still_so(talk("lean")))
+	kp.k.lean_open = was_open
+	var season: int = sim.s.season
+	sim.s.rings.bloom = maxi(int(sim.s.rings.bloom), 1)
+	sim.s.total.fruit = maxf(float(sim.s.total.fruit), 5.0)
+	sim.s.season = 2
+	check("autumn's Fruit Lesson is told in autumn", hud._still_so(talk("autumn")) and hud._urgent(talk("autumn")))
+	sim.s.season = 0
+	check("and not in spring", not hud._still_so(talk("autumn")))
+	sim.s.season = season
+	sim.s.level = maxi(int(sim.s.level), 2)
+	check("a count that has been reached never waits", hud._still_so(talk("jewel")))
+	check("a story talk never waits on it", hud._still_so(talk("pruned")))
+	# The breath between Lessons is a different length each time, one to three times the shortest.
+	await clear_popups()
+	Hud.gap_spread = 3.0
+	var rolls: Array = []
+	for i in 40:
+		hud._take_breath()
+		rolls.append(hud._gap_roll)
+	check("the breath is between one and three times its shortest", rolls.min() >= 1.0 and rolls.max() <= 3.0 and rolls.max() - rolls.min() > 0.5)
+	check("and the shortest is a minute", is_equal_approx(Hud.new().lesson_gap, 60.0))
+	Hud.gap_spread = 1.0
+	hud._take_breath()
+	# A menu Bink has just told of is the Keeper's to look over: no talk begins while it is open.
+	sim.s.time = maxf(float(sim.s.time), Hud.LESSON_GAP_FROM + 1.0)
+	sim.s.prunes = maxi(int(sim.s.prunes), 2)
+	sim.s.lessons.erase("windowsill")
+	hud.lesson_gap = 0.6
+	hud._talk = talk("almanac")
+	hud._replay = false
+	hud._end_talk()
+	check("the menu a Lesson brought out is noted", hud._exploring == "almanac")
+	hud.toggle_panel("almanac")
+	hud._queue = [talk("windowsill")]
+	await wait(1.2)
+	check("no Lesson begins while that menu is open", hud.panel_open == "almanac" and not hud.lesson.visible and hud._queue.size() == 1)
+	hud.toggle_panel("")
+	await wait(1.2)
+	check("once it is shut the next Lesson comes", hud.lesson.visible and hud._talk.id == "windowsill" and hud._exploring == "")
+	hud._end_talk()
+	hud._talk = talk("almanac")
+	hud._end_talk()
+	hud.toggle_panel("almanac")
+	hud._queue = [talk("windowsill")]
+	sim.s.lessons.erase("windowsill")
+	await wait(3.2)
+	check("a menu left open for a long while stops holding Bink back", hud.lesson.visible and hud._talk.id == "windowsill")
+	hud._end_talk()
+	hud.toggle_panel("")
+	hud._talk = talk("almanac")
+	hud._end_talk()
+	hud._queue = [talk("windowsill")]
+	sim.s.lessons.erase("windowsill")
+	await wait(1.2)
+	check("a menu left unopened holds nothing up", hud.lesson.visible and hud._talk.id == "windowsill")
+	hud._end_talk()
+	hud._exploring = ""
+	# Back after time away, what happened meanwhile is not told "at once".
+	var mites := talk("mites")
+	check("a Lesson about something on screen goes first", hud._urgent(mites))
+	hud._stale["mites"] = true
+	check("but not when it happened before the orchard was opened", not hud._urgent(mites))
+	hud._stale.clear()
+	hud.lesson_gap = 600.0
+	hud._back_from = Time.get_ticks_msec()
+	check("and nothing jumps the line in the first breath after coming back", not hud._urgent(mites))
+	hud._back_from = -1
+	check("after that it goes first again", hud._urgent(mites))
+	hud._queue.clear()
+	hud.lesson_gap = 0.0
+	# The Graft Bud is on the Sapling, so the view does not draw back from it as for the tree.
+	var was_zoom: float = main.world._zoom_goal
+	main.world._zoom_goal = 1.0
+	hud._faced = ""
+	hud._look = "bud"
+	hud._face_look()
+	check("a look at the Graft Bud does not draw the view back", is_equal_approx(main.world._zoom_goal, 1.0))
+	hud._look = ""
+	main.world._zoom_goal = was_zoom
+	# What the Keeper has worked out alone is not explained (Rob, 0.0.1.18).
+	var oil := talk("oil")
+	var oiled: int = int(sim.s.oilings)
+	sim.s.lessons.erase("oil")
+	sim.s.oilings = 0
+	check("a Lesson not yet done is not passed over", not hud._known(oil))
+	sim.s.oilings = 1
+	check("a Lesson whose every step is already done needs no telling", hud._known(oil))
+	check("but a Lesson that brings out a menu is always told", not hud._known(talk("jewel")) and not hud._known(talk("windfall")) and not hud._known(talk("board")))
+	check("and so is a story talk", not hud._known(hud.lesson_by("hello")))
+	sim.s.rings.trunk = int(sim.bal.branches.trunk.start)
+	check("the Ring a branch starts with is not the Keeper's doing", not hud._known(talk("grow")))
+	hud._queue.append(oil)
+	hud.bark.visible = false
+	hud._pass_known()
+	check("it leaves the line, saved as told", not oil in hud._queue and "oil" in sim.s.lessons and not hud.lesson.visible)
+	check("with one short nod from Bink", (hud.bark.visible and hud.bark_l.text in Game.text.lesson_known.map(hud.tx)) or not main.world.bink.is_home())
+	check("no nod is cut off or left with a blank", Game.text.lesson_known.all(func(s: String) -> bool: return not "{" in hud.tx(s) and hud.tx(s).length() < 90))
+	sim.s.oilings = oiled
+	hud.bark.visible = false
+	# Reacting Lessons are told at once, not a minute later.
+	for id: String in ["refit", "bench", "seeds", "season", "strays", "strays_knot", "strays_bitter"]:
+		check("'%s' is told while it is fresh" % id, hud._urgent(talk(id)))
+	# On the Hillside, a thing in the glasshouse brings the view home.
+	hud.toggle_panel("")
+	await wait(0.3)
+	if not sim.orchard.planted():
+		sim.orchard.on_prune()
+	if not "hillside" in sim.s.lessons:
+		sim.s.lessons.append("hillside")
+	hud.refresh()
+	hud.toggle_panel("hillside")
+	await wait(1.5)
+	check("(the keeper is out on the Hillside)", main.world.hill_view and hud.panel_open == "hillside")
+	hud._look = "limb:trunk"
+	hud._faced = ""
+	hud._face_look()
+	await wait(1.5)
+	check("Bink pointing at the Trunk from the Hillside brings the view home", hud.panel_open != "hillside" and not main.world.hill_view)
+	hud._look = ""
+	sim.s.lessons = told
+	release_lessons(quiet)
+	hud.refresh()

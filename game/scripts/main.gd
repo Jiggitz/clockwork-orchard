@@ -38,7 +38,7 @@ func _ready() -> void:
 	add_child(menu)
 	menu.chosen.connect(_on_chosen)
 	_make_reports()
-	for k: String in ["perf", "loudness", "screens", "look", "dome"]:
+	for k: String in ["perf", "loudness", "screens", "look", "dome", "memory"]:
 		if Game.args.has(k) and ResourceLoader.exists("res://tests/%s.gd" % k):
 			Game.start({})
 			_stage()
@@ -59,6 +59,9 @@ func _ready() -> void:
 	if Game.args.has("orbit") and ResourceLoader.exists("res://tests/orbit.gd"):
 		add_child(load("res://tests/orbit.gd").new())
 		return
+	if Game.args.has("play") and ResourceLoader.exists("res://tests/play.gd"):
+		add_child(load("res://tests/play.gd").new())
+		return
 	if Game.args.has("test") and ResourceLoader.exists("res://tests/smoke.gd"):
 		add_child(load("res://tests/smoke.gd").new())
 		return
@@ -75,7 +78,7 @@ func look_for_update(u: Updater) -> void:
 	add_child(u)
 	u.found.connect(menu.offer_update)
 	u.failed.connect(menu.update_failed)
-	u.ready_to_install.connect(Game.quit)
+	u.ready_to_swap.connect(Game.quit)
 	u.look()
 
 
@@ -86,10 +89,10 @@ var _paused_was := false
 
 func _make_reports() -> void:
 	reports = BugReport.new()
-	reports.allowed = func() -> bool: return benchmark == null and menu._catching == ""
+	reports.allowed = func() -> bool: return benchmark == null and menu._catching == "" and not menu.updating()
 	reports.hint_place = func() -> int:
-		# Never in a picture, over the benchmark, or on the small Windowsill window.
-		if benchmark or photo or is_instance_valid(menu.cast) or Game.sill:
+		# Never in a picture, over the benchmark or an update, or on the small Windowsill window.
+		if benchmark or photo or menu.updating() or is_instance_valid(menu.cast) or Game.sill:
 			return -1
 		return Control.PRESET_BOTTOM_RIGHT if hud == null else Control.PRESET_TOP_RIGHT
 	reports.opened.connect(func() -> void:
@@ -140,7 +143,7 @@ func _to_menu() -> void:
 		bench_view.queue_free()
 		bench_view = null
 	Game.showcase()
-	sim = Game.sim
+	_hold(Game.sim)
 	world.drifting = true
 	world.menu_showcase = Game.showing == 0
 	_set_the_stage()
@@ -148,6 +151,17 @@ func _to_menu() -> void:
 	add_child(menu_view)
 	menu_view.setup(sim, world)
 	menu.show_main()
+
+
+## Takes up another orchard. The last one is let go once the views that showed it have gone.
+func _hold(s: Sim) -> void:
+	var old := sim
+	sim = s
+	if old == null or old == s:
+		return
+	for i in 3:
+		await get_tree().process_frame
+	old.let_go()
 
 
 func _drop_menu_view() -> void:
@@ -180,7 +194,7 @@ func _enter() -> void:
 		valley_view.queue_free()
 	if bench_view:
 		bench_view.queue_free()
-	sim = Game.sim
+	_hold(Game.sim)
 	world.drifting = false
 	_set_the_stage()
 	hud = Hud.new()
@@ -808,7 +822,7 @@ func _shoot() -> void:
 		"pause":
 			_open_menu("pause")
 		"update":
-			# --menu=update, update-bar, update-failed: the plates with a made-up version.
+			# --menu=update, update-bar, update-install, update-failed: the plates with a made-up version.
 			menu.updater = Updater.new()
 			add_child(menu.updater)
 			menu.updater.offer = {"version": "0.0.1.99", "url": "", "size": 123567600, "notes": Updater.plain(str(a.get("notes", "- Something new\\n- Something mended")).c_unescape())}
@@ -816,6 +830,11 @@ func _shoot() -> void:
 				"bar":
 					menu.show_download()
 					menu.updater._bytes = 48000000
+				"install":
+					menu.updater.setup_runs = func() -> bool: return true
+					menu.updater._setup = 1
+					menu.updater._done = 0.4
+					menu.show_download()
 				"failed":
 					menu.update_failed("The download stopped partway. Check your internet connection and try again.")
 				_:

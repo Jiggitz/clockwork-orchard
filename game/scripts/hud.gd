@@ -116,6 +116,9 @@ func setup(w: World) -> void:
 	# The report comes first, so no conversation starts underneath it.
 	if not Game.report.is_empty() and Game.opts.read("gameplay", "report"):
 		show_report(Game.report)
+	# Back after time away: what happened meanwhile is told one thing at a time, after a
+	# breath, and never "at once" (see _check_lessons).
+	_back = not Game.report.is_empty()
 	Game.report = {}
 	refresh()
 	_arrive()
@@ -1253,7 +1256,20 @@ func _come_due(l: Dictionary) -> void:
 
 
 const LESSON_GAP_FROM := 600.0   ## seconds played before taught Lessons are spaced out
-var lesson_gap := 60.0           ## seconds between one talk ending and the next taught Lesson
+var lesson_gap := 60.0           ## the shortest breath, in seconds, between one talk ending and the next taught Lesson
+## The longest breath, as a multiple of the shortest. Rob, 0.0.1.18: "anywhere between
+## 1 minute and 3 minutes", so Lessons do not come like clockwork.
+static var gap_spread := 3.0
+var _gap_roll := 1.0             ## how many times the shortest breath this one lasts, drawn anew each time
+var _back := false               ## this sitting began with Bink's Report, after time away
+var _back_from := -1             ## when the first Lessons of such a sitting came due, in ticks
+var _back_roll := 1.0            ## ...and the length of its first breath
+var _first_pass := true          ## no Lesson has come due yet in this sitting
+var _stale := {}                 ## Lessons whose moment came before this sitting: id -> true
+var _exploring := ""             ## the menu Bink told of last, until the Keeper has looked it over
+const EXPLORE_GAPS := 3.0        ## a menu left open longer than this many shortest breaths holds nothing up
+var _explore_from := 0           ## when that Lesson ended, in ticks
+var _explored := false           ## ...and has opened it
 var _talk_ended := -1000000      ## when the last talk ended, in ticks
 
 
@@ -1270,15 +1286,49 @@ func _check_lessons() -> void:
 			if not first.is_empty() and not first.id in sim.s.lessons and not _seen.has(first.id):
 				_come_due(first)
 			_come_due(l)
+			# Whatever was already so when the orchard was opened is not happening "now".
+			if _first_pass:
+				_stale[l.id] = true
+	if _first_pass:
+		_first_pass = false
+		# Coming back, Bink's Report and the Keeper's own first moves come before any Lesson.
+		if _back:
+			_take_breath()
+			_back_from = Time.get_ticks_msec()
+			_back_roll = _gap_roll
+	_pass_known()
+	# A menu Bink has just told of is the Keeper's to look over: while it is open no other
+	# talk begins, and the breath is counted from when it is shut (Rob, 0.0.1.18: "Don't
+	# give them another lesson until the Almanac is closed").
+	# (A menu left open longer than the longest breath no longer holds Bink back.)
+	if _exploring != "" and not lesson.visible:
+		if panel_open == _exploring and Time.get_ticks_msec() - _explore_from < lesson_gap * EXPLORE_GAPS * 1000.0:
+			_explored = true
+			_talk_ended = Time.get_ticks_msec()
+		elif _explored or panel_open != "":
+			_exploring = ""
+	var looking := _exploring != "" and panel_open == _exploring
+	# The breath is a different length each time, and it is also kept after time away,
+	# however early in the game that is.
+	var resting: bool = (float(sim.s.time) > LESSON_GAP_FROM or _back) and Time.get_ticks_msec() - _talk_ended < lesson_gap * _gap_roll * 1000.0
+	# Nothing new opens (StoryPace) until Bink is ready to tell of it, so the thing and its
+	# Lesson arrive together.
+	sim.pace.set("hold", looking or resting or lesson.visible)
+	if looking:
+		return
 	if not lesson.visible and not veil.visible and not _queue.is_empty():
 		# While Bink is out on an errand, her talks wait for her to come home.
 		# After the first ten minutes, taught Lessons come one at a time with a breath between
 		# them, so a Prune or a Thaw Ring does not bury the player in talk. Story talks never wait.
-		var resting: bool = float(sim.s.time) > LESSON_GAP_FROM and Time.get_ticks_msec() - _talk_ended < lesson_gap * 1000.0
 		# First in line: a Lesson about something on screen now, or one a menu is waiting on.
 		var order: Array = []
 		for i in _queue.size():
 			if _urgent(_queue[i]):
+				order.append(i)
+		# Then a Lesson that brings out a menu or a thing the Keeper has earned (Pruning, the
+		# Workbench), before Lessons that only tell of something.
+		for i in _queue.size():
+			if not i in order and unlocks(_queue[i]):
 				order.append(i)
 		for i in _queue.size():
 			if not i in order:
@@ -1288,7 +1338,7 @@ func _check_lessons() -> void:
 			if resting and bool(_queue[i].get("teach", false)) and not _urgent(_queue[i]):
 				continue
 			# A Lesson waits while what it speaks of is not there to be seen or done.
-			if not _timely(_queue[i]):
+			if not _timely(_queue[i]) or not _still_so(_queue[i]):
 				continue
 			if world.bink.is_home() or not needs_bink(_queue[i]):
 				start_talk(_queue.pop_at(i))
@@ -1297,10 +1347,70 @@ func _check_lessons() -> void:
 		show_demo_end()
 
 
-## A Lesson that does not wait its turn: it is about something happening now, or a menu
-## stays shut until it is told.
+## Has the Keeper already done everything this Lesson teaches? Then it needs no telling
+## (Rob, 0.0.1.18: "If a player figures something out and completes an objective that Bink
+## teaches, it probably doesn't need to be explained to them"). Only a Lesson that teaches
+## something to do counts: never one that brings out a menu or a new thing, and never a story
+## talk. A step counts as done when it has ever been done, not only since the Lesson came due.
+func _known(l: Dictionary) -> bool:
+	if not bool(l.get("teach", false)) or unlocks(l):
+		return false
+	var asked := 0
+	for line: Dictionary in l.get("lines", []):
+		if not sim.fits(line):
+			continue
+		for st: Dictionary in line.get("do", []):
+			if not st.has("stat"):
+				continue
+			asked += 1
+			var need := float(st.get("reach", st.get("more", 1)))
+			# (A branch starts with Rings of its own, which the Keeper did not grow.)
+			if st.has("more") and String(st.stat).begins_with("rings:"):
+				need += float(sim.bal.branches.get(String(st.stat).trim_prefix("rings:"), {}).get("start", 0))
+			if sim.stat_of(st.stat) < need:
+				return false
+	return asked > 0
+
+
+## Lessons in line that the Keeper has worked out alone are passed over: saved as told (their
+## gift was given when they came due), with one short nod from Bink instead of the telling.
+func _pass_known() -> void:
+	if lesson.visible or veil.visible:
+		return
+	var nod := false
+	for i in range(_queue.size() - 1, -1, -1):
+		if _known(_queue[i]):
+			var l: Dictionary = _queue.pop_at(i)
+			if not l.id in sim.s.lessons:
+				sim.s.lessons.append(l.id)
+			nod = true
+	if nod:
+		var lines: Array = txt.get("lesson_known", [])
+		if not lines.is_empty():
+			say(tx(String(lines[randi() % lines.size()])))
+		refresh()
+
+
+## A Lesson that does not wait its turn: it is about something happening on screen now.
 func _urgent(l: Dictionary) -> bool:
-	return bool(l.get("now", false)) or String(l.id) in MEDAL_LESSON.values()
+	# (For the first breath after coming back, nothing at all jumps the line.)
+	if _back_from >= 0 and Time.get_ticks_msec() - _back_from < lesson_gap * _back_roll * 1000.0:
+		return false
+	return bool(l.get("now", false)) and not unlocks(l) and not _stale.has(l.id)
+
+
+## Starts the breath before the next taught Lesson: a different length each time.
+func _take_breath() -> void:
+	_talk_ended = Time.get_ticks_msec()
+	_gap_roll = randf_range(1.0, maxf(1.0, gap_spread))
+
+
+## Does this Lesson bring something new onto the screen (a menu, the Pocket Tools, the harvest
+## clocks)? What it brings stays out of sight until Bink tells of it, so nothing is lost by
+## its waiting: it takes its turn behind the Lessons ahead of it, one new thing at a time
+## (Rob, 0.0.1.18: "the unlock AND Bink's tutorial need to queue").
+static func unlocks(l: Dictionary) -> bool:
+	return String(l.get("id", "")) in MEDAL_LESSON.values() or String(l.get("id", "")) in THING_LESSON.values()
 
 
 ## Can this Lesson be told now and still match the screen? A "now" Lesson needs its
@@ -1311,6 +1421,15 @@ func _timely(l: Dictionary) -> bool:
 	# The menu a Lesson introduces stays hidden until it is told, so it never waits for that.
 	var own := "medal:%s" % MEDAL_LESSON.find_key(String(l.id))
 	for line: Dictionary in l.get("lines", []):
+		# A Lesson that points into another menu waits until Bink has told of that menu
+		# (Rob, 0.0.1.17: "This is the Spyglass View" before Hollowmere was open).
+		var ats: Array = [String(line.get("look", ""))]
+		for st: Dictionary in line.get("do", []):
+			ats.append(String(st.get("at", "")))
+		for at: String in ats:
+			var menu := menu_of(at)
+			if menu != "" and String(MEDAL_LESSON.get(menu, l.id)) != String(l.id) and not introduced(menu):
+				return false
 		if bool(l.get("now", false)) and line.has("look") and String(line.look) != own and _resolve(String(line.look)).has("gone"):
 			return false
 		for st: Dictionary in line.get("do", []):
@@ -1320,6 +1439,43 @@ func _timely(l: Dictionary) -> bool:
 				return false
 			break
 	return true
+
+
+## Is what brought a taught Lesson due still so? A choice that has closed again (the Leaning,
+## the Year Ahead, Binding), a season that has passed (autumn's Fruit) or a job that is over
+## (the glint on the Workbench) waits for the next time, so Bink never speaks of what has
+## gone. Counts only ever rise, so most Lessons never wait here.
+func _still_so(l: Dictionary) -> bool:
+	if not bool(l.get("teach", false)):
+		return true
+	if sim.stat_of(String(l.stat)) < float(l.target):
+		return false
+	if bool(l.get("now", false)):
+		for st: Dictionary in (l.lines[0] as Dictionary).get("do", []):
+			if not _step_done(st, _due_base(l, st)):
+				return not _resolve(String(st.at)).has("gone")
+	return true
+
+
+## The menu a ring target lives in ("" if it is out in the glasshouse).
+static func menu_of(at: String) -> String:
+	var p := at.split(":")
+	match p[0]:
+		"medal":
+			return p[1] if p.size() > 1 else ""
+		"almanac_tabs", "tab", "stray_book":
+			return "almanac"
+		"schematic", "card", "benchjob":
+			return "workbench"
+		"dial":
+			return "movement"
+		"prune", "lean":
+			return "shears"
+		"join", "cradle", "bind":
+			return "orchard"
+		"moment", "page":
+			return "town"
+	return ""
 
 
 ## Whether the thing a step rings can be done this moment (paid for, and allowed).
@@ -1428,6 +1584,7 @@ func _next_line() -> void:
 	_look = "" if _replay else str(line.get("look", ""))
 	_faced = ""
 	_steps = [] if _replay else line.get("do", []).duplicate()
+	_framed = ""
 	_next_step()
 	if who == "bink":
 		if mood in ["happy", "determined"]:
@@ -1501,7 +1658,13 @@ func _end_talk() -> void:
 	if not _replay and not _talk.id in sim.s.lessons:
 		sim.s.lessons.append(_talk.id)
 	if not _replay:
-		_talk_ended = Time.get_ticks_msec()
+		_take_breath()
+		# The menu this Lesson brought out is now the Keeper's to look over.
+		for id: String in MEDAL_LESSON:
+			if MEDAL_LESSON[id] == String(_talk.id):
+				_exploring = id
+				_explored = false
+				_explore_from = Time.get_ticks_msec()
 	lesson.visible = false
 	lesson_text.text = ""
 	if _then.is_valid():
@@ -1597,9 +1760,23 @@ func _build_toasts() -> void:
 	root.add_child(toasts)
 
 
+## Words that belong to a menu. A notice that uses one before Bink has told of that menu speaks
+## of something the Keeper can't see yet, so it is not shown: her Lesson brings the news.
+const MENU_WORDS := {"Hollowmere": "town", "the market": "town", "Workbench": "workbench", "the Movement": "movement", "Hillside": "hillside", "Commission Board": "board", "Almanac": "almanac", "Graft Sapling": "orchard", "Grafting Bench": "orchard"}
+
+
+func ahead_of_bink(s: String) -> bool:
+	for w: String in MENU_WORDS:
+		if s.contains(w) and not introduced(MENU_WORDS[w]):
+			return true
+	return false
+
+
 ## Toasts stack down the top, between the Chime Clock and whatever is on the right, three at
 ## a time; more wait their turn. If the gap is too narrow they drop below the panels.
 func toast(s: String, col := CREAM) -> void:
+	if ahead_of_bink(s):
+		return
 	if sill != null and sill.on:
 		sill.tell(s)
 		return
@@ -1805,9 +1982,15 @@ func show_report(r: Dictionary) -> void:
 	var t := VBoxContainer.new()
 	h.add_child(t)
 	var gone := float(r.gone)
-	var line := "You were away for %s. The tree kept ticking." % Sim.clock(gone)
+	var line := "You were away for %s. The tree kept ticking." % Sim.span(gone)
 	if gone > sim.hold_seconds() + 60.0:
-		line = "You were away for %s. Your mainspring holds %s, so the tree ran that long." % [Sim.clock(gone), Sim.clock(sim.hold_seconds())]
+		line = "You were away for %s. Your mainspring holds %s, so the tree stopped after that." % [Sim.span(gone), Sim.span(sim.hold_seconds())]
+		var next := sim.hold_next(introduced("movement") and int(sim.s.level) > 1)
+		match next.get("kind", ""):
+			"wheel": line += " Set Jewels in %s, in the Movement, to keep it ticking longer." % next.name
+			"barrel": line += " Build %s at the Workbench to keep it ticking longer." % next.name
+			"tower": line += " Mend the Clock Tower in Hollowmere to keep it ticking longer."
+			"later": line += " There are ways to make it hold more, and you'll find them as the tree grows."
 	t.add_child(para(line, 320, 17, CREAM))
 	for y: String in Sim.YIELDS:
 		if r.made[y] >= 1.0:
@@ -1848,7 +2031,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			Game.sfx.tune([12, 16, 19, 24], 0.11, 0.4)
 		"level":
 			var got := int(d.get("jewels", 1))
-			toast("Keeper Level %d. %s for the Movement." % [d.level, "A Jewel" if got == 1 else "%d Jewels" % got], TEAL)
+			toast("Keeper Level %d. %s%s." % [d.level, "A Jewel" if got == 1 else "%d Jewels" % got, " for the Movement" if introduced("movement") else ""], TEAL)
 		"box":
 			toast("%s, in Bink's Satchel" % sim.bal.boxes[d.tier].name, SOFT)
 		"page":
@@ -1991,7 +2174,9 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			if kind == "dressed" and d.name != "":
 				toast("Set down on the hillside: " + d.name, TEAL)
 		"windfall":
-			toast("A windfall basket waits under the Brass Apple", SOFT)
+			# (Not before Bink has told of the harvest clock it waits under.)
+			if told_of("harvest"):
+				toast("A windfall basket waits under the Brass Apple", SOFT)
 		"knot":
 			toast("A Knot has opened in the Trunk. Choose a Stray for it in the Almanac, under Strays." if d.ask else "A Knot has opened in the Trunk.", STRAY)
 		"stray":
@@ -2336,7 +2521,20 @@ static func _lower_the(name: String) -> String:
 
 ## The Lesson that introduces each menu. A menu stays shut until Bink has told of it, so
 ## nothing opens ahead of its Lesson (Rob, 0.0.1.14: the Commission Board, the Movement).
-const MEDAL_LESSON := {"board": "board", "movement": "jewel", "workbench": "workbench", "town": "town", "orchard": "sapling", "hillside": "hillside", "shears": "prune"}
+const MEDAL_LESSON := {"almanac": "almanac", "board": "board", "movement": "jewel", "workbench": "workbench", "town": "town", "orchard": "sapling", "hillside": "hillside", "shears": "prune"}
+
+
+## The Lesson that introduces a thing on the screen that is not a menu. It stays out of sight
+## until Bink has told of it, like the menus above (Rob, 0.0.1.17: still not quite in step).
+const THING_LESSON := {"tools": "tools", "harvest": "windfall"}
+
+
+## Has Bink told of this thing yet (or is she telling of it now)? Always yes with Lessons skipped.
+func told_of(thing: String) -> bool:
+	var l := String(THING_LESSON.get(thing, ""))
+	if l == "" or String(sim.s.lessons_mode) != "teach" or l in sim.s.lessons:
+		return true
+	return lesson.visible and String(_talk.get("id", "")) == l
 
 
 ## Has Bink told of this menu yet? Always yes when Lessons are skipped, and while she is
@@ -2427,6 +2625,9 @@ func _step_done(st: Dictionary, base: float) -> bool:
 
 
 func _guide_tick(dt: float) -> void:
+	# A Gilded Gear hangs in the air while Bink is telling of it, so it can't land mid-sentence.
+	if lesson.visible and String(_talk.get("id", "")) == "gilded" and not _replay and sim.hands.gilded >= 0.0:
+		sim.hands.gilded = maxf(sim.hands.gilded, 3.0)
 	if not lesson.visible or (_step.is_empty() and _look == ""):
 		guide.clear()
 		return
@@ -2444,6 +2645,10 @@ func _guide_tick(dt: float) -> void:
 				else:
 					_next_line()
 			return
+		# Something on the tree that the view is too close in, or too far round, to show.
+		if at.has("shape") and not _on_screen(at.shape) and _framed != str(_step.at) and str(_step.at).get_slice(":", 0) in ["limb", "hand", "stray", "fruit", "frosted", "fork", "grow", "fit", "oil"]:
+			_framed = str(_step.at)
+			world.frame_tree()
 		# A step that can't be taken yet (a greyed-out button) lets go after a while,
 		# so nobody is ever stuck; the ring stays until it's done.
 		var btn: Control = at.get("node")
@@ -2488,6 +2693,7 @@ func _bounds(sh: Dictionary) -> Rect2:
 
 
 var _faced := ""
+var _framed := ""               ## the step the view last drew back for (kept here, not in the Lesson's own data)
 
 
 func _on_screen(shape: Dictionary) -> bool:
@@ -2514,20 +2720,42 @@ func _scroll_to_look(lk: Dictionary) -> Dictionary:
 
 ## Something out in the glasshouse that Bink is pointing at, and the view is turned away
 ## from: the view comes round to it once, and the Keeper can still turn it as they like.
+## Things Bink can point at that are in the glasshouse itself, not on the screen's frame.
+const IN_GLASSHOUSE := ["limb", "hand", "bink", "hatch", "shelf", "pinboard", "sapling", "bud", "stray", "fruit", "frosted", "benchjob", "fork"]
+
+
+## Out on the Hillside or down in the Spyglass View, nothing of the glasshouse can be seen.
+## When Bink points at something there, the view comes home first (the open menu shuts).
+func _come_home_for(at: String) -> void:
+	if not (world.town_view or world.hill_view) or not at.get_slice(":", 0) in IN_GLASSHOUSE:
+		return
+	if panel_open != "":
+		toggle_panel(panel_open)
+
+
 func _face_look() -> void:
-	if _faced == _look or world.town_view or world.hill_view:
+	if _faced == _look:
+		return
+	if world.town_view or world.hill_view:
+		_come_home_for(_look)
 		return
 	var at: Variant = null
 	match _look.get_slice(":", 0):
 		"hatch": at = world.hatch_pos
 		"shelf": at = ValleyView.SHELF_AT
-		"sapling":
+		"sapling", "bud":
+			# (The Graft Bud is on the Sapling in its pot, not on the tree: drawing back for
+			# the whole tree pushed it under the bottom edge of the screen.)
 			if orchard_view and sim.orchard.planted():
 				at = orchard_view.sapling_pos()
 		"pinboard":
 			var vv: ValleyView = get_tree().get_first_node_in_group("valley_view")
 			if vv and vv.pins.spots.has("pin"):
 				at = vv.pins.spots.pin.at
+		"limb", "hand", "stray", "fruit", "frosted", "fork":
+			# Something on the tree that the view is too close in to show: it draws back.
+			_faced = _look
+			world.frame_tree()
 	if at != null:
 		_faced = _look
 		world.face(at)
@@ -2747,7 +2975,15 @@ func _resolve(at: String) -> Dictionary:
 						return {"shape": {"c": c, "r": maxf(30.0, _pixel_radius(hs.spots[i], 0.55) + 6.0)}}
 			return {}
 		"harvest":
-			return _ctl(harvest) if harvest and harvest.visible else {"gone": true}
+			if not harvest or not harvest.visible:
+				return {"gone": true}
+			# One clock by name (harvest:apple, harvest:sapling), or the row of them.
+			if p.size() > 1:
+				for c in harvest._clocks:
+					if String(c.id) == p[1] and (c as Control).visible:
+						return _ctl(c)
+				return {"gone": true}
+			return _ctl(harvest)
 		"fork":
 			var b := p[1]
 			if b == "any":
