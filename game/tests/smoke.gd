@@ -136,10 +136,15 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			await check_windowsill_saves(sim, world, hud)
 		"pacing":
 			await check_pacing(sim, world, hud)
+		"away":
+			check_away_time(hud)
+			hud.toggle_panel("movement")
+			await wait(0.3)
+			await check_movement(sim, hud.panel_body.find_child("Movement", true, false))
 		"sync":
 			await check_sync(sim, hud)
 		_:
-			check("--only knows the part '%s' (orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, sill, pacing, updates, report, sync, rings)" % part, false)
+			check("--only knows the part '%s' (away, orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, sill, pacing, updates, report, sync, rings)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -821,10 +826,7 @@ func check_0108(sim: Sim, hud: Hud) -> void:
 	var y := sim.box_yields("tin")
 	check("a Tin Music Box holds Gears and the branches' Yields", y.has("gears") and y.has("sap"))
 	# Away time.
-	var hold := sim.hold_seconds()
-	sim.s.schematics.append("barrel_1")
-	sim.recalc()
-	check("a Mainspring Barrel adds 4 hours away", is_equal_approx(sim.hold_seconds() - hold, 4.0 * 3600.0 * sim.stat("hold")))
+	check_away_time(hud)
 	check("31 schematics in all", sim.bal.schematics.size() == 31)
 	# New items.
 	sim.s.frost.bloom = 0.8
@@ -905,6 +907,51 @@ func reply_with(flag: String) -> void:
 			return
 
 
+## Away time (Rob, 0.0.1.18): 1 hour to start with, plain hours from each step, 24 at most,
+## and Bink's Report names what would hold more.
+func check_away_time(hud: Hud) -> void:
+	var a := Sim.new(Game.balance)
+	var got: Array[int] = []
+	var note := func() -> void: got.append(roundi(a.hold_seconds() / 3600.0))
+	note.call()
+	check("before the Movement opens, the report only says there are ways", a.hold_next(false).get("kind", "") == "later")
+	a.s.jewels = 100
+	var named: Array[String] = []
+	for i in 10:
+		var next := a.hold_next()
+		if not next.get("name", "") in named:
+			named.append(str(next.get("name", "")))
+		for k: Dictionary in a.bal.skills:
+			if k.name == next.get("name", ""):
+				a.set_jewel(k.id)
+		note.call()
+	check("the wheels take it from 1 hour to 13, for 18 Jewels %s" % [got], got == ([1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13] as Array[int]) and a.s.jewels == 82)
+	check("each wheel is named in turn %s" % [named], named == (["Longer Spring", "Barrel Arbor", "Power Reserve"] as Array[String]))
+	a.s.prunes = 8
+	a.s.thaw = 2
+	a.hands.h["visitors"] = 1
+	for i in range(1, 6):
+		check("then Mainspring Barrel %d is named" % i, a.hold_next() == {"kind": "barrel", "name": a.schematic_by("barrel_%d" % i).name})
+		a.s.schematics.append("barrel_%d" % i)
+	a.recalc()
+	check("five Barrels make it 23 hours", is_equal_approx(a.hold_seconds(), 23.0 * 3600.0))
+	a.valley.v.lists["tower"] = []
+	a.valley.v.given["tower"] = []
+	check("then the Clock Tower is named", a.hold_next().get("kind", "") == "tower")
+	a.valley.v.mended.append("tower")
+	a.recalc()
+	check("the mended Clock Tower makes it a whole day, and no more is offered", is_equal_approx(a.hold_seconds(), 24.0 * 3600.0) and a.hold_next().is_empty())
+	check("times read as words", Sim.span(3600) == "1 hour" and Sim.span(33120) == "9 hours and 12 minutes" and Sim.span(90) == "2 minutes")
+	# What Bink says on coming back.
+	hud.show_report({"gone": 9.0 * 3600.0, "made": {"gears": 5.0, "sap": 0.0, "oil": 0.0, "blossoms": 0.0, "fruit": 0.0}, "seasons": 0, "frost": false})
+	var said := ""
+	for l: Node in hud.root.find_children("*", "Label", true, false):
+		if (l as Label).text.begins_with("You were away"):
+			said = (l as Label).text
+	check("the report says where the tree stopped and what to do: " + said, said.contains("away for 9 hours.") and said.contains("stopped after that. "))
+	hud.close_modal()
+
+
 ## The Movement: each wheel dearer as it fills, the outer ring a little dearer,
 ## wheels that open from others, every skill doing something real, and a tooltip that says so.
 func check_movement(sim: Sim, dial: MovementDial) -> void:
@@ -926,10 +973,11 @@ func check_movement(sim: Sim, dial: MovementDial) -> void:
 	var dead: Array[String] = []
 	for k: Dictionary in sim.bal.skills:
 		var c := Sim.new(Game.balance)
-		var before := c.stat(k.stat)
+		var worth := func() -> float: return c.hold_seconds() if k.has("hours") else c.stat(k.stat)
+		var before: float = worth.call()
 		c.s.skills[k.id] = 1
 		c.recalc()
-		if is_equal_approx(c.stat(k.stat), before) or not str(k.say).contains("{p}"):
+		if is_equal_approx(worth.call(), before) or not str(k.say).contains("{h}" if k.has("hours") else "{p}"):
 			dead.append(k.id)
 	check("every skill changes the orchard %s" % [dead], dead.is_empty())
 	dial.hovered = "escapement"
@@ -3027,7 +3075,11 @@ func check_valley(sim: Sim, world: World, hud: Hud) -> void:
 	if hud.lesson.visible:
 		hud._end_talk()
 	var fx := vl.fx()
-	check("mended buildings add their small perks", is_equal_approx(float(fx.get("sap", 1.0)), 1.12) and is_equal_approx(float(fx.get("hold", 1.0)), 1.15))
+	var held := sim.hold_earned()
+	vl.v.mended.erase("tower")
+	held -= sim.hold_earned()
+	vl.v.mended.append("tower")
+	check("mended buildings add their small perks", is_equal_approx(float(fx.get("sap", 1.0)), 1.12) and is_equal_approx(held, 1.0))
 	for m: Dictionary in vl.cfg.moments:
 		vl.release(m.id)
 	check("every Stilled Moment can be returned, and the album rows pay", vl.v.moments.size() == vl.cfg.moments.size() and vl.fx().get("gears", 1.0) > 1.0)
@@ -4103,7 +4155,7 @@ func check_pacing(_sim: Sim, world: World, hud: Hud) -> void:
 	old.erase("fitted")
 	old.erase("bench")
 	var m := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(old)))
-	check("an older orchard loads, and remembers the Fittings it has", int(m.s.v) == 4 and "escapement" in m.s.fitted and not m.bench_busy())
+	check("an older orchard loads, and remembers the Fittings it has", int(m.s.v) == 5 and "escapement" in m.s.fitted and not m.bench_busy())
 	# On screen.
 	var sim := Game.sim
 	sim.s.lessons_mode = "skip"
@@ -4187,6 +4239,7 @@ func check_updates() -> void:
 	var menu: Menu = main.menu
 	var ran: Array = []
 	var quits: Array = []
+	var setup_up := [true]
 	var fresh := func(feed: String) -> Updater:
 		if menu.updater:
 			menu.updater.queue_free()
@@ -4196,12 +4249,13 @@ func check_updates() -> void:
 		u.feed = feed
 		u.files = at
 		u.version = "0.0.1.15"
-		u.start_setup = func(path: String) -> bool:
+		u.start_setup = func(path: String) -> int:
 			ran.append(FileAccess.get_sha256(path))
-			return true
+			return 1
+		u.setup_runs = func() -> bool: return setup_up[0]
 		main.look_for_update(u)
-		u.ready_to_install.disconnect(Game.quit)
-		u.ready_to_install.connect(func() -> void: quits.append(true))
+		u.ready_to_swap.disconnect(Game.quit)
+		u.ready_to_swap.connect(func() -> void: quits.append(true))
 		return u
 
 	for silent: String in ["http://127.0.0.1:1/", at + "missing", at + "nonsense"]:
@@ -4231,7 +4285,8 @@ func check_updates() -> void:
 	await press(in_menu("Update now"))
 	await wait(0.6)
 	var bar: ProgressBar = menu.root.find_child("UpdateBar", true, false)
-	check("the bar follows the download", bar != null and bar.value > 0.0 and bar.value < 1.0)
+	check("the bar follows the download", bar != null and bar.value > 0.0 and bar.value < 1.0 and find_text(menu.root, "Updating now") and find_text(menu.root, "The game will restart when the update is complete. Please wait."))
+	check("no bug report opens over an update", not main.reports.allowed.call())
 	await press(in_menu("Cancel"))
 	check("Cancel stops it, back on the main menu, with nothing left behind", menu.page == "main" and not u.fetching() and DirAccess.get_files_at(u.folder).is_empty() and ran.is_empty())
 	srv.slow = false
@@ -4249,7 +4304,40 @@ func check_updates() -> void:
 	srv.file = setup
 	await press(in_menu("Try again"))
 	await wait(1.5)
-	check("a whole one starts the installer, and the game closes", ran == [sum] and quits.size() == 1)
+	check("a whole one starts the installer, and the game stays open", ran == [sum] and quits.is_empty() and u.installing() and FileAccess.file_exists(u.folder + "asked"))
+	# The installer's side is played here, word by word (installer/clockwork-orchard.iss).
+	var say := func(word: String, what := "") -> void:
+		FileAccess.open(u.folder + word, FileAccess.WRITE).store_string(what)
+	bar = menu.root.find_child("UpdateBar", true, false)
+	var before := bar.value
+	say.call("progress", "50")
+	await wait(0.3)
+	check("the same bar goes on with the installation", bar.value > before and bar.value < 1.0 and find_text(menu.root, "Installing Beta 0.0.1.99"))
+	say.call("progress", "")
+	await wait(0.3)
+	check("and never falls back", bar.value > before)
+	check("there is no turning back halfway", not menu.root.find_children("*", "Button", true, false).any(func(b: Button) -> bool: return b.is_visible_in_tree()))
+	menu._back.call()
+	check("nor with Esc", menu.page == "update" and u.installing())
+	setup_up[0] = false
+	await wait(0.3)
+	check("an installer that gives up says so, and the game goes on", quits.is_empty() and not u.installing() and find_text(menu.root, "The new version could not be installed") and DirAccess.get_files_at(u.folder).is_empty())
+	setup_up[0] = true
+	await press(in_menu("Try again"))
+	await wait(1.5)
+	say.call("ready")
+	setup_up[0] = false
+	await wait(0.3)
+	check("once the new version is ready the game closes for it, once", quits.size() == 1 and FileAccess.file_exists(u.folder + "leaving") and FileAccess.file_exists(u.folder + "asked"))
+	setup_up[0] = true
+	say.call("failed")
+	u = fresh.call(at + "list")
+	await wait(1.0)
+	check("a swap that failed is told when the old version opens again", find_text(menu.root, "The last update could not be finished") and DirAccess.get_files_at(u.folder).is_empty())
+	fresh.call(at + "list")
+	await wait(1.0)
+	check("and only that once", menu.page == "update" and not find_text(menu.root, "The last update could not be finished"))
+	u = menu.updater
 	u.queue_free()
 	srv.queue_free()
 	menu.updater = null

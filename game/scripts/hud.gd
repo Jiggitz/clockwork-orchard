@@ -1907,9 +1907,15 @@ func show_report(r: Dictionary) -> void:
 	var t := VBoxContainer.new()
 	h.add_child(t)
 	var gone := float(r.gone)
-	var line := "You were away for %s. The tree kept ticking." % Sim.clock(gone)
+	var line := "You were away for %s. The tree kept ticking." % Sim.span(gone)
 	if gone > sim.hold_seconds() + 60.0:
-		line = "You were away for %s. Your mainspring holds %s, so the tree ran that long." % [Sim.clock(gone), Sim.clock(sim.hold_seconds())]
+		line = "You were away for %s. Your mainspring holds %s, so the tree stopped after that." % [Sim.span(gone), Sim.span(sim.hold_seconds())]
+		var next := sim.hold_next(introduced("movement") and int(sim.s.level) > 1)
+		match next.get("kind", ""):
+			"wheel": line += " Set Jewels in %s, in the Movement, to keep it ticking longer." % next.name
+			"barrel": line += " Build %s at the Workbench to keep it ticking longer." % next.name
+			"tower": line += " Mend the Clock Tower in Hollowmere to keep it ticking longer."
+			"later": line += " There are ways to make it hold more, and you'll find them as the tree grows."
 	t.add_child(para(line, 320, 17, CREAM))
 	for y: String in Sim.YIELDS:
 		if r.made[y] >= 1.0:
