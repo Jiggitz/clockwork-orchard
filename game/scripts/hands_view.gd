@@ -164,6 +164,7 @@ func _build_spout() -> void:
 	_nozzle.mesh = Meshes.lathe([Vector2(0.0, 0.0), Vector2(0.075, 0.0), Vector2(0.085, 0.02), Vector2(0.05, 0.06), Vector2(0.042, 0.13), Vector2(0.06, 0.15), Vector2(0.0, 0.16)], 16)
 	_nozzle.material_override = world._copper
 	world.add_child(_nozzle)
+	_owned.append_array([_spout, _nozzle])
 	# A little wheel valve on the spout's bend.
 	var wheel := MeshInstance3D.new()
 	wheel.mesh = Meshes.gear(0.06, 8, 0.02, 4)

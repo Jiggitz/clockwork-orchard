@@ -67,6 +67,23 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 	recalc()
 
 
+## Parts with the helpers, once this orchard is finished with. Each helper holds the Sim and
+## the Sim holds each helper, so without this neither would ever leave the memory.
+func let_go() -> void:
+	valley.way = null
+	valley.pin = null
+	valley.hearth = null
+	hands = null
+	skies = null
+	town = null
+	orchard = null
+	keeping = null
+	valley = null
+	strays = null
+	story = null
+	pace = null
+
+
 func fresh_state() -> Dictionary:
 	var st := {
 		"v": 4, "time": 0.0, "played": 0.0, "act": 1, "build": "", "yield": {}, "made": {}, "total": {}, "rings": {},
