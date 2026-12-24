@@ -404,7 +404,7 @@ func check_tutor(sim: Sim, hud: Hud) -> void:
 	hud._seen["pruned"] = true
 	sim.s.pace.due.clear()
 	hud._check_lessons()
-	check("Marrow's arrival is held while the first Prune is not talked over", not hud._seen.has("marrow") and not hud._seen.has("thaw") and BinkHints.due(sim).any(func(d: Dictionary) -> bool: return d.id == "pace_first_prune" and d.tier == BinkHints.SOON))
+	check("Marrow's arrival is held while the first Prune is not talked over", not hud._seen.has("marrow") and hud._seen.has("thaw") and BinkHints.due(sim).any(func(d: Dictionary) -> bool: return d.id == "pace_first_prune" and d.tier == BinkHints.SOON))
 	sim.s.lessons.append("pruned")
 	sim.pace.tick(float(sim.bal.pace.slow_most) + 1.0)  # the story's waits count time actually played
 	hud._check_lessons()

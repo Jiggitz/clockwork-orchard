@@ -734,7 +734,7 @@
       { "id": "keepsakes",    "act": 1, "stat": "keepsakes", "target": 2 }
     ],
     "beats": [
-      { "id": "marrow",  "act": 1, "talks": ["thaw", "marrow"], "must": ["first_prune"], "should": ["summer_page", "first_frost", "schematic"] },
+      { "id": "marrow",  "act": 1, "talks": ["marrow"], "must": ["first_prune"], "should": ["summer_page", "first_frost", "schematic"] },
       { "id": "visitor", "act": 1, "done": "visitor", "when": { "stat": "thaw", "target": 2 }, "must": ["marrow_met"], "should": ["favor", "hatch", "second_prune", "leaning", "spyglass"] },
       { "id": "act2",    "act": 2, "opens_act": 2, "after": "visitor", "must": ["visitor_talk", "brass_bees", "heartseed"], "should": ["meeting", "moment", "lamp", "year", "card", "binding", "keepsakes"] }
     ]
