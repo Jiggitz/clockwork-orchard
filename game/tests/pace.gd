@@ -41,7 +41,8 @@ func _initialize() -> void:
 	sim.pace.open_all()
 	check("nothing is held in a new orchard", sim.pace.held().is_empty() and sim.pace.waiting().is_empty() and sim.pace.talk_ready("hello"))
 	sim.s.thaw = 1
-	check("Marrow's arrival is held until the first Prune is talked over", not sim.pace.talk_ready("marrow") and not sim.pace.talk_ready("thaw") and sim.pace.waiting()[0] == "first_prune")
+	check("Marrow's arrival is held until the first Prune is talked over", not sim.pace.talk_ready("marrow") and sim.pace.waiting()[0] == "first_prune")
+	check("but the Thaw talk comes with the Thaw Ring, whatever is left undone", sim.pace.talk_ready("thaw"))
 	sim.pace.p.clock = float(sim.pace.p.clock) + 100000.0
 	check("however long the Keeper waits", not sim.pace.talk_ready("marrow"))
 	sim.s.lessons.append("pruned")
