@@ -3,7 +3,9 @@ extends "res://tests/smoke.gd"
 ## screen as it goes: what she points at has a ring, what she asks for can be done by clicking in
 ## that ring, and no Lesson waits long once its moment has come. An automatic keeper does the
 ## rest of the play (tests/bot.gd has the same keeper without a screen).
-## Run: godot --headless --path game -- --play [--minutes=90] [--speed=12] [--hasty]
+## Run: godot --headless --path game -- --play [--minutes=90] [--speed=12] [--hasty] [--away=22]
+## --away=22 [--hours=8]: at minute 22 the orchard is closed and opened again 8 hours later, and
+## the Lessons told in the ten minutes after that are counted.
 ## --hasty: the keeper buys everything the moment it can be paid for, ahead of Bink.
 
 const LATE := 180.0          ## seconds of play a Lesson may wait after its moment before it is named
@@ -15,6 +17,8 @@ var moment := {}             ## Lesson id -> when its count was first reached, w
 var shown := {}              ## menu -> when its medallion first showed
 var last_chime := ""
 var hasty := false
+var back_at := -1.0          ## when the orchard was opened again after a time away
+var since_back := 0
 var _think := 0.0
 
 
@@ -48,7 +52,14 @@ func _play() -> void:
 	Engine.time_scale = speed
 	sim.event.connect(_heard)
 	var end := float(Game.args.get("minutes", "90")) * 60.0
+	var leave := float(Game.args.get("away", "0")) * 60.0
 	while float(sim.s.time) < end:
+		if leave > 0.0 and float(sim.s.time) >= leave and not hud.lesson.visible and not hud.veil.visible:
+			leave = 0.0
+			await _go_away(float(Game.args.get("hours", "8")), speed)
+			sim = Game.sim
+			hud = main.hud
+			end = maxf(end, float(sim.s.time) + 600.0)
 		await get_tree().process_frame
 		_watch(sim, hud)
 		if hud.veil.visible:
@@ -67,10 +78,31 @@ func _play() -> void:
 	for l: Dictionary in Game.text.lessons:
 		if due.has(l.id) and not l.id in sim.s.lessons:
 			note("still waiting: '%s', due at %.1f min" % [l.id, due[l.id] / 60.0])
+	if back_at >= 0.0:
+		print("%d talks in the first ten minutes back" % since_back)
 	print("%d Lessons told, %d FAIL" % [sim.s.lessons.size(), fails])
 	print("RESULT: " + ("all good" if fails == 0 else "%d out of step" % fails))
 	Game.tidy()
 	get_tree().quit(mini(fails, 1))
+
+
+## Closes the orchard and opens it again hours later, as a player who comes back would.
+func _go_away(hours: float, speed: float) -> void:
+	note("CLOSED for %.0f hours" % hours)
+	var st: Dictionary = JSON.parse_string(JSON.stringify(Game.sim.s))
+	st.saved_at = Time.get_unix_time_from_system() - hours * 3600.0
+	main._to_menu()
+	await _frames(6)
+	Game.start(st, 1)
+	main._enter()
+	await _frames(6)
+	main.hud.lesson_gap /= speed
+	main.world.bink.play.quiet = true
+	Game.sim.event.connect(_heard)
+	due.clear()
+	moment.clear()
+	back_at = float(Game.sim.s.time)
+	note("BACK AGAIN")
 
 
 func _frames(n: int) -> void:
@@ -112,6 +144,8 @@ func _hear(hud: Hud) -> void:
 	var late := float(sim.s.time) - float(due.get(id, sim.s.time))
 	var held := float(sim.s.time) - float(moment.get(id, sim.s.time))
 	note("Lesson '%s'%s%s" % [id, " (waited %.0f s)" % late if late > 5.0 else "", " [%.1f min after its moment]" % (held / 60.0) if held > 60.0 else ""])
+	if back_at >= 0.0 and float(sim.s.time) - back_at < 600.0:
+		since_back += 1
 	if late > LATE and hud._talk.get("teach", false):
 		note("LATE  '%s' came %.1f min after its moment" % [id, late / 60.0])
 	var guard := 0
