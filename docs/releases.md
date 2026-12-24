@@ -18,6 +18,12 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 - The installer opens the game again only when the updater runs it (`/SILENT /UPDATE=1`, `IsUpdate` in installer/clockwork-orchard.iss).
 - For Steam, add the custom feature `steam` to its export preset. That build then never looks, since Steam does the updating.
 
+## Pre Release Beta 0.0.1.16
+
+Windows file version 0.0.1.16.
+
+- **Bug reports with F8 (Rob):** "Press F8 to submit a bug report" stands in a corner of the main menu, the pause menu and the orchard. F8 opens a window that fills the screen, with a Subject line, a large text box and Submit, and pauses the orchard. The report goes to Rob's private Discord channel without a name. It carries the words, the game's version, the graphics card and the Keeper Level, and the window says so. What was written is kept until it is sent or the game closes. The window: scripts/bug_report.gd. The relay between the game and Discord: relay/bug-reports. Test: `--only=report`, which plays the relay and never reaches it. Pictures: `--shot=file --menu=report` or `report-sent`.
+
 ## Pre Release Beta 0.0.1.15
 
 Windows file version 0.0.1.15. Built and signed on 2026-12-22 from 8035d90, and published on GitHub the same day.

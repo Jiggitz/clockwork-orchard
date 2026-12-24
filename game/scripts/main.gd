@@ -14,6 +14,7 @@ var orchard_view: OrchardView   ## the Graft Sapling in its pot
 var strays_view: StraysView     ## Knots in the Trunk and the Strays that grow from them
 var keeping_view: KeepingView   ## the seed-works in the crown, the Leaning's emblem
 var menu: Menu
+var reports: BugReport          ## F8: the bug report window, over everything else
 var menu_view: MenuView          ## the orchard in full glory behind the main menu
 var sim: Sim
 var _down := Vector2.ZERO
@@ -36,6 +37,7 @@ func _ready() -> void:
 	menu = Menu.new()
 	add_child(menu)
 	menu.chosen.connect(_on_chosen)
+	_make_reports()
 	for k: String in ["perf", "loudness", "screens", "look", "dome"]:
 		if Game.args.has(k) and ResourceLoader.exists("res://tests/%s.gd" % k):
 			Game.start({})
@@ -75,6 +77,34 @@ func look_for_update(u: Updater) -> void:
 	u.failed.connect(menu.update_failed)
 	u.ready_to_install.connect(Game.quit)
 	u.look()
+
+
+# --- Bug reports (F8) --------------------------------------------------------------
+
+var _paused_was := false
+
+
+func _make_reports() -> void:
+	reports = BugReport.new()
+	reports.allowed = func() -> bool: return benchmark == null and menu._catching == ""
+	reports.hint_place = func() -> int:
+		# Never in a picture, over the benchmark, or on the small Windowsill window.
+		if benchmark or photo or is_instance_valid(menu.cast) or Game.sill:
+			return -1
+		return Control.PRESET_BOTTOM_RIGHT if hud == null else Control.PRESET_TOP_RIGHT
+	reports.opened.connect(func() -> void:
+		if hud:
+			hud.sill.leave()
+			hands_view.cancel_wind()
+		_pressed = false
+		_paused_was = Game.paused
+		Game.paused = true
+		menu.covered = true)
+	reports.closed.connect(func() -> void:
+		Game.paused = _paused_was
+		menu.covered = false
+		menu.offer_update())
+	add_child(reports)
 
 
 # --- Menus -------------------------------------------------------------------------
@@ -790,6 +820,15 @@ func _shoot() -> void:
 					menu.update_failed("The download stopped partway. Check your internet connection and try again.")
 				_:
 					menu.show_update()
+		"report":
+			# --menu=report, report-sent: the bug report window, written in; nothing is sent.
+			reports.subject.text = "The apple basket is floating"
+			reports.text.text = "I caught a Marked Fruit in autumn, and the basket rose off the floor.\nIt has happened twice, both times right after a Prune."
+			reports.open()
+			reports._look()
+			if a.menu == "report-sent":
+				reports.form.visible = false
+				reports.thanks.visible = true
 		"settings":
 			menu.show_settings(a.menu.get_slice("-", 1))
 			if a.has("scroll"):
