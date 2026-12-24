@@ -50,3 +50,17 @@ due. Hooks: `Hud._check_lessons` asks `pace.talk_ready(id)`, the Night Visitor a
 `BinkHints.due` offers `pace_<point>` (text.json "bink_hints"). To gate a new beat or act, add
 points and a beat to the config and one `pace_<point>` line per point; `tests/pace.gd` checks
 that they line up. Every `must` point has to be reachable while its beat is held.
+
+## One new thing at a time (0.0.1.18)
+
+`StoryPace` also keeps the line of **unlocks** (`balance.json` "pace" `unlocks`, in the order they
+should come; each has its `lessons` and optional `after`, Lessons that must be heard first). A
+feature's own rule asks `sim.pace.may_open("<id>")` once its usual condition holds; that puts it in
+line (`p.want`) and answers false until its turn. `Hud._check_lessons` already asks
+`pace.talk_ready(lesson)`, which answers false while the Lesson's unlock is shut, and notes every
+Lesson it lets through. One unlock opens at a time: the first in line, when nothing let through is
+still unheard (`busy()`), its `after` Lessons are heard, and `unlock_gap` seconds of play have
+passed since the last opening. To add a feature: add it to `unlocks` in the right place, and put
+`and sim.pace.may_open("<id>")` at the end of the rule that lets the thing itself happen. Saves
+from before 0.0.1.18 are given everything open (`open_all`).
+

@@ -36,7 +36,9 @@ func _initialize() -> void:
 	check("every beat names real points and talks, and every point has a line from Bink", sound)
 
 	# Marrow's arrival: held for the first Prune, slowed by what is left undone.
+	# (These orchards have the valley let open already; the turn-taking is checked below.)
 	var sim = _new()
+	sim.pace.open_all()
 	check("nothing is held in a new orchard", sim.pace.held().is_empty() and sim.pace.waiting().is_empty() and sim.pace.talk_ready("hello"))
 	sim.s.thaw = 1
 	check("Marrow's arrival is held until the first Prune is talked over", not sim.pace.talk_ready("marrow") and not sim.pace.talk_ready("thaw") and sim.pace.waiting()[0] == "first_prune")
@@ -49,6 +51,7 @@ func _initialize() -> void:
 	check("with everything done it plays at once", sim.pace.talk_ready("marrow") and sim.pace.held().is_empty())
 
 	var slow = _new()
+	slow.pace.open_all()
 	slow.s.thaw = 1
 	slow.s.lessons.append("pruned")
 	check("with three things left undone it waits", not slow.pace.talk_ready("marrow") and slow.pace.waiting().size() == 3 and is_equal_approx(slow.pace.wait(slow.pace.beat("marrow")), 3.0 * float(cfg.slow)))
@@ -57,6 +60,7 @@ func _initialize() -> void:
 	slow.s.lessons.append("winter")
 	check("doing one of them shortens the wait at once", slow.pace.talk_ready("marrow"))
 	var patient = _new()
+	patient.pace.open_all()
 	patient.s.thaw = 1
 	patient.s.lessons.append("pruned")
 	patient.pace.talk_ready("marrow")
@@ -96,5 +100,86 @@ func _initialize() -> void:
 	fresh_held.s.thaw = 1
 	fresh_held.pace.off = true
 	check("the story-check slot is never held", fresh_held.pace.talk_ready("marrow") and fresh_held.pace.held().is_empty())
+	_unlocks(cfg, talks)
 	print("\nRESULT pace: %s" % ("all good" if fails == 0 else "%d FAIL" % fails))
 	quit(1 if fails > 0 else 0)
+
+
+## One new thing at a time: features wait in line, and open one by one once the Lessons let
+## through ahead of them have been heard.
+func _unlocks(cfg: Dictionary, talks: Array) -> void:
+	var sound := true
+	var seen: Array = []
+	for u: Dictionary in cfg.unlocks:
+		for t: String in u.lessons + u.get("after", []):
+			sound = sound and t in talks
+		for t: String in u.lessons:
+			sound = sound and not t in seen
+			seen.append(t)
+	check("every unlock names real Lessons, and no Lesson belongs to two", sound)
+	var gap := float(cfg.unlock_gap)
+	var sim = _new()
+	check("a new orchard has nothing open and nothing in line", sim.pace.p.open.is_empty() and sim.pace.line().is_empty())
+	check("a base tree Lesson never waits", sim.pace.talk_ready("grow") and sim.pace.busy())
+	sim.s.lessons.append("grow")
+	check("and once it is heard nothing is pending", not sim.pace.busy())
+	sim.s.prunes = 1
+	sim.s.thaw = 1
+	sim.s.lessons.append_array(["pruned", "winter"])
+	sim.s.read["summer"] = 1
+	sim.s.schematics.append("frost_brush")
+	# Everything arrives at once: the Pocket Tools, the Graft Sapling and the valley.
+	check("three features asked for together all wait", not sim.pace.talk_ready("town") and not sim.pace.talk_ready("sapling") and not sim.pace.talk_ready("tools") and sim.pace.line() == ["tools", "sapling", "valley"])
+	sim.pace.tick(0.1)
+	check("the first in line opens, and only that one", sim.pace.is_open("tools") and not sim.pace.is_open("sapling") and not sim.pace.is_open("valley"))
+	check("its Lesson is let through", sim.pace.talk_ready("tools") and sim.pace.busy())
+	sim.s.time = float(sim.s.time) + gap * 4.0
+	sim.pace.tick(0.1)
+	check("the next waits while that Lesson is unheard, however long", not sim.pace.is_open("sapling"))
+	sim.s.lessons.append("tools")
+	sim.s.time = float(sim.s.time) + gap * 0.5
+	sim.pace.tick(0.1)
+	check("once it is heard the next opens", sim.pace.is_open("sapling") and not sim.pace.is_open("valley"))
+	sim.pace.talk_ready("sapling")
+	sim.s.lessons.append("sapling")
+	sim.pace.tick(0.1)
+	check("but not before a breath has passed", not sim.pace.is_open("valley"))
+	sim.s.time = float(sim.s.time) + gap + 1.0
+	sim.pace.tick(0.1)
+	check("then the valley opens, and its Lessons with it", sim.pace.is_open("valley") and sim.pace.talk_ready("town") and sim.pace.talk_ready("marrow"))
+	# The things themselves wait too, not only Bink's words.
+	var early = _new()
+	early.s.thaw = 1
+	early.s.rings.trunk = 60
+	early.pace.talk_ready("grow")
+	early.tick(0.5)
+	check("no Stray Knot grows before its turn", early.s.strays.knots.is_empty() and "strays" in early.pace.line())
+	early.s.lessons.append("grow")
+	for i in 4:
+		early.s.time = float(early.s.time) + gap + 1.0
+		early.tick(0.5)
+	check("and it grows once its turn comes", not early.s.strays.knots.is_empty())
+	var after = _new()
+	after.s.thaw = 1
+	after.pace.may_open("spyglass")
+	after.s.time = float(after.s.time) + gap * 10.0
+	after.pace.tick(0.1)
+	check("the spyglass waits until Bink has told of Hollowmere", not after.pace.is_open("spyglass"))
+	after.s.lessons.append("town")
+	after.pace.tick(0.1)
+	check("and opens after", after.pace.is_open("spyglass"))
+	var stuck = _new()
+	stuck.pace.talk_ready("grow")
+	stuck.pace.may_open("strays")
+	stuck.s.time = float(stuck.s.time) + float(cfg.block_most) + 1.0
+	stuck.pace.tick(0.1)
+	check("a Lesson that is never told cannot hold the line for good", stuck.pace.is_open("strays"))
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(sim.s))
+	var again = _new(saved)
+	check("what is open and what is in line are saved", again.pace.is_open("valley") and again.pace.is_open("tools") and not again.pace.is_open("spyglass"))
+	var old: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/old_lessons/late-12.json"))
+	var vet = _new(old.get("state", old))
+	check("an orchard from an older version keeps everything open", vet.pace.p.open.size() == cfg.unlocks.size() and vet.pace.may_open("days") and vet.pace.may_open("strays"))
+	var off = _new()
+	off.pace.off = true
+	check("the story-check slot never waits", off.pace.may_open("valley") and off.pace.talk_ready("town"))

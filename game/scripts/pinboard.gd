@@ -123,7 +123,7 @@ func tonight() -> String:
 
 func _tick_night() -> void:
 	var eve := sim.evening()
-	if eve and not _was_evening and vl.view_open() and tonight() == "" and not sim.away:
+	if eve and not _was_evening and vl.view_open() and tonight() == "" and not sim.away and sim.pace.may_open("sightings"):
 		v.nights = int(v.nights) + 1
 		var left: Array = []
 		for s: Dictionary in cfg.sightings:
