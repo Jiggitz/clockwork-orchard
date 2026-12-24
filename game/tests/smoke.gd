@@ -2950,6 +2950,10 @@ func check_valley(sim: Sim, world: World, hud: Hud) -> void:
 	sim.s.warmth = float(sim.bal.thaw.rings[0]) * 0.3
 	await wait(0.5)
 	check("the Thaw reaches the kite before the first Ring", vl.moment_ready("kite") and not vl.moment_ready("coin"))
+	# ...but nothing about the town comes before the town (Rob, 0.0.1.17): the spyglass
+	# waits for Thaw Ring 1, when Hollowmere opens.
+	check("the spyglass waits for Hollowmere to open", not vl.view_open() and sim.stat_of("spyglass_ready") == 0.0)
+	sim.s.thaw = 1
 	check("the spyglass has something to show", vl.view_open())
 	check("Bink's Lessons cover the spyglass, mending and the shelf", ["spyglass", "mending", "shelf"].all(func(id: String) -> bool: return Game.text.lessons.any(func(l: Dictionary) -> bool: return l.id == id)))
 	check("the spyglass Lesson is due once a moment is in reach", sim.stat_of("spyglass_ready") == 1.0 and sim.stat_of("mending_ready") == 0.0 and sim.stat_of("keepsakes") == 0.0)
@@ -3523,6 +3527,9 @@ func check_pinboard_rules() -> void:
 	check("board empty at the start", not p.open() and p.tonight() == "")
 	sim.hands.note_curio("clock", 99)
 	sim.s.warmth = 1300.0
+	sim.tick(0.1)
+	check("the tower is not pinned before Hollowmere is open", p.has_clue("clock") and not p.has_clue("tower"))
+	sim.s.thaw = 1
 	sim.tick(0.1)
 	check("clock and tower pin themselves", p.has_clue("clock") and p.has_clue("tower") and p.pairs_waiting() == 1)
 	check("case shut before its thread", not p.secret_open("case") and p.try_secret("case") == "")
@@ -4634,6 +4641,14 @@ func check_sync_0117(sim: Sim, hud: Hud) -> void:
 	hud._end_talk()
 	sim.s.lessons.append("almanac") if not "almanac" in sim.s.lessons else null
 	check("and Lessons about it can follow", hud._timely(hud.lesson_by("story")))
+	# Nothing about the town comes before the town: the spyglass has nothing to show until
+	# the Thaw reaches Ring 1, however near the first Stilled Moment it has crept.
+	var early := Sim.new(Game.balance, {})
+	early.s.warmth = early.thaw_ask(0) * 0.98
+	check("the spyglass view is not open before the Thaw reaches Ring 1", int(early.s.thaw) == 0 and not early.valley.view_open() and early.stat_of("spyglass_ready") == 0.0)
+	early.s.thaw = 1
+	early.s.warmth = early.thaw_ask(0) * 1.5
+	check("and opens once it has reached a Stilled Moment", early.valley.view_open())
 	# The Spyglass Lesson waits for Hollowmere.
 	var spy := hud.lesson_by("spyglass")
 	sim.s.lessons.erase("town")
