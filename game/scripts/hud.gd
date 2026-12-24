@@ -1274,7 +1274,10 @@ func _check_lessons() -> void:
 		# While Bink is out on an errand, her talks wait for her to come home.
 		# After the first ten minutes, taught Lessons come one at a time with a breath between
 		# them, so a Prune or a Thaw Ring does not bury the player in talk. Story talks never wait.
-		var resting: bool = float(sim.s.time) > LESSON_GAP_FROM and Time.get_ticks_msec() - _talk_ended < lesson_gap * 1000.0
+		# With more than three waiting (a first Thaw and a first Prune together), the breath is
+		# shorter, so the last of them is not told ten minutes after its moment.
+		var breath := lesson_gap * (0.4 if _queue.size() > 3 else 1.0)
+		var resting: bool = float(sim.s.time) > LESSON_GAP_FROM and Time.get_ticks_msec() - _talk_ended < breath * 1000.0
 		# First in line: a Lesson about something on screen now, or one a menu is waiting on.
 		var order: Array = []
 		for i in _queue.size():

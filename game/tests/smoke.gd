@@ -4731,6 +4731,23 @@ func check_sync_things(sim: Sim, hud: Hud) -> void:
 	sim.s.level = maxi(int(sim.s.level), 2)
 	check("a count that has been reached never waits", hud._still_so(talk("jewel")))
 	check("a story talk never waits on it", hud._still_so(talk("pruned")))
+	# A long line of Lessons is told with a shorter breath between them.
+	await clear_popups()
+	sim.s.time = maxf(float(sim.s.time), Hud.LESSON_GAP_FROM + 1.0)
+	sim.s.prunes = maxi(int(sim.s.prunes), 2)
+	sim.s.lessons.erase("windowsill")
+	hud.lesson_gap = 5.0
+	hud._talk_ended = Time.get_ticks_msec()
+	hud._queue = [talk("windowsill")]
+	await wait(2.5)
+	check("one Lesson waiting takes the whole breath", not hud.lesson.visible)
+	hud._queue = [talk("windowsill"), talk("windowsill"), talk("windowsill"), talk("windowsill")]
+	hud._talk_ended = Time.get_ticks_msec()
+	await wait(3.2)
+	check("four waiting take a shorter one", hud.lesson.visible and hud._talk.id == "windowsill")
+	hud._end_talk()
+	hud._queue.clear()
+	hud.lesson_gap = 0.0
 	# Reacting Lessons are told at once, not a minute later.
 	for id: String in ["refit", "bench", "seeds", "season", "strays", "strays_knot", "strays_bitter", "windfall", "tools"]:
 		check("'%s' is told while it is fresh" % id, hud._urgent(talk(id)))
