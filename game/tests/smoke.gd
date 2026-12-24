@@ -57,6 +57,20 @@ func find(text: String, root: Node) -> Button:
 
 
 ## Clicks through one step of whatever is being said or shown.
+## Hears out every talk that is waiting, as a player does: a Lesson that brings out a menu
+## takes its turn now (0.0.1.18), and no talk begins while a newly told menu is still open.
+func hear_out(most := 120) -> int:
+	var hud: Hud = main.hud
+	var n := 0
+	while (hud.lesson.visible or hud.veil.visible or not hud._queue.is_empty()) and n < most:
+		n += 1
+		if not hud.lesson.visible and hud._exploring != "" and hud.panel_open == hud._exploring:
+			hud.toggle_panel("")
+		await step()
+		await wait(0.1)
+	return n
+
+
 func step() -> void:
 	var hud: Hud = main.hud
 	if hud.lesson.visible and not hud._step.is_empty() and not hud.veil.visible:
@@ -227,7 +241,7 @@ func check_orchard(sim: Sim, hud: Hud) -> void:
 	hud.select("")
 	await wait(0.5)
 	# Bink's Sapling lesson may ask for the bud itself: let her finish, then ready a fresh one.
-	await clear_popups()
+	await hear_out()
 	orc.o.bud_ready = true
 	hud.toggle_panel("")
 	hud.select("")
@@ -756,6 +770,10 @@ func check_hillside(sim: Sim, hud: Hud) -> void:
 	await finish_guiding()
 	orc.o.windfall_ready = true
 	await wait(1.2)
+	await hear_out()
+	orc.o.windfall_ready = true
+	hud.harvest.refresh()
+	await wait(0.2)
 	var gears := float(sim.s.res.gears) if sim.s.has("res") else 0.0
 	var clocks: Array = hud.harvest.get_children()
 	await click((clocks[0] as Control).get_global_rect().get_center())
@@ -1485,11 +1503,7 @@ func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	sim.s.thaw = maxi(int(sim.s.thaw), 1)
 	sim.skies.start_sky("wind", 900.0)
 	await wait(0.3)
-	var g := 0
-	while (hud.lesson.visible or hud.veil.visible or not hud._queue.is_empty()) and g < 200:
-		g += 1
-		await step()
-		await wait(0.1)
+	var g := await hear_out(200)
 	check("Bink's Skies lesson plays and gives a Rain-kissed Fruit (%d steps)" % g, "skies" in sim.s.lessons and not sim.town.t.fruit.is_empty())
 	held = hold_lessons()
 	if hud.panel_open != "":
@@ -2489,6 +2503,10 @@ func _run() -> void:
 		guard += 1
 		if guard > 190:
 			print("      (stuck: %s, step %s, veil %s, more %s, panel %s)" % [hud._talk.get("id", ""), hud._step, hud.veil.visible, hud.lesson_more.visible, hud.panel_open])
+		# A menu Bink has just told of holds the next talk back while it is open: shut it,
+		# as a player does when they have looked it over.
+		if not hud.lesson.visible and hud._exploring != "" and hud.panel_open == hud._exploring:
+			hud.toggle_panel("")
 		await step()
 		await wait(0.1)
 	check("all waiting lessons and pages clear (%d steps)" % guard, guard < 200)
@@ -2543,7 +2561,9 @@ func _run() -> void:
 	while int(sim.s.level) < 2:
 		sim.add_craft(40.0)
 	await wait(0.3)
+	await hear_out()
 	for id: String in hud.medals:
+		await hear_out()
 		check("medallion shows: " + id, hud.medals[id].b.visible)
 		await finish_guiding()
 		await clear_popups()
@@ -4923,6 +4943,11 @@ func check_sync_things(sim: Sim, hud: Hud) -> void:
 	hud._stale["mites"] = true
 	check("but not when it happened before the orchard was opened", not hud._urgent(mites))
 	hud._stale.clear()
+	hud.lesson_gap = 600.0
+	hud._back_from = Time.get_ticks_msec()
+	check("and nothing jumps the line in the first breath after coming back", not hud._urgent(mites))
+	hud._back_from = -1
+	check("after that it goes first again", hud._urgent(mites))
 	hud._queue.clear()
 	hud.lesson_gap = 0.0
 	# The Graft Bud is on the Sapling, so the view does not draw back from it as for the tree.

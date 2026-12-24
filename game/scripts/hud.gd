@@ -1262,6 +1262,8 @@ var lesson_gap := 60.0           ## the shortest breath, in seconds, between one
 static var gap_spread := 3.0
 var _gap_roll := 1.0             ## how many times the shortest breath this one lasts, drawn anew each time
 var _back := false               ## this sitting began with Bink's Report, after time away
+var _back_from := -1             ## when the first Lessons of such a sitting came due, in ticks
+var _back_roll := 1.0            ## ...and the length of its first breath
 var _first_pass := true          ## no Lesson has come due yet in this sitting
 var _stale := {}                 ## Lessons whose moment came before this sitting: id -> true
 var _exploring := ""             ## the menu Bink told of last, until the Keeper has looked it over
@@ -1290,8 +1292,10 @@ func _check_lessons() -> void:
 	if _first_pass:
 		_first_pass = false
 		# Coming back, Bink's Report and the Keeper's own first moves come before any Lesson.
-		if _back and not _queue.is_empty():
+		if _back:
 			_take_breath()
+			_back_from = Time.get_ticks_msec()
+			_back_roll = _gap_roll
 	_pass_known()
 	# A menu Bink has just told of is the Keeper's to look over: while it is open no other
 	# talk begins, and the breath is counted from when it is shut (Rob, 0.0.1.18: "Don't
@@ -1389,6 +1393,9 @@ func _pass_known() -> void:
 
 ## A Lesson that does not wait its turn: it is about something happening on screen now.
 func _urgent(l: Dictionary) -> bool:
+	# (For the first breath after coming back, nothing at all jumps the line.)
+	if _back_from >= 0 and Time.get_ticks_msec() - _back_from < lesson_gap * _back_roll * 1000.0:
+		return false
 	return bool(l.get("now", false)) and not unlocks(l) and not _stale.has(l.id)
 
 
