@@ -10,7 +10,8 @@ const LATE := 180.0          ## seconds of play a Lesson may wait after its mome
 const RING_WAIT := 90        ## frames a ring has to appear in
 const STEP_TRIES := 40       ## clicks in the ring before a step counts as stuck
 
-var due := {}                ## Lesson id -> when its count was first reached
+var due := {}                ## Lesson id -> when it could first be told: its count reached and its turn come
+var moment := {}             ## Lesson id -> when its count was first reached, whatever its turn
 var shown := {}              ## menu -> when its medallion first showed
 var last_chime := ""
 var hasty := false
@@ -98,7 +99,9 @@ func _watch(sim: Sim, hud: Hud) -> void:
 		last_chime = hud.chime_l.text
 		note("Chime asked: " + last_chime)
 	for l: Dictionary in Game.text.lessons:
-		if not due.has(l.id) and not l.id in sim.s.lessons and sim.stat_of(l.stat) >= float(l.target):
+		if not moment.has(l.id) and not l.id in sim.s.lessons and sim.stat_of(l.stat) >= float(l.target):
+			moment[l.id] = float(sim.s.time)
+		if not due.has(l.id) and not l.id in sim.s.lessons and sim.stat_of(l.stat) >= float(l.target) and sim.pace.talk_ready(l.id):
 			due[l.id] = float(sim.s.time)
 
 
@@ -107,7 +110,8 @@ func _hear(hud: Hud) -> void:
 	var sim: Sim = Game.sim
 	var id := String(hud._talk.id)
 	var late := float(sim.s.time) - float(due.get(id, sim.s.time))
-	note("Lesson '%s'%s" % [id, " (waited %.0f s)" % late if late > 5.0 else ""])
+	var held := float(sim.s.time) - float(moment.get(id, sim.s.time))
+	note("Lesson '%s'%s%s" % [id, " (waited %.0f s)" % late if late > 5.0 else "", " [%.1f min after its moment]" % (held / 60.0) if held > 60.0 else ""])
 	if late > LATE and hud._talk.get("teach", false):
 		note("LATE  '%s' came %.1f min after its moment" % [id, late / 60.0])
 	var guard := 0

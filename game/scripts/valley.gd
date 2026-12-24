@@ -190,7 +190,8 @@ func view_open() -> bool:
 		return false
 	for m: Dictionary in cfg.moments:
 		if moment_reached(m.id):
-			return true
+			# One new thing at a time: the view waits its turn (StoryPace).
+			return sim.pace.may_open("spyglass")
 	return false
 
 

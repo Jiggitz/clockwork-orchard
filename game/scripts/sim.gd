@@ -50,6 +50,7 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 		_bring_up_to_date()
 		# Saves already past the first Night Visitor get Turning Point 1 (talk "tp1") on their
 		# next load, since its stat is already met (Rob).
+	pace = StoryPace.new(self)
 	hands = Hands.new(self)
 	skies = Skies.new(self)
 	town = Town.new(self)
@@ -58,7 +59,6 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 	valley = Valley.new(self)
 	strays = Strays.new(self)
 	story = StoryBook.new(self)
-	pace = StoryPace.new(self)
 	for y in YIELDS:
 		net[y] = 0.0
 	for b: String in bal.branch_order:

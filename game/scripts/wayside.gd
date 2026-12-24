@@ -534,9 +534,10 @@ func day_open() -> bool:
 	if not town_awake():
 		return false
 	if String(d.id) == "fair":
-		return sim.town.fair_open()
+		return sim.town.fair_open() and sim.pace.may_open("days")
 	var f := float(sim.s.season_t) / maxf(1.0, sim.season_len())
-	return f >= float(d.from) and f < float(d.to)
+	# One new thing at a time: the first Valley Day waits its turn (StoryPace).
+	return f >= float(d.from) and f < float(d.to) and sim.pace.may_open("days")
 
 
 func day_state() -> Dictionary:
