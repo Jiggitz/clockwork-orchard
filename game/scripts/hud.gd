@@ -1311,6 +1311,15 @@ func _timely(l: Dictionary) -> bool:
 	# The menu a Lesson introduces stays hidden until it is told, so it never waits for that.
 	var own := "medal:%s" % MEDAL_LESSON.find_key(String(l.id))
 	for line: Dictionary in l.get("lines", []):
+		# A Lesson that points into another menu waits until Bink has told of that menu
+		# (Rob, 0.0.1.17: "This is the Spyglass View" before Hollowmere was open).
+		var ats: Array = [String(line.get("look", ""))]
+		for st: Dictionary in line.get("do", []):
+			ats.append(String(st.get("at", "")))
+		for at: String in ats:
+			var menu := menu_of(at)
+			if menu != "" and String(MEDAL_LESSON.get(menu, l.id)) != String(l.id) and not introduced(menu):
+				return false
 		if bool(l.get("now", false)) and line.has("look") and String(line.look) != own and _resolve(String(line.look)).has("gone"):
 			return false
 		for st: Dictionary in line.get("do", []):
@@ -1320,6 +1329,27 @@ func _timely(l: Dictionary) -> bool:
 				return false
 			break
 	return true
+
+
+## The menu a ring target lives in ("" if it is out in the glasshouse).
+static func menu_of(at: String) -> String:
+	var p := at.split(":")
+	match p[0]:
+		"medal":
+			return p[1] if p.size() > 1 else ""
+		"almanac_tabs", "tab", "stray_book":
+			return "almanac"
+		"schematic", "card", "benchjob":
+			return "workbench"
+		"dial":
+			return "movement"
+		"prune", "lean":
+			return "shears"
+		"join", "cradle", "bind":
+			return "orchard"
+		"moment", "page":
+			return "town"
+	return ""
 
 
 ## Whether the thing a step rings can be done this moment (paid for, and allowed).
@@ -2336,7 +2366,7 @@ static func _lower_the(name: String) -> String:
 
 ## The Lesson that introduces each menu. A menu stays shut until Bink has told of it, so
 ## nothing opens ahead of its Lesson (Rob, 0.0.1.14: the Commission Board, the Movement).
-const MEDAL_LESSON := {"board": "board", "movement": "jewel", "workbench": "workbench", "town": "town", "orchard": "sapling", "hillside": "hillside", "shears": "prune"}
+const MEDAL_LESSON := {"almanac": "almanac", "board": "board", "movement": "jewel", "workbench": "workbench", "town": "town", "orchard": "sapling", "hillside": "hillside", "shears": "prune"}
 
 
 ## Has Bink told of this menu yet? Always yes when Lessons are skipped, and while she is

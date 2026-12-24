@@ -1171,6 +1171,12 @@ func stat_of(k: String) -> float:
 		"fittings": return s.fittings.size()
 		"schematics": return s.schematics.size() - s.gifted.size() + (1 if bench_busy() else 0)
 		"built": return s.schematics.size() - s.gifted.size()
+		# Everything found so far that is kept in the Almanac: journal pages (not the first
+		# note, which is read on arrival), Hallmarks, people, keepsakes, Stilled Moments
+		# and Strays. The Almanac opens with the first of them. (Story hints are not
+		# counted: Bink files two from the first note, before anything is found.)
+		"almanac_found":
+			return (s.pages.size() - (1 if "note" in s.pages else 0)) + hands.h.hallmarks.size() + s.roots.size() + s.valley.keeps.size() + s.valley.moments.size() + stat_of("strays:found")
 		"pages_new": return s.read.size() - (1 if s.read.has("note") else 0)
 		"first_frost": return 1.0 if int(s.seasons_seen) >= 4 and float(s.frost_max) >= 0.25 else 0.0
 		"gold_star": return 1.0 if "gold_star" in s.trinkets else 0.0
