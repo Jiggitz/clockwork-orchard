@@ -45,7 +45,16 @@ func _initialize() -> void:
 			check("'%s' comes to an old orchard by itself" % id, id in run.due)
 	for id: String in WAITS:
 		check("'%s' is still a Lesson" % id, id in ids)
-	check("the first of them come as soon as the orchard opens", run.at_once.size() >= 5)
+	# Lessons for what the old orchard already has may come at once; the features it has
+	# never been told of open one at a time, so their Lessons do not all land together.
+	print("at once: %s" % str(run.at_once))
+	var new_things: Array = []
+	for d: Dictionary in bal.pace.unlocks:
+		for t: String in d.lessons:
+			if t in run.unheard:
+				new_things.append(t)
+	check("the first of them come as soon as the orchard opens", run.at_once.size() >= 1)
+	check("but the features new to it do not all open at once", run.at_once.filter(func(id: String) -> bool: return id in new_things).is_empty() and new_things.size() > 5)
 	if OS.get_environment("LIST") != "":
 		for f in DirAccess.get_files_at("res://tests/old_saves"):
 			if f.ends_with(".json"):
@@ -65,9 +74,14 @@ func _run(path: String, ticks: int) -> Dictionary:
 	for i in ticks:
 		sim.tick(0.5)
 		if i % 20 == 0:
-			for id: String in _due(sim):
+			var now := _due(sim)
+			for id: String in now:
 				if not id in due:
 					due.append(id)
+			# Bink tells one of them, as she would in the game: new things open one at a
+			# time, and the next waits until the Lesson before it has been heard.
+			if i % 80 == 0 and not now.is_empty():
+				sim.s.lessons.append(now[0])
 	return {"heard": heard, "at_once": at_once, "due": due, "unheard": text.lessons.map(func(l: Dictionary) -> String: return l.id).filter(func(id: String) -> bool: return not id in heard)}
 
 
@@ -75,6 +89,6 @@ func _run(path: String, ticks: int) -> Dictionary:
 func _due(sim) -> Array:
 	var out: Array = []
 	for l: Dictionary in text.lessons:
-		if not l.id in sim.s.lessons and sim.stat_of(l.stat) >= float(l.target):
+		if not l.id in sim.s.lessons and sim.stat_of(l.stat) >= float(l.target) and sim.pace.talk_ready(l.id):
 			out.append(l.id)
 	return out
