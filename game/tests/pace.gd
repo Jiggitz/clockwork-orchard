@@ -42,7 +42,7 @@ func _initialize() -> void:
 	check("nothing is held in a new orchard", sim.pace.held().is_empty() and sim.pace.waiting().is_empty() and sim.pace.talk_ready("hello"))
 	sim.s.thaw = 1
 	check("Marrow's arrival is held until the first Prune is talked over", not sim.pace.talk_ready("marrow") and not sim.pace.talk_ready("thaw") and sim.pace.waiting()[0] == "first_prune")
-	sim.s.time = float(sim.s.time) + 100000.0
+	sim.pace.p.clock = float(sim.pace.p.clock) + 100000.0
 	check("however long the Keeper waits", not sim.pace.talk_ready("marrow"))
 	sim.s.lessons.append("pruned")
 	sim.s.read["summer"] = 1
@@ -55,7 +55,7 @@ func _initialize() -> void:
 	slow.s.thaw = 1
 	slow.s.lessons.append("pruned")
 	check("with three things left undone it waits", not slow.pace.talk_ready("marrow") and slow.pace.waiting().size() == 3 and is_equal_approx(slow.pace.wait(slow.pace.beat("marrow")), 3.0 * float(cfg.slow)))
-	slow.s.time = float(slow.s.time) + 2.0 * float(cfg.slow) + 1.0
+	slow.pace.p.clock = float(slow.pace.p.clock) + 2.0 * float(cfg.slow) + 1.0
 	check("and still waits two thirds of the way through", not slow.pace.talk_ready("marrow"))
 	slow.s.lessons.append("winter")
 	check("doing one of them shortens the wait at once", slow.pace.talk_ready("marrow"))
@@ -64,7 +64,7 @@ func _initialize() -> void:
 	patient.s.thaw = 1
 	patient.s.lessons.append("pruned")
 	patient.pace.talk_ready("marrow")
-	patient.s.time = float(patient.s.time) + 3.0 * float(cfg.slow) + 1.0
+	patient.pace.p.clock = float(patient.pace.p.clock) + 3.0 * float(cfg.slow) + 1.0
 	check("a Keeper who does none of them still gets the beat in the end", patient.pace.talk_ready("marrow"))
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(slow.s))
 	check("when a beat came due is saved", _new(saved).s.pace.due.has("marrow"))
@@ -78,7 +78,7 @@ func _initialize() -> void:
 		night.hands._tick_visitor(0.5)
 	check("the Night Visitor stays away until Marrow has been met", night.hands.visitor.is_empty() and "marrow_met" in night.pace.waiting())
 	night.s.lessons.append("marrow")
-	night.s.time = float(night.s.time) + float(cfg.slow_most) + 1.0
+	night.pace.p.clock = float(night.pace.p.clock) + float(cfg.slow_most) + 1.0
 	night.hands._tick_visitor(0.5)
 	check("then it comes, late, for a Keeper who left the rest undone", not night.hands.visitor.is_empty())
 
@@ -92,7 +92,7 @@ func _initialize() -> void:
 	for id: String in ["tp1", "marrow3"]:
 		if not id in vet.s.lessons:
 			vet.s.lessons.append(id)
-	vet.s.time = float(vet.s.time) + float(cfg.slow_most) + 1.0
+	vet.pace.p.clock = float(vet.pace.p.clock) + float(cfg.slow_most) + 1.0
 	check("with the musts done, Act II opens after its wait", vet.pace.act_ready(2))
 	check("Act I is always open", vet.pace.act_ready(1))
 	vet.pace.off = true
@@ -128,25 +128,38 @@ func _unlocks(cfg: Dictionary, talks: Array) -> void:
 	sim.s.lessons.append_array(["pruned", "winter"])
 	sim.s.read["summer"] = 1
 	sim.s.schematics.append("frost_brush")
+	check("the Thaw talk and Marrow's arrival are story, and never wait in the line", sim.pace.talk_ready("thaw") and sim.pace.talk_ready("marrow"))
+	sim.s.lessons.append_array(["thaw", "marrow"])
 	# Everything arrives at once: the Pocket Tools, the Graft Sapling and the valley.
 	check("three features asked for together all wait", not sim.pace.talk_ready("town") and not sim.pace.talk_ready("sapling") and not sim.pace.talk_ready("tools") and sim.pace.line() == ["tools", "sapling", "valley"])
 	sim.pace.tick(0.1)
+	check("nothing opens in the breath after a talk", sim.pace.p.open.is_empty() and sim.pace.rest_left() > 0.0)
+	sim.pace.p.clock = float(sim.pace.p.clock) + gap + 1.0
+	sim.pace.hold = true
+	sim.pace.tick(0.1)
+	check("nor while the Hud holds the line, as when a new menu is being looked over", sim.pace.p.open.is_empty())
+	sim.pace.hold = false
+	sim.pace.tick(0.1)
 	check("the first in line opens, and only that one", sim.pace.is_open("tools") and not sim.pace.is_open("sapling") and not sim.pace.is_open("valley"))
 	check("its Lesson is let through", sim.pace.talk_ready("tools") and sim.pace.busy())
-	sim.s.time = float(sim.s.time) + gap * 4.0
+	sim.pace.p.clock = float(sim.pace.p.clock) + gap * 4.0
 	sim.pace.tick(0.1)
 	check("the next waits while that Lesson is unheard, however long", not sim.pace.is_open("sapling"))
 	sim.s.lessons.append("tools")
-	sim.s.time = float(sim.s.time) + gap * 0.5
 	sim.pace.tick(0.1)
-	check("once it is heard the next opens", sim.pace.is_open("sapling") and not sim.pace.is_open("valley"))
+	sim.pace.p.clock = float(sim.pace.p.clock) + gap * 0.5
+	sim.pace.tick(0.1)
+	check("once it is heard, a breath passes first", not sim.pace.is_open("sapling"))
+	sim.pace.p.clock = float(sim.pace.p.clock) + gap * 0.5 + 1.0
+	sim.pace.tick(0.1)
+	check("and then the next opens", sim.pace.is_open("sapling") and not sim.pace.is_open("valley"))
 	sim.pace.talk_ready("sapling")
 	sim.s.lessons.append("sapling")
 	sim.pace.tick(0.1)
-	check("but not before a breath has passed", not sim.pace.is_open("valley"))
-	sim.s.time = float(sim.s.time) + gap + 1.0
+	check("the breath is counted from the Lesson, each time", not sim.pace.is_open("valley"))
+	sim.pace.p.clock = float(sim.pace.p.clock) + gap + 1.0
 	sim.pace.tick(0.1)
-	check("then the valley opens, and its Lessons with it", sim.pace.is_open("valley") and sim.pace.talk_ready("town") and sim.pace.talk_ready("marrow"))
+	check("then the valley opens, and its Lesson with it", sim.pace.is_open("valley") and sim.pace.talk_ready("town"))
 	# The things themselves wait too, not only Bink's words.
 	var early = _new()
 	early.s.thaw = 1
@@ -156,22 +169,24 @@ func _unlocks(cfg: Dictionary, talks: Array) -> void:
 	check("no Stray Knot grows before its turn", early.s.strays.knots.is_empty() and "strays" in early.pace.line())
 	early.s.lessons.append("grow")
 	for i in 4:
-		early.s.time = float(early.s.time) + gap + 1.0
+		early.pace.p.clock = float(early.pace.p.clock) + gap + 1.0
 		early.tick(0.5)
 	check("and it grows once its turn comes", not early.s.strays.knots.is_empty())
 	var after = _new()
 	after.s.thaw = 1
 	after.pace.may_open("spyglass")
-	after.s.time = float(after.s.time) + gap * 10.0
+	after.pace.p.clock = float(after.pace.p.clock) + gap * 10.0
 	after.pace.tick(0.1)
 	check("the spyglass waits until Bink has told of Hollowmere", not after.pace.is_open("spyglass"))
 	after.s.lessons.append("town")
+	after.pace.tick(0.1)
+	after.pace.p.clock = float(after.pace.p.clock) + gap + 1.0
 	after.pace.tick(0.1)
 	check("and opens after", after.pace.is_open("spyglass"))
 	var stuck = _new()
 	stuck.pace.talk_ready("grow")
 	stuck.pace.may_open("strays")
-	stuck.s.time = float(stuck.s.time) + float(cfg.block_most) + 1.0
+	stuck.pace.p.clock = float(stuck.pace.p.clock) + float(cfg.block_most) + 1.0
 	stuck.pace.tick(0.1)
 	check("a Lesson that is never told cannot hold the line for good", stuck.pace.is_open("strays"))
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(sim.s))
@@ -179,7 +194,71 @@ func _unlocks(cfg: Dictionary, talks: Array) -> void:
 	check("what is open and what is in line are saved", again.pace.is_open("valley") and again.pace.is_open("tools") and not again.pace.is_open("spyglass"))
 	var old: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/old_lessons/late-12.json"))
 	var vet = _new(old.get("state", old))
-	check("an orchard from an older version keeps everything open", vet.pace.p.open.size() == cfg.unlocks.size() and vet.pace.may_open("days") and vet.pace.may_open("strays"))
+	var kept := true
+	var fresh := 0
+	for d: Dictionary in cfg.unlocks:
+		var heard: bool = d.lessons.all(func(t: String) -> bool: return t in vet.s.lessons)
+		if heard != vet.pace.is_open(d.id):
+			kept = false
+		if not heard:
+			fresh += 1
+	check("an orchard from an older version keeps what Bink has told it of, and nothing else opens at once", kept and vet.pace.is_open("valley") and fresh > 1)
+	# Coming back after hours away: everything left is reached at once.
+	for d: Dictionary in cfg.unlocks:
+		for t: String in d.get("after", []):
+			if not t in vet.s.lessons:
+				vet.s.lessons.append(t)
+		vet.pace.may_open(d.id)
+	var open0: int = vet.pace.p.open.size()
+	vet.away = true
+	for i in 200:
+		vet.pace.p.clock = float(vet.pace.p.clock) + 60.0
+		vet.pace.tick(60.0)
+	vet.away = false
+	check("nothing opens while the Keeper is away", vet.pace.p.open.size() == open0)
+	vet.pace.tick(0.1)
+	check("back at the orchard, one thing opens", vet.pace.p.open.size() == open0 + 1)
+	var first_back: Dictionary = {}
+	for d: Dictionary in cfg.unlocks:
+		if d.id == vet.pace.p.open[-1]:
+			first_back = d
+	for t: String in first_back.lessons:
+		vet.pace.talk_ready(t)
+	vet.pace.p.clock = float(vet.pace.p.clock) + gap + 1.0
+	vet.pace.tick(0.1)
+	check("and the next waits until Bink has been heard out", vet.pace.p.open.size() == open0 + 1)
+	vet.s.lessons.append_array(first_back.lessons)
+	vet.pace.tick(0.1)
+	vet.pace.p.clock = float(vet.pace.p.clock) + gap + 1.0
+	vet.pace.tick(0.1)
+	check("then the next thing opens", vet.pace.p.open.size() == open0 + 2)
 	var off = _new()
 	off.pace.off = true
 	check("the story-check slot never waits", off.pace.may_open("valley") and off.pace.talk_ready("town"))
+	var late = _new()
+	late.s.thaw = 1
+	late.s.lessons.append("pruned")
+	late.pace.talk_ready("town")
+	late.pace.p.clock = float(late.pace.p.clock) + gap * 10.0
+	late.pace.tick(0.1)
+	check("Hollowmere waits until Marrow has been met", not late.pace.is_open("valley"))
+	late.s.lessons.append("marrow")
+	late.pace.tick(0.1)
+	late.pace.p.clock = float(late.pace.p.clock) + gap + 1.0
+	late.pace.tick(0.1)
+	check("and opens after", late.pace.is_open("valley"))
+	# Hours away use up none of the waits.
+	var gone = _new()
+	gone.s.prunes = 1
+	gone.s.thaw = 1
+	gone.s.lessons.append("pruned")
+	gone.pace.talk_ready("marrow")
+	var owed: float = gone.pace.wait(gone.pace.beat("marrow"))
+	gone.away = true
+	for i in 100:
+		gone.s.time = float(gone.s.time) + 300.0
+		gone.pace.tick(300.0)
+	gone.away = false
+	check("a story wait is not used up by hours away", owed > 0.0 and not gone.pace.talk_ready("marrow"))
+	gone.pace.tick(owed + 1.0)
+	check("and runs out in time actually played", gone.pace.talk_ready("marrow"))

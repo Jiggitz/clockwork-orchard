@@ -406,7 +406,7 @@ func check_tutor(sim: Sim, hud: Hud) -> void:
 	hud._check_lessons()
 	check("Marrow's arrival is held while the first Prune is not talked over", not hud._seen.has("marrow") and not hud._seen.has("thaw") and BinkHints.due(sim).any(func(d: Dictionary) -> bool: return d.id == "pace_first_prune" and d.tier == BinkHints.SOON))
 	sim.s.lessons.append("pruned")
-	sim.s.time = float(sim.s.time) + float(sim.bal.pace.slow_most) + 1.0
+	sim.pace.tick(float(sim.bal.pace.slow_most) + 1.0)  # the story's waits count time actually played
 	hud._check_lessons()
 	check("and comes once it is", hud._seen.has("marrow") and hud._seen.has("thaw"))
 	hud._queue.clear()
@@ -4786,6 +4786,8 @@ func check_sync_0117(sim: Sim, hud: Hud) -> void:
 	early.s.warmth = early.thaw_ask(0) * 1.5
 	check("it gets in line once the Thaw has reached a Stilled Moment", not early.valley.view_open() and "spyglass" in early.pace.line())
 	early.s.lessons.append("town")
+	early.pace.tick(0.1)
+	early.pace.tick(float(early.bal.pace.unlock_gap) + 1.0)  # the breath after a talk
 	early.pace.tick(0.1)
 	check("and opens when its turn comes, after Bink has told of Hollowmere", early.valley.view_open())
 	# The Spyglass Lesson waits for Hollowmere.

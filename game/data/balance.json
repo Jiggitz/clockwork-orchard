@@ -683,13 +683,13 @@
   },
   "pace": {
     "slow": 240, "slow_most": 1200,
-    "unlock_gap": 45, "block_most": 300,
+    "unlock_gap": 60, "block_most": 300,
     "unlocks": [
       { "id": "tools",      "lessons": ["tools"], "after": ["pruned"] },
       { "id": "sapling",    "lessons": ["sapling"], "after": ["pruned"] },
       { "id": "hillside",   "lessons": ["hillside"], "after": ["sapling"] },
       { "id": "strays",     "lessons": ["strays", "strays_knot", "strays_bitter"] },
-      { "id": "valley",     "lessons": ["thaw", "marrow", "town"], "after": ["pruned"] },
+      { "id": "valley",     "lessons": ["town"], "after": ["marrow"] },
       { "id": "spyglass",   "lessons": ["spyglass"], "after": ["town"] },
       { "id": "meeting",    "lessons": ["meeting1", "mending"], "after": ["spyglass"] },
       { "id": "days",       "lessons": ["days"], "after": ["spyglass"] },
