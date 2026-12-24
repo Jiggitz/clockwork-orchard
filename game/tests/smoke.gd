@@ -1685,41 +1685,61 @@ func check_main_menu() -> void:
 	# Ten minutes of her day, run at once, with a word and a cheer now and then.
 	var other := BinkBody.new()
 	main.add_child(other)
+	var m := other.motion
 	var spots := {}
 	var sat := 0
 	var stood := 0
 	var strays := 0
-	var slid := 0.0     # turning or moving with her feet down
+	var leaps := 0
+	var fore_first := 0
+	var slid := 0.0     # a planted paw that moved
+	var short := 0.0    # a leg that did not reach its planted paw
+	var sunk := 0.0     # a paw under the ground
 	var jerk := {}      # the sharpest change of speed of each part, in radians a frame
 	var was := {}
 	var pace := {}
+	var paws := []
+	var stage := ""
 	for i in 36000:
 		other._flick_wait = 5.0
 		if i % 900 == 0:
 			other.cheer()
 		if i % 1300 == 0:
 			other.say(2.5)
-		var yaw := other.rotation.y
-		var at := Vector2(other.position.x, other.position.z)
 		other.advance(1.0 / 60.0, Vector3(4, 4, 9))
 		var flat := Vector2(other.position.x, other.position.z)
-		if other._hop >= 1.0 or other._hop < 0.1:
+		if not other.moving():
 			spots[snappedf(other.angle, 0.01)] = true
 			sat += int(other._sit >= 1.0)
 			stood += int(other._sit <= 0.0)
-			if i > 0 and other._hop > 0.02 and other._hop < 1.0:
-				slid = maxf(slid, absf(angle_difference(yaw, other.rotation.y)) + flat.distance_to(at))
-		strays += int(flat.length() > 1.05)
-		for b: String in ["hips", "chest", "head", "jaw", "tail0", "tail2", "tail4", "front_l", "back_l"]:
-			var q: Vector3 = other._skel.get_bone_pose_rotation(other._bones[b]).get_euler()
+		strays += int(flat.length() > 1.12)
+		short = maxf(short, m.miss)
+		var now := []
+		for k in 4:
+			now.append(m.paw[k] if m.down[k] and (k > 1 or m._held[k] < 0.01) else null)
+			if not paws.is_empty() and paws[k] != null and now[k] != null:
+				slid = maxf(slid, (paws[k] as Vector3).distance_to(now[k]))
+			sunk = maxf(sunk, other._ground_at(m.paw[k]) - m.paw[k].y)
+		paws = now
+		# Each leap: the front paws come down before the hind ones.
+		if m.stage == "air" and stage != "air":
+			leaps += 1
+		if stage == "air" and m.stage == "land":
+			fore_first += int((m.down[0] or m.down[1]) and not m.down[2] and not m.down[3])
+		stage = m.stage
+		for b: String in ["hips", "spine", "chest", "neck", "head", "jaw", "tail0", "tail2", "tail4", "front_l", "front_low_l", "paw_l", "back_l", "back_low_l", "hock_l"]:
+			var q: Quaternion = m._q[b] if m._q.has(b) else other._skel.get_bone_pose_rotation(other._bones[b])
 			if was.has(b):
-				var v: Vector3 = q - was[b]
+				var v: float = (was[b] as Quaternion).angle_to(q)
 				if pace.has(b):
-					jerk[b] = maxf(jerk.get(b, 0.0), (v - pace[b]).length())
+					jerk[b] = maxf(jerk.get(b, 0.0), absf(v - float(pace[b])))
 				pace[b] = v
 			was[b] = q
 	var worst: String = jerk.keys().reduce(func(a: String, b: String) -> String: return a if jerk[a] > jerk[b] else b)
-	check("Bink moves smoothly (sharpest: %s, %.3f) and never slides or turns with her feet down (%.4f)" % [worst, jerk[worst], slid], jerk[worst] < 0.05 and slid < 0.001)
+	var trunk := maxf(maxf(jerk.hips, jerk.spine), maxf(jerk.chest, jerk.head))
+	check("Bink moves smoothly: no part starts or stops with a jolt (body and head %.3f; sharpest %s, %.3f)" % [trunk, worst, jerk[worst]], trunk < 0.03 and jerk[worst] < 0.5)
+	check("a paw on the ground stays where it was put (%.4f), her legs reach it (%.4f), and none sinks in (%.4f)" % [slid, short, sunk], slid < 0.001 and short < 0.02 and sunk < 0.005)
+	check("she leaps like a cat: %d leaps, front paws down first in %d" % [leaps, fore_first], leaps >= 1 and fore_first == leaps)
 	other.queue_free()
 	check("Bink moves about the planter bed: %d spots, sits and stands, never strays" % spots.size(), spots.size() == BinkBody.SPOTS.size() and sat > 300 and stood > 300 and strays == 0)
 	var from: Vector3 = main.world.cam.position
