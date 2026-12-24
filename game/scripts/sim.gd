@@ -1114,6 +1114,9 @@ func stat_of(k: String) -> float:
 				if can_draw(f):
 					return 1.0
 			return 0.0
+		# A windfall basket is waiting, or one has been gathered before (an older save).
+		"windfall_known": return 1.0 if bool(orchard.o.windfall_ready) or int(orchard.o.windfalls) > 0 else 0.0
+		"windfalls": return float(orchard.o.windfalls)
 		"healing_told": return 1.0 if s.healing and heal_seasons() <= 3 else 0.0
 		"earn_seen":
 			for f: Dictionary in bal.schematics:
