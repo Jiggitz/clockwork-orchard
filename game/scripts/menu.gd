@@ -347,6 +347,7 @@ func _slots(replacing: bool) -> void:
 			t.add_child(label("%d.  %s" % [n, _slot_name(got.state)], 21, CREAM, true))
 			t.add_child(label("Act %s · Keeper Level %d · Tempo: %s (%s)" % [Sim.roman(s.act()), s.s.level, s.tp.name, s.tp.plain], 16, SOFT))
 			t.add_child(label("Played %s · Saved %s" % [_played(float(s.s.played)), _when(got.state)], 15, SOFT))
+			s.let_go()
 			if got.rescued:
 				t.add_child(label("The last save was damaged. This is its newest backup.", 15, WARN))
 			if not replacing:

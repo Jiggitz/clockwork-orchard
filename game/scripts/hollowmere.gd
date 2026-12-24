@@ -95,6 +95,14 @@ func _mat(rough := 0.85, metal := 0.0) -> ShaderMaterial:
 	return m
 
 
+## A view that dressed the town is being taken down: its materials leave the lists.
+func forget(view: Node) -> void:
+	for n: MeshInstance3D in view.find_children("*", "MeshInstance3D", true, false):
+		if n.material_override is ShaderMaterial:
+			_mats.erase(n.material_override)
+			_glows.erase(n.material_override)
+
+
 func _glow_mat(strength: float) -> ShaderMaterial:
 	var m := _mat(0.4)
 	m.set_meta("glow", strength)

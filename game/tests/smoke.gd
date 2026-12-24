@@ -3268,7 +3268,7 @@ func check_almanac(sim: Sim, hud: Hud) -> void:
 	hud.toggle_panel("")
 	# Bink's Lesson about it: due with the first journal page, taught by clicking in the ring.
 	var l := talk("almanac")
-	check("the Almanac has its Lesson", l.get("teach", false) and l.stat == "pages_new")
+	check("the Almanac has its Lesson", l.get("teach", false) and l.stat == "almanac_found")
 	var tin := int(sim.s.boxes.get("tin", 0))
 	sim.hands.lesson_gift("almanac")
 	check("which brings a Tin Music Box", int(sim.s.boxes.tin) == tin + 1)
@@ -4487,6 +4487,7 @@ func check_rings(sim: Sim, world: World, hud: Hud) -> void:
 # --- Lessons in step with play (--only=sync, Rob's 0.0.1.14 notes) ------------------------------
 
 func check_sync(sim: Sim, hud: Hud) -> void:
+	await check_sync_0117(sim, hud)
 	hud._end_talk() if hud.lesson.visible else null
 	hud._queue.clear()
 	sim.s.lessons_mode = "teach"
@@ -4594,3 +4595,52 @@ func check_sync(sim: Sim, hud: Hud) -> void:
 	sim.s.lessons.erase("jewel")
 	sim.s.lessons_mode = "skip"
 	check("with Lessons skipped her hints don't wait", "jewels" in ids.call())
+
+
+## Rob's 0.0.1.17 notes: the Spyglass Lesson came before Hollowmere was open, and the
+## Almanac was open before Bink had told of it.
+func check_sync_0117(sim: Sim, hud: Hud) -> void:
+	if hud.lesson.visible:
+		hud._end_talk()
+	hud._queue.clear()
+	var fresh := Sim.new(Game.balance, {})
+	check("a new orchard has nothing in the Almanac yet", fresh.stat_of("almanac_found") == 0.0)
+	fresh.find_page("summer")
+	check("the first thing found opens it (a journal page)", fresh.stat_of("almanac_found") == 1.0)
+	var other := Sim.new(Game.balance, {})
+	other.hands.hallmark(String(other.hands.cfg.hallmarks[0].id))
+	check("or a Hallmark", other.stat_of("almanac_found") == 1.0)
+	check("the Almanac Lesson comes with the first thing found", String(hud.lesson_by("almanac").stat) == "almanac_found" and hud._urgent(hud.lesson_by("almanac")))
+	var mode: String = sim.s.lessons_mode
+	var told: Array = sim.s.lessons.duplicate()
+	sim.s.lessons_mode = "teach"
+	sim.s.lessons.erase("almanac")
+	hud.refresh()
+	check("the Almanac is shut until Bink tells of it", not hud.medals.almanac.b.visible)
+	hud.toggle_panel("almanac")
+	check("and can't be opened another way", hud.panel_open != "almanac")
+	check("a Lesson that points into the Almanac waits for it", not hud._timely(hud.lesson_by("story")) and not hud._timely(hud.lesson_by("strays")))
+	check("Bink doesn't hint at the Almanac before she has told of it", not BinkHints.TOLD_FIRST.values().is_empty() and String(BinkHints.TOLD_FIRST.get("pages", "")) == "almanac")
+	hud.start_talk(hud.lesson_by("almanac"))
+	hud.refresh()
+	check("its medallion shows while she tells of it", hud.medals.almanac.b.visible)
+	hud._end_talk()
+	sim.s.lessons.append("almanac") if not "almanac" in sim.s.lessons else null
+	check("and Lessons about it can follow", hud._timely(hud.lesson_by("story")))
+	# The Spyglass Lesson waits for Hollowmere.
+	var spy := hud.lesson_by("spyglass")
+	sim.s.lessons.erase("town")
+	sim.s.lessons.erase("spyglass")
+	hud.refresh()
+	check("the Spyglass Lesson waits until Bink has told of Hollowmere", not hud._timely(spy) and not hud.medals.town.b.visible)
+	for id: String in ["mending", "cart", "road", "hollows", "returning", "kitchen"]:
+		check("and so does the Lesson '%s'" % id, not hud._timely(hud.lesson_by(id)))
+	check("Hollowmere's own Lesson doesn't wait for itself", hud._timely(hud.lesson_by("town")))
+	sim.s.lessons.append("town")
+	check("once she has, the Spyglass Lesson can be told", hud._timely(spy))
+	sim.s.lessons_mode = "skip"
+	sim.s.lessons.erase("town")
+	check("with Lessons skipped nothing waits", hud._timely(spy))
+	sim.s.lessons = told
+	sim.s.lessons_mode = mode
+	hud.refresh()

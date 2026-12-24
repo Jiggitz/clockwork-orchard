@@ -38,7 +38,7 @@ func _ready() -> void:
 	add_child(menu)
 	menu.chosen.connect(_on_chosen)
 	_make_reports()
-	for k: String in ["perf", "loudness", "screens", "look", "dome", "sweep"]:
+	for k: String in ["perf", "loudness", "screens", "look", "dome", "memory"]:
 		if Game.args.has(k) and ResourceLoader.exists("res://tests/%s.gd" % k):
 			Game.start({})
 			_stage()
@@ -58,6 +58,9 @@ func _ready() -> void:
 	_to_menu()
 	if Game.args.has("orbit") and ResourceLoader.exists("res://tests/orbit.gd"):
 		add_child(load("res://tests/orbit.gd").new())
+		return
+	if Game.args.has("play") and ResourceLoader.exists("res://tests/play.gd"):
+		add_child(load("res://tests/play.gd").new())
 		return
 	if Game.args.has("test") and ResourceLoader.exists("res://tests/smoke.gd"):
 		add_child(load("res://tests/smoke.gd").new())
@@ -140,7 +143,7 @@ func _to_menu() -> void:
 		bench_view.queue_free()
 		bench_view = null
 	Game.showcase()
-	sim = Game.sim
+	_hold(Game.sim)
 	world.drifting = true
 	world.menu_showcase = Game.showing == 0
 	_set_the_stage()
@@ -148,6 +151,17 @@ func _to_menu() -> void:
 	add_child(menu_view)
 	menu_view.setup(sim, world)
 	menu.show_main()
+
+
+## Takes up another orchard. The last one is let go once the views that showed it have gone.
+func _hold(s: Sim) -> void:
+	var old := sim
+	sim = s
+	if old == null or old == s:
+		return
+	for i in 3:
+		await get_tree().process_frame
+	old.let_go()
 
 
 func _drop_menu_view() -> void:
@@ -180,7 +194,7 @@ func _enter() -> void:
 		valley_view.queue_free()
 	if bench_view:
 		bench_view.queue_free()
-	sim = Game.sim
+	_hold(Game.sim)
 	world.drifting = false
 	_set_the_stage()
 	hud = Hud.new()

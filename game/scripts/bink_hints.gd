@@ -11,7 +11,7 @@ const NEXT := 4     ## what they are working toward
 const STORY := 5    ## something to wonder about
 
 ## The Lesson that has to be told before each hint is given (hint id -> Lesson id).
-const TOLD_FIRST := {"jewels": "jewel", "schematic": "workbench", "pace_schematic": "workbench", "orders": "board", "fitting": "fitting", "prune": "prune", "pace_first_prune": "prune", "traits": "prune", "boxes": "box", "valve": "valve", "squeak": "squeak", "mites": "mites", "surge": "surge", "gilded": "gilded"}
+const TOLD_FIRST := {"pages": "almanac", "story_new": "almanac", "pace_summer_page": "almanac", "keepsake": "almanac", "knot": "almanac", "jewels": "jewel", "schematic": "workbench", "pace_schematic": "workbench", "orders": "board", "fitting": "fitting", "prune": "prune", "pace_first_prune": "prune", "traits": "prune", "boxes": "box", "valve": "valve", "squeak": "squeak", "mites": "mites", "surge": "surge", "gilded": "gilded"}
 
 
 
