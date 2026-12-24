@@ -4530,7 +4530,7 @@ func check_sync(sim: Sim, hud: Hud) -> void:
 	hud.refresh()
 	check("with Lessons skipped nothing waits for Bink", hud.medals.board.b.visible and hud.medals.movement.b.visible)
 	sim.s.lessons_mode = "teach"
-	check("a Lesson a menu waits on doesn't wait its turn", hud._urgent(hud.lesson_by("board")) and hud._urgent(hud.lesson_by("jewel")) and not hud._urgent(hud.lesson_by("earned")))
+	check("a Lesson a menu waits on takes its turn, and the menu waits with it", Hud.unlocks(hud.lesson_by("board")) and not hud._urgent(hud.lesson_by("board")) and not hud._urgent(hud.lesson_by("jewel")) and not hud._urgent(hud.lesson_by("earned")))
 	# Each menu's Lesson can start while its medallion is hidden, and brings it out at once:
 	# otherwise the Lesson and the medallion wait for each other, or the Lesson passes itself over.
 	var told: Array = sim.s.lessons.duplicate()
@@ -4624,7 +4624,7 @@ func check_sync_0117(sim: Sim, hud: Hud) -> void:
 	var other := Sim.new(Game.balance, {})
 	other.hands.hallmark(String(other.hands.cfg.hallmarks[0].id))
 	check("or a Hallmark", other.stat_of("almanac_found") == 1.0)
-	check("the Almanac Lesson comes with the first thing found", String(hud.lesson_by("almanac").stat) == "almanac_found" and hud._urgent(hud.lesson_by("almanac")))
+	check("the Almanac Lesson comes with the first thing found", String(hud.lesson_by("almanac").stat) == "almanac_found" and Hud.unlocks(hud.lesson_by("almanac")))
 	var mode: String = sim.s.lessons_mode
 	var told: Array = sim.s.lessons.duplicate()
 	sim.s.lessons_mode = "teach"
@@ -4686,10 +4686,10 @@ func check_sync_things(sim: Sim, hud: Hud) -> void:
 	hud.harvest.refresh()
 	check("the Pocket Tools are out of sight until Bink tells of them", not main.skies_view._bar.visible)
 	check("and so are the harvest clocks", not hud.harvest.visible)
-	check("their Lessons do not wait their turn", hud._urgent(talk("tools")) and hud._urgent(talk("windfall")))
+	check("their Lessons take their turn, one new thing at a time", Hud.unlocks(talk("tools")) and Hud.unlocks(talk("windfall")) and not hud._urgent(talk("tools")) and not hud._urgent(talk("windfall")))
 	hud._queue.append(talk("windfall"))
 	hud.harvest.refresh()
-	check("the windfall clock comes out as its Lesson comes due", hud.harvest.visible)
+	check("the windfall clock stays out of sight while its Lesson waits in line", not hud.harvest.visible)
 	hud._queue.clear()
 	sim.orchard.o.windfall_ready = true
 	check("the Windfall Lesson comes due with the first basket", sim.stat_of("windfall_known") >= 1.0)
@@ -4749,7 +4749,7 @@ func check_sync_things(sim: Sim, hud: Hud) -> void:
 	hud._queue.clear()
 	hud.lesson_gap = 0.0
 	# Reacting Lessons are told at once, not a minute later.
-	for id: String in ["refit", "bench", "seeds", "season", "strays", "strays_knot", "strays_bitter", "windfall", "tools"]:
+	for id: String in ["refit", "bench", "seeds", "season", "strays", "strays_knot", "strays_bitter"]:
 		check("'%s' is told while it is fresh" % id, hud._urgent(talk(id)))
 	# On the Hillside, a thing in the glasshouse brings the view home.
 	hud.toggle_panel("")

@@ -1300,10 +1300,17 @@ func _check_lessons() -> void:
 		show_demo_end()
 
 
-## A Lesson that does not wait its turn: it is about something happening now, or a menu
-## stays shut until it is told.
+## A Lesson that does not wait its turn: it is about something happening on screen now.
 func _urgent(l: Dictionary) -> bool:
-	return bool(l.get("now", false)) or String(l.id) in MEDAL_LESSON.values() or String(l.id) in THING_LESSON.values()
+	return bool(l.get("now", false)) and not unlocks(l)
+
+
+## Does this Lesson bring something new onto the screen (a menu, the Pocket Tools, the harvest
+## clocks)? What it brings stays out of sight until Bink tells of it, so nothing is lost by
+## its waiting: it takes its turn behind the Lessons ahead of it, one new thing at a time
+## (Rob, 0.0.1.18: "the unlock AND Bink's tutorial need to queue").
+static func unlocks(l: Dictionary) -> bool:
+	return String(l.get("id", "")) in MEDAL_LESSON.values() or String(l.get("id", "")) in THING_LESSON.values()
 
 
 ## Can this Lesson be told now and still match the screen? A "now" Lesson needs its
@@ -1477,6 +1484,7 @@ func _next_line() -> void:
 	_look = "" if _replay else str(line.get("look", ""))
 	_faced = ""
 	_steps = [] if _replay else line.get("do", []).duplicate()
+	_framed = ""
 	_next_step()
 	if who == "bink":
 		if mood in ["happy", "determined"]:
@@ -2040,7 +2048,9 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			if kind == "dressed" and d.name != "":
 				toast("Set down on the hillside: " + d.name, TEAL)
 		"windfall":
-			toast("A windfall basket waits under the Brass Apple", SOFT)
+			# (Not before Bink has told of the harvest clock it waits under.)
+			if told_of("harvest"):
+				toast("A windfall basket waits under the Brass Apple", SOFT)
 		"knot":
 			toast("A Knot has opened in the Trunk. Choose a Stray for it in the Almanac, under Strays." if d.ask else "A Knot has opened in the Trunk.", STRAY)
 		"stray":
@@ -2398,10 +2408,6 @@ func told_of(thing: String) -> bool:
 	var l := String(THING_LESSON.get(thing, ""))
 	if l == "" or String(sim.s.lessons_mode) != "teach" or l in sim.s.lessons:
 		return true
-	# It comes out as its Lesson comes due, so Bink has it there to point at.
-	for q: Dictionary in _queue:
-		if String(q.id) == l:
-			return true
 	return lesson.visible and String(_talk.get("id", "")) == l
 
 
@@ -2514,8 +2520,8 @@ func _guide_tick(dt: float) -> void:
 					_next_line()
 			return
 		# Something on the tree that the view is too close in, or too far round, to show.
-		if at.has("shape") and not _on_screen(at.shape) and not _step.get("framed", false) and str(_step.at).get_slice(":", 0) in ["limb", "hand", "stray", "fruit", "frosted", "bud", "fork", "grow", "fit", "oil"]:
-			_step["framed"] = true
+		if at.has("shape") and not _on_screen(at.shape) and _framed != str(_step.at) and str(_step.at).get_slice(":", 0) in ["limb", "hand", "stray", "fruit", "frosted", "bud", "fork", "grow", "fit", "oil"]:
+			_framed = str(_step.at)
 			world.frame_tree()
 		# A step that can't be taken yet (a greyed-out button) lets go after a while,
 		# so nobody is ever stuck; the ring stays until it's done.
@@ -2561,6 +2567,7 @@ func _bounds(sh: Dictionary) -> Rect2:
 
 
 var _faced := ""
+var _framed := ""               ## the step the view last drew back for (kept here, not in the Lesson's own data)
 
 
 func _on_screen(shape: Dictionary) -> bool:

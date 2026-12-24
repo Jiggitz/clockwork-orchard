@@ -105,7 +105,7 @@
       {"mood": "determined", "text": "A Prune takes a Year to heal, so each tree can be Pruned only once a Year. When this season comes around again you can cut, and a healed tree gives more Grafts for the wait.", "look": "medal:shears"}] },
     { "id": "refit", "now": true, "title": "The tree remembers", "teach": true, "who": "bink", "stat": "refits", "target": 1, "lines": [
       {"mood": "happy", "text": "Did you see that? The Fitting went back on by itself! The tree remembers every Fitting you've given it, so you only ever buy a Fitting once."}] },
-    { "id": "windfall", "now": true, "title": "Windfall", "teach": true, "who": "bink", "stat": "windfall_known", "target": 1, "lines": [
+    { "id": "windfall", "title": "Windfall", "teach": true, "who": "bink", "stat": "windfall_known", "target": 1, "lines": [
       {"mood": "happy", "text": "Look, {name}! The little clock under the Chime Clock is glowing. That's a harvest clock, and it means a basket of windfall is waiting under the tree.", "look": "harvest:apple"},
       {"mood": "neutral", "text": "Click the clock to gather it. A basket fills every ten minutes with a share of everything the branches make, and it never spoils.", "do": [{"at": "harvest:apple", "stat": "windfalls", "more": 1, "hint": "Click the glowing harvest clock to gather the windfall"}]}] },
     { "id": "season",    "now": true, "title": "The Year", "teach": true, "who": "bink", "stat": "seasons_seen", "target": 1, "lines": [
@@ -235,7 +235,7 @@
     { "id": "seeds",     "now": true, "title": "Seed Packets", "who": "bink", "teach": true, "stat": "items:seed_packet", "target": 1, "lines": [
       { "mood": "happy", "text": "Ooh, a Seed Packet! Ottilie kept these in a tin. It holds a cutting from one of Aldous's old trees, though you never know which kind until you open it.", "look": "item:seed_packet" },
       { "mood": "neutral", "text": "Cuttings are for grafting, on the Grafting Bench beside the Graft Sapling. The Sapling takes root after your first Prune, and the packet waits in my Satchel until you want it. It won't spoil, I promise.", "look": "item:seed_packet" }] },
-    { "id": "tools",     "now": true, "title": "Pocket Tools", "who": "bink", "teach": true, "stat": "prunes", "target": 1, "lines": [
+    { "id": "tools",     "title": "Pocket Tools", "who": "bink", "teach": true, "stat": "prunes", "target": 1, "lines": [
       { "mood": "happy", "text": "Ottilie's Pocket Tools! The Tuning Fork and the Bellows were in her coat. They sit in the bottom corner, ready when you are.",
         "look": "tools" },
       { "mood": "neutral", "text": "Strike the Tuning Fork and every branch ticks in step: everything the tree makes comes in twice as fast for 15 seconds. Save it for a big moment, like a Golden Hour or a long Wind Streak.", "look": "tool:fork" },
