@@ -59,6 +59,9 @@ func _ready() -> void:
 	if Game.args.has("orbit") and ResourceLoader.exists("res://tests/orbit.gd"):
 		add_child(load("res://tests/orbit.gd").new())
 		return
+	if Game.args.has("play") and ResourceLoader.exists("res://tests/play.gd"):
+		add_child(load("res://tests/play.gd").new())
+		return
 	if Game.args.has("test") and ResourceLoader.exists("res://tests/smoke.gd"):
 		add_child(load("res://tests/smoke.gd").new())
 		return
