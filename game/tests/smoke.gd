@@ -1775,7 +1775,7 @@ func check_main_menu() -> void:
 	presets.load("res://export_presets.cfg")
 	var win := ".".join(Array(ver.split(".")).map(func(p: String) -> String: return str(int(p))))
 	check("the build name comes from project.godot (%s), and Windows says the same" % ver, Game.BUILD == Game.CHANNEL + " " + ver and str(presets.get_value("preset.0.options", "application/file_version", "")) == win)
-	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.18" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
+	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.19" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
 	var bink: BinkBody = main.world.bink
 	check("music at 80 is as loud as 30 used to be, and silent at 0", is_equal_approx(Game.slider_gain("Music", 80), 0.30) and Game.slider_gain("Music", 0) == 0.0 and is_equal_approx(Game.slider_gain("Effects", 80), 0.8))
 	check("Bink is a whole cat: bones (%d), coat, two eyes and collar gears" % bink._bones.size(), bink._bones.size() >= 25 and bink._coat.get_shader_parameter("coat") != null and bink._lids.size() == 2 and bink._gears.size() == 3)
@@ -4486,7 +4486,10 @@ func check_report() -> void:
 		check("an answer of %d is told, and the words are kept" % bad[0], r.form.visible and r.note.text.contains(bad[1]) and r.text.text != "" and not r.submit.disabled)
 	r.relay = "http://127.0.0.1:1/report"
 	await press(r.submit)
-	await wait(1.0)
+	# Windows takes two real seconds to refuse a closed port, however fast the checks run.
+	var asked := Time.get_ticks_msec()
+	while not r.note.text.contains("internet connection") and Time.get_ticks_msec() - asked < 25000:
+		await wait(0.25)
 	check("offline is told, and the words are kept", r.form.visible and r.note.text.contains("internet connection") and r.text.text != "" and not r.submit.disabled)
 	r.relay = "http://127.0.0.1:%d/report" % srv.port
 	srv.code = 200

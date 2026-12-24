@@ -18,6 +18,14 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 - From 0.0.1.18 the installer is never seen: the game stays open under "Updating now" while the installer puts the new version beside it (`/VERYSILENT /UPDATE=2`), then closes for the swap and opens again. How the two speak is told at the top of game/scripts/updater.gd, so keep that file and installer/clockwork-orchard.iss in step. An installer must go on answering every `/UPDATE` number an earlier version sends: 0.0.1.15 to 0.0.1.17 close first and send `/SILENT /UPDATE=1`, which shows the installer's progress window.
 - For Steam, add the custom feature `steam` to its export preset. That build then never looks, since Steam does the updating.
 
+## Pre Release Beta 0.0.1.19
+
+Windows file version 0.0.1.19. The first update that installs inside the game (from 0.0.1.18).
+
+- **A breath between Lessons from the first minute (Rob: "Slow down the first few lessons in the first 10 minutes. Give the player some time to explore a bit."):** the breath was already counted from the end of the last talk, but none applied in the first ten minutes. Once the opening wind-and-grow lesson is done, taught Lessons wait 0.3 of the usual breath (about 20 to 55 seconds) during the first 20 minutes (`Hud.EARLY_GAP`, `LESSON_GAP_FROM` 1200), and the full one to three minutes after that. The breath follows every talk, story talks and on-screen ones included. Lessons about something on screen right now still come at once (Rob: "Those need attention drawn to them when they happen"). With an early breath of 0.5, or the full breath from minute 10, 'oil' and 'bloom' came 6 to 10 minutes late, which is why the numbers are 0.3 and 20 minutes.
+- **Strays begin after the fifth Prune (Rob: "I want strays to BEGIN appearing after the 5th prune"):** `strays.need_prunes` 5 in balance.json, checked in `Strays.knots_due`. Knots an older save already has are kept. The Stray Book says "The Knots stay shut until the fifth Prune." until then.
+- **Update notes (Rob):** each release's "What's new" keeps the notes of the update before it, with the new notes on top.
+
 ## Pre Release Beta 0.0.1.18
 
 Windows file version 0.0.1.18.
