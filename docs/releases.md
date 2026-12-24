@@ -22,6 +22,8 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 
 Windows file version 0.0.1.18. In progress: entries are added as each piece is merged.
 
+- **Memory leak on the way to the main menu (Rob, from a player's report):** each return to the main menu kept the old orchard and some of its scenery (about 0.4 MB, 72 objects and 16 scene nodes a time), and each look at the Load page kept every save it showed (about 0.3 MB). Both now give it all back: 0.01 to 0.02 MB and no objects or nodes a time. An hour of simulated play was already flat before the fix (432 MB at 5 minutes, 439 MB at 60, without graphics memory), so this does not explain a climb to 3 or 4 GB. New check: `godot --headless --path game -- --memory` (tests/memory.gd).
+
 ## Pre Release Beta 0.0.1.17
 
 Windows file version 0.0.1.17.

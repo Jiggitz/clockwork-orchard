@@ -34,6 +34,11 @@ func setup(s: Sim, w: World) -> void:
 	sync()
 
 
+func _exit_tree() -> void:
+	if world != null and is_instance_valid(world.town):
+		world.town.forget(self)
+
+
 func _mat(rough := 0.8, metal := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
