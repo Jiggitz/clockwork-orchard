@@ -35,6 +35,10 @@ Windows file version 0.0.1.18. In progress: entries are added as each piece is m
   - Words: "The season has turned!" (it said "The Year turned!" at the first change of season); the Seed Packet line no longer says "Until then" when the first Prune is past; the watch is "the Chime Clock" in the harvest clock lines. Checked by the grammar thread.
   - Tests: `--only=sync` (new checks at its end), `--only=tutor`, `--only=rings`, and the play-through above.
 - **A new game played through by itself:** `godot --headless --path game -- --play [--minutes=80] [--speed=30] [--hasty]` starts a new orchard, hears every Lesson by clicking, and names any that points at nothing, asks for what can't be done or is done already, or comes long after its moment (tests/play.gd). For the build, not for players.
+- **Away time starts at 1 hour and grows with the Movement (Rob):** it was 4 hours, and the wheels and the Clock Tower stretched it by percentages, up to about 92 hours. Every step now adds plain hours, to 24 at most: Longer Spring +1 for each Jewel (5), Barrel Arbor +1 (3), Power Reserve +2 (2), each Mainspring Barrel +2 (was +4, same prices) and the mended Clock Tower +1.
+  - An orchard from an earlier version keeps the hours it had, and new steps add to them, up to 24. One that already held more than 24 keeps that (`hold_kept` and `hold_least`, save version 5).
+  - Bink's Report says when the tree stopped and names the next step that would hold more, and tells times in words ("9 hours and 12 minutes").
+  - The numbers are in game/data/balance.json (`mainspring_hold_hours`, `barrel_hours`, `hold_most_hours`, and `hours` on a wheel or building); the rules are `Sim.hold_earned`, `hold_seconds` and `hold_next`. Tests: `--test --from_orchard --only=away`, and tests/saves.gd for older saves.
 
 ## Pre Release Beta 0.0.1.17
 

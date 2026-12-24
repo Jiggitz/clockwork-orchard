@@ -94,7 +94,7 @@ The grammar comes from three places: **clockmaking** (springs, jewels, movements
 | Combo multiplier | **Wind streak** | Clean Strikes in a row: 1.5x, then x1.05 every 5, up to 3x. Shown beside the wind counter. |
 | Clickable world objects | **Curios** | The grandfather clock, sap barrels, bench vise and spyglass. They **glint** when ready and say something. |
 | Currency display | **The purse** | Pennies on the ribbon. |
-| Offline cap upgrade | **Mainspring Barrel** | A schematic: +4 hours the mainspring holds while you're away (4 h to 24 h). |
+| Offline cap upgrade | **Mainspring Barrel** | A schematic: +2 hours the mainspring holds while you're away. With the Movement's three away-time wheels and the Clock Tower it goes from 1 hour to 24. |
 | Expansion tree | **Young Tree, Fruiting Tree, Great Tree** | What the Graft Sapling grows into on the hillside, at 4, 8 and 12 hybrids. |
 | Mutation (never say this) | **Stray** | A limb that sprouts by itself from a **Knot** in the Trunk. Sorts: **Sweet**, **Sharp**, **Bitter**. Kept in the **Stray Book**. |
 
