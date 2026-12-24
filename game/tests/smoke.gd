@@ -4748,6 +4748,35 @@ func check_sync_things(sim: Sim, hud: Hud) -> void:
 	hud._end_talk()
 	hud._queue.clear()
 	hud.lesson_gap = 0.0
+	# The Graft Bud is on the Sapling, so the view does not draw back from it as for the tree.
+	var was_zoom: float = main.world._zoom_goal
+	main.world._zoom_goal = 1.0
+	hud._faced = ""
+	hud._look = "bud"
+	hud._face_look()
+	check("a look at the Graft Bud does not draw the view back", is_equal_approx(main.world._zoom_goal, 1.0))
+	hud._look = ""
+	main.world._zoom_goal = was_zoom
+	# What the Keeper has worked out alone is not explained (Rob, 0.0.1.18).
+	var oil := talk("oil")
+	var oiled: int = int(sim.s.oilings)
+	sim.s.lessons.erase("oil")
+	sim.s.oilings = 0
+	check("a Lesson not yet done is not passed over", not hud._known(oil))
+	sim.s.oilings = 1
+	check("a Lesson whose every step is already done needs no telling", hud._known(oil))
+	check("but a Lesson that brings out a menu is always told", not hud._known(talk("jewel")) and not hud._known(talk("windfall")) and not hud._known(talk("board")))
+	check("and so is a story talk", not hud._known(hud.lesson_by("hello")))
+	sim.s.rings.trunk = int(sim.bal.branches.trunk.start)
+	check("the Ring a branch starts with is not the Keeper's doing", not hud._known(talk("grow")))
+	hud._queue.append(oil)
+	hud.bark.visible = false
+	hud._pass_known()
+	check("it leaves the line, saved as told", not oil in hud._queue and "oil" in sim.s.lessons and not hud.lesson.visible)
+	check("with one short nod from Bink", (hud.bark.visible and hud.bark_l.text in Game.text.lesson_known.map(hud.tx)) or not main.world.bink.is_home())
+	check("no nod is cut off or left with a blank", Game.text.lesson_known.all(func(s: String) -> bool: return not "{" in hud.tx(s) and hud.tx(s).length() < 90))
+	sim.s.oilings = oiled
+	hud.bark.visible = false
 	# Reacting Lessons are told at once, not a minute later.
 	for id: String in ["refit", "bench", "seeds", "season", "strays", "strays_knot", "strays_bitter"]:
 		check("'%s' is told while it is fresh" % id, hud._urgent(talk(id)))

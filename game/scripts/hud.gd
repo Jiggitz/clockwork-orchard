@@ -1270,6 +1270,7 @@ func _check_lessons() -> void:
 			if not first.is_empty() and not first.id in sim.s.lessons and not _seen.has(first.id):
 				_come_due(first)
 			_come_due(l)
+	_pass_known()
 	if not lesson.visible and not veil.visible and not _queue.is_empty():
 		# While Bink is out on an errand, her talks wait for her to come home.
 		# After the first ten minutes, taught Lessons come one at a time with a breath between
@@ -1298,6 +1299,50 @@ func _check_lessons() -> void:
 				break
 	elif story_done() and not sim.s.demo_end and not lesson.visible and not veil.visible and _pages_waiting == 0:
 		show_demo_end()
+
+
+## Has the Keeper already done everything this Lesson teaches? Then it needs no telling
+## (Rob, 0.0.1.18: "If a player figures something out and completes an objective that Bink
+## teaches, it probably doesn't need to be explained to them"). Only a Lesson that teaches
+## something to do counts: never one that brings out a menu or a new thing, and never a story
+## talk. A step counts as done when it has ever been done, not only since the Lesson came due.
+func _known(l: Dictionary) -> bool:
+	if not bool(l.get("teach", false)) or unlocks(l):
+		return false
+	var asked := 0
+	for line: Dictionary in l.get("lines", []):
+		if not sim.fits(line):
+			continue
+		for st: Dictionary in line.get("do", []):
+			if not st.has("stat"):
+				continue
+			asked += 1
+			var need := float(st.get("reach", st.get("more", 1)))
+			# (A branch starts with Rings of its own, which the Keeper did not grow.)
+			if st.has("more") and String(st.stat).begins_with("rings:"):
+				need += float(sim.bal.branches.get(String(st.stat).trim_prefix("rings:"), {}).get("start", 0))
+			if sim.stat_of(st.stat) < need:
+				return false
+	return asked > 0
+
+
+## Lessons in line that the Keeper has worked out alone are passed over: saved as told (their
+## gift was given when they came due), with one short nod from Bink instead of the telling.
+func _pass_known() -> void:
+	if lesson.visible or veil.visible:
+		return
+	var nod := false
+	for i in range(_queue.size() - 1, -1, -1):
+		if _known(_queue[i]):
+			var l: Dictionary = _queue.pop_at(i)
+			if not l.id in sim.s.lessons:
+				sim.s.lessons.append(l.id)
+			nod = true
+	if nod:
+		var lines: Array = txt.get("lesson_known", [])
+		if not lines.is_empty():
+			say(tx(String(lines[randi() % lines.size()])))
+		refresh()
 
 
 ## A Lesson that does not wait its turn: it is about something happening on screen now.
@@ -2520,7 +2565,7 @@ func _guide_tick(dt: float) -> void:
 					_next_line()
 			return
 		# Something on the tree that the view is too close in, or too far round, to show.
-		if at.has("shape") and not _on_screen(at.shape) and _framed != str(_step.at) and str(_step.at).get_slice(":", 0) in ["limb", "hand", "stray", "fruit", "frosted", "bud", "fork", "grow", "fit", "oil"]:
+		if at.has("shape") and not _on_screen(at.shape) and _framed != str(_step.at) and str(_step.at).get_slice(":", 0) in ["limb", "hand", "stray", "fruit", "frosted", "fork", "grow", "fit", "oil"]:
 			_framed = str(_step.at)
 			world.frame_tree()
 		# A step that can't be taken yet (a greyed-out button) lets go after a while,
@@ -2617,14 +2662,16 @@ func _face_look() -> void:
 	match _look.get_slice(":", 0):
 		"hatch": at = world.hatch_pos
 		"shelf": at = ValleyView.SHELF_AT
-		"sapling":
+		"sapling", "bud":
+			# (The Graft Bud is on the Sapling in its pot, not on the tree: drawing back for
+			# the whole tree pushed it under the bottom edge of the screen.)
 			if orchard_view and sim.orchard.planted():
 				at = orchard_view.sapling_pos()
 		"pinboard":
 			var vv: ValleyView = get_tree().get_first_node_in_group("valley_view")
 			if vv and vv.pins.spots.has("pin"):
 				at = vv.pins.spots.pin.at
-		"limb", "hand", "stray", "fruit", "frosted", "bud", "fork":
+		"limb", "hand", "stray", "fruit", "frosted", "fork":
 			# Something on the tree that the view is too close in to show: it draws back.
 			_faced = _look
 			world.frame_tree()
