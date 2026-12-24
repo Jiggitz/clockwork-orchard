@@ -1509,6 +1509,9 @@ func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	if hud.panel_open != "":
 		hud.toggle_panel("")
 		await wait(2.5)
+	# A squeaking joint or a surging branch can stand in front of the petal and rightly take the click.
+	hd.squeak = ""
+	hd.surge = {}
 	sim.skies.petals.clear()
 	sim.skies.petals.append({"left": 3.0, "seed": 0.3})
 	await wait(0.2)
@@ -1664,9 +1667,10 @@ func check_0112(sim: Sim, world: World, hud: Hud) -> void:
 		await wait(1.5)
 		play.force("cog")
 		await wait(2.0)
-	# She walks to the rim, gathers herself and leaps (0.0.1.18): give her the time it takes.
+	# She walks to the rim, gathers herself and leaps (0.0.1.18): give her the time it takes,
+	# up to eleven seconds when she has the planter to cross first.
 	guard = 0
-	while play.running == "cog" and not play.on_ground and guard < 60:
+	while play.running == "cog" and not play.on_ground and guard < 150:
 		guard += 1
 		await wait(0.1)
 	if play.running != "cog" or not play.on_ground:

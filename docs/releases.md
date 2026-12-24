@@ -20,7 +20,7 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 
 ## Pre Release Beta 0.0.1.18
 
-Windows file version 0.0.1.18. In progress: entries are added as each piece is merged.
+Windows file version 0.0.1.18.
 
 - **Memory leak on the way to the main menu (Rob, from a player's report):** each return to the main menu kept the old orchard and some of its scenery (about 0.4 MB, 72 objects and 16 scene nodes a time), and each look at the Load page kept every save it showed (about 0.3 MB). Both now give it all back: 0.01 to 0.02 MB and no objects or nodes a time. An hour of simulated play was already flat before the fix (432 MB at 5 minutes, 439 MB at 60, without graphics memory), so this does not explain a climb to 3 or 4 GB. New check: `godot --headless --path game -- --memory` (tests/memory.gd).
 - **Nothing about Hollowmere before Hollowmere (Rob):** the spyglass view itself now waits for Thaw Ring 1. Before, the Thaw crept over the nearest Stilled Moment a little ahead of the ring, so the "Stilled Moment" notice, the clock tower clue and Night Sightings could come before the town was open.
@@ -51,6 +51,7 @@ Windows file version 0.0.1.18. In progress: entries are added as each piece is m
   - Rob: "The thaw talk should come with the thaw ring." The Thaw talk left the "marrow" story beat (`pace.beats`), so nothing left undone can delay it; in `--play` it comes about 20 seconds after the ring. Marrow's own arrival still waits for the first Prune to be talked over, as before.
   - Measured with `--play --minutes=80 --speed=30`: from minute 20 to 35 one new thing comes about every minute, tree first, then the valley, and no Lesson is late.
   - Tests: `tests/pace.gd` (33 checks).
+- **No notice runs ahead of Bink:** a notice or one of her click hints that names a menu (Hollowmere, the Movement, the Graft Sapling, the Almanac and the rest) is not given before the Lesson that introduces it (`Hud.ahead_of_bink`, `BinkHints.TOLD_FIRST`). `--play` names any that is, as TOO SOON.
 - **A new game played through by itself:** `godot --headless --path game -- --play [--minutes=80] [--speed=30] [--hasty]` starts a new orchard, hears every Lesson by clicking, and names any that points at nothing, asks for what can't be done or is done already, or comes long after its moment (tests/play.gd). For the build, not for players.
 - **Away time starts at 1 hour and grows with the Movement (Rob):** it was 4 hours, and the wheels and the Clock Tower stretched it by percentages, up to about 92 hours. Every step now adds plain hours, to 24 at most: Longer Spring +1 for each Jewel (5), Barrel Arbor +1 (3), Power Reserve +2 (2), each Mainspring Barrel +2 (was +4, same prices) and the mended Clock Tower +1.
   - An orchard from an earlier version keeps the hours it had, and new steps add to them, up to 24. One that already held more than 24 keeps that (`hold_kept` and `hold_least`, save version 5).
