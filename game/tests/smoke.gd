@@ -75,6 +75,10 @@ func step() -> void:
 
 ## For --only: set up what each part of the run expects, then run just that part.
 func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
+	# A part jumps a fresh orchard straight to what it needs, so every feature is let open
+	# at once (see the note in the full run). --only=sync and --play keep the turn-taking.
+	if part != "sync":
+		sim.pace.open_all()
 	hud._arriving = false
 	if hud.lesson.visible:
 		hud._end_talk()
@@ -2502,6 +2506,10 @@ func _run() -> void:
 		guard += 1
 		await step()
 		await wait(0.1)
+	# This run has jumped the orchard forward by hand, so every feature is let open at once
+	# here, as for an orchard from an older version. The turn-taking that a real game keeps
+	# (StoryPace, one new thing at a time) is checked in tests/pace.gd and by --play.
+	sim.pace.open_all()
 	# The Graft Sapling takes root at the first Prune; plant it here so its medallion shows.
 	if not sim.orchard.planted():
 		sim.orchard.on_prune()
@@ -3113,6 +3121,9 @@ func _fill(sim: Sim, id: String) -> void:
 ## The rules of the Lamplit Road, Still Hollows, The Returning and Valley Days, on an orchard of their own.
 func check_wayside_rules() -> void:
 	var sim := Sim.new(Game.balance)
+	# These rules are tried on an orchard jumped forward by hand: its turn in the line of
+	# unlocks (StoryPace) is checked in tests/pace.gd.
+	sim.pace.open_all()
 	var w := sim.valley.way
 	for b in ["sap_tap", "refinery", "bloom"]:
 		sim.s.rings[b] = 6
@@ -3120,8 +3131,13 @@ func check_wayside_rules() -> void:
 	sim.recalc()
 	check("road shut before the spyglass", not w.road_open() and not w.can_light())
 	sim.s.warmth = 1300.0
+	# The spyglass view needs Thaw Ring 1 (0.0.1.18), so the road does too.
+	sim.s.thaw = 1
 	sim.tick(0.1)
 	check("road opens with the spyglass", w.road_open() and w.lamp_ask().size() == 1)
+	# (Reaching Ring 1 rings a Chime, which pays a box of its own: count from here.)
+	var copper0 := int(sim.s.boxes.get("copper", 0))
+	var brass0 := int(sim.s.boxes.get("brass", 0))
 	var ask: Array = w.lamp_ask()
 	sim.gain("oil", float(ask[0].n))
 	check("first lamp lights", w.can_light() and not w.light().is_empty() and w.lamps() == 1)
@@ -3132,7 +3148,7 @@ func check_wayside_rules() -> void:
 		sim.gain("oil", float(a[0].n))
 		if a.size() > 1: sim.town.add_pennies(int(a[1].n))
 		w.light()
-	check("all nine lit, gifts given", w.lamps() == 9 and int(sim.s.boxes.get("copper", 0)) == 2 and int(sim.s.boxes.get("brass", 0)) == 1 and w.lamp_ask().is_empty())
+	check("all nine lit, gifts given", w.lamps() == 9 and int(sim.s.boxes.get("copper", 0)) - copper0 == 2 and int(sim.s.boxes.get("brass", 0)) - brass0 == 1 and w.lamp_ask().is_empty())
 	check("lamp lets the hoop go early", sim.valley.moment_reached("hoop") and not sim.valley.moment_reached("swallow"))
 	check("no kindling by day", not w.can_kindle())
 	sim.s.season_t = sim.season_len() * 0.85
@@ -3574,6 +3590,9 @@ func check_hearth_rules() -> void:
 
 func check_pinboard_rules() -> void:
 	var sim := Sim.new(Game.balance)
+	# These rules are tried on an orchard jumped forward by hand: its turn in the line of
+	# unlocks (StoryPace) is checked in tests/pace.gd.
+	sim.pace.open_all()
 	var p := sim.valley.pin
 	sim.tick(0.1)
 	check("board empty at the start", not p.open() and p.tonight() == "")
@@ -3802,6 +3821,9 @@ func check_story_page(sim: Sim, hud: Hud) -> void:
 
 func check_strays_rules() -> void:
 	var sim := Sim.new(Game.balance)
+	# Strays' own rules, on an orchard jumped forward by hand: their turn in the line of
+	# unlocks (StoryPace) is checked in tests/pace.gd.
+	sim.pace.open_all()
 	var sy := sim.strays
 	var cfg := sy.cfg
 	sim.s.rings.trunk = 35
@@ -4736,7 +4758,10 @@ func check_sync_0117(sim: Sim, hud: Hud) -> void:
 	check("the spyglass view is not open before the Thaw reaches Ring 1", int(early.s.thaw) == 0 and not early.valley.view_open() and early.stat_of("spyglass_ready") == 0.0)
 	early.s.thaw = 1
 	early.s.warmth = early.thaw_ask(0) * 1.5
-	check("and opens once it has reached a Stilled Moment", early.valley.view_open())
+	check("it gets in line once the Thaw has reached a Stilled Moment", not early.valley.view_open() and "spyglass" in early.pace.line())
+	early.s.lessons.append("town")
+	early.pace.tick(0.1)
+	check("and opens when its turn comes, after Bink has told of Hollowmere", early.valley.view_open())
 	# The Spyglass Lesson waits for Hollowmere.
 	var spy := hud.lesson_by("spyglass")
 	sim.s.lessons.erase("town")

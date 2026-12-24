@@ -20,6 +20,9 @@ func _init(owner: Sim) -> void:
 	if not sim.s.has("pace") or not sim.s.pace is Dictionary:
 		sim.s.pace = {}
 	p = sim.s.pace
+	# An orchard from before features opened one at a time keeps everything it already has.
+	if not p.has("open") and float(sim.s.get("time", 0.0)) > 0.0:
+		open_all()
 	var f := fresh()
 	for k: String in f:
 		if not p.has(k):
@@ -27,7 +30,7 @@ func _init(owner: Sim) -> void:
 
 
 static func fresh() -> Dictionary:
-	return {"due": {}}
+	return {"due": {}, "open": [], "want": [], "opened_at": -100000.0}
 
 
 func cfg() -> Dictionary:
@@ -112,8 +115,101 @@ func ready(id: String) -> bool:
 
 
 func talk_ready(talk: String) -> bool:
+	if talk in sim.s.lessons:
+		return true
 	var b := beat_of_talk(talk)
-	return b.is_empty() or ready(String(b.id))
+	if not b.is_empty() and not ready(String(b.id)):
+		return false
+	var u := unlock_of_talk(talk)
+	if not u.is_empty() and not may_open(String(u.id)):
+		return false
+	# Let through: until it has been heard, nothing new opens behind it.
+	if not off and not _pending.has(talk):
+		_pending[talk] = float(sim.s.time)
+	return true
+
+
+# --- One new thing at a time (0.0.1.18) ----------------------------------------------------
+# Rob: "If something unlocks (like a menu), the unlock AND Bink's tutorial needs to queue
+# until there are no other lessons that are taking priority." Every feature beyond the base
+# tree is an "unlock" in balance.json pace.unlocks, in the order they should come. A feature
+# asks may_open() from its own rules once its usual condition is reached; that puts it in
+# line. One feature is let open at a time: the first in line, once every Lesson already let
+# through has been heard, the Lessons named in its "after" have been heard, and a short
+# breath has passed. Its Lessons wait with it (talk_ready), so the thing and Bink's telling
+# of it arrive together.
+
+var _pending := {}           ## Lessons let through and not yet heard: id -> when
+
+
+func unlock(id: String) -> Dictionary:
+	for d: Dictionary in cfg().get("unlocks", []):
+		if d.id == id:
+			return d
+	return {}
+
+
+func unlock_of_talk(talk: String) -> Dictionary:
+	for d: Dictionary in cfg().get("unlocks", []):
+		if talk in d.get("lessons", []):
+			return d
+	return {}
+
+
+## Asked by a feature's own rules when it could open: is it this feature's turn yet?
+## The asking is what puts it in line, so ask only when the feature's own condition holds.
+func may_open(id: String) -> bool:
+	if off or id in p.open or unlock(id).is_empty():
+		return true
+	if not id in p.want:
+		p.want.append(id)
+	return false
+
+
+func is_open(id: String) -> bool:
+	return off or id in p.open or unlock(id).is_empty()
+
+
+func open_all() -> void:
+	p["open"] = cfg().get("unlocks", []).map(func(d: Dictionary) -> String: return d.id)
+	p["want"] = []
+
+
+## Whether a Lesson already let through is still waiting to be heard. One that cannot be
+## told for a long while stops counting, so nothing can hold the line for good.
+func busy() -> bool:
+	for id: String in _pending.keys():
+		if id in sim.s.lessons:
+			_pending.erase(id)
+	for id: String in _pending:
+		if float(sim.s.time) - float(_pending[id]) < float(cfg().block_most):
+			return true
+	return false
+
+
+## The features in line, in the order they will open.
+func line() -> Array:
+	var out: Array = []
+	for d: Dictionary in cfg().get("unlocks", []):
+		if d.id in p.want and not d.id in p.open:
+			out.append(d.id)
+	return out
+
+
+func _tick_unlocks() -> void:
+	if p.want.is_empty() or busy() or float(sim.s.time) - float(p.opened_at) < float(cfg().unlock_gap):
+		return
+	for id: String in line():
+		var heard := true
+		for t: String in unlock(id).get("after", []):
+			heard = heard and t in sim.s.lessons
+		if not heard:
+			continue
+		p.open.append(id)
+		p.want.erase(id)
+		p.opened_at = float(sim.s.time)
+		sim.event.emit("unlock", {"id": id})
+		return
 
 
 ## Whether the story of an act may begin. Act I is always open.
@@ -155,6 +251,7 @@ func record(act: int) -> Dictionary:
 func tick(_dt: float) -> void:
 	if off:
 		return
+	_tick_unlocks()
 	# The gate into the next act comes due when the act in hand has played its last beat,
 	# so Bink starts pointing at what is left even before the next act is written.
 	for b: Dictionary in cfg().beats:

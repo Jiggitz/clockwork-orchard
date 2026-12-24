@@ -98,7 +98,7 @@ func _watch(sim: Sim, hud: Hud) -> void:
 		last_chime = hud.chime_l.text
 		note("Chime asked: " + last_chime)
 	for l: Dictionary in Game.text.lessons:
-		if not due.has(l.id) and not l.id in sim.s.lessons and sim.stat_of(l.stat) >= float(l.target):
+		if not due.has(l.id) and not l.id in sim.s.lessons and sim.stat_of(l.stat) >= float(l.target) and sim.pace.talk_ready(l.id):
 			due[l.id] = float(sim.s.time)
 
 
