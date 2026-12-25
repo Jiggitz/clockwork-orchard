@@ -43,6 +43,7 @@ static func head(hud: Hud) -> bool:
 			var id: String = t[0]
 			var b := hud.button(t[1], func() -> void:
 				tab = id
+				look(hud, id)
 				hud._fill_panel())
 			if id != tab:
 				hud.ghost(b)
@@ -155,3 +156,37 @@ static func shelf(hud: Hud) -> void:
 			hud._row(String(k.name), _speaker(hud, tv.keepsakes[k.id]), look)
 		else:
 			hud._row("An empty place", "Something you haven't done yet belongs here.")
+
+
+## Turns the Spyglass View to what a page is about: the Lamplit Road, the Still Hollows, the
+## animals' homes, or where this season's Valley Day is kept. Any other page looks at the square.
+static func look(hud: Hud, page: String) -> void:
+	var world: World = hud.world
+	if world == null or world.town == null:
+		return
+	var want := ""
+	match page:
+		"road": want = "lamp:"
+		"hollows": want = "h:"
+		"returning": want = "c:"
+		"days":
+			var day := String(hud.sim.valley.way.day_def().get("id", ""))
+			want = {"fair": "fair", "vigil": "day:bell", "lantern": "day:lantern"}.get(day, "day:g")
+	if want == "":
+		world.town_look()
+		return
+	var places: Array[Vector3] = []
+	for id: String in world.town.spots:
+		if id.begins_with(want):
+			places.append(world.town.spots[id].at)
+	if places.is_empty():
+		world.town_look()
+		return
+	var mid := Vector3.ZERO
+	for p in places:
+		mid += p
+	mid /= places.size()
+	var reach := 3.0
+	for p in places:
+		reach = maxf(reach, mid.distance_to(p))
+	world.town_look(mid, reach)

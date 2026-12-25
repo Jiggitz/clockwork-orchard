@@ -129,6 +129,13 @@ static func _arc(r0: float, r1: float, from: float, to: float, steps: int) -> Ar
 	return st.commit()
 
 
+## The pipe stands in the world, not under the gauge, so it has to be hidden with it: after
+## a Prune there is no Refinery for it to run to until the branch has grown back.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and is_instance_valid(_pipe):
+		_pipe.visible = is_visible_in_tree()
+
+
 ## Where it sits: up and to the right of the Refinery's gear, a little toward the Keeper so
 ## that leaves hang behind it.
 func _place() -> void:
