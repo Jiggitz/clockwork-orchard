@@ -22,6 +22,7 @@ static func fresh() -> Dictionary:
 		"hoard": 0.0,       # Gears the Magpie Thorn is sitting on
 		"spin": 0,          # Clean Strikes on the Pinwheel Lime
 		"chimes": [], "chime_year": -1, "tunes": 0,
+		"new_year": -1,     # the clock Year the last new Stray sprouted in
 	}
 
 
@@ -52,14 +53,45 @@ func kind(id: String) -> Dictionary:
 func knots_due() -> int:
 	if int(sim.s.thaw) < int(cfg.need_thaw):
 		return 0
-	# Rob, 0.0.1.19: "I want strays to BEGIN appearing after the 5th prune." 0.0.1.21: the 3rd.
 	if int(sim.s.prunes) < int(cfg.get("need_prunes", 0)):
 		return 0
 	var n := 0
 	for r: int in cfg.knots:
 		if int(sim.s.rings.trunk) >= r:
 			n += 1
-	return n
+	return mini(n, knots_most())
+
+
+## Rob, 0.0.1.22: Strays begin at the second Prune, and come "one stray per prune- per clock
+## year", so they are not overbearing early and there is a reason to keep pruning. Each Prune
+## from then on allows one more new Stray.
+func new_allowed() -> int:
+	return maxi(0, int(sim.s.prunes) - int(cfg.get("need_prunes", 0)) + 1)
+
+
+## May a Stray never seen before sprout now? One a Prune, and no more than one a clock Year.
+func can_new() -> bool:
+	return int(st.found) < new_allowed() and int(st.get("new_year", -1)) != int(sim.s.seasons_seen) / 4
+
+
+## From bud to full grown takes half a clock Year (Rob, 0.0.1.22: Strays "should start small
+## when they first begin growing, and grow slowly on their own, not just pop in").
+func grow_time() -> float:
+	return float(cfg.grow_years) * 4.0 * sim.season_len()
+
+
+## Grows one Stray's entry ({"grown": 0..1}) by dt. True the moment it comes of age.
+func grow(k: Dictionary, dt: float, speed := 1.0) -> bool:
+	if float(k.grown) >= 1.0:
+		return false
+	k.grown = minf(1.0, float(k.grown) + dt * speed / grow_time())
+	return float(k.grown) >= 1.0
+
+
+## A Knot opens only for a Stray that could fill it: every one in the Book, and the one new
+## Stray this Prune has earned.
+func knots_most() -> int:
+	return st.book.size() + (1 if int(st.found) < new_allowed() else 0)
 
 
 func open() -> bool:
@@ -179,10 +211,12 @@ func tick(dt: float) -> void:
 		var k: Dictionary = st.knots[i]
 		if k.id != "":
 			if float(k.grown) < 1.0:
-				k.grown = minf(1.0, float(k.grown) + dt / float(cfg.grow_seconds))
-				if float(k.grown) >= 1.0:
+				if grow(k, dt):
 					sim.recalc()
 					sim.event.emit("stray_grown", {"id": k.id, "name": kind(k.id).name, "knot": i})
+					# One that comes of age during autumn bears with the rest of that autumn.
+					if sim.season() == "autumn":
+						_bear(i)
 			continue
 		if bool(k.ask):
 			# The keeper has a while to choose. After that the tree chooses for itself.
@@ -192,7 +226,7 @@ func tick(dt: float) -> void:
 			if (sim.away or float(k.asked) < float(cfg.choose_wait)) and not spare().is_empty():
 				continue
 			k.ask = false
-		if not st.ready.is_empty():
+		if not st.ready.is_empty() and can_new():
 			_sprout(i, st.ready.pop_front())
 			continue
 		k.wait = float(k.wait) - dt
@@ -216,7 +250,7 @@ func tick(dt: float) -> void:
 func _wild() -> String:
 	var pool: Array = []
 	for d: Dictionary in cfg.kinds:
-		if bool(d.get("wild", false)) and not d.id in st.book:
+		if can_new() and bool(d.get("wild", false)) and not d.id in st.book:
 			pool.append(d.id)
 	if pool.is_empty():
 		pool = spare()
@@ -234,6 +268,7 @@ func _sprout(i: int, id: String) -> void:
 	if is_new:
 		st.book.append(id)
 		st.found = int(st.found) + 1
+		st.new_year = int(sim.s.seasons_seen) / 4
 	if String(d.sort) == "bitter":
 		st.bitter = int(st.bitter) + 1
 	sim.event.emit("stray", {"id": id, "name": d.name, "knot": i, "new": is_new, "first": is_new and int(st.found) == 1})
@@ -326,10 +361,11 @@ func rain_mul() -> float:
 
 
 ## Autumn: every full-grown Stray bears its fruit, into Bink's Satchel.
-func _bear() -> void:
+func _bear(only := -1) -> void:
 	var got: Array = []
-	for k: Dictionary in st.knots:
-		if k.id == "" or float(k.grown) < 1.0:
+	for i in st.knots.size():
+		var k: Dictionary = st.knots[i]
+		if k.id == "" or float(k.grown) < 1.0 or (only >= 0 and i != only):
 			continue
 		var id: String = k.id
 		if id == "harlequin_apple":

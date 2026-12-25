@@ -130,7 +130,8 @@ func advance(dt: float) -> void:
 		(k.glow as StandardMaterial3D).emission_energy_multiplier = (wait if s.id == "" else 0.0) + float(k.flash) * 3.0
 		if k.limb:
 			var g := float(s.grown)
-			var e := 1.0 - pow(1.0 - g, 2.2)
+			# From a bud to full size, slowly at first: it never pops in.
+			var e := smoothstep(0.0, 1.0, g)
 			(k.limb as Node3D).scale = Vector3.ONE * lerpf(0.04, 1.0, e) * lerpf(0.6, 1.0, tree.trunk_shown)
 			for m: ShaderMaterial in k.mats:
 				m.set_shader_parameter("phase", _phase * float(k.get("speed", 1.0)))
