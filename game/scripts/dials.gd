@@ -23,6 +23,8 @@ func _process(dt: float) -> void:
 	_t += dt
 	flash = maxf(0.0, flash - dt * 0.7)
 	_shown = lerpf(_shown, a, 1.0 - exp(-dt * 5.0)) if a >= _shown - 0.02 else move_toward(_shown, a, dt * 2.0)
+	for i in mini(faces.size(), _faces.size()):
+		_faces[i] = move_toward(float(_faces[i]), float(faces[i]), dt * 0.02)
 	queue_redraw()
 
 
@@ -78,6 +80,24 @@ func _draw_watch(c: Vector2, r: float) -> void:
 ## skeleton window onto turning gears, and a filigree hand that sweeps the year round.
 const SEASON_COLS := [Color(0.96, 0.68, 0.78), Color(0.50, 0.76, 0.38), Color(0.93, 0.55, 0.22), Color(0.62, 0.82, 0.97)]
 var _last_season := -1
+## The part of the face each season takes this Year. Winter's wedge narrows as the valley
+## thaws; the face follows 'faces' slowly, so the change can be watched.
+var faces: Array = [0.25, 0.25, 0.25, 0.25]
+var _faces: Array = [0.25, 0.25, 0.25, 0.25]
+
+
+## Set the face at once, with no slow turn (a game just loaded, or a picture taken).
+func set_faces(f: Array) -> void:
+	faces = f.duplicate()
+	_faces = f.duplicate()
+
+
+## Where a season's wedge begins and how wide it is, as parts of the whole face.
+func _wedge(i: int) -> Vector2:
+	var from := 0.0
+	for k in i:
+		from += float(_faces[k])
+	return Vector2(from, float(_faces[i]))
 
 
 func _draw_year(c: Vector2, r: float) -> void:
@@ -121,13 +141,14 @@ func _draw_year(c: Vector2, r: float) -> void:
 	for i in 4:
 		var col: Color = SEASON_COLS[i]
 		var now := i == season
+		var wd := _wedge(i)
 		var past := (season - i + 4) % 4 > 0 and not now
 		var base := col if now else col.darkened(0.42 if past else 0.55).lerp(Color(0.3, 0.24, 0.2), 0.25)
 		for ring in 5:
 			var rr := r * (0.70 - ring * 0.09)
 			var fan := PackedVector2Array([c])
 			for k in 19:
-				var ang := TAU * (i + k / 18.0) / 4.0
+				var ang := TAU * (wd.x + wd.y * k / 18.0)
 				fan.append(c + Vector2(sin(ang), -cos(ang)) * rr)
 			draw_colored_polygon(fan, base.lightened(ring * 0.07))
 		if now and frac > 0.002:
@@ -135,15 +156,17 @@ func _draw_year(c: Vector2, r: float) -> void:
 			var sh := PackedVector2Array([c])
 			var n := maxi(2, int(24 * frac))
 			for k in n + 1:
-				var ang := TAU * (i + frac * k / n) / 4.0
+				var ang := TAU * (wd.x + wd.y * frac * k / n)
 				sh.append(c + Vector2(sin(ang), -cos(ang)) * r * 0.70)
 			draw_colored_polygon(sh, Color(1.0, 0.93, 0.70, 0.22 + 0.06 * sin(_t * 2.0)))
-		var mid_ang := TAU * (i + 0.5) / 4.0
-		var ep := c + Vector2(sin(mid_ang), -cos(mid_ang)) * r * 0.47
-		_season_mark(i, ep, r * 0.16, now)
+		var mid_ang := TAU * (wd.x + wd.y * 0.5)
+		# A narrow wedge carries a smaller emblem, set further out where there is room.
+		var room := clampf(wd.y * 4.0, 0.0, 1.0)
+		var ep := c + Vector2(sin(mid_ang), -cos(mid_ang)) * r * lerpf(0.58, 0.47, room)
+		_season_mark(i, ep, r * 0.16 * lerpf(0.45, 1.0, room), now)
 	# Gold dividers with rivets between the quarters.
 	for i in 4:
-		var ang := TAU * i / 4.0
+		var ang := TAU * _wedge(i).x
 		var d := Vector2(sin(ang), -cos(ang))
 		draw_line(c + d * r * 0.2, c + d * r * 0.72, BRASS_LO, r * 0.045, true)
 		draw_line(c + d * r * 0.2, c + d * r * 0.72, BRASS_HI, r * 0.018, true)
@@ -156,7 +179,8 @@ func _draw_year(c: Vector2, r: float) -> void:
 	_wheel(c + Vector2(r * 0.085, r * 0.05), r * 0.07, 8, -_t * 0.85 + 0.2, Color(0.70, 0.42, 0.24))
 	draw_arc(c, r * 0.2, 0, TAU, 40, BRASS, r * 0.03, true)
 	# The filigree hand, with a shadow, an open heart and a counterweight.
-	var ang_h := TAU * (season + frac) / 4.0 + sin(_t * TAU * 0.5) * 0.004
+	var hw := _wedge(season)
+	var ang_h := TAU * (hw.x + hw.y * frac) + sin(_t * TAU * 0.5) * 0.004
 	_filigree(c + Vector2(r * 0.02, r * 0.035), ang_h, r, Color(0, 0, 0, 0.35))
 	_filigree(c, ang_h, r, INK)
 	draw_circle(c, r * 0.085, BRASS_LO)

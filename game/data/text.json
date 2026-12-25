@@ -22,7 +22,7 @@
     "spring": { "name": "Spring", "note": "Branches work 25% faster, and Rings cost 10% less.", "bark": "Spring! Every branch works faster for a while." },
     "summer": { "name": "Summer", "note": "The Bloom opens more Blossoms, and Workbench jobs come twice as often.", "bark": "Summer! Look at all those Blossoms.", "note_bare": "Long, warm days. The Bloom loves summer.", "bark_bare": "Summer! Warm glass, long days. The Bloom would love this, once it grows." },
     "autumn": { "name": "Autumn", "note": "Blossoms ripen into Fruit.", "bark": "The Fruit is ripening! Catch the falling ones.", "note_bare": "The leaves turn. Fruit comes once the Bloom grows.", "bark_bare": "Autumn already. The leaves go copper. Once the Bloom grows, this is when the Fruit comes." },
-    "winter": { "name": "Winter", "note": "Slow ticking, but Fittings cost 30% less.", "bark": "The Stillness is creeping in. Brush the frost off the branches." }
+    "winter": { "name": "Winter", "note": "Every branch works more slowly, but Fittings cost 30% less.", "bark": "The Stillness is creeping in. Brush the frost off the branches." }
   },
   "fair_ribbon": {
     "Gold": { "mood": "happy", "text": "Gold. I'd argue, but I've eaten the evidence." },
@@ -38,7 +38,7 @@
     "name": "The Almanac",
     "tabs": {"lessons": "Lessons", "hallmarks": "Hallmarks", "journal": "Journal",
       "story": "Story", "people": "People", "collections": "Collections", "tree": "The Tree", "strays": "Strays"},
-    "lessons": {"note": "Everything Bink has taught you. Each lesson brought a small gift the first time you learned it.", "count": "Bink's Lessons, %d of %d learned", "again": "Hear a lesson again", "none": "Bink hasn't taught you anything yet."},
+    "lessons": {"note": "Everything Bink has taught you. Each Lesson brought a small gift the first time you learned it.", "count": "Bink's Lessons, %d of %d learned", "again": "Hear a Lesson again", "none": "Bink hasn't taught you anything yet."},
     "hallmarks": {"note": "Little secrets of the tree. Each one is stamped in brass when you find it. The next three to find are hinted at here. Bink has hunches about the rest.", "count": "%d of %d found"},
     "journal": {"note": "Pages from Ottilie's journal turn up in odd places. Every one you find is kept here.", "count": "%d of %d pages found"},
     "people": {"note": "Everyone you have met, how deep your Roots with them go, and the Favors you have done for them.", "none": "You haven't met anyone from the valley yet. The first Thaw Ring opens the road.", "favors": "Favors done: %s.", "no_favors": "No Favors done yet."},
@@ -62,7 +62,7 @@
     { "id": "grow",      "title": "Growing Rings", "teach": true, "who": "bink", "stat": "total:gears", "target": 10, "lines": [
       { "mood": "happy", "text": "Lovely. Now spend Gears to grow the Trunk. Each time you grow it, it gains a Ring.",
         "do": [{ "at": "grow:trunk", "also": ["limb:trunk"], "stat": "rings:trunk", "more": 1, "hint": "Grow the Trunk: open its card, then press Grow" }] },
-      { "mood": "neutral", "text": "See the watch up in the corner? It was Ottilie's. Its hand sweeps around to your next Chime, and Chimes bring presents.", "look": "watch" },
+      { "mood": "neutral", "text": "See the Chime Clock up in the corner? It was Ottilie's watch. Its hand sweeps around to your next Chime, and Chimes bring presents.", "look": "watch" },
       { "mood": "happy", "text": "And whenever you want me, {name}, just click me. Ask me what needs doing and I'll tell you, or just say hello.", "look": "bink" }] },
     { "id": "sap",       "title": "The Sap Tap", "teach": true, "who": "bink", "stat": "total:gears", "target": 90, "lines": [
       { "mood": "neutral", "text": "There's a bud on the left of the fork. Click it and you can grow the Sap Tap, your first branch.",
@@ -88,7 +88,7 @@
       "lines": [
       { "mood": "happy", "text": "We've found something worth remembering, {name}, and it needs somewhere safe to live. I've stitched us a book for everything we find out. I call it the Almanac!",
         "do": [{ "at": "medal:almanac", "until": "panel:almanac", "hint": "Open the Almanac at the bottom right" }] },
-      { "mood": "neutral", "text": "The tabs along the top are its chapters: my lessons, Hallmarks, Ottilie's journal, the story so far, the people we meet, our collections, and the tree itself.", "look": "almanac_tabs" },
+      { "mood": "neutral", "text": "The tabs along the top are its chapters: my Lessons, Hallmarks, Ottilie's journal, the story so far, the people we meet, our collections, and the tree itself.", "look": "almanac_tabs" },
       { "mood": "happy", "text": "If you ever forget something I taught you, look under Lessons and I'll tell you again. The rest fills itself in as we go. I've put a Tin Music Box in the Satchel to celebrate!", "look": "tab:lessons" }] },
     { "id": "bloom",     "title": "The Bloom", "teach": true, "who": "bink", "stat": "afford:bloom", "target": 1, "lines": [
       { "mood": "determined", "text": "One more bud, up at the back. That's the Bloom. It takes Oil and Gears and opens real glass Blossoms.",
@@ -126,7 +126,7 @@
       { "mood": "happy", "text": "You've reached Keeper Level 2! That's a handful of Jewels. Set one in the Movement, and that skill is yours for good.",
         "do": [{ "at": "dial", "stat": "jewels_set", "more": 1, "hint": "Open the Movement and click a wheel to set a Jewel" }] }] },
     { "id": "star", "now": true,      "teach": true, "title": "Bink's Gold Star", "who": "bink", "stat": "gold_star", "target": 1, "lines": [
-      { "mood": "happy", "text": "That's every lesson, {name}! I made you a Gold Star. It's only brass, but I polished it." }] },
+      { "mood": "happy", "text": "That's every Lesson, {name}! I made you a Gold Star. It's only brass, but I polished it." }] },
     { "id": "page_summer", "who": "bink", "stat": "read:summer", "target": 1, "lines": [
       { "mood": "neutral", "text": "I remember her writing that page. She read it out loud, twice." },
       { "mood": "sad", "text": "\"I wish someone would ask how.\" What would you have said to her?" }],
@@ -217,7 +217,7 @@
         "do": [{ "at": "hand:valve", "stat": "hands:valves", "more": 1, "hint": "Click the Refinery's valve" }] }] },
     { "id": "blossom", "now": true,   "title": "Picking Blossoms", "who": "bink", "teach": true, "stat": "rings:bloom", "target": 1, "lines": [
       { "mood": "happy", "text": "Blossoms open on the Bloom branch now and then. Pick the pink ones before the next ones crowd in.",
-        "do": [{ "at": "hand:bloom", "stat": "hands:picks", "more": 1, "hint": "Click a pink blossom when one opens" }] }] },
+        "do": [{ "at": "hand:bloom", "stat": "hands:picks", "more": 1, "hint": "Click a pink Blossom when one opens" }] }] },
     { "id": "board", "now": true,     "title": "The Commission Board", "who": "bink", "teach": true, "stat": "fittings", "target": 1, "brief": [ { "mood": "happy", "text": "Folk in the valley have started pinning requests to the Commission Board, {name}. Finish one and hand it in for a Music Box.", "look": "medal:board" } ],
       "lines": [
       { "mood": "happy", "text": "Folk down in the valley have heard the tree ticking. They've started pinning requests to the Commission Board.", "look": "medal:board" },
@@ -325,8 +325,40 @@
       ]
     },
     {
+      "id": "short_winter", "now": true, "title": "A shorter winter", "who": "bink", "teach": true, "stat": "winter_step", "target": 1,
+      "brief": [ { "mood": "happy", "text": "Look at the Season Clock, {name}! Winter's wedge is narrower than it was. The Thaw has pushed the cold back, and winter won't stay as long this Year.", "look": "year" }, { "mood": "determined", "text": "A short winter comes on quickly, though. The frost will settle sooner and bite harder, and Fittings will be cheap for less time. Be ready when the snow starts.", "look": "year" } ],
+      "lines": [
+        { "mood": "happy", "text": "Look at the Season Clock, {name}! Winter's wedge is narrower than it was. The Thaw has pushed the cold back, and winter won't stay as long this Year.", "look": "year" },
+        { "mood": "neutral", "text": "Spring, summer and autumn have each grown to fill the space, so a Year is as long as it ever was. Every Thaw Ring we open takes a little more from winter.", "look": "year" },
+        { "mood": "determined", "text": "A short winter comes on quickly, though. The frost will settle sooner and bite harder, and Fittings will be cheap for less time. Be ready when the snow starts.", "look": "year" },
+        { "mood": "neutral", "text": "If winter ends before you've chosen the Year Ahead, Aldous's pages will stay open until you choose.", "look": "year" }
+      ]
+    },
+    {
+      "id": "short_winter2", "now": true, "title": "Half a winter", "who": "bink", "stat": "winter_step", "target": 2,
+      "lines": [
+        { "mood": "neutral", "text": "Winter has given up more of the Season Clock, {name}. It's half the season it was when you came.", "look": "year" },
+        { "mood": "worried", "text": "I ought to be pleased, and mostly I am. But a tree is supposed to rest. Four seasons are slowly turning into three, and nobody decided that they should." },
+        { "mood": "worried", "text": "I keep wondering where the cold goes when we push it back. It has to go somewhere, {name}. I've written that down in the Almanac.", "look": "tab:story" }
+      ]
+    },
+    {
+      "id": "short_winter3", "now": true, "title": "A quarter of a winter", "who": "bink", "stat": "winter_step", "target": 3,
+      "lines": [
+        { "mood": "worried", "text": "Winter is a quarter of what it was, {name}. I used to cheer when the wedge got smaller. I don't think I should cheer anymore.", "look": "year" },
+        { "mood": "worried", "text": "We haven't beaten the cold. We've only told it to wait, and I don't know where it is waiting." }
+      ]
+    },
+    {
+      "id": "short_winter4", "now": true, "title": "The last frost", "who": "bink", "stat": "winter_step", "target": 4,
+      "lines": [
+        { "mood": "worried", "text": "Look at the Season Clock. Winter is a sliver now, a last frost that is over almost before it starts.", "look": "year" },
+        { "mood": "determined", "text": "The tree won't let it shrink any further, and I'm glad. A Year with no winter in it at all isn't a Year I want to keep, {name}." }
+      ]
+    },
+    {
       "id": "seedworks", "now": true, "title": "The Seed-Works", "who": "bink", "teach": true, "stat": "seed_found", "target": 1,
-      "brief": [ { "mood": "neutral", "text": "There's an old brass cradle at the very top of the crown, {name}. Ottilie's notes call it the Seed-Works, and it needs mending.", "look": "seedworks" }, { "mood": "happy", "text": "Click the cradle, or open the Graft Sapling menu, and give the Cradle what it asks for.", "look": "medal:orchard" } ],
+      "brief": [ { "mood": "neutral", "text": "There's an old brass cradle at the very top of the crown, {name}. Ottilie's notes call it the Seed-Works, and it needs mending.", "look": "seedworks" }, { "mood": "happy", "text": "Click the Cradle, or open the Graft Sapling menu, and give the Cradle what it asks for.", "look": "medal:orchard" } ],
       "lines": [
         { "mood": "worried", "text": "After that visitor left, I climbed to the very top of the crown to be sure it was gone. There's something up there. It's brass, and old, and broken.", "look": "seedworks" },
         { "mood": "happy", "text": "It's a cradle for a seed! Ottilie's notes call it the Seed-Works. A seed grown there could carry the Thaw to places the tree can't reach.", "look": "seedworks" },
@@ -370,7 +402,7 @@
     {"id": "hollows", "now": true, "title": "Still Hollows", "who": "bink", "teach": true, "stat": "hollows_open", "target": 1, "brief": [ { "mood": "neutral", "text": "Some places in the valley didn't wake when the Thaw came through, {name}. Each Still Hollow sets a challenge on the Hollows page.", "look": "page:hollows" } ],
       "lines": [{"mood": "worried", "text": "Some places didn't wake when the Thaw came through. Look at the Hazel Dell, the Sedge Pond and the Old Dovecote: they're still gray, with green all around them.", "look": "medal:town", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "Those are Still Hollows. Each one sets a challenge in three tiers, and you'll find them on the Hollows page. There's no time limit, and you can try as often as you like.", "look": "page:hollows"}, {"mood": "happy", "text": "The first tier melts the Hollow for good. The harder tiers pay the best rewards in the valley, because they're the hardest things in it.", "look": "page:hollows"}]},
     {"id": "returning", "now": true, "title": "The Returning", "who": "bink", "teach": true, "stat": "homes_ready", "target": 1, "brief": [ { "mood": "happy", "text": "The animals would come back if they had somewhere to go, {name}. Make homes for them on the Returning page.", "look": "page:returning" } ],
-      "lines": [{"mood": "happy", "text": "I heard a bird, {name}! Only one, and it was a long way off. Most of the animals fled when time stopped, but I think they'd come back if they had somewhere to go.", "look": "medal:town", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "Open the Returning page. Make a home for an animal and it will come visiting. When it does, find it through the spyglass and click it for a small gift.", "look": "page:returning"}, {"mood": "happy", "text": "Greet an animal three times and it stays for good, and each one helps the orchard in its own way. Setting out food brings the next visit sooner. I'll only watch them. Mostly.", "look": "page:returning"}]},
+      "lines": [{"mood": "happy", "text": "I heard a bird, {name}! Only one, and it was a long way off. Most of the animals fled when time stopped, but I think they'd come back if they had somewhere to go.", "look": "medal:town", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "Open the Returning page. Make a home, and the animals it suits will come visiting. When they do, find them through the spyglass and click them for a small gift.", "look": "page:returning"}, {"mood": "happy", "text": "Greet your visitors three times and they stay for good, and each kind helps the orchard in its own way. Setting out food brings the next visit sooner. I'll only watch them. Mostly.", "look": "page:returning"}]},
     {"id": "days", "now": true, "title": "Valley Days", "who": "bink", "teach": true, "stat": "day_open", "target": 1, "brief": [ { "mood": "happy", "text": "It's a Valley Day in Hollowmere, {name}. Open the Days page to join in.", "look": "page:days" } ],
       "lines": [{"mood": "happy", "text": "There are people in the square, {name}, and they're putting things up! It's a Valley Day. One comes around every season, so you can never miss one for good.", "look": "medal:town", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "Open the Days page to join in. Spring has Blossom Day, summer has Lantern Night, autumn has the Harvest Fair and winter has the Frost Vigil.", "look": "page:days"}, {"mood": "happy", "text": "Do everything a Day asks and the valley thanks you with a Music Box. Go on, they're waiting for us!", "look": "page:days"}]},
     {"id": "pinboard", "now": true, "title": "Ottilie's Pinboard", "who": "bink", "teach": true, "stat": "clues", "target": 1, "brief": [ { "mood": "happy", "text": "I've pinned our first clue to Ottilie's old corkboard, {name}. Click the board, then click two clues to join them with red thread.", "look": "pinboard" } ],
@@ -402,7 +434,7 @@
       { "mood": "neutral", "text": "Have you tended a clockwork tree before, {name}?" }],
       "replies": [
         { "flag": "lessons_teach", "lessons": "teach", "text": "Teach me.", "answer": [
-          { "mood": "happy", "text": "Oh, good. I love this part. There's a little present for every lesson." }] },
+          { "mood": "happy", "text": "Oh, good. I love this part. There's a little present for every Lesson." }] },
         { "flag": "lessons_skip", "lessons": "skip", "text": "I know my way around.", "answer": [
           { "mood": "determined", "text": "Then you'll want your presents now. I wrapped them all, just in case." }] }] }
   },
@@ -491,7 +523,7 @@
     "valve": ["The Refinery's valve has slipped out of the green. Click it while the needle swings through the green, and the Oil will run faster."],
     "moment": ["Something is glinting down in Hollowmere. The Thaw has reached a Stilled Moment, and a click will let it finish."],
     "sighting": ["There's something out past the Thaw tonight. Open Hollowmere and look before dawn, or it will be gone."],
-    "creature": ["We have a visitor down in the valley! Open the Returning page in Hollowmere and say hello before it wanders off."],
+    "creature": ["We have company down in the valley! Open the Returning page in Hollowmere and say hello before the visit is over."],
     "meeting": ["The bell in the square is ringing for a Bell Meeting. Marrow and I can't agree, so you'd better choose which building is mended first."],
     "year": ["The Year Ahead is still waiting for you, {name}. Choose a Year before spring comes, or the one in hand just runs on."],
     "day": ["It's a Valley Day, and there's still something to do in the square. Open the Days page in Hollowmere and join in."],
@@ -793,7 +825,7 @@
       }
     },
     "returning": {
-      "note": "Most of the animals fled when time stopped. Make a home for one and it will come visiting. Greet it three times and it stays for good.",
+      "note": "Most of the animals fled when time stopped. Make homes for them and they will come visiting. Greet the same visitors three times and they stay for good.",
       "chapter": "The Returning",
       "greet": "Find it through the spyglass and click it.",
       "greet_many": "Find them through the spyglass and click them.",
@@ -1212,6 +1244,10 @@
         "text": "The first Thaw Ring opened, and the gray drew back from the near fields. Marrow came up the path, and the road to Hollowmere is clear again. A scorched page says that Ottilie went down to the Works."
       },
       {
+        "when": "winter_step>=1",
+        "text": "When the next Year began, winter's wedge on the Season Clock was narrower. The Thaw is pushing the cold back, and the other seasons have grown to fill the space. I was pleased. I'm keeping an eye on it all the same."
+      },
+      {
         "when": "hands:visitors>=1",
         "text": "On a winter dusk something tall stood on the glasshouse roof and looked at me. You kept the tree ticking until it left. In the morning there was a print with three toes in the frost."
       },
@@ -1453,6 +1489,16 @@
             "ref": "page:stray_corner:1",
             "hint": "One of the Strays is hiding something in its fruit.",
             "after": "strays:found>=1"
+          },
+          {
+            "ref": "lesson:short_winter:1",
+            "hint": "After a Thaw Ring opens, watch the Season Clock when the next Year begins.",
+            "after": "thaw>=1"
+          },
+          {
+            "ref": "lesson:short_winter2:2",
+            "hint": "Watch the Season Clock again once the second Thaw Ring has opened.",
+            "after": "winter_step>=1"
           }
         ]
       },

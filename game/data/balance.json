@@ -17,10 +17,17 @@
   "feed_share": { "gears": 0.5, "sap": 0.8, "oil": 0.75 },
   "tend": { "base": 1.0, "ticks_worth": 0.6 },
   "oiling": { "mul": 2.0, "seconds": 60, "cost_base": 15, "cost_ticks": 25 },
+  "winter": {
+    "_note": "Winter gives ground as the valley thaws. 'steps' is winter's share of a plain season after each Thaw Ring (the other three seasons grow to fit, so a Year keeps its length). Winter never passes in under 'least_seconds', its dusk keeps 'least_dusk' seconds where it can, and frost, Rust Mites and the surge come quicker by (1 / share) to the power 'haste'.",
+    "steps": [1.0, 0.75, 0.5, 0.25, 0.15],
+    "least_seconds": 60,
+    "least_dusk": 40,
+    "haste": 0.6
+  },
   "frost": { "seconds_to_freeze": 250, "slow_at_full": 0.5, "spring_melt_seconds": 400 },
   "sluice": { "use": 3, "oil": 1.6 },
   "falling_fruit": { "every": 7, "ticks_worth": 40, "golden_chance": 0.04, "golden_guarantee": 24, "floor_seconds": 5 },
-  "graft": { "fruit_per_graft": 70, "power": 0.5, "soft_from": 80, "min_first": 3, "min_later": 2, "healed_mul": 1.5 },
+  "graft": { "fruit_per_graft": 70, "power": 0.5, "soft_from": 30, "min_first": 3, "min_later": 2, "healed_mul": 1.5 },
   "keeper": { "jewels_first": 2, "jewels_step": 0.357, "jewels_story_level": 30, "jewels_story_total": 203, "craft_base": 240, "craft_growth": 1.22, "prune_craft": 120, "favor_craft": 90, "page_craft": 25, "hand_craft": { "strike": 0.4, "drop": 0.2, "pick": 0.2, "job": 6 } },
   "ranks": ["Apprentice", "Journeyman", "Artisan", "Tinkerer", "Clockwright", "Master Clockmaker", "Horologist", "Keeper of Hours", "Grand Horologist", "Heartwood Keeper"],
   "mainspring_hold_hours": 1, "barrel_hours": 2, "hold_most_hours": 24,
@@ -40,7 +47,7 @@
     { "id": "balance",      "branch": "trunk",    "ring": 25, "name": "Harmonic Balance",    "cost": { "gears": 400000, "fruit": 60 }, "fx": { "torque": 1.5 },   "text": "The Trunk steadies the whole tree: every branch works 50% harder (+50% Torque)." },
     { "id": "copper_valve", "branch": "sap_tap",  "ring": 5,  "name": "Copper Valve",        "cost": { "gears": 5000 },              "fx": { "sap": 2 },          "text": "The Sap Tap draws twice the Sap." },
     { "id": "glass_siphon", "branch": "sap_tap",  "ring": 15, "name": "Glass Siphon",        "cost": { "gears": 70000, "oil": 500 }, "fx": { "sap": 2 },          "text": "The Sap Tap draws twice the Sap." },
-    { "id": "sweet_core",   "branch": "sap_tap",  "ring": 22, "name": "Sweetwood Spile",     "cost": { "gears": 350000, "fruit": 60 }, "fx": { "sap": 2.5 },      "text": "The Sap Tap draws two and a half times the Sap." },
+    { "id": "sweet_core",   "branch": "sap_tap",  "ring": 22, "name": "Sweetwood Spile",     "cost": { "gears": 350000, "fruit": 60 }, "fx": { "sap": 2.5 },      "text": "The Sap Tap draws 2.5× the Sap." },
     { "id": "fine_mesh",    "branch": "refinery", "ring": 5,  "name": "Fine Mesh Strainer",  "cost": { "gears": 35000, "sap": 1500 },  "fx": { "refinery_use": 0.7 }, "text": "The Refinery needs 30% less Sap." },
     { "id": "double_still", "branch": "refinery", "ring": 12, "name": "Double Still",        "cost": { "gears": 140000, "sap": 6000 }, "fx": { "oil": 2 },         "text": "The Refinery makes twice the Oil." },
     { "id": "amber_coil",   "branch": "refinery", "ring": 20, "name": "Amber Coil",          "cost": { "gears": 600000, "fruit": 100 }, "fx": { "oil": 2 },        "text": "The Refinery makes twice the Oil." },
@@ -107,7 +114,7 @@
     { "id": "early_spring",  "style": "Seasons",  "name": "Early Spring",    "cost": 5, "fx": { "len_spring": 1.4, "branch_cost": 0.9 }, "text": "Spring lasts 40% longer, and Rings cost 10% less." },
     { "id": "long_autumn",   "style": "Seasons",  "name": "Long Autumn",     "cost": 8, "fx": { "len_autumn": 1.4, "fruit": 1.2 }, "text": "Autumn lasts 40% longer, with 20% more Fruit." },
     { "id": "heavy_bough",   "style": "Seasons",  "name": "Heavy Bough",     "cost": 8, "fx": { "fruit": 1.4 },          "text": "+40% Fruit." },
-    { "id": "short_winter",  "style": "Seasons",  "name": "Short Winter",    "cost": 5, "fx": { "len_winter": 0.6 },     "text": "Winter is 40% shorter." },
+    { "id": "short_winter",  "style": "Seasons",  "name": "Short Winter",    "cost": 5, "fx": { "len_winter": 0.6 },     "text": "Winter passes in 40% less time." },
     { "id": "ember_heart",   "style": "Warmth",   "name": "Ember Heart",     "cost": 5, "fx": { "warmth": 1.5 },         "text": "+50% Warmth, so the Thaw spreads sooner." },
     { "id": "lined_bark",    "style": "Warmth",   "name": "Lined Bark",      "cost": 5, "fx": { "frost": 0.5, "winter_out": 1.25 }, "text": "Frost creeps in half as fast, and winter slows you less." },
     { "id": "banked_coals",  "style": "Warmth",   "name": "Banked Coals",    "cost": 5, "fx": { "start_rings": 5 },      "text": "Your tree regrows with 5 extra Trunk Rings." },
@@ -130,7 +137,7 @@
     {"id": "warmth", "branch": "Gardening", "name": "Sunward", "ranks": 5, "stat": "warmth", "per": 0.07, "say": "The Thaw spreads {p}% faster"},
     {"id": "grafting", "branch": "Gardening", "name": "Grafting Knife", "ranks": 3, "stat": "blossoms", "per": 0.12, "needs": "fruit", "at": 2, "say": "The Bloom opens {p}% more Blossoms"},
     {"id": "harvest_moon", "branch": "Gardening", "name": "Harvest Moon", "ranks": 3, "stat": "len_autumn", "per": 0.09, "needs": "fruit", "at": 2, "say": "Autumn lasts {p}% longer"},
-    {"id": "cold_frame", "branch": "Gardening", "name": "Cold Frame", "ranks": 3, "stat": "len_winter", "per": -0.06, "needs": "warmth", "at": 2, "say": "Winter is {p}% shorter"},
+    {"id": "cold_frame", "branch": "Gardening", "name": "Cold Frame", "ranks": 3, "stat": "len_winter", "per": -0.06, "needs": "warmth", "at": 2, "say": "Winter passes in {p}% less time"},
     {"id": "pruning", "branch": "Gardening", "name": "Pruning Shears", "ranks": 3, "stat": "branch_cost", "per": -0.04, "needs": "warmth", "at": 2, "say": "Every branch's Rings cost {p}% less"},
     {"id": "pollen_brush", "branch": "Gardening", "name": "Pollen Brush", "ranks": 2, "stat": "fruit", "per": 0.08, "needs": "grafting", "at": 2, "say": "The Bloom's Blossoms ripen into a further {p}% more Fruit"},
     {"id": "long_summer", "branch": "Gardening", "name": "Long Summer", "ranks": 2, "stat": "len_summer", "per": 0.08, "needs": "harvest_moon", "at": 2, "say": "Summer, when the Bloom opens most, lasts {p}% longer"},
@@ -152,7 +159,7 @@
     {"id": "copper_kettle", "branch": "Wardcraft", "name": "Copper Kettle", "ranks": 3, "stat": "oil", "per": 0.12, "needs": "frost", "at": 2, "say": "The Refinery cooks {p}% more Oil"},
     {"id": "bellows", "branch": "Wardcraft", "name": "Stove Bellows", "ranks": 3, "stat": "winter_out", "per": 0.06, "needs": "winter", "at": 2, "say": "Winter slows your branches a further {p}% less"},
     {"id": "ember_sap", "branch": "Wardcraft", "name": "Ember Sap", "ranks": 3, "stat": "warmth", "per": 0.12, "needs": "winter", "at": 2, "say": "The Thaw spreads a further {p}% faster"},
-    {"id": "lamplighter", "branch": "Wardcraft", "name": "Lamplighter", "ranks": 2, "stat": "len_winter", "per": -0.04, "needs": "ward_lantern", "at": 2, "say": "Winter is {p}% shorter"},
+    {"id": "lamplighter", "branch": "Wardcraft", "name": "Lamplighter", "ranks": 2, "stat": "len_winter", "per": -0.04, "needs": "ward_lantern", "at": 2, "say": "Winter passes in {p}% less time"},
     {"id": "warming_pan", "branch": "Wardcraft", "name": "Warming Pan", "ranks": 2, "stat": "sap", "per": 0.08, "needs": "copper_kettle", "at": 2, "say": "The Sap Tap draws {p}% more Sap"},
     {"id": "banked_fire", "branch": "Wardcraft", "name": "Banked Fire", "ranks": 2, "stat": "winter_out", "per": 0.04, "needs": "bellows", "at": 2, "say": "Winter slows your branches a further {p}% less, on top of the Stove Bellows"},
     {"id": "hearth_glow", "branch": "Wardcraft", "name": "Hearth Glow", "ranks": 2, "stat": "warmth", "per": 0.08, "needs": "ember_sap", "at": 2, "say": "The Thaw spreads a further {p}% faster, on top of Ember Sap"}
@@ -195,12 +202,12 @@
     { "id": "prune",  "name": "Prune for the first time",      "stat": "prunes",       "target": 1, "give": "extra_choice", "text": "One more Graft trait to choose from" }
   ],
   "trinkets": [
-    { "id": "gold_star", "name": "Bink's Gold Star", "fx": { "torque": 1.05 }, "text": "+5% Torque, for good. Bink made it for a Keeper who knows every lesson." },
+    { "id": "gold_star", "name": "Bink's Gold Star", "fx": { "torque": 1.05 }, "text": "+5% Torque, for good. Bink made it for a Keeper who knows every Lesson." },
     { "id": "smoker", "name": "Marrow's Smoker", "fx": {}, "text": "Rust Mites leave twice as fast. Marrow swears by it." },
     {"id": "sedge_whistle", "name": "The Sedge Whistle", "fx": {"sap": 1.03}, "text": "+3% Sap, for good. Cut from the first green reed at the Sedge Pond."},
     {"id": "hazel_catkin", "name": "The Hazel Catkin", "fx": {"tend": 1.03}, "text": "Winding pays 3% more, for good. It was still wet with rain when Bink picked it."},
     {"id": "dove_band", "name": "The Dove's Band", "fx": {"frost": 0.95}, "text": "Frost creeps in 5% slower, for good. A brass leg band from the Old Dovecote."},
-    {"id": "aldous_knife", "name": "Aldous's Pocketknife", "fx": {}, "text": "One more Graft trait to choose from at every Prune, for good. A grafting knife with a walnut handle, hidden behind the workshop clock."}
+    {"id": "aldous_knife", "name": "Aldous's Pocketknife", "fx": {}, "text": "One more Graft trait to choose from at every Prune, for good. A grafting knife with a walnut handle, hidden in the back of the tall clock."}
   ],
   "roots": { "favor": 3, "tiers": [ { "name": "Budding", "at": 2 }, { "name": "Rooted", "at": 10 } ] },
   "favors": [
@@ -276,12 +283,12 @@
       { "id": "drops",     "who": "Bink",             "text": "Catch %s drops at the Sap Tap before they fall.",        "stat": "hands:drops",   "target": 15,    "box": "tin",    "craft": 15 },
       { "id": "picks",     "who": "Bink",             "text": "Pick %s open Blossoms. Gently!",                         "stat": "hands:picks",   "target": 15,    "box": "tin",    "craft": 15 },
       { "id": "joints",    "who": "Ottilie's notes", "text": "Every joint squeaks eventually. Oil %s of them.",         "stat": "hands:joints",  "target": 3,     "box": "tin",    "craft": 17 },
-      { "id": "oil",       "who": "Ottilie's notes", "text": "A good Keeper keeps the Oil flowing. Make %s.",           "stat": "total:oil",     "target": 3000,  "box": "copper", "craft": 22 },
-      { "id": "gilded",    "who": "Bink",             "text": "Something gold keeps falling off the Trunk! Catch %s.",  "stat": "hands:gilded",  "target": 2,     "box": "copper", "craft": 22 },
+      { "id": "oil",       "who": "Ottilie's notes", "text": "A good Keeper keeps the Oil flowing. Make %s Oil.",           "stat": "total:oil",     "target": 3000,  "box": "copper", "craft": 22 },
+      { "id": "gilded",    "who": "Bink",             "text": "Gilded Gears keep falling off the Trunk! Catch %s of them.",  "stat": "hands:gilded",  "target": 2,     "box": "copper", "craft": 22 },
       { "id": "fruit",     "who": "Ottilie's notes", "text": "Ripen %s Fruit. The Fruit is what the tree remembers.",  "stat": "total:fruit",   "target": 200,   "box": "copper", "craft": 25 },
       { "id": "schematic", "who": "Ottilie's notes", "text": "Draw up a Schematic at the Workbench.",                  "stat": "schematics",    "target": 1,     "box": "copper", "craft": 25, "scale": false },
       { "id": "gears",     "who": "Bink",             "text": "Make %s Gears. All of them shiny.",                      "stat": "total:gears",   "target": 50000, "box": "tin",    "craft": 17 },
-      { "id": "mites",     "who": "Marrow",          "text": "Those gray beetles are no bees of mine. Flick %s off.",  "stat": "hands:mites",   "target": 5,     "box": "copper", "craft": 25, "need_thaw": 1, "need_prunes": 1 },
+      { "id": "mites",     "who": "Marrow",          "text": "Those Rust Mites are no bees of mine. Flick %s of them off.",  "stat": "hands:mites",   "target": 5,     "box": "copper", "craft": 25, "need_thaw": 1, "need_prunes": 1 },
       { "id": "prune",     "who": "Marrow",          "text": "Cut it back again, {lad}. It'll thank you for it.",      "stat": "prunes",        "target": 1,     "box": "copper", "craft": 30, "need_thaw": 1, "scale": false },
       {"id": "spring_rings", "who": "Ottilie's notes", "season": "spring", "text": "Spring is for growing. Grow %s Rings while they cost less.", "stat": "rings_grown", "target": 15, "box": "tin", "craft": 20},
       {"id": "summer_bench", "who": "Bink", "season": "summer", "text": "Summer is Workbench weather. Lend a hand at the Workbench %s times.", "stat": "bench_helps", "target": 6, "box": "tin", "craft": 20, "need_prunes": 0},
@@ -306,7 +313,7 @@
       { "id": "errands_all", "name": "Well Traveled", "text": "Bink has been to the market, the river and the old orchard.", "hint": "Bink has three roads to walk. Send her down every one." },
       { "id": "pet_return", "name": "Welcome Home", "text": "You greeted Bink the moment she came home from an errand.", "hint": "When Bink walks back in from an errand, someone should say hello. Quickly." },
       { "id": "boxes_five", "name": "A Chorus of Boxes", "text": "Five Music Boxes opened all at once.", "hint": "Save up your Music Boxes. Five or more, all at once. What a racket." },
-      { "id": "curios_all", "name": "Curious Keeper", "text": "You've touched every curio in Ottilie's glasshouse.", "hint": "Ottilie left four curious things about the glasshouse. Touch each of them." },
+      { "id": "curios_all", "name": "Curious Keeper", "text": "You've touched every curio in Ottilie's glasshouse.", "hint": "Ottilie left four curious things around the glasshouse. Touch each of them." },
       { "id": "frost_quick", "name": "Quick Brush", "text": "Frost brushed from all three branches within ten seconds.", "hint": "When the Stillness grips every branch, sweep all three clean before ten seconds pass." },
       { "id": "night_owl", "name": "Night Owl", "text": "You tended the tree between midnight and four in the morning.", "hint": "The tree never sleeps. Visit it in the small hours, after midnight and before four." }
     ],
@@ -339,7 +346,7 @@
       { "id": "fork",    "name": "Tuning Fork", "text": "Strike it and every branch ticks in step: everything the tree makes comes in twice as fast for 15 seconds. Then it rings for 5 minutes before it can be struck again.", "cool": 300,  "need": "prune" },
       { "id": "bellows", "name": "Bellows",     "text": "One pump of warm air melts the frost off every branch, chases off Rust Mites and breaks up a surge before it hits. Then they take 8 minutes to fill again.", "cool": 480, "need": "prune" },
       { "id": "snips",   "name": "Snips",       "text": "Snip a dead twig: 30 seconds of Blossoms and Fruit at once.", "cool": 180, "need": "thaw" },
-      { "id": "oilcan",  "name": "Oil Can",     "text": "Oils every joint at once, at no Oil cost: 1.2× on every branch for 60 seconds.", "cool": 240, "need": "bought" }
+      { "id": "oilcan",  "name": "Oil Can",     "text": "Oils every joint at once, at no Oil cost: every branch is 1.2× as strong for 60 seconds.", "cool": 240, "need": "bought" }
     ],
     "tool_slots": 2, "swap_max": 2, "swap_every": 600, "fork_mul": 2, "fork_seconds": 15, "snips_seconds": 30
   },
@@ -396,7 +403,7 @@
       { "id": "dry",    "name": "A Dry Year",       "hard": 0, "fx": { "oil": 1.25, "sap": 0.9 },
         "text": "Clear skies and a hot Refinery. Oil +25%, Sap -10%." },
       { "id": "summer", "name": "A Long Summer",    "hard": 0, "fx": { "len_summer": 1.3, "len_winter": 0.75 },
-        "text": "Summer runs 30% longer, and winter is a quarter shorter." },
+        "text": "Summer runs 30% longer, and winter passes in a quarter less time." },
       { "id": "heavy",  "name": "A Heavy Autumn",   "hard": 0, "fx": { "fruit": 1.25, "blossoms": 0.9 },
         "text": "The boughs bend. Fruit +25%, Blossoms -10%." },
       { "id": "windy",  "name": "A Windy Year",     "hard": 1, "sky": "wind", "fx": { "zone": 0.75, "blossoms": 1.15 },
@@ -543,7 +550,7 @@
       { "id": "lantern",   "name": "Hillside Lantern", "cost": 30, "fx": { "frost": 0.95 },       "text": "Frost creeps in 5% slower. Glows warm at dusk." },
       { "id": "windbreak", "name": "Windbreak",        "cost": 25, "fx": { "petal_life": 1.3 },   "text": "Petals on the wind stay 30% longer." },
       { "id": "bee_box",   "name": "Bee Box",          "cost": 40, "fx": { "blossoms": 1.06 },    "text": "Marrow's bees visit: Blossoms 1.06×." },
-      { "id": "chime",     "name": "Wind Chime",       "cost": 35, "fx": { "beat": 1.25 },        "text": "On-beat Clean Strikes earn a quarter more bonus." },
+      { "id": "chime",     "name": "Wind Chime",       "cost": 35, "fx": { "beat": 1.25 },        "text": "Clean Strikes on the beat earn 1.25× as much extra." },
       { "id": "bench",     "name": "Keeper's Bench",   "cost": 20, "fx": { "bud_speed": 1.1, "gather": 2.0 }, "text": "Bink sits here: Graft Buds swell 10% faster, and fallen Fruit lies twice as long before it bursts." }
     ],
     "tints": { "clear": { "name": "Clear", "col": [0.85, 0.95, 0.92] }, "amber": { "name": "Amber", "col": [1.0, 0.86, 0.62] }, "rose": { "name": "Rose", "col": [1.0, 0.80, 0.86] }, "sea": { "name": "Sea-green", "col": [0.66, 0.95, 0.86] }, "violet": { "name": "Twilight", "col": [0.84, 0.80, 1.0] } },
@@ -632,7 +639,7 @@
       "spring": {"id": "blossom", "name": "Blossom Day", "from": 0.3, "to": 0.7, "acts": 6, "cost": {"kind": "yield", "yield": "blossoms", "ticks": 45, "least": 150}, "craft": 12, "box": "copper", "roots": "marrow"},
       "summer": {"id": "lantern", "name": "Lantern Night", "from": 0.72, "to": 1.0, "acts": 5, "cost": {"kind": "yield", "yield": "oil", "ticks": 45, "least": 150}, "craft": 12, "box": "copper", "roots": "marrow"},
       "autumn": {"id": "fair", "name": "Harvest Fair", "from": 0.0, "to": 1.0, "acts": 0},
-      "winter": {"id": "vigil", "name": "Frost Vigil", "from": 0.12, "to": 0.6, "acts": 6, "every": 8, "frost_back": 0.12, "craft": 12, "box": "copper", "roots": "marrow"}
+      "winter": {"id": "vigil", "name": "Frost Vigil", "from": 0.12, "to": 0.6, "least": 90, "acts": 6, "every": 8, "frost_back": 0.12, "craft": 12, "box": "copper", "roots": "marrow"}
     },
     "hearth": {
       "meeting_craft": 22, "meeting_roots": 2,
