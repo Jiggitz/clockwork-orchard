@@ -208,7 +208,7 @@ func _advance_hillside(dt: float) -> void:
 		if m.visible:
 			var k := 1.0 + 0.12 * sin(_t * 3.0 + i) + (0.35 if i == HillsidePanel.spot else 0.0)
 			m.scale = Vector3(k, 1, k)
-	world.gather_missed = sim.stat("gather") > 1.0
+	world.floor_seconds = float(sim.bal.falling_fruit.floor_seconds) * sim.stat("gather")
 	if String(orc.o.tint) != _tint:
 		_tint = orc.o.tint
 		var c: Array = orc.cfg.tints[_tint].col
@@ -401,7 +401,7 @@ func _exit_tree() -> void:
 		world.hillside.show_spots(false, {})
 	if world:
 		world.hill_view = false
-		world.gather_missed = false
+		world.floor_seconds = float(sim.bal.falling_fruit.floor_seconds)
 		world.set_glass_tint(Color(0.85, 0.95, 0.92))
 	for b in _forks:
 		if is_instance_valid(_forks[b].node):
