@@ -24,6 +24,9 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 Windows file version 0.0.1.21. From Rob's 0.0.1.20 play notes.
 
 - **Hollowmere's jobs come one at a time (Rob: they "should not come rapid fire back to back to back"):** Mending, the Lamplit Road, the Still Hollows, Valley Days and The Returning form a chain in balance.json `pace.unlocks` (`"chain"`, `"done"`). Each waits until the one before is done, at most 15 minutes of play (`chain_most`, `StoryPace.chain_waits`).
+- **Chimes for Hollowmere (Rob):** first lamp on the Lamplit Road, first Still Hollow and first Valley Day, each naming its Lesson, and later all 9 lamps, all 3 Hollows and 3 Valley Days.
+- **The Sap drop swells and can burst (Rob's "oil bulb"):** it glows after 30 seconds (was 5) for the old amount, swells 45 seconds more to FULL for 3 times that, and bursts after 30 seconds FULL, losing the Sap. Numbers in balance.json `hands` (`drop_*`). Easy Hands catches it at FULL.
+- **Evenings are 25% longer (Rob):** balance.json `night`. The day keeps its length, so a plain season is 630 seconds (was 600).
 - **The Almanac comes with the second note (Rob):** its Lesson never sits out the breath, and a journal page's button reads "Keep it safe" until Bink has told of the Almanac.
 - **Bink's ring follows what she asks for in Hollowmere (Rob):** once a page is open, the ring moves to the first thing to do on it (`targets["act_<page>"]`), such as "Light" on the Road or "Set up a Birdbath" on The Returning. Marked Fruit is ringed in the Satchel.
 - **Hollowmere's gold glints are out unless the Spyglass View is open (Rob):** `Hollowmere.glints_seen`. This also covers gold lights before the Spyglass is introduced.
