@@ -29,9 +29,9 @@ BINK: It's there again, walking the line. It stopped when I looked. I think it k
 
 ## 3.2 The false bottom
 
-**When:** about hour 20. The drawer itself was opened in Act I (seven, four, one: the Music Box and the oil receipts). Bink has been thinking about it.
+**When:** about hour 20. The drawer itself was opened in Act I (seven, two, one: the Music Box and the oil receipts). Bink has been thinking about it.
 
-BINK (neutral): I keep going back to the drawer with the three wheels. Seven, four, one. We opened it, and we found a Music Box and a book of receipts.
+BINK (neutral): I keep going back to the drawer with the three wheels. Seven, two, one. We opened it, and we found a Music Box and a book of receipts.
 BINK (determined): It's a deep drawer on the outside, {name}, and a shallow one on the inside. I measured it with my tail. Aldous built that cabinet, and Aldous always built a hiding place into things.
 
 *The player presses the back of the drawer's floor. It tips up. Underneath, wrapped in a duster, is a heavy brass maker's plate with four screw holes.*

@@ -220,7 +220,7 @@ PART 4: THE FIRST PRUNE
         
         Aldous used to say a tree that is never pruned is only a very slow way of falling over.
         
-        (In the bottom corner she has written a 4 and underlined it.)
+        (In the bottom corner she has written a 2 and underlined it.)
 
 --- Pocket Tools ---
 [L0100] BINK (happy): Ottilie's Pocket Tools! The Tuning Fork and the Bellows were in her coat. They sit in the bottom corner, ready when you are.
