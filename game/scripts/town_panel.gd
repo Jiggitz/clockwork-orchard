@@ -77,8 +77,7 @@ static func fill(hud: Hud) -> void:
 	else:
 		for d: Dictionary in tw.cfg.errands:
 			var id: String = d.id
-			var time := "%d min" % roundi(float(d.hours) * 60.0) if float(d.hours) < 1.0 else "%d h" % roundi(float(d.hours))
-			hud._row("%s (%s)" % [d.name, time], d.text, hud.button("Send Bink", func() -> void:
+			hud._row("%s (%s)" % [d.name, errand_time(d)], d.text, hud.button("Send Bink", func() -> void:
 				if tw.send(id):
 					hud._fill_panel()))
 		hud.panel_body.add_child(hud.para("Errands carry on while the game is closed.", 420, 14))
@@ -192,3 +191,8 @@ static func tools_section(hud: Hud) -> void:
 			flow.add_child(b)
 		var p := hud._row(d.name, d.text)
 		(p.get_child(0).get_child(0) as VBoxContainer).add_child(flow)
+
+
+## How long an errand takes, in words: "10 min" or "8 h".
+static func errand_time(d: Dictionary) -> String:
+	return "%d min" % roundi(float(d.hours) * 60.0) if float(d.hours) < 1.0 else "%d h" % roundi(float(d.hours))

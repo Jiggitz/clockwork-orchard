@@ -104,6 +104,8 @@ func setup(w: World) -> void:
 	_build_card()
 	_build_panel()
 	_build_bark()
+	bink_chat = BinkChat.make(self)
+	root.add_child(bink_chat)
 	_build_lesson()
 	_build_toasts()
 	_build_guide()
@@ -280,6 +282,8 @@ func _build_ribbon() -> void:
 
 const STRAY := Color(0.93, 0.62, 1.0)
 var strays_view: StraysView   ## set by main: where the Knots are, for Bink's guiding ring
+var keeping_view: KeepingView ## set by main: where the Seed-Works' cradle is
+var bink_chat: BinkChat       ## what can be asked of Bink when she is clicked
 
 
 func _build_medals() -> void:
@@ -446,7 +450,7 @@ func _rebuild_card() -> void:
 
 	_live_card.append(func() -> void:
 		var r := int(sim.s.rings[id])
-		rate.text = "Not grown yet" if r == 0 else "Ring %d · %s %s per tick" % [r, Sim.fmt(sim.out_rate[id]), txt.yield[d.makes]]
+		rate.text = "Not grown yet" if r == 0 else "Ring %d · %s %s per second" % [r, Sim.fmt(sim.out_rate[id]), txt.yield[d.makes]]
 		var wait: String = sim.starved[id]
 		note.add_theme_color_override("font_color", TEAL)
 		if sim.frozen(id):
@@ -1126,7 +1130,7 @@ func _ledger_tempo() -> void:
 
 
 func tempo_levers(d: Dictionary) -> String:
-	return "Yield ×%s · Costs ×%s · Frost ×%s · Craft ×%s · Roots ×%s · Keeps %d%% of the tick rate while you're away" % [d.out, d.cost, d.frost, d.craft, d.roots, roundi(float(d.offline) * 100.0)]
+	return "Yield ×%s · Costs ×%s · Frost ×%s · Craft ×%s · Roots ×%s · Keeps %d%% of its speed while you're away" % [d.out, d.cost, d.frost, d.craft, d.roots, roundi(float(d.offline) * 100.0)]
 
 
 func _ledger_sign() -> void:
@@ -1254,8 +1258,25 @@ func _come_due(l: Dictionary) -> void:
 		sim.hands.lesson_gift(l.id)
 	if sim.fits(l):
 		_queue.append(l)
+	elif l.has("brief") and briefs:
+		_queue.append(brief_of(l))
 	else:
 		sim.s.lessons.append(l.id)
+
+
+## With Lessons skipped, a Lesson that opens something new still gets a line or two from
+## Bink, with her ring: what it is and where to click (Rob, 0.0.1.21: the Seed-Works turned
+## up in a skipped run with no word about it). The lines are the Lesson's "brief".
+static var briefs := true   ## tests that skip Lessons to keep Bink quiet turn this off
+
+
+static func brief_of(l: Dictionary) -> Dictionary:
+	var b := l.duplicate()
+	b.lines = l.brief
+	b.brief = true
+	b.erase("teach")
+	b.erase("replies")
+	return b
 
 
 const LESSON_GAP_FROM := 1200.0  ## seconds played before the breath between taught Lessons is its full length
@@ -1365,7 +1386,7 @@ func _check_lessons() -> void:
 			if not String(_queue[i].id) in ["hello", "grow"] and not "grow" in sim.s.lessons and String(sim.s.lessons_mode) == "teach" and float(sim.s.time) < OPENING:
 				continue
 			# ("now": a Lesson about something already happening on screen, such as Rust Mites.)
-			if resting and bool(_queue[i].get("teach", false)) and not _urgent(_queue[i]) and not _chime_needs(_queue[i]):
+			if resting and (bool(_queue[i].get("teach", false)) or bool(_queue[i].get("brief", false))) and not _urgent(_queue[i]) and not _chime_needs(_queue[i]):
 				continue
 			# A Lesson waits while what it speaks of is not there to be seen or done.
 			if not _timely(_queue[i]) or not _still_so(_queue[i]):
@@ -2082,7 +2103,7 @@ func show_report(r: Dictionary) -> void:
 		t.add_child(para("%d season%s went by." % [r.seasons, "" if r.seasons == 1 else "s"], 320, 15))
 	if r.frost:
 		t.add_child(para("There's a little frost on the branches. I did what I could.", 320, 15))
-	t.add_child(para("Tempo: %s. Away from home it keeps %d%% of its tick rate." % [sim.tp.name, roundi(float(sim.tp.offline) * 100.0)], 320, 15))
+	t.add_child(para("Tempo: %s. While you're away it keeps %d%% of its speed." % [sim.tp.name, roundi(float(sim.tp.offline) * 100.0)], 320, 15))
 	v.add_child(button("Back to it", close_modal))
 
 
@@ -2558,7 +2579,7 @@ func refresh() -> void:
 	harvest.refresh()
 	_medal("workbench", sim.s.total.blossoms > 0.0, ready_n)
 	_medal("board", sim.hands.board_open(), Board.ready_count(sim))
-	_medal("town", sim.town.market_open() or sim.valley.view_open(), sim.valley.ready_count())
+	_medal("town", (sim.town.market_open() or sim.valley.view_open()) and (sim.met("marrow") or sim.pace.off), sim.valley.ready_count())
 	_medal("movement", int(sim.s.level) > 1, int(sim.s.jewels))
 	var boxes := 0
 	for t: String in sim.s.boxes:
@@ -2607,7 +2628,7 @@ const MEDAL_LESSON := {"almanac": "almanac", "board": "board", "movement": "jewe
 
 ## The Lesson that introduces a thing on the screen that is not a menu. It stays out of sight
 ## until Bink has told of it, like the menus above (Rob, 0.0.1.17: still not quite in step).
-const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box"}
+const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks"}
 
 
 ## Has Bink told of this thing yet (or is she telling of it now)? Always yes with Lessons skipped.
@@ -2922,6 +2943,17 @@ func _resolve(at: String) -> Dictionary:
 			if world.cam.is_position_behind(b_at):
 				return {}
 			return {"shape": {"c": world.cam.unproject_position(b_at), "r": maxf(30.0, _pixel_radius(b_at, 0.3) + 8.0)}}
+		"seedworks":
+			# The brass cradle in the crown of the Brass Apple.
+			if keeping_view == null or not keeping_view.shown():
+				return {"gone": true}
+			if world.town_view or world.hill_view:
+				toggle_panel("")
+				return {}
+			var cp := keeping_view.cradle_pos()
+			if world.cam.is_position_behind(cp):
+				return {}
+			return {"shape": {"c": world.cam.unproject_position(cp), "r": maxf(34.0, _pixel_radius(cp, keeping_view.cradle_radius()) + 8.0)}}
 		"hatch":
 			if world.town_view or world.hill_view or world.cam.is_position_behind(world.hatch_pos):
 				return {}

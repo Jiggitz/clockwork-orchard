@@ -65,7 +65,7 @@
     ]
   },
   "schematics": [
-    { "id": "self_winder",   "name": "Self-Winder",      "set": 2, "build": 420, "earn": {"stat": "hands:strikes", "target": 150, "text": "Wind 150 Clean Strikes by hand"}, "cost": {"blossoms": 300, "gears": 2200},  "fx": { "auto_tend": 1 },     "text": "A contraption that winds the mainspring once every tick." },
+    { "id": "self_winder",   "name": "Self-Winder",      "set": 2, "build": 420, "earn": {"stat": "hands:strikes", "target": 150, "text": "Wind 150 Clean Strikes by hand"}, "cost": {"blossoms": 300, "gears": 2200},  "fx": { "auto_tend": 1 },     "text": "A contraption that winds the mainspring once every second." },
     { "id": "fruit_catcher", "name": "Fruit Catcher",    "set": 3, "build": 420, "earn": {"stat": "hands:caught", "target": 40, "text": "Catch 40 falling Fruit by hand"}, "cost": {"blossoms": 720, "gears": 6000},  "fx": { "auto_catch": 1 },    "text": "A contraption that catches falling Fruit before it rolls away." },
     { "id": "truing_stand",  "name": "Truing Stand",     "set": 3, "build": 420, "cost": {"blossoms": 1700, "oil": 450}, "fx": { "torque": 1.25 },     "text": "+25% Torque." },
     { "id": "frost_brush",   "name": "Frost Brush",      "set": 4, "build": 540, "earn": {"stat": "brushes", "target": 10, "text": "Brush the frost off by hand 10 times"}, "cost": {"blossoms": 3000, "oil": 600}, "fx": { "auto_brush": 1 },    "text": "A contraption that brushes frost off your branches." },
@@ -88,9 +88,9 @@
     {"id": "sap_funnel", "name": "Sap Funnel", "set": 2, "build": 420, "cost": {"blossoms": 3100, "oil": 1400}, "fx": {"sap": 1.2}, "text": "A wide copper funnel at the Tap: +20% Sap.", "need_ring": {"sap_tap": 10}},
     {"id": "bell_jar", "name": "Bell Jar", "set": 3, "build": 420, "cost": {"blossoms": 6000, "oil": 3600}, "fx": {"blossoms": 1.2}, "text": "Keeps the dew on the Bloom: +20% Blossoms.", "need_ring": {"bloom": 8}},
     {"id": "spring_steel", "name": "Spring Steel", "set": 4, "build": 540, "cost": {"gears": 600000, "oil": 18000}, "fx": {"streak_fast": 1}, "text": "A livelier mainspring: the Wind Streak climbs every 4 Clean Strikes instead of 5."},
-    {"id": "fork_rack", "name": "Tuning Fork Rack", "set": 2, "build": 420, "cost": {"blossoms": 8400, "gears": 300000}, "fx": {"beat": 1.5}, "text": "Clean Strikes on the beat earn half again as much extra."},
-    {"id": "windfall_net", "name": "Windfall Net", "set": 2, "build": 420, "cost": {"fruit": 7200, "sap": 24000}, "fx": {"windfall": 1.5}, "text": "A net under the Brass Apple: the windfall basket holds half again as much."},
-    {"id": "box_comb", "name": "Music Box Comb", "set": 5, "build": 540, "cost": {"blossoms": 19000, "oil": 9600}, "fx": {"box_more": 1.5}, "text": "Re-tuned teeth for your Music Boxes: each holds half again as much."},
+    {"id": "fork_rack", "name": "Tuning Fork Rack", "set": 2, "build": 420, "cost": {"blossoms": 8400, "gears": 300000}, "fx": {"beat": 1.5}, "text": "Clean Strikes on the beat earn 1.5× as much extra."},
+    {"id": "windfall_net", "name": "Windfall Net", "set": 2, "build": 420, "cost": {"fruit": 7200, "sap": 24000}, "fx": {"windfall": 1.5}, "text": "A net under the Brass Apple: the windfall basket holds 1.5× as much."},
+    {"id": "box_comb", "name": "Music Box Comb", "set": 5, "build": 540, "cost": {"blossoms": 19000, "oil": 9600}, "fx": {"box_more": 1.5}, "text": "Re-tuned teeth for your Music Boxes: each holds 1.5× as much."},
     {"id": "frost_lamp", "name": "Frost Lamp", "set": 4, "build": 540, "cost": {"oil": 24000, "blossoms": 7200}, "fx": {"frost": 0.8}, "text": "A low lamp among the roots: frost creeps in 20% slower."},
     {"id": "pocket_orrery", "name": "Pocket Orrery", "set": 5, "build": 540, "cost": {"blossoms": 30000, "gears": 1100000}, "fx": {"boost_len": 1.25}, "text": "Tonics and Time Dilations last 25% longer."},
     {"id": "grafting_lamp", "name": "Grafting Lamp", "set": 4, "build": 540, "cost": {"oil": 18000, "blossoms": 11000}, "fx": {"bud_speed": 1.2}, "text": "A warm lamp over the Sapling: Graft Buds swell 20% faster."},
@@ -305,7 +305,7 @@
       { "id": "pet_return", "name": "Welcome Home", "text": "You greeted Bink the moment she came home from an errand.", "hint": "When Bink walks back in from an errand, someone should say hello. Quickly." },
       { "id": "boxes_five", "name": "A Chorus of Boxes", "text": "Five Music Boxes opened all at once.", "hint": "Save up your Music Boxes. Five or more, all at once. What a racket." },
       { "id": "curios_all", "name": "Curious Keeper", "text": "You've touched every curio in Ottilie's glasshouse.", "hint": "Ottilie left four curious things about the glasshouse. Touch each of them." },
-      { "id": "frost_quick", "name": "Quick Brush", "text": "Frost brushed from all three branches within ten seconds.", "hint": "When the Stillness grips every branch, sweep all three clean before ten ticks pass." },
+      { "id": "frost_quick", "name": "Quick Brush", "text": "Frost brushed from all three branches within ten seconds.", "hint": "When the Stillness grips every branch, sweep all three clean before ten seconds pass." },
       { "id": "night_owl", "name": "Night Owl", "text": "You tended the tree between midnight and four in the morning.", "hint": "The tree never sleeps. Visit it in the small hours, after midnight and before four." }
     ],
     "visitor_thaw": 2, "visitor_seconds": 60, "visitor_seconds_small": 20, "visitor_target": 60, "visitor_target_small": 20,
@@ -431,8 +431,8 @@
     "bind_slots": 3, "bind_mul": 1.5
   },
   "strays": {
-    "_note": "Strays, docs/strays.md. Knots open at these Trunk Rings once the first Thaw Ring is reached and the fifth Prune is done. Seconds unless named.",
-    "need_thaw": 1, "need_prunes": 5, "knots": [30, 40, 50, 60],
+    "_note": "Strays, docs/strays.md. Knots open at these Trunk Rings once the first Thaw Ring is reached and the third Prune is done. Seconds unless named.",
+    "need_thaw": 1, "need_prunes": 3, "knots": [30, 40, 50, 60],
     "first_wait": 20, "wild_wait": 240, "choose_wait": 300, "grow_seconds": 150,
     "cap": 1.25, "floor": 0.5, "bears": 2, "harlequin_bears": 3, "fruit_max": 6, "sell_ticks": 120,
     "magpie_share": 0.05, "magpie_back": 1.5, "cinder_oil": 0.03, "rain_longer": 1.5, "spin_full": 40,
@@ -450,7 +450,7 @@
         "need": { "n": "rain", "at": 3 }, "fx": { "sap": 1.04 },
         "leaf_a": [0.02, 0.45, 0.95], "leaf_b": [0.10, 0.90, 0.92], "fruit_col": [0.62, 0.92, 1.0], "shape": "pear", "glow": 0.35,
         "look": "Sapphire and aqua leaves, with pears as clear as glass.",
-        "text": "Rain stays half again as long, and the Sap Tap makes 4% more Sap.",
+        "text": "Rain stays 1.5× as long, and the Sap Tap makes 4% more Sap.",
         "hint": "This one stirs for a Keeper who catches Fruit in the rain.",
         "fruit": { "name": "Rainglass Pear", "does": "rain", "seconds": 60, "text": "Crack it open under a clear sky to call a short shower." } },
       { "id": "pinwheel_lime", "name": "Pinwheel Lime", "sort": "sweet", "wild": true,
@@ -473,7 +473,7 @@
         "look": "Hot pink and rose leaves, with jade figs shaped like bells.",
         "text": "Clean Strikes on the beat pay 15% more. Click the Chime Fig to ring it. It seems to be waiting for the evening.",
         "hint": "This one stirs when Clean Strikes land on the beat.",
-        "fruit": { "name": "Chime Fig", "does": "boost", "boost": "Fig chime", "stat": "beat", "mul": 1.5, "seconds": 120, "text": "Crack it open and the beat pays half again as much for two minutes." } },
+        "fruit": { "name": "Chime Fig", "does": "boost", "boost": "Fig chime", "stat": "beat", "mul": 1.5, "seconds": 120, "text": "Crack it open and the beat pays 1.5× as much for two minutes." } },
       { "id": "harlequin_apple", "name": "Harlequin Apple", "sort": "sweet",
         "need": { "n": "others", "at": 5 }, "fx": { "fruit": 1.05 },
         "leaf_a": [0.95, 0.20, 0.20], "leaf_b": [0.15, 0.55, 0.95], "fruit_col": [1.0, 0.85, 0.2], "shape": "apple", "glow": 0.4, "motley": true,
@@ -484,7 +484,7 @@
         "need": { "n": "mite", "at": 1 },
         "leaf_a": [0.05, 0.05, 0.08], "leaf_b": [0.70, 0.90, 0.02], "fruit_col": [0.95, 0.80, 0.25], "shape": "none", "glow": 0.5, "bark": [0.07, 0.07, 0.09],
         "look": "Black thorns and acid yellow leaves, with something glinting deep inside.",
-        "text": "It steals 5% of the Gears the tree makes and hoards them. Cut it back to take the hoard, and half again as much.",
+        "text": "It steals 5% of the Gears the tree makes and hoards them. Cut it back to take 1.5× the hoard.",
         "hint": "This one stirs when a Rust Mite is left alone until it goes." },
       { "id": "stillberry", "name": "Stillberry", "sort": "bitter", "box": "tin", "spring_box": "copper", "spring_page": "stray_corner",
         "need": { "n": "visitor", "at": 1 }, "fx": { "frost": 0.6, "sap": 0.94 },
@@ -741,7 +741,7 @@
       { "id": "keepsakes",    "act": 1, "stat": "keepsakes", "target": 2 }
     ],
     "beats": [
-      { "id": "marrow",  "act": 1, "talks": ["marrow"], "must": ["first_prune"], "should": ["summer_page", "first_frost", "schematic"] },
+      { "id": "marrow",  "act": 1, "talks": ["marrow"], "must": [], "should": [] },
       { "id": "visitor", "act": 1, "done": "visitor", "when": { "stat": "thaw", "target": 2 }, "must": ["marrow_met"], "should": ["favor", "hatch", "second_prune", "leaning", "spyglass"] },
       { "id": "act2",    "act": 2, "opens_act": 2, "after": "visitor", "must": ["visitor_talk", "brass_bees", "heartseed"], "should": ["meeting", "moment", "lamp", "year", "card", "binding", "keepsakes"] }
     ]
