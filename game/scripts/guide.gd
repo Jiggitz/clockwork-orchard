@@ -123,7 +123,8 @@ func _draw() -> void:
 	var c := _centre()
 	# A target the camera has just swung past can come back with no place on the screen for
 	# a frame; drawing it logged "Invalid polygon data, triangulation failed".
-	if not c.is_finite():
+	# (Or so far off that its corners round to one point.)
+	if not c.is_finite() or c.length() > 100000.0:
 		return
 	if lock:
 		_dim(Color(0.03, 0.02, 0.01, 0.5))
