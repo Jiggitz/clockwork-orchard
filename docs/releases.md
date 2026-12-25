@@ -32,6 +32,7 @@ Windows file version 0.0.1.21. From Rob's 0.0.1.20 play notes.
 - **Hollowmere's gold glints are out unless the Spyglass View is open (Rob):** `Hollowmere.glints_seen`. This also covers gold lights before the Spyglass is introduced.
 - **Seed Packets are explained after the first join (Rob),** at the end of the Graft Sapling Lesson.
 - **The locked drawer gives less away (Rob):** a vaguer notice and Story tab hint. The question about the underlined numbers waits for two numbered pages and no longer says how many there are.
+- **The drawer's numbers are 7, 2 and 1 (Rob),** so they make a real date. The bark page's number was 4.
 - **The Workbench number counts only what is listed (Rob):** `Sim.bench_lists`. A later page could open before an earlier one, and its schematic was counted but not shown.
 - **Ottilie's Pinboard has its own menu (Rob):** a click on the board in the glasshouse opens it (`hud.toggle_panel("pinboard")`, `PinboardPanel.open`), and so does a row on the Almanac's Story tab once the Pinboard Lesson is heard (`hud.targets["story_pinboard"]`). The Pinboard page is gone from the Hollowmere menu. The count of pairs waiting to be tied shows on the Story tab's button.
 - **Graphics driver crash (Rob, once, perhaps on the Story tab):** nothing found. The Story tab is plain 2D controls; a new check in `--only=story` opens and shuts every question 240 times and finds nothing left behind.
