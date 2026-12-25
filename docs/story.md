@@ -60,6 +60,8 @@ That answers the game's mysteries:
 
 **The theme** is letting go of control. Seasons, winter included, are part of growing. This matches the gameplay: winter is the best time to spend and plan, and the Stillness, not winter, is the real enemy.
 
+**The shrinking winter.** As the valley thaws, the gray season on the Season Clock grows shorter, one step for each Thaw Ring, down to a sliver. It reads as a reward at first and as a warning later: the Keeper's tree is holding winter back just as the Regulator did. The full rule is in `docs/script/README.md` under "World rules".
+
 ## Characters
 
 - **You, the apprentice.** Never seen; the player. You sign your own name and choose how you identify (new-game.md); villagers use both, through dialogue tokens.

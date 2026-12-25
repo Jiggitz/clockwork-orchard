@@ -174,9 +174,10 @@ func marks_now() -> Array:
 	var sky_mark: String = kind(k.sky).get("mark", "") if k.sky != "clear" else ""
 	if sky_mark == "" and sim.valley and sim.valley.way.frog_mark():
 		sky_mark = "rain"      # the frogs at the Sedge Pond
-	if sky_mark != "":
+	# Not every Fruit takes the weather's Mark, so a Marked Fruit stays a find.
+	if sky_mark != "" and sim.rng.randf() < float(cfg.mark_chance):
 		m.append(sky_mark)
-	if sim.season() == "autumn" and int(k.frost_year) == int(sim.s.seasons_seen) / 4:
+	if sim.season() == "autumn" and int(k.frost_year) == int(sim.s.seasons_seen) / 4 and sim.rng.randf() < float(cfg.mark_chance):
 		m.append("frost")
 	var chance := float(cfg.gilded_chance) * (float(cfg.golden_gilded_mul) if golden() else 1.0)
 	if k.next_gilded or sim.rng.randf() < chance:

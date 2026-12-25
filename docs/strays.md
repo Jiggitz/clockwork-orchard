@@ -10,11 +10,11 @@ A **Stray** is a limb that sprouts by itself from a **Knot** in the Trunk. Nobod
 and it is on none of Ottilie's drawings. Each Stray has its own colors, its own fruit and one
 small help for the Keeper.
 
-- **Knots** open at Trunk Rings 30, 40, 50 and 60, once the first Thaw Ring is reached and the third Prune is done (`strays.need_prunes`; Rob, 0.0.1.22; the fifth before). Knots an older save already has are kept.
+- **Knots** open at Trunk Rings 30, 40, 50 and 60, once the first Thaw Ring is reached and the second Prune is done (`strays.need_prunes`; Rob, 0.0.1.22; the fifth before). Each Prune from the second allows one more new Stray, and no more than one new Stray sprouts in a clock Year (`Strays.new_allowed`, `can_new`); a Knot opens only for a Stray that could fill it (`knots_most`: every Stray in the Book, plus the one new Stray the Prune has earned). Knots an older save already has are kept.
 - The first Knot fills by itself after a few seconds. Later Knots fill after four minutes,
   or at once when the Keeper has done the deed that brings a certain Stray (the hints in the
   Stray Book say which).
-- A Stray takes two and a half minutes to grow. It does nothing until it is fully grown.
+- A Stray starts as a small bud and takes half a clock Year to grow (`grow_years`). It does nothing until it is fully grown.
 - A Stray can be **cut back** at any time. The first cut of each Stray pays a Music Box.
   The Knot stays open and the Stray stays in the Book.
 - Every Stray found is kept in the **Stray Book** through a Prune. As the Trunk regrows and

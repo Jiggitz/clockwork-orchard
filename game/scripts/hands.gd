@@ -220,7 +220,7 @@ func _tick_mites(dt: float) -> void:
 			sim.event.emit("mite_gone", {"branch": b})
 	if sim.season() != "winter" or int(sim.s.prunes) <= 0:
 		return
-	_mite_t += dt
+	_mite_t += dt * sim.winter_haste()
 	if _mite_t < float(cfg.mite_every) or mites.size() >= int(cfg.mite_max):
 		return
 	if busy and int(h.mites_seen) == 0:
@@ -257,7 +257,7 @@ func _tick_surge(dt: float) -> void:
 		return
 	if sim.season() != "winter" or int(sim.s.thaw) < 1 or int(h.surge_year) == year():
 		return
-	if sim.s.season_t < float(cfg.surge_at) or not visitor.is_empty():
+	if sim.s.season_t < float(cfg.surge_at) * sim.season_share("winter") or not visitor.is_empty():
 		return
 	if busy and int(h.surges_seen) == 0:
 		return   # the first one waits until Bink can tell of it

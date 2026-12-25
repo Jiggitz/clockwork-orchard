@@ -137,6 +137,9 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			check_wayside_rules()
 		"pinboard":
 			check_pinboard_rules()
+		"winter":
+			check_winter_rules()
+			await check_winter_clock(sim, hud)
 		"story":
 			check_story_rules()
 			await check_story_page(sim, hud)
@@ -473,7 +476,8 @@ func check_tutor(sim: Sim, hud: Hud) -> void:
 	hud.lesson_gap = 0.0
 	hud._queue.clear()
 	await clear_popups()
-	# The story keeps pace: Marrow's arrival is held until the first Prune has been talked over.
+	# Marrow introduces himself with the first Thaw Ring, whether or not the first Prune has
+	# been talked over (Rob, 0.0.1.21): his talk is held by nothing.
 	var heard_before: Array = sim.s.lessons.duplicate()
 	for id: String in ["pruned", "thaw", "marrow"]:
 		sim.s.lessons.erase(id)
@@ -481,11 +485,7 @@ func check_tutor(sim: Sim, hud: Hud) -> void:
 	hud._seen["pruned"] = true
 	sim.s.pace.due.clear()
 	hud._check_lessons()
-	check("Marrow's arrival is held while the first Prune is not talked over", not hud._seen.has("marrow") and hud._seen.has("thaw") and BinkHints.due(sim).any(func(d: Dictionary) -> bool: return d.id == "pace_first_prune" and d.tier == BinkHints.SOON))
-	sim.s.lessons.append("pruned")
-	sim.pace.tick(float(sim.bal.pace.slow_most) + 1.0)  # the story's waits count time actually played
-	hud._check_lessons()
-	check("and comes once it is", hud._seen.has("marrow") and hud._seen.has("thaw"))
+	check("Marrow's arrival is not held while the first Prune is not talked over", hud._seen.has("marrow") and hud._seen.has("thaw") and sim.pace.held().is_empty())
 	hud._queue.clear()
 	for id: String in heard_before:
 		if not id in sim.s.lessons:
@@ -768,10 +768,10 @@ func check_keeping(sim: Sim, hud: Hud) -> void:
 	check("with Sap to spare it makes 1.6 times the Oil and drinks more Sap", is_equal_approx(oil["40true"], oil["40false"] * 1.6) and oil["sap40true"] < oil["sap40false"])
 	# Calmer Graft payouts.
 	var fruit0 := float(sim.s.made.fruit)
-	sim.s.made.fruit = 70.0 * pow(80.0, 2.0)
-	check("the first eighty Grafts come as before", sim.grafts_pending() == 80)
-	sim.s.made.fruit = 70.0 * pow(180.0, 2.0)
-	check("past eighty they come as the square root of the rest", sim.grafts_pending() == 90 and is_equal_approx(sim.fruit_for_grafts(90), 70.0 * pow(180.0, 2.0)))
+	sim.s.made.fruit = 70.0 * pow(30.0, 2.0)
+	check("the first thirty Grafts come as before", sim.grafts_pending() == 30)
+	sim.s.made.fruit = 70.0 * pow(130.0, 2.0)
+	check("past thirty they come as the square root of the rest", sim.grafts_pending() == 40 and is_equal_approx(sim.fruit_for_grafts(40), 70.0 * pow(130.0, 2.0)))
 	sim.s.made.fruit = fruit0
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(sim.s))
 	var again := Sim.new(Game.balance, saved)
@@ -1635,7 +1635,11 @@ func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	sim.skies.start_sky("rain", 60.0)
 	await wait(0.2)
 	await shot("5-rain")
-	sim.catch_fruit(false)
+	# (About half of it takes the Mark, so catch until one does.)
+	for i in 40:
+		sim.catch_fruit(false)
+		if "rain" in sim.town.t.fruit[-1].marks:
+			break
 	check("Fruit caught in the rain is Rain-kissed", sim.town.t.fruit.size() >= 2 and "rain" in sim.town.t.fruit[-1].marks)
 	sim.gain("fruit", sim.town.crate() * 3.0)
 	await read_pages()   # (that much Fruit rings a Chime with a page)
@@ -1735,6 +1739,26 @@ func check_0112(sim: Sim, world: World, hud: Hud) -> void:
 	hud.toggle_panel("")
 	await wait(2.5)
 	check("they come back with the tree", hv.gauge_near() and hv.dial.visible)
+	# An apple nobody catches bursts on the floor, and its Fruit is lost (no Fruit Catcher here).
+	if not sim.has_fx("auto_catch"):
+		var floor_was: float = world.floor_seconds
+		check("a fallen apple lies 5 seconds, or twice that by the Keeper's Bench", is_equal_approx(floor_was, 5.0 * sim.stat("gather")))
+		var seen := {"burst": 0, "caught": 0}
+		var on_burst := func(_g: bool, _at: Vector3) -> void: seen.burst += 1
+		var on_caught := func(_g: bool, _at: Vector3, _h: bool, _w: bool) -> void: seen.caught += 1
+		world.fruit_burst.connect(on_burst)
+		world.fruit_caught.connect(on_caught)
+		world.drop_fruit(false)
+		var lying: Dictionary = world.falling[-1]
+		lying.wiggle = 0.0
+		await wait(1.0)
+		var still_there: bool = lying in world.falling
+		# (Not the whole wait: its time on the floor is set to just short of the limit.)
+		lying.floor = floor_was - 0.5
+		await wait(4.0)
+		world.fruit_burst.disconnect(on_burst)
+		world.fruit_caught.disconnect(on_caught)
+		check("an apple left on the floor bursts and is lost (lay at first: %s, bursts %d, caught %d)" % [still_there, seen.burst, seen.caught], still_there and not lying in world.falling and seen.burst >= 1 and seen.caught == 0)
 	# Apples wiggle before they drop, and can be picked then.
 	world.drop_fruit(false)
 	await wait(0.2)
@@ -1928,6 +1952,8 @@ func check_main_menu() -> void:
 					jerk[b] = maxf(jerk.get(b, 0.0), absf(v - float(pace[b])))
 				pace[b] = v
 			was[b] = q
+	if stage == "air":
+		leaps -= 1   # the watch ended in mid-leap, so that one has no landing to judge
 	var worst: String = jerk.keys().reduce(func(a: String, b: String) -> String: return a if jerk[a] > jerk[b] else b)
 	var trunk := maxf(maxf(jerk.hips, jerk.spine), maxf(jerk.chest, jerk.head))
 	check("Bink moves smoothly: no part starts or stops with a jolt (body and head %.3f; sharpest %s, %.3f)" % [trunk, worst, jerk[worst]], trunk < 0.03 and jerk[worst] < 0.6)
@@ -3182,6 +3208,12 @@ func check_valley(sim: Sim, world: World, hud: Hud) -> void:
 	var vl := sim.valley
 	var view: ValleyView = main.valley_view
 	var tv: Dictionary = hud.txt.valley
+	check("roads lead round the valley and out of it, over the river by bridges", world.roads != null and world.roads.lines.size() >= 4 and world.roads.near(5.5, -54.0) < 2.0)
+	world.pan(Vector2(300, -120))
+	check("holding the right button slides the view", world.panned())
+	world.pan_home()
+	check("and a plain right click sends it home", not world.panned())
+	check("every walker in Hollowmere has legs and arms to stride with", world.town._walkers.all(func(w: Dictionary) -> bool: return (w.legs as Array).size() == 2 and (w.arms as Array).size() == 2))
 	for b: Dictionary in vl.cfg.buildings:
 		check("%s has its frost, ask and done lines" % b.name, tv.buildings.has(b.id) and tv.buildings[b.id].has("ask") and tv.buildings[b.id].has("done") and world.town.spots.has("b:" + String(b.id)))
 	for m: Dictionary in vl.cfg.moments:
@@ -3201,6 +3233,10 @@ func check_valley(sim: Sim, world: World, hud: Hud) -> void:
 	check("the spyglass has something to show", vl.view_open())
 	check("Bink's Lessons cover the spyglass, mending and the shelf", ["spyglass", "mending", "shelf"].all(func(id: String) -> bool: return Game.text.lessons.any(func(l: Dictionary) -> bool: return l.id == id)))
 	check("the spyglass Lesson is due once a moment is in reach", sim.stat_of("spyglass_ready") == 1.0 and sim.stat_of("mending_ready") == 0.0 and sim.stat_of("keepsakes") == 0.0)
+	hud.refresh()
+	check("Hollowmere's medallion waits until Marrow has introduced himself", not hud.medals.town.b.visible)
+	# (This orchard was jumped forward: in play his talk comes with the first Thaw Ring.)
+	sim.s.lessons.append("marrow")
 	hud.refresh()
 	check("and the Hollowmere medallion counts it", hud.medals.town.b.visible and hud.medals.town.badge.visible)
 	var before := float(sim.s["yield"].blossoms)
@@ -3330,6 +3366,118 @@ func _fill(sim: Sim, id: String) -> void:
 # --- The valley comes alive (--only=wayside) --------------------------------------------------
 
 ## The rules of the Lamplit Road, Still Hollows, The Returning and Valley Days, on an orchard of their own.
+## Winter gives ground with each Thaw Ring (0.0.1.22): a Year keeps its length, the step is
+## taken up at the turn of the Year, and nothing that lives in winter is squeezed out.
+func check_winter_rules() -> void:
+	var sim := Sim.new(Game.balance)
+	sim.pace.open_all()
+	var steps: Array = sim.bal.winter.steps
+	var plain := 0.0
+	for n: String in sim.bal.seasons:
+		plain += sim.season_len(n)
+	check("a new game has four even seasons", sim.winter_step() == 0 and is_equal_approx(sim.season_len("winter"), sim.season_len("spring")))
+	var even := true
+	var narrower := true
+	for i in steps.size():
+		sim.s.winter_step = i
+		var year := 0.0
+		var face := 0.0
+		for n: String in sim.bal.seasons:
+			year += sim.season_len(n)
+		for f: float in sim.season_faces():
+			face += f
+		even = even and absf(year - plain) < 0.5 and absf(face - 1.0) < 0.0001
+		narrower = narrower and (i == 0 or float(steps[i]) < float(steps[i - 1]))
+	check("a Year is as long at every step, and the Season Clock's face is always whole", even)
+	check("winter is shorter at each step, and never gone", narrower and float(steps[-1]) > 0.0)
+	# The step waits for the turn of the Year.
+	sim.s.winter_step = 0
+	sim.s.thaw = 1
+	sim.s.season = 1
+	var got: Array = []
+	sim.event.connect(func(kind: String, d: Dictionary) -> void:
+		if kind == "winter_step":
+			got.append(int(d.step)))
+	sim._next_season()
+	sim._next_season()
+	check("a Thaw Ring does not change the Year that is running", sim.winter_step() == 0 and sim.season() == "winter")
+	sim._next_season()
+	check("winter gives ground when the next Year begins", sim.season() == "spring" and sim.winter_step() == 1 and got == [1])
+	check("the other three seasons grow to fit", sim.season_len("spring") > sim.season_len("winter") and is_equal_approx(sim.season_len("spring"), sim.season_len("autumn")))
+	sim._next_season()
+	check("and it is said only once", got == [1])
+	# An older save has no step of its own: it takes one up at its next spring.
+	sim.s.erase("winter_step")
+	sim.s.thaw = 2
+	check("a save from before has a full winter until its Year turns", sim.winter_step() == 0)
+	sim.s.season = 3
+	sim._next_season()
+	check("then it catches up one step a Year", sim.winter_step() == 1)
+	sim.s.season = 3
+	sim._next_season()
+	check("until it has every step its Thaw Rings have earned", sim.winter_step() == 2)
+	sim.s.season = 3
+	sim._next_season()
+	check("and no more than that", sim.winter_step() == 2)
+	# The floor, with everything that shortens winter at once.
+	sim.s.winter_step = steps.size() - 1
+	sim.fx["len_winter"] = 0.1
+	check("winter never passes in under its least length", sim.season_len("winter") >= float(sim.bal.winter.least_seconds) - 0.01)
+	sim.fx.erase("len_winter")
+	sim.s.season = 3
+	check("the last frost keeps a dusk for what comes by night", sim.night_len() >= minf(float(sim.bal.winter.least_dusk), sim.season_len() * 0.6) - 0.01 and sim.night_len() < sim.season_len())
+	check("a short winter's frost comes quicker", sim.winter_haste() > 1.0)
+	check("the surge still fits inside the last frost", float(sim.bal.hands.surge_at) * sim.season_share("winter") + float(sim.bal.hands.surge_warn) < sim.season_len("winter"))
+	var vg: Dictionary = sim.valley.way.cfg.days.winter
+	if true:
+		var open_for := (minf(maxf(float(vg.to), float(vg.from) + float(vg.least) / sim.season_len()), 1.0) - float(vg.from)) * sim.season_len()
+		check("the Frost Vigil can still be kept in the last frost", open_for >= float(vg.acts - 1) * float(vg.every))
+	sim.s.winter_step = 0
+	check("a full winter is as it always was", is_equal_approx(sim.winter_haste(), 1.0))
+	# The Year Ahead: a winter that ends before the choice leaves the pages open.
+	var kp := sim.keeping
+	sim.s.winter_step = 1
+	sim.s.thaw = 1
+	sim.s.season = 3
+	kp._roll_years()
+	var offer: Array = kp.k.year_offer.duplicate()
+	sim._next_season()
+	check("the Year Ahead stays open when a short winter ends unchosen", sim.season() == "spring" and kp.year_choice_waits() and String(kp.k.year) == "")
+	check("and the Year begins the moment one is picked", kp.pick_year(String(offer[0])) and String(kp.k.year) == String(offer[0]) and kp.k.year_offer.is_empty())
+	# Bink's words: a talk for every step, and the hints filed in the Story tab.
+	var told := 0
+	for l: Dictionary in Game.text.lessons:
+		if String(l.get("stat", "")) == "winter_step":
+			told += 1
+	check("Bink has something to say at every step", told == steps.size() - 1)
+	sim.s.winter_step = 0
+	check("the Story tab says nothing of it before it happens", not sim.story.met("winter_step>=1"))
+	sim.s.winter_step = 1
+	check("and files it once winter has given ground", sim.story.met("winter_step>=1"))
+
+
+## The Season Clock draws its wedges by length, and Bink's Lesson rings it.
+func check_winter_clock(sim: Sim, hud: Hud) -> void:
+	sim.pace.open_all()
+	await wait(0.3)
+	var whole := 0.0
+	for f: float in hud.year._faces:
+		whole += f
+	check("the Season Clock starts with four even quarters", absf(whole - 1.0) < 0.001 and is_equal_approx(float(hud.year._faces[3]), 0.25))
+	sim.s.thaw = 1
+	sim.s.season = 3
+	sim._next_season()
+	await wait(0.3)
+	check("its winter wedge is set narrower when winter gives ground", float(hud.year.faces[3]) < 0.25 and is_equal_approx(float(hud.year.faces[0]), float(hud.year.faces[2])))
+	check("and narrows slowly, so the change can be watched", float(hud.year._faces[3]) > float(hud.year.faces[3]))
+	await wait(4.5)
+	check("until the face matches the Year", absf(float(hud.year._faces[3]) - float(hud.year.faces[3])) < 0.001)
+	var w := hud.year._wedge(3)
+	check("winter still ends where spring begins", absf(w.x + w.y - 1.0) < 0.001)
+	check("Bink's Lesson for a shorter winter is due", hud.lesson_by("short_winter").size() > 0 and sim.stat_of("winter_step") >= 1.0)
+	check("and the Season Clock can be ringed for it", not hud._resolve("year").has("gone"))
+
+
 func check_wayside_rules() -> void:
 	var sim := Sim.new(Game.balance)
 	# These rules are tried on an orchard jumped forward by hand: its turn in the line of
@@ -3768,6 +3916,8 @@ func check_hearth_rules() -> void:
 	var pennies := int(sim.town.t.pennies)
 	check("a good sells for its price", h.sell("jam") == h.price("jam") and int(sim.town.t.pennies) == pennies + h.price("jam") and h.held("jam") == 0 and h.sell("jam") == 0)
 	roots = int(sim.s.roots.get("marrow", 0))
+	check("nothing can be given to someone who has not introduced himself", not "marrow" in sim.s.lessons and h.gift("marrow", "ice_cider") == "" and h.held("ice_cider") == 1)
+	sim.s.lessons.append("marrow")
 	check("an ordinary gift is thanked", h.gift("marrow", "ice_cider") == "thanks" and int(sim.s.roots.get("marrow", 0)) == roots + int(h.cfg.gift_roots) and not h.favorite_found("marrow"))
 	check("one gift at a time", not h.can_gift("marrow") and h.gift("marrow", "frosted_preserves") == "")
 	sim.tick(float(h.cfg.gift_wait) + 1.0)
@@ -4103,7 +4253,7 @@ func check_strays_rules() -> void:
 	sim.s.thaw = 1
 	sim.s.prunes = int(cfg.need_prunes) - 1
 	sim.tick(0.1)
-	check("nor before the third Prune", int(cfg.need_prunes) == 3 and sy.st.knots.is_empty() and not sy.open())
+	check("nor before the second Prune", int(cfg.need_prunes) == 2 and sy.st.knots.is_empty() and not sy.open())
 	sim.s.prunes = int(cfg.need_prunes)
 	sim.tick(0.1)
 	check("the first Knot opens at Trunk Ring 30", sy.st.knots.size() == 1 and sy.st.knots[0].id == "" and not sy.st.knots[0].ask)
@@ -4111,9 +4261,37 @@ func check_strays_rules() -> void:
 	check("the first Stray sprouts by itself", sy.st.knots[0].id != "" and int(sy.st.found) == 1 and sim.stat_of("strays:found") == 1.0)
 	var first: String = sy.st.knots[0].id
 	check("it is a gentle one", bool(sy.kind(first).get("wild", false)) and not sy.grown(first) and sy.fx().is_empty())
+	# One new Stray a Prune, and no more than one in a clock Year (Rob, 0.0.1.22).
+	sim.s.rings.trunk = 45
+	sim.tick(0.1)
+	check("the second Prune brings one Stray and one Knot, however tall the Trunk", sy.st.knots.size() == 1 and sy.new_allowed() == 1 and not sy.can_new())
+	sim.s.prunes = int(cfg.need_prunes) + 1
+	sim.tick(0.1)
+	check("the next Prune opens a Knot for one more", sy.st.knots.size() == 2 and sy.new_allowed() == 2)
+	sim.tick(float(cfg.wild_wait) + 1.0)
+	check("which does not sprout in the same clock Year", sy.st.knots[1].id == "" and int(sy.st.found) == 1)
+	sim.s.seasons_seen = int(sim.s.seasons_seen) + 4
+	sim.tick(float(cfg.wild_wait) + 1.0)
+	check("and does in the next", sy.st.knots[1].id != "" and int(sy.st.found) == 2 and sy.st.knots.size() == 2)
+	var late: String = sy.st.knots[1].id
+	sim.s.season = 2
+	sim.s.season_t = 1.0
+	sy.st.knots[1].grown = 0.999
+	var had := int(sy.st.fruit.get(late, 0))
+	sim.tick(sy.grow_time() * 0.01)
+	check("a Stray that comes of age in autumn bears its first fruit that autumn", sy.grown(late) and (not sy.kind(late).has("fruit") or int(sy.st.fruit.get(late, 0)) > had))
+	sy.st.fruit = {}
+	sim.s.season = 0
+	sim.s.season_t = 1.0
+	# The rest tries each Stray's own rules, with Prunes enough behind the Keeper.
+	sy.st.knots.resize(1)
+	sy.st.found = 1
+	sy.st.new_year = -1
+	sim.s.prunes = 20
+	sim.s.rings.trunk = 35
 	sy.st.knots[0].id = "lantern_plum"
 	sy.st.book = ["lantern_plum"]
-	sim.tick(float(cfg.grow_seconds) + 1.0)
+	sim.tick(sy.grow_time() + 1.0)
 	check("it grows up and then helps", sy.grown("lantern_plum") and is_equal_approx(sim.stat("evening") / sim.skies.mul("evening"), 1.08))
 	# the Lantern Plum holds the frost off in the evening
 	sim.s.season = 3
@@ -4128,12 +4306,14 @@ func check_strays_rules() -> void:
 	check("the second Knot opens at Ring 40, and the tree fills it", sy.st.knots.size() == 2 and not sy.st.knots[1].ask)
 	for i in 3:
 		sim.event.emit("marked", {"marks": ["rain"], "first": false})
+	sy.st.new_year = -1
 	sim.tick(0.1)
 	check("three Rain-kissed Fruit bring the Rainglass Pear", sy.st.knots[1].id == "rainglass_pear" and "rainglass_pear" in sy.st.book)
 	sim.event.emit("mite_gone", {"branch": "sap_tap"})
 	sim.tick(0.1)
 	check("a Bitter Stray waits for a free Knot", "magpie_thorn" in sy.st.ready and not sy.on_tree("magpie_thorn"))
 	sim.s.rings.trunk = 52
+	sy.st.new_year = -1
 	sim.tick(0.1)
 	sim.tick(0.1)
 	check("and takes the third Knot", sy.st.knots.size() == 3 and sy.st.knots[2].id == "magpie_thorn" and int(sy.st.bitter) == 1)
@@ -4217,7 +4397,7 @@ func check_strays_rules() -> void:
 	old.tick(0.1)
 	# (A thing an older save has never been told of takes its turn in the line: tests/pace.gd.)
 	old.tick(0.1)
-	check("an older save picks up its Knots, once their turn in the line has come", old.strays.st.knots.size() == 2)
+	check("an older save picks up its first Knot, once its turn in the line has come", old.strays.st.knots.size() == 1)
 
 
 func check_strays_page(sim: Sim, hud: Hud) -> void:
@@ -4380,6 +4560,7 @@ func check_pacing(_sim: Sim, world: World, hud: Hud) -> void:
 	e.gain("oil", 1.0e6)
 	e.s.thaw = 1
 	e.grow_roots("marrow", 4)
+	e.s.lessons.append("marrow")
 	e._check_progress()
 	var fv: Dictionary = e.bal.favors[0]
 	check("Oil made before Marrow asked doesn't count", not "marrow_oil" in e.s.favors and e.favor_made(fv) == 0.0 and e.favor_target(fv) >= float(fv.least))
@@ -4402,6 +4583,47 @@ func check_pacing(_sim: Sim, world: World, hud: Hud) -> void:
 				words_ok = int(chm.target) == int(w[1])
 		check("the Chime '%s' completes at %d" % [chm.text, int(chm.target)], words_ok)
 	check("no two Chimes ask for the same thing", keys.size() == g.bal.chimes.size())
+	# 0.0.1.22: low Rings cost a tenth more for every Prune behind you; Rings past 20 do not.
+	var rg0 := Sim.new(Game.balance, {})
+	rg0.sign_ledger("Tester", "Other", "they", "true_seasons")
+	rg0.s.season = 1
+	var ring1: float = rg0.ring_cost("trunk").gears
+	rg0.s.rings.trunk = 25
+	var ring25: float = rg0.ring_cost("trunk").gears
+	rg0.s.rings.trunk = 18
+	var span: float = rg0.ring_cost("trunk", 4).gears
+	rg0.s.prunes = 3
+	check("after 3 Prunes only the Rings below 20 cost more", is_equal_approx(rg0.regrow_mul(), 1.3) and rg0.ring_cost("trunk", 4).gears > span and rg0.ring_cost("trunk", 4).gears < span * 1.3)
+	rg0.s.rings.trunk = 25
+	var same25: bool = rg0.ring_cost("trunk").gears == ring25
+	rg0.s.rings.trunk = 1   # where a new Trunk starts, and where ring1 was priced
+	check("and a low Ring costs 30% more", same25 and absf(float(rg0.ring_cost("trunk").gears) - ring1 * 1.3) <= 2.0)
+	rg0.s.prunes = 40
+	check("the rise stops after 10 Prunes", is_equal_approx(rg0.regrow_mul(), 2.0))
+	# Tonics of one kind stack to three, and the time left is the middle of old and new.
+	rg0.s.items = {"sap_tonic": 4, "oil_tonic": 1, "minor_dilation": 2}
+	rg0.use_item("sap_tonic")
+	var fresh: float = rg0.s.boosts[0].left
+	rg0.s.boosts[0].left = 600.0
+	rg0.use_item("sap_tonic")
+	check("a second Tonic gives 200%% for the average of the two times (%d s)" % int(rg0.s.boosts[0].left), rg0.s.boosts.size() == 1 and is_equal_approx(rg0.s.boosts[0].mul, 3.0) and is_equal_approx(rg0.s.boosts[0].left, (600.0 + fresh) / 2.0))
+	rg0.use_item("sap_tonic")
+	rg0.use_item("sap_tonic")
+	check("three is the most that stack", is_equal_approx(rg0.s.boosts[0].mul, 4.0) and rg0.s.boosts[0].left <= fresh)
+	rg0.use_item("oil_tonic")
+	check("a Tonic of another kind keeps its own plate", rg0.s.boosts.size() == 2 and is_equal_approx(rg0.s.boosts[1].mul, 2.0))
+	rg0.use_item("minor_dilation")
+	rg0.use_item("minor_dilation")
+	check("a Dilation still only adds its time", is_equal_approx(rg0.s.boosts[2].mul, 2.0) and rg0.s.boosts[2].left > 1000.0)
+	# Half as many Marked and golden apples.
+	rg0.skies.k.sky = "rain"
+	rg0.s.thaw = 1
+	var marked := 0
+	for i in 2000:
+		if "rain" in rg0.skies.marks_now():
+			marked += 1
+	check("about half the Fruit caught in the rain is Rain-kissed (%d of 2000)" % marked, marked > 850 and marked < 1150)
+	check("golden apples come half as often", is_equal_approx(float(rg0.bal.falling_fruit.golden_chance), 0.04) and int(rg0.bal.falling_fruit.golden_guarantee) == 24)
 	check("a new orchard's Next Chime is the first", g.chime() == g.bal.chimes[0] and g.chime_progress() == 0.0)
 	g.s.tends = 50
 	g.s.rings.trunk = 8
@@ -5431,7 +5653,7 @@ func check_0122(sim: Sim, hud: Hud) -> void:
 			if not line.has("look") or String(line.get("text", "")).length() < 20:
 				bare.append(l.id)
 	check("every short word for a skipped Lesson rings something %s" % [bare], bare.is_empty())
-	for id: String in ["seedworks", "lean", "cards", "binding"]:
+	for id: String in ["seedworks", "lean", "cards", "binding", "short_winter"]:
 		check("'%s' has a short word for a Keeper who skipped Lessons" % id, hud.lesson_by(id).get("brief", []).size() >= 1)
 	Hud.briefs = true
 	hud._queue.clear()

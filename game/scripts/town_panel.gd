@@ -33,9 +33,9 @@ static func fill(hud: Hud) -> void:
 	chart.draw.connect(func() -> void: _draw_prices(chart, tw.t.prices))
 	hud.panel_body.add_child(chart)
 	var price_text := func() -> String:
-		var s := "Brass Apples sell at %.2f× this season." % float(tw.t.price)
+		var s := "Fruit sells at %.2f× its usual price this season." % float(tw.t.price)
 		if float(tw.t.demand) > 1.0:
-			s += " Marrow is baking, so they fetch %.1f× as much until the season turns." % float(tw.t.demand)
+			s += " Marrow is baking, so it fetches %.1f× as much until the season turns." % float(tw.t.demand)
 		return s + " A crate is %s Fruit and fetches %s." % [Sim.fmt(tw.crate()), pennies(tw.crate_pay())]
 	var info := hud.para(price_text.call(), 420, 15)
 	hud.panel_body.add_child(info)
@@ -161,7 +161,7 @@ static func fruit_section(hud: Hud) -> void:
 			box.add_child(hud.ghost(hud.button("Enter at the Fair", func() -> void:
 				tw.enter_fair(i)
 				hud._fill_panel())))
-		var p := hud._row("Brass Apple: " + sim.skies.marks_name(f.marks), "Worth ×%s%s" % [Sim.fmt(sim.skies.value(f.marks)), ", sealed" if f.sealed else ""])
+		var p := hud._row("Fruit: " + sim.skies.marks_name(f.marks), "Worth ×%s%s" % [Sim.fmt(sim.skies.value(f.marks)), ", sealed" if f.sealed else ""])
 		(p.get_child(0).get_child(0) as VBoxContainer).add_child(box)
 		# The newest one is what Bink rings when she tells of Marked Fruit ("item:marked").
 		hud.targets["item_marked"] = p
@@ -173,7 +173,7 @@ static func tools_section(hud: Hud) -> void:
 	if not sk.tools_open():
 		return
 	hud.panel_body.add_child(hud.label("Pocket Tools", 18, Hud.TEAL, true))
-	hud.panel_body.add_child(hud.para("Changing a tool in a slot takes a swap token: %d of %d now. One comes back every 10 minutes, and all of them at a Prune." % [int(sk.k.swaps), int(sk.cfg.swap_max)], 420, 14))
+	hud.panel_body.add_child(hud.para("Changing a tool in a slot takes a swap token. You have %d of %d. One comes back every 10 minutes, and all of them at a Prune." % [int(sk.k.swaps), int(sk.cfg.swap_max)], 420, 14))
 	for d: Dictionary in sk.cfg.tools:
 		var id: String = d.id
 		if not id in sk.k.tools:

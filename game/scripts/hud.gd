@@ -63,6 +63,7 @@ const TOAST_MAX := 3
 var _toast_wait: Array = []      ## toasts waiting for room: [text, colour]
 var watch_panel: PanelContainer
 var year_panel: PanelContainer
+var _faces_set := false          ## the Season Clock has been set to this game's Year
 var year_pick: Button            ## opens the three Years on offer, in winter
 var years_open := false          ## the Year Ahead's cards are the page that is open
 var veil: ColorRect
@@ -232,7 +233,7 @@ func _build_year() -> void:
 	season_key.tooltip_text = "Winds the calendar on to the next season."
 	v.add_child(season_key)
 	year_pick = button("The Year Ahead", func() -> void: KeepingPanel.open_years(self))
-	year_pick.tooltip_text = "Choose the Year that follows this winter."
+	year_pick.tooltip_text = "Choose the Year Ahead."
 	v.add_child(year_pick)
 	year = Dial.new()
 	year.mode = "year"
@@ -971,7 +972,7 @@ func _ask_lessons() -> void:
 
 
 func _show_presents() -> void:
-	var v := _open_modal("Every lesson, wrapped up", 460)
+	var v := _open_modal("Every Lesson, wrapped up", 460)
 	for l: Dictionary in sim.bal.lesson_rewards:
 		v.add_child(para(l.text, 460, 18, CREAM))
 	for d: Dictionary in sim.bal.trinkets:
@@ -2140,6 +2141,9 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			_queue_page(d.id)
 		"season":
 			say(season_word(d.season, "bark"))
+		"winter_step":
+			year.flash = 1.0
+			toast("Winter has given ground on the Season Clock.", SOFT)
 		"frozen":
 			say("The %s has stopped! Quick, brush it." % sim.bal.branches[d.branch].name)
 		"leaned":
@@ -2147,7 +2151,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 		"streak_held":
 			toast("A slip, but the Wind Streak holds", KeepingPanel.TINTS["Industry"])
 		"season_held":
-			toast("You hold the %s a while longer" % d.season, KeepingPanel.TINTS["Seasons"])
+			toast("This %s runs a quarter longer" % d.season, KeepingPanel.TINTS["Seasons"])
 		"year_offer":
 			toast("Aldous's pages are open: choose the Year Ahead", KeepingPanel.GOLD)
 		"year_picked":
@@ -2159,7 +2163,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 		"card_ran":
 			toast("Punch Card: %s" % d.name, SOFT)
 		"seed_part":
-			toast("The Seed-Works: %s mended, %d of 4" % [d.name, d.n], KeepingPanel.GOLD)
+			toast("The Seed-Works: %s is mended, %d of 4" % [_lower_the(String(d.name)), d.n], KeepingPanel.GOLD)
 			if panel_open == "orchard":
 				_fill_panel()
 		"lean_rank":
@@ -2269,7 +2273,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			if d.kind == "hybrid":
 				toast(hybrid_note(d), OrchardView.BUD)
 			else:
-				toast("The join holds: %s a little stronger" % " and ".join(d.names), OrchardView.GREEN)
+				toast("The join holds: %s, each a little stronger" % " and ".join(d.names), OrchardView.GREEN)
 		"dressed", "decorated":
 			if panel_open == "hillside":
 				_fill_panel.call_deferred()
@@ -2338,6 +2342,11 @@ func advance(dt: float) -> void:
 	watch.b = sim.s.craft / sim.craft_needed()
 	year.season = int(sim.s.season)
 	year.a = sim.s.season_t / sim.season_len()
+	if _faces_set:
+		year.faces = sim.season_faces()
+	else:
+		_faces_set = true
+		year.set_faces(sim.season_faces())
 	for y: String in res:
 		# The words are only rebuilt when the whole number has changed.
 		var whole := floorf(sim.s["yield"][y])
@@ -2424,7 +2433,8 @@ func _clear_spot(want: Vector2, size: Vector2) -> Vector2:
 	spots.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(want) < b.distance_squared_to(want))
 	for at in spots:
 		if is_clear.call(at):
-			if _spot == Vector2.INF or not is_clear.call(_spot) or _spot.distance_to(want) > at.distance_to(want) + 60.0:
+			# (The spot kept from a shorter line may not hold a taller one whole.)
+			if _spot == Vector2.INF or _spot.x > room.x or _spot.y > room.y or not is_clear.call(_spot) or _spot.distance_to(want) > at.distance_to(want) + 60.0:
 				_spot = at
 			return _spot
 	# Nowhere is clear (a small window at a large UI scale): where it covers the least.
