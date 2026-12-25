@@ -1457,6 +1457,10 @@ func waiting_count() -> int:
 
 
 func _chime_needs(l: Dictionary) -> bool:
+	# The Almanac's own Lesson does not wait either: it comes as soon as the second note is
+	# kept (Rob, 0.0.1.20: he had kept two pages and the Almanac was still hidden).
+	if String(l.get("id", "")) == "almanac":
+		return true
 	var c: Dictionary = sim.chime()
 	return String(c.get("lesson", "")) == String(l.get("id", "")) and sim.stat_of(c.stat) < float(c.target)
 
@@ -2087,7 +2091,8 @@ func show_page(id: String, then := Callable()) -> void:
 	h.add_child(_portrait("ottilie", 130, txt.pages[id].mood))
 	h.add_child(_page(id, 400))
 	v.add_child(h)
-	v.add_child(button(txt.almanac.keep_page, func() -> void:
+	# (Nothing is said of the Almanac while it is still hidden.)
+	v.add_child(button(txt.almanac.keep_page if introduced("almanac") else txt.almanac.keep_page_early, func() -> void:
 		sim.s.read[id] = 1
 		close_modal()
 		if then.is_valid():

@@ -51,7 +51,8 @@
     "favors_head": "Favors",
     "moment_out": "The Thaw has reached a Stilled Moment. Look for its glint and click it.",
     "moments_out": "The Thaw has reached %d Stilled Moments. Look for their glints and click them.",
-    "keep_page": "Keep it in the Almanac"
+    "keep_page": "Keep it in the Almanac",
+    "keep_page_early": "Keep it safe"
   },
   "lessons": [
     { "id": "hello",     "title": "Winding the mainspring", "who": "bink", "stat": "always", "target": 0, "lines": [
