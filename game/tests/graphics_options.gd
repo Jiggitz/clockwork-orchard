@@ -49,6 +49,8 @@ func _lists() -> void:
 		o.change("graphics", "preset", p)
 		check("%s: each answer is one the option allows" % p, S.PRESETS[p].keys().all(func(k: String) -> bool: return o._fits("graphics", k, S.PRESETS[p][k])))
 	var o = _fresh("lists.cfg")
+	check("the clouds run Low, Medium, High, Ultra", S.CHOICES["graphics.clouds"].map(func(c: Array) -> String: return c[0]) == ["Low", "Medium", "High", "Ultra"] and S.LEVEL.ultra == 3)
+	check("only Ultra sets the clouds to Ultra", S.PRESETS.ultra.clouds == "ultra" and S.PRESETS.high.clouds == "high" and S.PRESETS.medium.clouds == "medium" and S.PRESETS.low.clouds == "low")
 	check("a new game starts on High", o.read("graphics", "preset") == "high" and o._match_preset() == "high")
 	var menu := FileAccess.get_file_as_string("res://scripts/menu.gd")
 	var tab := menu.substr(menu.find("func _tab_graphics"), menu.find("func _tab_gameplay") - menu.find("func _tab_graphics"))
@@ -105,6 +107,7 @@ func _older() -> void:
 	check("an older Low stays Low, with the new effects off", o.read("graphics", "preset") == "low" and not o.read("graphics", "shafts") and o.read("graphics", "glass") == "off" and not o.read("graphics", "floor_light") and o.read("graphics", "reflections") == "off" and o.read("graphics", "brightness") == 110)
 	_old("ultra.cfg", {"preset": "ultra", "shadows": "ultra", "aa": "msaa4", "ssao": true, "glow": true, "mist": true, "particles": "high", "render_scale": 100, "brightness": 100})
 	o = _again("ultra.cfg")
+	check("an older Ultra gets the Ultra clouds", o.read("graphics", "clouds") == "ultra")
 	check("an older Ultra keeps its fine reflections", o.read("graphics", "preset") == "ultra" and o.read("graphics", "reflections") == "fine" and o.read("graphics", "shafts"))
 	# The player's own mix: the new glass followed the shadows, and reflections followed the mist.
 	_old("mix.cfg", {"preset": "custom", "shadows": "medium", "aa": "off", "ssao": false, "glow": false, "mist": true, "particles": "high", "render_scale": 90, "brightness": 100})

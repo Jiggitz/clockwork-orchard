@@ -8,7 +8,7 @@ Rob's rules (2026-12-22): every effect that costs frame rate has its own control
 3. `scripts/menu.gd` `_tab_graphics`: a row under the right heading, with a one-line hint.
 4. `scripts/benchmark.gd` `RAISE`: its place in the order the benchmark steps options up (Rob: picture and surfaces first, spectacular light and shadows last), and `SHOWS`: the scenes it can be seen in, if not all five. A step up is timed only there.
 
-An effect with levels uses `Settings.LEVELS` (Low, Medium, High) and `Settings.LEVEL` to turn the answer into 0, 1 or 2.
+An effect with levels uses `Settings.LEVELS` (Low, Medium, High) and `Settings.LEVEL` to turn the answer into 0, 1 or 2. The clouds have a fourth, Ultra (`Settings.LEVELS_ULTRA`, level 3; Rob, 2026-12-24), which only the Ultra Quality sets.
 
 `godot --headless --path game -s tests/graphics_options.gd` (a few seconds) fails if any of the four is missed.
 
