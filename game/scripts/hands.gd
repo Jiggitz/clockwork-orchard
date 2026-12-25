@@ -16,6 +16,7 @@ var blooms_open := 0            ## Blossoms open and ready to pick
 var _bloom_t := 0.0
 var squeak := ""                ## joint id creaking now, or ""
 var _squeak_t := 0.0
+var busy := false                ## set by the Hud: Bink can not tell of a new thing this moment
 var gilded := -1.0              ## seconds left on a falling Gilded Gear, or -1
 var _gilded_t := 0.0
 var mites: Array = []           ## [{branch, left}]
@@ -157,6 +158,8 @@ func _tick_squeak(dt: float) -> void:
 		return
 	_squeak_t += dt
 	if _squeak_t >= float(cfg.squeak_every):
+		if busy and int(h.squeaks_seen) == 0:
+			return   # the first one waits until Bink can tell of it
 		_squeak_t = sim.rng.randf_range(-15.0, 15.0)
 		var open: Array = cfg.joints.filter(func(j: Dictionary) -> bool: return int(sim.s.rings[j.a]) > 0 and int(sim.s.rings[j.b]) > 0)
 		if not open.is_empty():
@@ -178,6 +181,8 @@ func _tick_gilded(dt: float) -> void:
 		return
 	_gilded_t -= dt
 	if _gilded_t <= 0.0:
+		if busy and int(h.gilded_seen) == 0:
+			return   # the first one waits until Bink can tell of it
 		_gilded_t = _next_gilded()
 		gilded = float(cfg.gilded_fall)
 		h.gilded_seen = int(h.gilded_seen) + 1
@@ -198,6 +203,8 @@ func _tick_mites(dt: float) -> void:
 	_mite_t += dt
 	if _mite_t < float(cfg.mite_every) or mites.size() >= int(cfg.mite_max):
 		return
+	if busy and int(h.mites_seen) == 0:
+		return   # the first one waits until Bink can tell of it
 	_mite_t = sim.rng.randf_range(-4.0, 4.0)
 	var frosty: Array = sim.LIMBS.filter(func(b: String) -> bool: return float(sim.s.frost[b]) >= 0.2 and not sim.frozen(b))
 	if frosty.is_empty():
@@ -232,6 +239,8 @@ func _tick_surge(dt: float) -> void:
 		return
 	if sim.s.season_t < float(cfg.surge_at) or not visitor.is_empty():
 		return
+	if busy and int(h.surges_seen) == 0:
+		return   # the first one waits until Bink can tell of it
 	h.surge_year = year()
 	var best := ""
 	for b: String in sim.LIMBS:

@@ -1224,6 +1224,10 @@ func stat_of(k: String) -> float:
 		# and Strays. The Almanac opens with the first of them. (Story hints are not
 		# counted: Bink files two from the first note, before anything is found.)
 		"almanac_found":
+			# Not before the tree's own first Lessons: a game begun at night stamps the Night
+			# Owl Hallmark in its first second, and the Almanac must not come before "hello".
+			if String(s.lessons_mode) == "teach" and not "grow" in s.lessons:
+				return 0.0
 			return (s.pages.size() - (1 if "note" in s.pages else 0)) + hands.h.hallmarks.size() + s.roots.size() + s.valley.keeps.size() + s.valley.moments.size() + stat_of("strays:found")
 		"pages_new": return s.read.size() - (1 if s.read.has("note") else 0)
 		"first_frost": return 1.0 if int(s.seasons_seen) >= 4 and float(s.frost_max) >= 0.25 else 0.0

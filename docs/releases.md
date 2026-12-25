@@ -18,6 +18,15 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 - From 0.0.1.18 the installer is never seen: the game stays open under "Updating now" while the installer puts the new version beside it (`/VERYSILENT /UPDATE=2`), then closes for the swap and opens again. How the two speak is told at the top of game/scripts/updater.gd, so keep that file and installer/clockwork-orchard.iss in step. An installer must go on answering every `/UPDATE` number an earlier version sends: 0.0.1.15 to 0.0.1.17 close first and send `/SILENT /UPDATE=1`, which shows the installer's progress window.
 - For Steam, add the custom feature `steam` to its export preset. That build then never looks, since Steam does the updating.
 
+## Pre Release Beta 0.0.1.20
+
+- **Fewer late Lessons, Game Pacing's share (Rob: "If it's user triggered and there are no other higher priority lessons, things like that should be immediate"):** found with the play-through (`--play --minutes=80 --speed=30`, with and without `--hasty`).
+  - Lessons set off by the Keeper's own action are marked `"now"` and skip the pause: strike, drop, valve, blossom, board, earned, healing, mending, road, hollows, returning, kitchen, lean, cards, binding (bench, refit and cart already were).
+  - A first-ever Gilded Gear, squeak, Rust Mite or cold surge waits while Bink can't tell of it (`Hands.busy`, set by the Hud), so its Lesson comes while the thing is on screen. The Gilded Gear Lesson used to come 3 to 4 minutes after the first gear.
+  - Bink leaves out a later line that only asks for something already done (`Hud._asks_for_done`), so she never says "click this" with nothing ringed.
+  - The Almanac Lesson waits for the tree's first Lessons: a game begun at night stamped the Night Owl Hallmark at once, and the Almanac came before "hello".
+  - Checks: `--only=sync` (`check_sync_0119`).
+
 ## Pre Release Beta 0.0.1.19
 
 Windows file version 0.0.1.19. The first update that installs inside the game (from 0.0.1.18).

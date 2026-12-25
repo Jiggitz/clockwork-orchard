@@ -1324,6 +1324,9 @@ func _check_lessons() -> void:
 	# Nothing new opens (StoryPace) until Bink is ready to tell of it, so the thing and its
 	# Lesson arrive together.
 	sim.pace.set("hold", looking or resting or lesson.visible)
+	# A first-ever event (a Gilded Gear, a squeak) waits for a moment when Bink is free to
+	# tell of it at once (Hands.busy), so its Lesson is never told after the thing is gone.
+	sim.hands.busy = String(sim.s.lessons_mode) == "teach" and (lesson.visible or veil.visible or looking or not world.bink.is_home())
 	if looking:
 		return
 	if not lesson.visible and not veil.visible and not _queue.is_empty():
@@ -1580,6 +1583,11 @@ func _next_line() -> void:
 			_end_talk()
 		return
 	var line: Dictionary = _lines.pop_front()
+	# A later line that only asks for something the Keeper has already done is left out, so
+	# Bink never says "click this" with nothing ringed (Rob, 0.0.1.19: late prompts).
+	if _asks_for_done(line):
+		_next_line()
+		return
 	var who: String = line.get("who", _talk.who)
 	var mood: String = line.get("mood", "neutral")
 	lesson_name.text = txt.people[who]
@@ -1601,6 +1609,20 @@ func _next_line() -> void:
 			world.bink.cheer()
 		Game.sfx.note(19, 0.16)
 		Game.sfx.note(24 if mood != "sad" else 16, 0.12)
+
+
+## Is this a line that does nothing but ask for steps that are all done? Never the first
+## line of a talk (that one says what the talk is about), and never when hearing it again.
+func _asks_for_done(line: Dictionary) -> bool:
+	if _replay or not line.has("do") or line.has("look") or line.has("replies"):
+		return false
+	var lines: Array = _talk.get("lines", [])
+	if lines.is_empty() or line == lines[0]:
+		return false
+	for st: Dictionary in line.do:
+		if not _step_done(st, _due_base(_talk, st)) and not _step_done(st, _stat_now(st)):
+			return false
+	return true
 
 
 ## Swaps the mood with a quick crossfade.
