@@ -4769,6 +4769,10 @@ func check_rings(sim: Sim, world: World, hud: Hud) -> void:
 	if not sim.orchard.planted():
 		sim.orchard.on_prune()
 	sim.s.items["seed_packet"] = 1
+	# The Night Visitor has been and gone, so Bink has found the Seed-Works in the crown.
+	sim.hands.h.visitor_done = true
+	if not sim.s.answers.has("tp1"):
+		sim.s.answers["tp1"] = "kind"
 	if sim.town.t.fruit.is_empty():
 		sim.town.add_fruit(["rain"])   # the Skies Lesson gives one, and rings it in the Satchel
 	for place: String in ["bakehouse", "mill"]:
