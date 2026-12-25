@@ -21,6 +21,8 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 
 ## Pre Release Beta 0.0.1.20
 
+Windows file version 0.0.1.20.
+
 - **The Lesson the Next Chime is waiting on comes at once (Rob):** a Chime in `balance.json` can name its Lesson (`"lesson"`). While that Chime is unfinished and its Lesson is in line, the Lesson does not sit out the breath between Lessons (`Hud._chime_needs`).
 - **A crowd gets the shortest breath (Rob: "tighten everything up to reduce late prompts as much as possible"):** with more than two things waiting (taught Lessons due, plus new things in the line of unlocks), the breath is its shortest length, not a random stretch (`Hud.waiting_count`, `CROWD`). In `--play --minutes=80 --speed=30`: town 8 minutes after its moment (was 17 to 22), meeting1 14 (28 to 31), shelf 15 (24 to 28), story 25 (39 to 42).
 - **Bink's greeting always comes first:** a game started between midnight and 4 AM has the Night Owl Hallmark from the first second, which put the Almanac Lesson ahead of "hello". Nothing is told ahead of the greeting and the first Grow in the first ten minutes (`Hud.OPENING`). Tests set `Hands.night_hour` (12; `--hour=2` plays as a night owl), so they run the same at any time of day.
