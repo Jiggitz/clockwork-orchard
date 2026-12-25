@@ -3288,7 +3288,9 @@ func check_valley(sim: Sim, world: World, hud: Hud) -> void:
 		await wait(0.2)
 		var on_act: Dictionary = hud._resolve("page:" + t)
 		check("and moves to the first thing to do once the %s page is open" % t, hud.targets.has("act_" + t) and on_act.get("node") == hud.targets["act_" + t] and on_act.get("node") is Button)
-	check("the Road's first thing to do is \"Light\"", (hud.targets["act_road"] as Button).text == "Light")
+		# (Read here: the next page's filling clears this page's targets.)
+		if t == "road":
+			check("the Road's first thing to do is \"Light\"", on_act.get("node") is Button and (on_act.node as Button).text == "Light")
 	main.valley_view.advance(0.0)
 	check("the town's gold glints show in the Spyglass View", world.town_view and world.town._glint_mat.albedo_color.a > 0.99)
 	ValleyPanel.tab = "market"
