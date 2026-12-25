@@ -215,7 +215,7 @@ static func bind_section(hud: Hud) -> void:
 		var on: bool = id in kp.k.bound
 		var b: Button = null
 		if not sim.orchard.hybrid_free(id):
-			hud._row(d.name, "Attached to the %s, out on the hillside. Join its pair again at the Grafting Bench for a fresh one." % sim.orchard.tree_name(sim.orchard.tree_of(id))).modulate = Color(1, 1, 1, 0.6)
+			hud._row(d.name, "Attached to the %s, out on the hillside. To have it on the Brass Apple again, join the same pair at the Grafting Bench." % sim.orchard.tree_name(sim.orchard.tree_of(id))).modulate = Color(1, 1, 1, 0.6)
 			continue
 		if free:
 			b = hud.ghost(hud.button("Unbind" if on else "Bind", func() -> void:
