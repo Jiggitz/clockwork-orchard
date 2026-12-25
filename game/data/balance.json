@@ -432,7 +432,7 @@
   },
   "strays": {
     "_note": "Strays, docs/strays.md. Knots open at these Trunk Rings once the first Thaw Ring is reached and the fifth Prune is done. Seconds unless named.",
-    "need_thaw": 1, "need_prunes": 5, "knots": [30, 40, 50, 60],
+    "need_thaw": 1, "need_prunes": 3, "knots": [30, 40, 50, 60],
     "first_wait": 20, "wild_wait": 240, "choose_wait": 300, "grow_seconds": 150,
     "cap": 1.25, "floor": 0.5, "bears": 2, "harlequin_bears": 3, "fruit_max": 6, "sell_ticks": 120,
     "magpie_share": 0.05, "magpie_back": 1.5, "cinder_oil": 0.03, "rain_longer": 1.5, "spin_full": 40,
@@ -741,7 +741,7 @@
       { "id": "keepsakes",    "act": 1, "stat": "keepsakes", "target": 2 }
     ],
     "beats": [
-      { "id": "marrow",  "act": 1, "talks": ["marrow"], "must": ["first_prune"], "should": ["summer_page", "first_frost", "schematic"] },
+      { "id": "marrow",  "act": 1, "talks": ["marrow"], "must": [], "should": [] },
       { "id": "visitor", "act": 1, "done": "visitor", "when": { "stat": "thaw", "target": 2 }, "must": ["marrow_met"], "should": ["favor", "hatch", "second_prune", "leaning", "spyglass"] },
       { "id": "act2",    "act": 2, "opens_act": 2, "after": "visitor", "must": ["visitor_talk", "brass_bees", "heartseed"], "should": ["meeting", "moment", "lamp", "year", "card", "binding", "keepsakes"] }
     ]
