@@ -237,7 +237,11 @@ func _make_gears(l: Limb, meshes: Array, dir: Vector3) -> void:
 		var sg := l.segs[i]
 		if i == 0 or sg.depth > 3 or (sg.depth > 1 and _rng.randf() > 0.55):
 			continue
-		var side := sg.dir.cross(Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1))).normalized()
+		# Each faces the front of the tree, flat against its bough and turned a little about
+		# it, so none stands edge-on to you or lies across its bough (0.0.1.22).
+		var odd := Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1))
+		var side := front - sg.dir * front.dot(sg.dir)
+		side = side.normalized().rotated(sg.dir, odd.x * 0.3) if side.length() > 0.3 else sg.dir.cross(odd).normalized()
 		var n := MeshInstance3D.new()
 		n.mesh = meshes[_rng.randi() % 3]
 		n.material_override = l.mats[2 if _rng.randf() < 0.35 else 1]
