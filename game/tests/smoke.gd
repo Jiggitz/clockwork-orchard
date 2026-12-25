@@ -4424,10 +4424,16 @@ func check_planting(sim: Sim, w: World, hud: Hud) -> void:
 	await press(find("Move", hud.panel_body))
 	await wait(0.3)
 	check("moving a tree rings the free plots", w.hillside.plot_marks[3].visible == orc.plot_free(3) and not w.hillside.plot_marks[int(orc.cfg.frozen_plot)].visible)
-	var to := 3 if orc.plot_free(3) else 5
+	# A free plot the open menu does not cover, clicked on the hill itself.
+	var to := -1
+	for i in w.hillside.plots.size():
+		var c := world_point(w.hillside.plots[i])
+		if orc.plot_free(i) and c.x > 60.0 and c.x < hud.panel.position.x - 40.0 and c.y > 180.0 and c.y < 700.0 and main.orchard_view.pick(c) == "plot:%d" % i:
+			to = i
 	await click(world_point(w.hillside.plots[to]))
 	await wait(0.3)
-	check("clicking a plot chooses it", HillsidePanel.plot == to)
+	check("clicking a plot chooses it", to >= 0 and HillsidePanel.plot == to)
+	check("the menu has a button for every plot, for those it covers", find("Plot 4", hud.panel_body) != null and find("Plot 8", hud.panel_body).disabled)
 	var here := find("Move it here", hud.panel_body)
 	if here:
 		await press(here)

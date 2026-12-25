@@ -95,7 +95,10 @@ The grammar comes from three places: **clockmaking** (springs, jewels, movements
 | Clickable world objects | **Curios** | The grandfather clock, sap barrels, bench vise and spyglass. They **glint** when ready and say something. |
 | Currency display | **The purse** | Pennies on the ribbon. |
 | Offline cap upgrade | **Mainspring Barrel** | A schematic: +2 hours the mainspring holds while you're away. With the Movement's three away-time wheels and the Clock Tower it goes from 1 hour to 24. |
-| Expansion tree | **Young Tree, Fruiting Tree, Great Tree** | What the Graft Sapling grows into on the hillside, at 4, 8 and 12 hybrids. |
+| Expansion tree | **Young Tree, Fruiting Tree, Great Tree** | What the Graft Sapling grows into on the hillside, at 4, 8 and 12 hybrids, once the Keeper has planted it out. Later grafted trees are the **Second Tree** and **Third Tree**. |
+| Tree placement | **Plant out, move** | Nine numbered **plots** on three **terraces**. One is frozen until Act II. |
+| Item rarity (hybrids) | **Garden, Heirloom, Masterwork** | How strong a hybrid is. |
+| Slotting a hybrid into a tree | **Attach** | For good; its pair can be joined again for the Brass Apple. |
 | Mutation (never say this) | **Stray** | A limb that sprouts by itself from a **Knot** in the Trunk. Sorts: **Sweet**, **Sharp**, **Bitter**. Kept in the **Stray Book**. |
 
 ## Time and offline play

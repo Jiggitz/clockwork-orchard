@@ -125,10 +125,32 @@ static func _trees(hud: Hud) -> void:
 	elif n < int(orc.cfg.trees_most):
 		var left := orc.pot_wait()
 		hud.panel_body.add_child(hud.para(words.soon if left == 0 else words.rooting % ("%d more Prune%s" % [left, "" if left == 1 else "s"]), 420, 15))
+	if choosing(hud.sim):
+		_plot_grid(hud)
 	if plot >= 0:
 		_plot_row(hud, words)
 	for i in n:
 		_tree_row(hud, words, i)
+
+
+## Every plot as a button too, laid out as they lie on the hill: this menu covers some of them.
+static func _plot_grid(hud: Hud) -> void:
+	var orc := hud.sim.orchard
+	var grid := GridContainer.new()
+	grid.columns = 3
+	hud.panel_body.add_child(grid)
+	for i in orc.plot_count():
+		# As seen from the Orchard view, the plots of a terrace run from right to left.
+		var at := (i / 3) * 3 + 2 - i % 3
+		var b := hud.button("Plot %d" % (at + 1), func() -> void:
+			pick_plot(at)
+			hud._fill_panel())
+		b.disabled = not orc.plot_free(at)
+		b.custom_minimum_size.x = 134
+		b.tooltip_text = String(orc.terrace_def(at).perk) if orc.plot_free(at) else ("Frozen" if orc.plot_frozen(at) else "Taken")
+		if at != plot:
+			hud.ghost(b)
+		grid.add_child(b)
 
 
 static func _plot_row(hud: Hud, words: Dictionary) -> void:
@@ -200,7 +222,7 @@ static func _tree_row(hud: Hud, words: Dictionary, i: int) -> void:
 	var row := hud._row(orc.tree_name(i), text, b)
 	if tree == i:
 		row.self_modulate = Color(0.85, 1.0, 0.9)
-	if id != "" or moving >= 0:
+	if id != "" or moving >= 0 or not hud.told_of("attach"):
 		return
 	if int(sim.strays.st.found) <= 0:
 		hud.panel_body.add_child(hud.para(words.no_strays, 420, 15, Hud.SOFT))
