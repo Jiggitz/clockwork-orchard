@@ -506,7 +506,9 @@ func _build_shelf() -> void:
 	q.size = Vector2(0.7, 0.7)
 	_new.mesh = q
 	# (Its own copy: the town's glints are put out while the Keeper is in the glasshouse.)
-	_new.material_override = world.town._glint_mat.duplicate()
+	var shine: StandardMaterial3D = world.town._glint_mat.duplicate()
+	shine.albedo_color = Color.WHITE   # (The town's may be out already when an orchard is loaded.)
+	_new.material_override = shine
 	_new.position = Vector3(0, 2.75, 0)
 	_shelf.add_child(_new)
 

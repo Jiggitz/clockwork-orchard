@@ -42,6 +42,7 @@ Windows file version 0.0.1.21. From Rob's 0.0.1.20 play notes.
 - **Ottilie's Pinboard has its own menu (Rob):** a click on the board in the glasshouse opens it (`hud.toggle_panel("pinboard")`, `PinboardPanel.open`), and so does a row on the Almanac's Story tab once the Pinboard Lesson is heard (`hud.targets["story_pinboard"]`). The Pinboard page is gone from the Hollowmere menu. The count of pairs waiting to be tied shows on the Story tab's button.
 - **Graphics driver crash (Rob, once, perhaps on the Story tab):** nothing found. The Story tab is plain 2D controls; a new check in `--only=story` opens and shuts every question 240 times and finds nothing left behind.
 
+- **Found in final testing:** the Keepsake Shelf's glint stayed out when an orchard was loaded from the main menu, and the Seasons Leaning's held season missed the longer evening. Both are put right. The `--memory` check's "panels" part reports about half an object kept each time, as 0.0.1.20 does (0.63 there, 0.77 here over 48 rounds, 0.53 over 120), with almost no memory held.
 - Tests: the Hillside walk check failed now and then because a walker stood on the spot it clicks; it now waits for them to pass. A script error ends a quick part (`--only=`) early without a FAIL, so search the logs for "SCRIPT ERROR" too.
 
 ## Pre Release Beta 0.0.1.20
