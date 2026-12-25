@@ -164,6 +164,8 @@ static func fruit_section(hud: Hud) -> void:
 				hud._fill_panel())))
 		var p := hud._row("Brass Apple: " + sim.skies.marks_name(f.marks), "Worth ×%s%s" % [Sim.fmt(sim.skies.value(f.marks)), ", sealed" if f.sealed else ""])
 		(p.get_child(0).get_child(0) as VBoxContainer).add_child(box)
+		# The newest one is what Bink rings when she tells of Marked Fruit ("item:marked").
+		hud.targets["item_marked"] = p
 
 
 ## Pocket Tools: what sits in each slot, and changing it for a swap token.

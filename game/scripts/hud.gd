@@ -2932,6 +2932,14 @@ func _resolve(at: String) -> Dictionary:
 			if panel_open != menu:
 				return _resolve("medal:" + menu)
 			var key := "sill" if p[0] == "sill" else "%s_%s" % [p[0], p[1]]
+			# A Hollowmere page that is already open: the ring moves on to the first thing to
+			# do on it (Rob, 0.0.1.20: the ring stayed on "Returning" while Bink asked for
+			# a Birdbath, and "Light" was dulled under it).
+			if p[0] == "page" and ValleyPanel.tab == p[1] and targets.has("act_" + p[1]) and is_instance_valid(targets["act_" + p[1]]):
+				var act: Control = targets["act_" + p[1]]
+				if panel_body.get_parent() is ScrollContainer:
+					(panel_body.get_parent() as ScrollContainer).ensure_control_visible(act)
+				return _ctl(act)
 			if targets.has(key) and is_instance_valid(targets[key]):
 				return _ctl(targets[key])
 			return {"gone": true}

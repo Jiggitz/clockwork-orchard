@@ -42,6 +42,9 @@ static func _pay_row(hud: Hud, heading: String, lines: Callable, verb: String, c
 		act.call()
 		hud._fill_panel())
 	var r := hud._row(heading, "It asks for %s." % _ask(hud, lines.call()), b)
+	# The first thing to do on a page: Bink's ring moves to it once the page is open.
+	if not hud.targets.has("act_" + ValleyPanel.tab):
+		hud.targets["act_" + ValleyPanel.tab] = b
 	var text: Label = r.get_child(0).get_child(0).get_child(1)
 	hud._live.append(func() -> void:
 		b.disabled = not can.call()
@@ -242,6 +245,8 @@ static func _days(hud: Hud) -> void:
 					hud._fill_panel())
 			var ask := w.day_ask()
 			hud._row(String(t.act), "It asks for %s." % _ask(hud, ask) if not ask.is_empty() else String(t.rope), b)
+			if not hud.targets.has("act_days"):
+				hud.targets["act_days"] = b
 		hud._live.append(func() -> void:
 			if not w.day_open():
 				hud._fill_panel.call_deferred()

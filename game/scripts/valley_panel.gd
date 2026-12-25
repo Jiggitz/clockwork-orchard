@@ -109,6 +109,8 @@ static func _mending(hud: Hud) -> void:
 					Game.sfx.tune([0, 5, 9], 0.07, 0.3)
 					hud._fill_panel())
 			var r := hud._row(line_label(hud, line), _have(hud, line), give)
+			if not hud.targets.has("act_mending"):
+				hud.targets["act_mending"] = give
 			var text: Label = r.get_child(0).get_child(0).get_child(1)
 			hud._live.append(func() -> void:
 				give.disabled = not vl.can_give(id, i)
