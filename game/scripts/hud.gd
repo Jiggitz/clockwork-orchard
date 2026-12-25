@@ -2579,7 +2579,7 @@ func refresh() -> void:
 	harvest.refresh()
 	_medal("workbench", sim.s.total.blossoms > 0.0, ready_n)
 	_medal("board", sim.hands.board_open(), Board.ready_count(sim))
-	_medal("town", sim.town.market_open() or sim.valley.view_open(), sim.valley.ready_count())
+	_medal("town", (sim.town.market_open() or sim.valley.view_open()) and (sim.met("marrow") or sim.pace.off), sim.valley.ready_count())
 	_medal("movement", int(sim.s.level) > 1, int(sim.s.jewels))
 	var boxes := 0
 	for t: String in sim.s.boxes:

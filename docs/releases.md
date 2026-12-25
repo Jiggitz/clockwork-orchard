@@ -35,6 +35,10 @@ Windows file version 0.0.1.22. From Rob's 0.0.1.21 play notes. Each piece's note
 - **A word from Bink when Lessons are skipped (Rob: the Seed-Works turned up unexplained):** a Lesson in text.json can carry `"brief"`, one or two lines with a ring. With Lessons skipped, Bink says them when the Lesson would have come due (Hud.brief_of). 24 Lessons have one: the Seed-Works, the Leaning, Punch Cards and Binding, and every other Lesson that opens a menu or a thing with no notice saying where it is. Skipped Lessons whose feature already has a notice (Music Boxes, Jewels, the Year Ahead, the Spyglass, Mending Lists, keepsakes) have none. Tests keep Bink quiet with `Hud.briefs = false`.
 - **The Seed-Works waits for its Lesson (Rob):** with Lessons on, the cradle in the crown and its list in the Graft Sapling menu stay out of sight until Bink's Lesson begins (Hud.THING_LESSON), and her ring is on the cradle as she tells of it. Its stem now runs down into the top of the Trunk however tall the tree is, and a click on the cradle opens the Graft Sapling menu.
 
+- **Marrow introduces himself as soon as the first Thaw Ring brings him up the path (Rob's 0.0.1.21 notes):** his talk no longer waits for the first Prune to be talked over (balance.json `pace.beats`, the "marrow" beat has no "must" or "should" left). Hollowmere's medallion stays away until he has (`Hud`, the "town" medal).
+- **Introductions before tasks, for the whole cast:** `Sim.met(who)` is true once a person's first talk, named after them, has been heard. A Favor is open only for someone met (`Sim.favor_open`), a gift can be given only to someone met (`Hearth.can_gift`), and Roots that grow before then are kept without a notice. A new person needs only a first talk with their own id; tests/pace.gd checks that every Favor's asker has one.
+- **Strays begin after the third Prune** instead of the fifth (`strays.need_prunes`).
+
 ## Pre Release Beta 0.0.1.21
 
 Windows file version 0.0.1.21. From Rob's 0.0.1.20 play notes.
