@@ -755,13 +755,18 @@ func note_brush(b: String) -> void:
 	hallmark("frost_quick")
 
 
+## The hour the Night Owl Hallmark goes by. -1: the computer's own clock. The tests set it,
+## so that they run the same at midnight as at noon.
+static var night_hour := -1
+
+
 func _tick_marks(dt: float) -> void:
 	welcome = maxf(0.0, welcome - dt)
 	if int(h.jam_at) < 0:
 		h.jam_at = int(sim.s.seasons_seen)
 	if int(sim.s.seasons_seen) - int(h.jam_at) >= 4 and int(h.strikes) >= 20:
 		hallmark("year_nojam")
-	var hour := int(Time.get_datetime_dict_from_system().hour)
+	var hour := night_hour if night_hour >= 0 else int(Time.get_datetime_dict_from_system().hour)
 	if hour < 4 and not sim.away:
 		hallmark("night_owl")
 

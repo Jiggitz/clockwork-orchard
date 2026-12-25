@@ -395,6 +395,47 @@ func check_tutor(sim: Sim, hud: Hud) -> void:
 	await wait(4.0 * Hud.EARLY_GAP + 0.3)
 	check("and comes when that is over", (hud.lesson.visible and hud._talk.id == "windowsill") or "windowsill" in sim.s.lessons)
 	await clear_popups()
+	# With more than two things waiting, the breath is the shortest, not a random stretch.
+	Hud.gap_spread = 3.0
+	hud._gap_roll = 3.0
+	hud.lesson_gap = 1.5
+	hud._talk_ended = Time.get_ticks_msec()
+	var want_was: Array = sim.pace.p.want.duplicate()
+	sim.pace.p.want = []
+	sim.s.lessons.erase("windowsill")
+	hud._seen["windowsill"] = true
+	hud._queue = [talk("windowsill")]
+	await wait(1.5 * Hud.EARLY_GAP + 0.6)
+	check("with little waiting, the breath may stretch to its longest", hud.waiting_count() == 1 and not hud.lesson.visible and hud._queue.size() == 1)
+	sim.pace.p.want = ["a", "b"]
+	await wait(0.5)
+	check("with more than two things waiting, it is the shortest", (hud.lesson.visible and hud._talk.id == "windowsill") or "windowsill" in sim.s.lessons)
+	sim.pace.p.want = want_was
+	await clear_popups()
+	Hud.gap_spread = 1.0
+	hud._gap_roll = 1.0
+	# The Lesson the Next Chime is waiting on does not sit out the breath.
+	hud.lesson_gap = 600.0
+	hud._talk_ended = Time.get_ticks_msec()
+	sim.s.lessons.erase("windowsill")
+	hud._seen["windowsill"] = true
+	hud._queue = [talk("windowsill")]
+	await wait(0.5)
+	check("a taught Lesson the Next Chime does not need sits out the breath", not hud.lesson.visible and hud._queue.size() == 1)
+	var chime0: Dictionary = sim.bal.chimes[0]
+	var chime_was: Dictionary = chime0.duplicate()
+	chime0["target"] = 1000000000
+	chime0["lesson"] = "windowsill"
+	await wait(0.5)
+	check("the Lesson the Next Chime is waiting on comes at once", sim.chime() == chime0 and ((hud.lesson.visible and hud._talk.id == "windowsill") or "windowsill" in sim.s.lessons))
+	chime0.clear()
+	chime0.merge(chime_was)
+	await clear_popups()
+	var named := true
+	for c: Dictionary in sim.bal.chimes:
+		if c.has("lesson") and hud.lesson_by(String(c.lesson)).is_empty():
+			named = false
+	check("every Chime's Lesson is a real Lesson", named)
 	sim.s.time = time_was
 	Hud.gap_spread = spread_was
 	hud.lesson_gap = 0.0
@@ -1719,6 +1760,8 @@ func check_0112(sim: Sim, world: World, hud: Hud) -> void:
 
 func _ready() -> void:
 	main = get_parent()
+	# The same run at midnight as at noon (--hour=2 plays as a Keeper up after midnight).
+	Hands.night_hour = int(Game.args.get("hour", "12"))
 	shots = Game.args.get("test", "1")
 	if shots == "1":
 		shots = ""

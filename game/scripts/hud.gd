@@ -1260,6 +1260,7 @@ const LESSON_GAP_FROM := 1200.0  ## seconds played before the breath between tau
 ## 0.0.1.19: "Slow down the first few lessons in the first 10 minutes. Give the player some
 ## time to explore a bit."
 const EARLY_GAP := 0.3
+const OPENING := 600.0           ## seconds in which nothing is told ahead of Bink's greeting and the first Grow
 var lesson_gap := 60.0           ## the shortest breath, in seconds, between one talk ending and the next taught Lesson
 ## The longest breath, as a multiple of the shortest. Rob, 0.0.1.18: "anywhere between
 ## 1 minute and 3 minutes", so Lessons do not come like clockwork.
@@ -1318,9 +1319,14 @@ func _check_lessons() -> void:
 	# it was, and from the first minute of a new orchard.
 	var share := 1.0 if float(sim.s.time) > LESSON_GAP_FROM or _back else EARLY_GAP
 	# (Winding and growing are one opening lesson: the Keeper is left to explore after both.)
-	if not "grow" in sim.s.lessons:
+	if not "grow" in sim.s.lessons and float(sim.s.time) < OPENING:
 		share = 0.0
-	var resting: bool = Time.get_ticks_msec() - _talk_ended < lesson_gap * _gap_roll * share * 1000.0
+	# The breath stretches at random only while little is waiting. With more than two things
+	# in line (Lessons due, and new things waiting their turn to open), it is the shortest
+	# one, so that nothing comes long after its moment. Rob, 0.0.1.19: "tighten everything
+	# up to reduce late prompts as much as possible."
+	var roll := _gap_roll if waiting_count() <= CROWD else 1.0
+	var resting: bool = Time.get_ticks_msec() - _talk_ended < lesson_gap * roll * share * 1000.0
 	# Nothing new opens (StoryPace) until Bink is ready to tell of it, so the thing and its
 	# Lesson arrive together.
 	sim.pace.set("hold", looking or resting or lesson.visible)
@@ -1338,14 +1344,22 @@ func _check_lessons() -> void:
 		# Then a Lesson that brings out a menu or a thing the Keeper has earned (Pruning, the
 		# Workbench), before Lessons that only tell of something.
 		for i in _queue.size():
+			if not i in order and _chime_needs(_queue[i]):
+				order.append(i)
+		for i in _queue.size():
 			if not i in order and unlocks(_queue[i]):
 				order.append(i)
 		for i in _queue.size():
 			if not i in order:
 				order.append(i)
 		for i: int in order:
+			# Bink's greeting always comes first, whatever else is already so. (A Keeper who
+			# starts after midnight has the Night Owl Hallmark, and with it something for the
+			# Almanac, from the first second.)
+			if not String(_queue[i].id) in ["hello", "grow"] and not "grow" in sim.s.lessons and String(sim.s.lessons_mode) == "teach" and float(sim.s.time) < OPENING:
+				continue
 			# ("now": a Lesson about something already happening on screen, such as Rust Mites.)
-			if resting and bool(_queue[i].get("teach", false)) and not _urgent(_queue[i]):
+			if resting and bool(_queue[i].get("teach", false)) and not _urgent(_queue[i]) and not _chime_needs(_queue[i]):
 				continue
 			# A Lesson waits while what it speaks of is not there to be seen or done.
 			if not _timely(_queue[i]) or not _still_so(_queue[i]):
@@ -1419,6 +1433,26 @@ func _take_breath() -> void:
 ## clocks)? What it brings stays out of sight until Bink tells of it, so nothing is lost by
 ## its waiting: it takes its turn behind the Lessons ahead of it, one new thing at a time
 ## (Rob, 0.0.1.18: "the unlock AND Bink's tutorial need to queue").
+## Is this the Lesson the Next Chime is waiting on? Rob, 0.0.1.20: when the objective before
+## is done and nothing is left to do but the next one, the Lesson that teaches it does not
+## sit out the breath between Lessons: it comes at once. (balance.json chimes, "lesson".)
+const CROWD := 2                 ## more than this many waiting, and the breath is the shortest
+
+
+## How much is waiting on Bink: taught Lessons in line, and new things in the line of unlocks.
+func waiting_count() -> int:
+	var n := 0
+	for l: Dictionary in _queue:
+		if bool(l.get("teach", false)):
+			n += 1
+	return n + (sim.pace.p.get("want", []) as Array).size()
+
+
+func _chime_needs(l: Dictionary) -> bool:
+	var c: Dictionary = sim.chime()
+	return String(c.get("lesson", "")) == String(l.get("id", "")) and sim.stat_of(c.stat) < float(c.target)
+
+
 static func unlocks(l: Dictionary) -> bool:
 	return String(l.get("id", "")) in MEDAL_LESSON.values() or String(l.get("id", "")) in THING_LESSON.values()
 
