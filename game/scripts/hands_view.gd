@@ -145,6 +145,18 @@ func _spout_points() -> Array:
 	return [g + f * 0.04, g + f * 0.2, g + f * 0.3 + down * 0.08, g + f * 0.33 + down * (r * 0.55), g + f * 0.32 + down * (r + 0.1), g + f * 0.31 + down * (r + 0.2)]
 
 
+## How big the drop is drawn: 1 when it first glows, DROP_BIG when it hangs FULL.
+const DROP_BIG := 2.1
+var _bursts_seen := 0
+
+
+func _drop_size() -> float:
+	var hd := sim.hands
+	if hd.drop <= 1.0:
+		return 0.4 + 0.6 * hd.drop
+	return lerpf(1.0, DROP_BIG, smoothstep(0.0, 1.0, hd.drop - 1.0))
+
+
 func _drop_pos() -> Vector3:
 	# Hanging from the nozzle's lip, in front of the gear so the gear never hides it.
 	var p: Array = _spout_points()
@@ -220,14 +232,30 @@ func advance(dt: float) -> void:
 	# The drop at the Sap Tap swells on the nozzle, and glows when it is ready.
 	_drop.visible = int(sim.s.rings.sap_tap) > 0 and hd.drop > 0.05
 	if _drop.visible:
-		_drop.global_position = _drop_pos() + Vector3(0, -0.08 * hd.drop, 0)
-		var k := 0.4 + 0.6 * hd.drop
-		_drop.scale = Vector3(k, k * (1.0 + 0.3 * hd.drop), k)
+		# Up to 1 it grows to the size it glows at. Past that it goes on swelling to FULL,
+		# bulging unevenly, and a FULL drop trembles harder the nearer it is to bursting.
+		var fill := minf(hd.drop, 1.0)
+		var over := clampf(hd.drop - 1.0, 0.0, 1.0)
+		var k := _drop_size()
+		var held := clampf(hd.drop_held / float(hd.cfg.drop_hold_seconds), 0.0, 1.0)
+		var odd := 0.10 * over + 0.08 * held
+		var fast := 3.1 + 9.0 * held
+		_drop.scale = Vector3(k * (1.0 + odd * sin(_t * fast)), k * (1.0 + 0.3 * fill) * (1.0 + odd * sin(_t * fast * 0.73 + 1.9)), k * (1.0 + odd * sin(_t * fast * 1.31 + 4.0)))
+		# It hangs from the nozzle however big it gets.
+		_drop.global_position = _drop_pos() + Vector3(0, -0.08 * fill - 0.2 * (k - 1.0), 0)
 		var ready := hd.drop >= 1.0
-		(_drop.material_override as StandardMaterial3D).emission_energy_multiplier = (3.0 + 1.2 * sin(_t * 5.0)) if ready else 0.8
-		_drop_light.light_energy = (1.4 + 0.5 * sin(_t * 5.0)) if ready else 0.2
+		var mat := _drop.material_override as StandardMaterial3D
+		mat.emission = AMBER.lerp(Color(1.0, 0.42, 0.2), held * (0.6 + 0.4 * sin(_t * fast)))
+		mat.emission_energy_multiplier = (3.0 + 1.2 * sin(_t * 5.0) + 1.5 * over) if ready else 0.8
+		_drop_light.light_energy = (1.4 + 0.5 * sin(_t * 5.0) + 0.9 * over) if ready else 0.2
 		if ready:
 			_drop.scale *= 1.0 + 0.06 * sin(_t * 5.0)
+	if hd.bursts != _bursts_seen:
+		_bursts_seen = hd.bursts
+		var at := _drop_pos() + Vector3(0, -0.3, 0)
+		world.sparks(at, AMBER)
+		hud.float_text(at, "The drop burst!", AMBER)
+		Game.sfx.note(-5, 0.25)
 	for i in _blooms.size():
 		_blooms[i].visible = i < hd.blooms_open
 		if _blooms[i].visible:
@@ -529,7 +557,7 @@ func pick(mouse: Vector2) -> String:
 			return "mite:%d" % i
 	if not hd.surge.is_empty() and _near(world.tree.gear_pos(hd.surge.branch), 0.6, mouse):
 		return "surge"
-	if hd.drop >= 1.0 and _drop.visible and _near(_drop.global_position, 0.2, mouse, 16.0):
+	if hd.drop >= 1.0 and _drop.visible and _near(_drop.global_position, 0.2 * maxf(1.0, _drop_size()), mouse, 16.0):
 		return "drop"
 	for i in hd.blooms_open:
 		if _near(_bloom_at[i], 0.08, mouse, 14.0):
