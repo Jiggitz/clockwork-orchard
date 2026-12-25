@@ -25,6 +25,7 @@ var _think := 0.0
 
 func _ready() -> void:
 	main = get_parent()
+	Hands.night_hour = int(Game.args.get("hour", "12"))   # --hour=2: a Keeper up after midnight
 	hasty = Game.args.has("hasty")
 	_play()
 
