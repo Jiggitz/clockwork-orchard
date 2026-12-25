@@ -23,6 +23,7 @@ func _ready() -> void:
 	await _frames(30)
 	var sim: Sim = Game.sim
 	sim.s.lessons_mode = "skip"
+	Hud.briefs = false
 	for l: Dictionary in Game.text.lessons:
 		if not l.id in sim.s.lessons:
 			sim.s.lessons.append(l.id)

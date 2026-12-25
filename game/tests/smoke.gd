@@ -1812,6 +1812,9 @@ func _ready() -> void:
 	main = get_parent()
 	# The same run at midnight as at noon (--hour=2 plays as a Keeper up after midnight).
 	Hands.night_hour = int(Game.args.get("hour", "12"))
+	# Parts that skip Lessons do it to keep Bink quiet: her short word for a skipped Lesson
+	# (0.0.1.22) has a check of its own.
+	Hud.briefs = false
 	shots = Game.args.get("test", "1")
 	if shots == "1":
 		shots = ""
@@ -4731,7 +4734,7 @@ func check_report() -> void:
 
 ## Taught lines that name nothing on screen. Every other line of a taught Lesson needs a
 ## "look" or a "do", so a new line can't be written without saying what it points at.
-const PLAIN_LINES := ["refit:0", "star:0", "mites:1", "fork:1", "fork:2", "lean:2", "seedworks:0", "seedworks:1", "seedworks:3", "binding:2", "spyglass:1", "spyglass:3", "sightings:1"]
+const PLAIN_LINES := ["refit:0", "star:0", "mites:1", "fork:1", "fork:2", "lean:2", "seedworks:3", "binding:2", "spyglass:1", "spyglass:3", "sightings:1"]
 ## Targets that are only there while something is happening; the others must always resolve.
 const PASSING := ["hand", "frosted", "benchjob", "harvest", "moment", "spot", "bud", "fork", "year_card", "year_pick", "lean", "cradle", "bind", "card", "join", "schematic", "wind", "dial", "oil", "fit", "prune", "fruit", "sky", "tools", "tool"]
 const IN_MENU := {"tab": "almanac", "page": "town", "item": "satchel", "sill": "settings"}
@@ -4774,6 +4777,10 @@ func check_rings(sim: Sim, world: World, hud: Hud) -> void:
 	if not sim.orchard.planted():
 		sim.orchard.on_prune()
 	sim.s.items["seed_packet"] = 1
+	# The Night Visitor has been and gone, so Bink has found the Seed-Works in the crown.
+	sim.hands.h.visitor_done = true
+	if not sim.s.answers.has("tp1"):
+		sim.s.answers["tp1"] = "kind"
 	if sim.town.t.fruit.is_empty():
 		sim.town.add_fruit(["rain"])   # the Skies Lesson gives one, and rings it in the Satchel
 	for place: String in ["bakehouse", "mill"]:
@@ -5009,6 +5016,7 @@ func check_sync(sim: Sim, hud: Hud) -> void:
 	sim.s.lessons_mode = "skip"
 	check("with Lessons skipped her hints don't wait", "jewels" in ids.call())
 	await check_sync_things(sim, hud)
+	await check_0122(sim, hud)
 
 
 ## Rob's 0.0.1.17 notes: the Spyglass Lesson came before Hollowmere was open, and the
@@ -5298,6 +5306,189 @@ func check_sync_things(sim: Sim, hud: Hud) -> void:
 	check("Bink pointing at the Trunk from the Hillside brings the view home", hud.panel_open != "hillside" and not main.world.hill_view)
 	hud._look = ""
 	sim.s.lessons = told
+	release_lessons(quiet)
+	hud.refresh()
+
+
+## Rob's 0.0.1.21 notes: things to ask Bink when she is clicked, the Seed-Works told of before
+## it is seen, a word from Bink when a skipped Lesson's feature opens, and no bare list of
+## Golden Hour's makings left hanging under the Year.
+func check_0122(sim: Sim, hud: Hud) -> void:
+	if hud.lesson.visible:
+		hud._end_talk()
+	var quiet := hold_lessons()
+	var told: Array = sim.s.lessons.duplicate()
+	var mode := String(sim.s.lessons_mode)
+	var thaw := int(sim.s.thaw)
+	var pages_were: Array = sim.s.pages.duplicate()
+	var read_were: Variant = sim.s.read.duplicate()
+	var chat := hud.bink_chat
+	var world: World = main.world
+	hud.toggle_panel("")
+	hud.select("")
+	sim.town.t.errand = {}
+	world.bink.come_home_now()
+	hud.bark.visible = false
+	await wait(0.5)
+	# --- Things to ask Bink ---
+	sim.s.lessons_mode = "teach"
+	for id: String in ["story", "town"]:
+		sim.s.lessons.erase(id)
+	chat.shut()
+	await click(world.cam.unproject_position(world.bink.hit_center()))
+	check("clicking Bink opens a card of things to ask her", chat.visible)
+	check("at first: what to do next, and hello %s" % [chat.asks()], chat.asks() == ["advice", "hello"])
+	check("each has a button with words on it", chat.buttons.size() == 2 and chat.buttons.values().all(func(b: Button) -> bool: return b.text.length() > 5 and not b.text.contains("{")))
+	await wait(0.2)
+	var screen := Rect2(Vector2.ZERO, hud.root.size)
+	check("the card is whole on the screen", screen.encloses(chat.get_global_rect()))
+	await press(chat.buttons["advice"])
+	check("asked what to do, she answers and the card folds away", not chat.visible and hud.bark.visible and hud.bark_l.text.length() > 10)
+	var blanks := true
+	for i in 40:
+		var a := chat.advice()
+		blanks = blanks and a != "" and not a.contains("[") and not a.contains("{")
+	check("her advice is always a whole line", blanks)
+	sim.s.lessons.append("story")
+	sim.s.thaw = maxi(thaw, 1)
+	sim.s.lessons.append("town")
+	# (A first Thaw Ring turns up a page of Ottilie's: read it and put it away.)
+	await wait(0.5)
+	var guard := 0
+	while hud.veil.visible and guard < 10:
+		guard += 1
+		await step()
+		await wait(0.2)
+	check("the Story chapter brings what she has heard, and the market brings errands %s" % [chat.asks()], chat.asks() == ["advice", "rumors", "errand", "hello"])
+	var pool := chat.rumor_pool()
+	var heard := true
+	for i in 40:
+		var r := chat.rumor()
+		heard = heard and r != "" and not r.contains("[") and not r.contains("{") and (pool.is_empty() or pool.any(func(h: String) -> bool: return r.contains(h)))
+	check("what she has heard is a pointer from the Story chapter (%d to give)" % pool.size(), heard)
+	hud.bark.visible = false
+	chat.toggle()
+	await wait(0.1)
+	await press(chat.buttons["errand"])
+	check("asked for an errand, she offers the three and a way back", chat.visible and chat.buttons.has("go:market") and chat.buttons.has("go:river") and chat.buttons.has("go:orchard") and chat.buttons.has("back"))
+	await press(chat.buttons["back"])
+	check("\"Never mind\" goes back to the first card", chat.visible and chat.buttons.has("advice"))
+	await press(chat.buttons["errand"])
+	await press(chat.buttons["go:market"])
+	check("choosing one sends her on it", String(sim.town.t.errand.get("id", "")) == "market" and not chat.visible)
+	check("and while she is out there is nothing to ask", not chat.errands_open())
+	sim.town.t.errand = {}
+	await wait(0.2)
+	world.bink.come_home_now()
+	await wait(0.3)
+	chat.toggle()
+	check("(the card is open again)", chat.visible)
+	main._click(Vector2(3.0, hud.root.size.y * 0.5))
+	check("a click anywhere else folds the card away", not chat.visible)
+	hud.bark.visible = false
+	# --- The Seed-Works ---
+	var kp := sim.keeping
+	var kv: KeepingView = main.keeping_view
+	var found := bool(kp.k.seed_found)
+	kp.k.seed_found = true
+	sim.s.lessons.erase("seedworks")
+	await wait(0.3)
+	check("with Lessons on, the cradle stays out of sight until Bink tells of it", not kv.shown() and not kv._seed.visible and not kv._stem.visible)
+	check("and there is nothing to ring or click", hud._resolve("seedworks").get("gone", false) and not hud.told_of("seedworks"))
+	sim.s.lessons.append("seedworks")
+	await wait(0.5)
+	check("once told, it is up in the crown", kv.shown() and kv._seed.visible and kv._stem.visible)
+	var foot := kv._seed.position.y - 0.4 * kv._seed.scale.y
+	var stem_top := kv._stem.position.y + kv._stem.scale.y * 0.5
+	var stem_low := kv._stem.position.y - kv._stem.scale.y * 0.5
+	check("its stem runs from the cradle's foot down into the top of the Trunk (%.2f to %.2f, fork %.2f)" % [stem_top, stem_low, world.tree.fork.y], absf(stem_top - foot) < 0.05 and stem_low < world.tree.fork.y)
+	var rings_were: Dictionary = sim.s.rings.duplicate()
+	sim.s.rings.trunk = 60
+	await wait(1.5)
+	stem_low = kv._stem.position.y - kv._stem.scale.y * 0.5
+	foot = kv._seed.position.y - 0.4 * kv._seed.scale.y
+	check("and still does on a tall tree", absf(kv._stem.position.y + kv._stem.scale.y * 0.5 - foot) < 0.05 and stem_low < world.tree.fork.y)
+	sim.s.rings = rings_were
+	await wait(1.0)
+	var at := world.cam.unproject_position(kv.cradle_pos())
+	if screen.has_point(at) and not world.cam.is_position_behind(kv.cradle_pos()):
+		check("Bink's ring can point at the cradle", hud._resolve("seedworks").has("shape"))
+		if not "sapling" in sim.s.lessons:
+			sim.s.lessons.append("sapling")
+		if not sim.orchard.planted():
+			sim.orchard.on_prune()
+		hud.refresh()
+		await click(at)
+		await wait(0.4)
+		check("clicking the cradle opens the Graft Sapling menu", hud.panel_open == "orchard")
+		hud.toggle_panel("")
+		await wait(0.3)
+	else:
+		check("the cradle is on the screen to be clicked %s" % at, false)
+	var seedworks := hud.lesson_by("seedworks")
+	check("the Seed-Works Lesson rings the cradle as Bink tells of it", String(seedworks.lines[0].get("look", "")) == "seedworks" and String(seedworks.lines[1].get("look", "")) == "seedworks")
+	sim.s.lessons.erase("seedworks")
+	sim.s.lessons_mode = "skip"
+	check("with Lessons skipped the cradle shows as soon as it is found", kv.shown())
+	# --- A word from Bink when a skipped Lesson's feature opens ---
+	var bare: Array = []
+	for l: Dictionary in Game.text.lessons:
+		for line: Dictionary in l.get("brief", []):
+			if not line.has("look") or String(line.get("text", "")).length() < 20:
+				bare.append(l.id)
+	check("every short word for a skipped Lesson rings something %s" % [bare], bare.is_empty())
+	for id: String in ["seedworks", "lean", "cards", "binding"]:
+		check("'%s' has a short word for a Keeper who skipped Lessons" % id, hud.lesson_by(id).get("brief", []).size() >= 1)
+	Hud.briefs = true
+	hud._queue.clear()
+	hud._seen.erase("seedworks")
+	hud._come_due(seedworks)
+	check("skipped, the Seed-Works still gets its short word from Bink", hud._queue.size() == 1 and bool(hud._queue[0].get("brief", false)) and hud._queue[0].lines == seedworks.brief and not "seedworks" in sim.s.lessons)
+	check("it is not held back as a taught Lesson, nor passed over as known", not bool(hud._queue[0].get("teach", false)) and not hud._known(hud._queue[0]))
+	hud.start_talk(hud._queue.pop_back())
+	await wait(0.6)
+	check("she says it in the Lesson box, with her ring on the cradle", hud.lesson.visible and hud.lesson_text.text.contains("Seed-Works") and hud._look == "seedworks")
+	var n := 0
+	while hud.lesson.visible and n < 10:
+		n += 1
+		await step()
+		await wait(0.1)
+	check("two lines, and then it counts as told", n <= 4 and not hud.lesson.visible and "seedworks" in sim.s.lessons)
+	Hud.briefs = false
+	sim.s.lessons.erase("lean")
+	hud._seen.erase("lean")
+	hud._come_due(hud.lesson_by("lean"))
+	check("(with the test switch off, a skipped Lesson is silently marked as told)", hud._queue.is_empty() and "lean" in sim.s.lessons)
+	kp.k.seed_found = found
+	# --- Golden Hour ---
+	var sk := sim.skies
+	var sky_was: String = sk.k.sky
+	var boosts_were: Array = sim.s.boosts.duplicate(true)
+	sk.k.sky = "storm"
+	sim.s.boosts.append({"name": "Sap Tonic", "stat": "sap", "mul": 2.0, "left": 60.0})
+	sim.s.boosts.append({"name": "Time Dilation", "stat": "speed", "mul": 2.0, "left": 60.0})
+	check("(a Golden Hour is on)", sk.golden())
+	main.skies_view.advance(0.1)
+	hud._refresh_boosts()
+	check("Golden Hour's makings are no longer listed in a line left under the Year", main.skies_view._label.text == "")
+	var plate := false
+	for c: Node in hud.boosts_box.get_children():
+		plate = plate or (c is BoostPlate and (c as BoostPlate).key == "Golden Hour")
+	check("it has its plate under the Chime Clock, which goes when it ends", plate)
+	sk.k.sky = sky_was
+	sim.s.boosts = boosts_were
+	main.skies_view.advance(0.1)
+	hud._refresh_boosts()
+	await wait(0.1)
+	plate = false
+	for c: Node in hud.boosts_box.get_children():
+		plate = plate or (c is BoostPlate and (c as BoostPlate).key == "Golden Hour" and not c.is_queued_for_deletion())
+	check("(and it is gone again)", not plate or sk.golden())
+	sim.s.lessons = told
+	sim.s.lessons_mode = mode
+	sim.s.thaw = thaw
+	sim.s.pages = pages_were
+	sim.s.read = read_were
 	release_lessons(quiet)
 	hud.refresh()
 

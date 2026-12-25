@@ -227,6 +227,7 @@ func _ready() -> void:
 	var hud: Hud = main.hud
 	var w: World = main.world
 	sim.s.lessons_mode = "skip"
+	Hud.briefs = false
 	for l: Dictionary in Game.text.lessons:
 		if not l.id in sim.s.lessons:
 			sim.s.lessons.append(l.id)

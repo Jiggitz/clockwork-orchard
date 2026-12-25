@@ -218,6 +218,8 @@ func _enter() -> void:
 	keeping_view = KeepingView.new()
 	add_child(keeping_view)
 	keeping_view.setup(sim, world)
+	keeping_view.hud = hud
+	hud.keeping_view = keeping_view
 	strays_view = StraysView.new()
 	add_child(strays_view)
 	strays_view.setup(sim, world, hud)
@@ -580,6 +582,11 @@ func _pick(mouse: Vector2) -> String:
 			if d < near:
 				near = d
 				found = id
+	if keeping_view and keeping_view.shown() and not world.hill_view and not world.town_view:
+		var kc := keeping_view.cradle_pos()
+		if _hits(kc, keeping_view.cradle_radius(), mouse) < INF and cam_at.distance_to(kc) < near:
+			near = cam_at.distance_to(kc)
+			found = "k:cradle"
 	if world.bink.visible and world.bink.is_home():
 		var b := world.bink.hit_center()
 		if _hits(b, 0.24, mouse, 2.0) < INF and cam_at.distance_to(b) < near:
@@ -604,6 +611,8 @@ func _click(mouse: Vector2) -> void:
 		sim.hands.poke_bink()
 	elif hit != "":
 		sim.hands.not_bink()
+	if hit != "bink":
+		hud.bink_chat.shut()
 	if hit.begins_with("v:"):
 		valley_view.click(hit.trim_prefix("v:"))
 	elif hit.begins_with("w:"):
@@ -631,9 +640,18 @@ func _click(mouse: Vector2) -> void:
 			hud.select("trunk")
 	elif hit == "bink":
 		world.bink.play.recall()
-		var line := hud.bink_line(true)
-		hud.say(line, clampf(line.length() * 0.06, 4.0, 9.0))
 		Game.sfx.note(24, 0.2)
+		if hud.bink_chat.can_open():
+			# A few things to ask her (Rob, 0.0.1.21).
+			hud.bink_chat.toggle()
+		else:
+			var line := hud.bink_line(true)
+			hud.say(line, clampf(line.length() * 0.06, 4.0, 9.0))
+	elif hit == "k:cradle":
+		# The Seed-Works is mended in the Graft Sapling menu.
+		if hud.introduced("orchard") and hud.panel_open != "orchard":
+			hud.toggle_panel("orchard")
+		Game.sfx.note(19, 0.15)
 	elif hit == "hatch":
 		sim.click_hatch()
 		Game.sfx.play("thud", 0.8)
