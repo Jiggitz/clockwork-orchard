@@ -768,10 +768,10 @@ func check_keeping(sim: Sim, hud: Hud) -> void:
 	check("with Sap to spare it makes 1.6 times the Oil and drinks more Sap", is_equal_approx(oil["40true"], oil["40false"] * 1.6) and oil["sap40true"] < oil["sap40false"])
 	# Calmer Graft payouts.
 	var fruit0 := float(sim.s.made.fruit)
-	sim.s.made.fruit = 70.0 * pow(80.0, 2.0)
-	check("the first eighty Grafts come as before", sim.grafts_pending() == 80)
-	sim.s.made.fruit = 70.0 * pow(180.0, 2.0)
-	check("past eighty they come as the square root of the rest", sim.grafts_pending() == 90 and is_equal_approx(sim.fruit_for_grafts(90), 70.0 * pow(180.0, 2.0)))
+	sim.s.made.fruit = 70.0 * pow(30.0, 2.0)
+	check("the first thirty Grafts come as before", sim.grafts_pending() == 30)
+	sim.s.made.fruit = 70.0 * pow(130.0, 2.0)
+	check("past thirty they come as the square root of the rest", sim.grafts_pending() == 40 and is_equal_approx(sim.fruit_for_grafts(40), 70.0 * pow(130.0, 2.0)))
 	sim.s.made.fruit = fruit0
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(sim.s))
 	var again := Sim.new(Game.balance, saved)

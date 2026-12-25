@@ -798,7 +798,7 @@ func click_hatch() -> void:
 
 # --- Pruning ---------------------------------------------------------------
 
-## Grafts this tree would bring now. Past the first eighty they come more slowly (the square
+## Grafts this tree would bring now. Past the first thirty (graft.soft_from) they come more slowly (the square
 ## root of the rest), so a late Prune pays about a hundred and not thousands.
 func grafts_pending() -> int:
 	var g := pow(s.made.fruit / float(bal.graft.fruit_per_graft), float(bal.graft.power))
