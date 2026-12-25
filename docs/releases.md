@@ -9,6 +9,7 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 1. **Tag:** the version alone, higher than every one before it, such as `0.0.1.16`. It must equal `config/version` in that build.
 2. **File:** the signed installer from build\, under the name it was built with ("Clockwork Orchard Beta 0.0.1.16 Setup.exe"; GitHub turns the spaces into dots). GitHub works out its checksum by itself.
 3. **Notes (always, Rob):** shown to players under "What's new" when the game offers the update, so they must list everything it brings that a player would notice. Six to ten short lines beginning with "- ", the most noticeable first, in plain words. Links, tables and pictures don't show. At most 1,500 letters; about ten lines of 55 letters are seen before the list scrolls.
+   New notes go on top, under "What's new in <version>", with the notes of the last two patches kept below them under "From <version>" (Rob: "Let's keep that trend going with all future patches as well"). The 1,500 letters cover all of it, so keep the new lines short and shorten the oldest notes first if it runs over.
 
 - A draft is never offered, so a release can be prepared at leisure. One marked "pre-release" is offered like any other.
 - A release without its installer, or whose installer carries another number, is passed over.
