@@ -31,6 +31,10 @@ Windows file version 0.0.1.22. From Rob's 0.0.1.21 play notes. Each piece's note
 - **"Stay away from the glass at night." (Rob)** in the reply after the Night Visitor, and in docs/script/act-1.md.
 - **Another grammar pass:** every string new since the 0.0.1.14 pass was read. One fix: the bug report's "Thank you. Your report was sent."
 
+- **Marrow introduces himself as soon as the first Thaw Ring brings him up the path (Rob's 0.0.1.21 notes):** his talk no longer waits for the first Prune to be talked over (balance.json `pace.beats`, the "marrow" beat has no "must" or "should" left). Hollowmere's medallion stays away until he has (`Hud`, the "town" medal).
+- **Introductions before tasks, for the whole cast:** `Sim.met(who)` is true once a person's first talk, named after them, has been heard. A Favor is open only for someone met (`Sim.favor_open`), a gift can be given only to someone met (`Hearth.can_gift`), and Roots that grow before then are kept without a notice. A new person needs only a first talk with their own id; tests/pace.gd checks that every Favor's asker has one.
+- **Strays begin after the third Prune** instead of the fifth (`strays.need_prunes`).
+
 ## Pre Release Beta 0.0.1.21
 
 Windows file version 0.0.1.21. From Rob's 0.0.1.20 play notes.
