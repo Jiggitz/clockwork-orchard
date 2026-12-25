@@ -1272,23 +1272,102 @@ func _build_life() -> void:
 		[Vector2(3, 7), Vector2(7, 11.3), Vector2(12.6, 12), Vector2(7, 11.3)]]
 	var coats: Array = [Color(0.36, 0.26, 0.46), Color(0.62, 0.30, 0.22), Color(0.24, 0.40, 0.40), Color(0.70, 0.56, 0.30), Color(0.30, 0.34, 0.52)]
 	for i in rounds.size():
-		var fig := Node3D.new()
-		var fs := Meshes.begin()
-		var coat: Color = coats[i]
-		_lathe(fs, coat, [Vector2(0.2, 0.0), Vector2(0.22, 0.5), Vector2(0.17, 0.95), Vector2(0.1, 1.08)], Transform3D.IDENTITY, 8)
-		_lathe(fs, Color(0.90, 0.72, 0.58), [Vector2(0.0, 1.05), Vector2(0.12, 1.12), Vector2(0.13, 1.24), Vector2(0.0, 1.36)], Transform3D.IDENTITY, 8)
-		_lathe(fs, coat * 0.6, [Vector2(0.22, 1.3), Vector2(0.13, 1.33), Vector2(0.12, 1.46), Vector2(0.0, 1.48)], Transform3D.IDENTITY, 8)
-		for s: float in [-1.0, 1.0]:
-			_tube(fs, coat * 0.9, [Vector3(0.18 * s, 0.95, 0), Vector3(0.24 * s, 0.6, 0.05)], 0.05, 5)
-		_put(fs, _mat(0.9), fig)
-		var lg := Meshes.begin()
-		lg.set_color(GLASS)
-		Meshes.lathe_into(lg, [Vector2(0.0, 0.42), Vector2(0.07, 0.46), Vector2(0.07, 0.58), Vector2(0.0, 0.62)], Transform3D(Basis.IDENTITY, Vector3(0.27, 0, 0.08)), 6)
-		var lantern := _put(lg, _glow_mat(3.0), fig, false)
+		var made := _figure(i, coats[i])
+		var fig: Node3D = made.node
 		fig.visible = false
 		detail.add_child(fig)
-		_walkers.append({"node": fig, "path": rounds[i], "t": _rng.randf() * 10.0, "speed": _rng.randf_range(0.55, 0.8), "lantern": lantern})
+		_walkers.append({"node": fig, "path": rounds[i], "t": _rng.randf() * 10.0, "speed": _rng.randf_range(0.55, 0.8), "lantern": made.lantern, "legs": made.legs, "arms": made.arms})
 
+
+## One of the townsfolk: boots, legs that stride, a buttoned coat or a long skirt, a scarf,
+## arms that swing (one carrying a lantern), a face with eyes, hair, and a hat of their own.
+func _figure(i: int, coat: Color) -> Dictionary:
+	var fig := Node3D.new()
+	var skin := Color(0.90, 0.72, 0.58) if i % 3 != 1 else Color(0.62, 0.44, 0.32)
+	var hair: Color = [Color(0.22, 0.14, 0.08), Color(0.55, 0.36, 0.16), Color(0.72, 0.70, 0.66), Color(0.12, 0.10, 0.10), Color(0.60, 0.26, 0.12)][i % 5]
+	var skirt := i % 2 == 1
+	var dark := Color(coat * 0.55, 1.0)
+	var mat := _mat(0.9)
+	var fs := Meshes.begin()
+	# The body: hips to shoulders, flaring into coat tails or a long skirt.
+	if skirt:
+		_lathe(fs, coat, [Vector2(0.0, 0.16), Vector2(0.27, 0.16), Vector2(0.25, 0.3), Vector2(0.17, 0.72), Vector2(0.15, 0.8)], Transform3D.IDENTITY, 12)
+		_lathe(fs, Color(coat * 0.8, 1.0), [Vector2(0.275, 0.16), Vector2(0.28, 0.2), Vector2(0.265, 0.24)], Transform3D.IDENTITY, 12)
+		_lathe(fs, Color(0.92, 0.89, 0.80), [Vector2(0.16, 0.8), Vector2(0.175, 0.72), Vector2(0.21, 0.5), Vector2(0.19, 0.48), Vector2(0.15, 0.78)], Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.55)), Vector3(0, 0, 0.09)), 8)   # an apron
+	else:
+		_lathe(fs, coat, [Vector2(0.0, 0.5), Vector2(0.2, 0.5), Vector2(0.19, 0.62), Vector2(0.16, 0.8)], Transform3D.IDENTITY, 12)
+	_lathe(fs, coat, [Vector2(0.15, 0.8), Vector2(0.17, 0.95), Vector2(0.185, 1.08), Vector2(0.15, 1.15), Vector2(0.07, 1.18), Vector2(0.0, 1.18)], Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.72)), Vector3.ZERO), 12)
+	for k in 3:
+		_lathe(fs, BRASS, [Vector2(0.0, -0.016), Vector2(0.018, 0.0), Vector2(0.0, 0.016)], Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.86 + 0.1 * k, 0.125)), 6)
+	_lathe(fs, dark, [Vector2(0.165, 0.8), Vector2(0.18, 0.82), Vector2(0.165, 0.84)], Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.78)), Vector3.ZERO), 12)
+	# A scarf, with one end hanging.
+	var wool: Color = [Color(0.78, 0.22, 0.18), Color(0.90, 0.80, 0.50), Color(0.26, 0.46, 0.42), Color(0.84, 0.84, 0.80), Color(0.66, 0.36, 0.56)][i % 5]
+	_lathe(fs, wool, [Vector2(0.07, 1.15), Vector2(0.11, 1.17), Vector2(0.11, 1.22), Vector2(0.07, 1.24)], Transform3D.IDENTITY, 10)
+	_box(fs, wool, Vector3(0.07, 0.24, 0.025), Transform3D.IDENTITY, Vector3(0.05, 1.05, 0.11), Basis(Vector3.BACK, 0.12))
+	# The head: a face with a nose, two dark eyes, ears and hair.
+	_lathe(fs, skin, [Vector2(0.0, 1.18), Vector2(0.055, 1.19), Vector2(0.06, 1.24), Vector2(0.10, 1.28), Vector2(0.125, 1.36), Vector2(0.12, 1.44), Vector2(0.08, 1.5), Vector2(0.0, 1.52)], Transform3D.IDENTITY, 12)
+	_lathe(fs, Color(skin * 0.93, 1.0), [Vector2(0.0, 0.0), Vector2(0.02, 0.01), Vector2(0.022, 0.035), Vector2(0.0, 0.05)], Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 1.36, 0.105)), 6)
+	for sd: float in [-1.0, 1.0]:
+		_lathe(fs, Color(0.08, 0.06, 0.06), [Vector2(0.0, -0.012), Vector2(0.016, 0.0), Vector2(0.0, 0.012)], Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.045 * sd, 1.40, 0.108)), 6)
+		_lathe(fs, Color(skin * 0.9, 1.0), [Vector2(0.0, -0.01), Vector2(0.028, 0.0), Vector2(0.0, 0.01)], Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(0.125 * sd, 1.37, 0.0)), 6)
+	if i % 5 != 3:   # (the headscarf covers it all)
+		_lathe(fs, hair, [Vector2(0.138, 1.34), Vector2(0.142, 1.45), Vector2(0.10, 1.53), Vector2(0.0, 1.55)], Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.04)), 12)
+	if skirt and i % 5 != 3:
+		_lathe(fs, hair, [Vector2(0.0, 0.0), Vector2(0.055, 0.02), Vector2(0.06, 0.07), Vector2(0.0, 0.1)], Transform3D(Basis.IDENTITY, Vector3(0, 1.38, -0.14)), 8)   # a bun
+	# A hat of their own.
+	match i % 5:
+		0:   # a tall hat with a band
+			_lathe(fs, dark, [Vector2(0.2, 1.49), Vector2(0.2, 1.505), Vector2(0.115, 1.51), Vector2(0.12, 1.72), Vector2(0.0, 1.73)], Transform3D.IDENTITY, 14)
+			_lathe(fs, wool, [Vector2(0.118, 1.52), Vector2(0.124, 1.54), Vector2(0.119, 1.56)], Transform3D.IDENTITY, 14)
+		1:   # a straw bonnet with a ribbon
+			_lathe(fs, Color(0.86, 0.74, 0.44), [Vector2(0.24, 1.47), Vector2(0.23, 1.49), Vector2(0.12, 1.51), Vector2(0.11, 1.58), Vector2(0.0, 1.61)], Transform3D(Basis(Vector3.RIGHT, -0.12), Vector3(0, 0.0, 0.17)), 14)
+			_lathe(fs, wool, [Vector2(0.118, 1.51), Vector2(0.124, 1.53), Vector2(0.117, 1.55)], Transform3D(Basis(Vector3.RIGHT, -0.12), Vector3(0, 0.0, 0.17)), 14)
+		2:   # a flat cap with a peak
+			_lathe(fs, Color(coat * 0.7, 1.0), [Vector2(0.135, 1.48), Vector2(0.15, 1.52), Vector2(0.10, 1.57), Vector2(0.0, 1.58)], Transform3D.IDENTITY, 12)
+			_box(fs, Color(coat * 0.6, 1.0), Vector3(0.16, 0.015, 0.1), Transform3D.IDENTITY, Vector3(0, 1.49, 0.16), Basis(Vector3.RIGHT, 0.2))
+		3:   # a headscarf
+			_lathe(fs, wool, [Vector2(0.134, 1.44), Vector2(0.125, 1.5), Vector2(0.08, 1.55), Vector2(0.0, 1.565)], Transform3D.IDENTITY, 12)
+			_lathe(fs, wool, [Vector2(0.0, 1.22), Vector2(0.10, 1.26), Vector2(0.135, 1.36), Vector2(0.134, 1.46), Vector2(0.0, 1.5)], Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.6)), Vector3(0, 0, -0.07)), 10)
+		_:   # a round felt hat
+			_lathe(fs, dark, [Vector2(0.21, 1.48), Vector2(0.2, 1.5), Vector2(0.125, 1.51), Vector2(0.115, 1.6), Vector2(0.06, 1.64), Vector2(0.0, 1.645)], Transform3D.IDENTITY, 14)
+	_put(fs, mat, fig)
+	# Legs and arms hang from the hip and the shoulder, so they can swing.
+	var legs: Array = []
+	var arms: Array = []
+	for sd: float in [-1.0, 1.0]:
+		var leg := Node3D.new()
+		leg.position = Vector3(0.075 * sd, 0.52, 0)
+		var ls := Meshes.begin()
+		_tube(ls, Color(0.22, 0.20, 0.22) if not skirt else Color(0.86, 0.84, 0.80), [Vector3(0, 0, 0), Vector3(0, -0.26, 0.01), Vector3(0, -0.46, 0)], 0.055, 7)
+		_lathe(ls, Color(0.16, 0.10, 0.07), [Vector2(0.0, -0.52), Vector2(0.06, -0.52), Vector2(0.065, -0.44), Vector2(0.055, -0.36)], Transform3D.IDENTITY, 8)
+		_box(ls, Color(0.16, 0.10, 0.07), Vector3(0.1, 0.07, 0.14), Transform3D.IDENTITY, Vector3(0, -0.485, 0.07))
+		_put(ls, mat, leg)
+		fig.add_child(leg)
+		legs.append(leg)
+		var arm := Node3D.new()
+		arm.position = Vector3(0.2 * sd, 1.1, 0)
+		var as_ := Meshes.begin()
+		_tube(as_, Color(coat * 0.92, 1.0), [Vector3(0, 0, 0), Vector3(0.03 * sd, -0.22, 0.0), Vector3(0.035 * sd, -0.4, 0.04)], 0.05, 7)
+		_lathe(as_, Color(coat * 0.75, 1.0), [Vector2(0.056, -0.4), Vector2(0.06, -0.37), Vector2(0.054, -0.34)], Transform3D(Basis.IDENTITY, Vector3(0.035 * sd, 0, 0.04)), 8)
+		_lathe(as_, skin, [Vector2(0.0, -0.5), Vector2(0.04, -0.47), Vector2(0.04, -0.41), Vector2(0.0, -0.39)], Transform3D(Basis.IDENTITY, Vector3(0.035 * sd, 0, 0.04)), 7)
+		if sd < 0.0 and skirt:
+			# A wicker basket on the arm.
+			_lathe(as_, Color(0.66, 0.50, 0.28), [Vector2(0.0, -0.66), Vector2(0.10, -0.66), Vector2(0.13, -0.52), Vector2(0.12, -0.52), Vector2(0.09, -0.64), Vector2(0.0, -0.64)], Transform3D(Basis.IDENTITY, Vector3(0.035 * sd, 0, 0.06)), 10)
+			_tube(as_, Color(0.56, 0.42, 0.24), [Vector3(-0.15, -0.52, 0.06), Vector3(-0.1, -0.42, 0.06), Vector3(0.03, -0.42, 0.06), Vector3(0.085, -0.52, 0.06)], 0.012, 5)
+		_put(as_, mat, arm)
+		fig.add_child(arm)
+		arms.append(arm)
+	# The lantern, carried in the right hand: a little brass frame round the light.
+	var frame := Meshes.begin()
+	_lathe(frame, Color(BRASS * 0.8, 1.0), [Vector2(0.0, -0.56), Vector2(0.05, -0.57), Vector2(0.055, -0.6)], Transform3D(Basis.IDENTITY, Vector3(0.035, 0, 0.04)), 6)
+	_lathe(frame, Color(BRASS * 0.8, 1.0), [Vector2(0.055, -0.74), Vector2(0.05, -0.76), Vector2(0.0, -0.76)], Transform3D(Basis.IDENTITY, Vector3(0.035, 0, 0.04)), 6)
+	_tube(frame, Color(BRASS * 0.8, 1.0), [Vector3(0.035, -0.47, 0.04), Vector3(0.035, -0.56, 0.04)], 0.008, 4)
+	_put(frame, mat, arms[1])
+	var lg := Meshes.begin()
+	lg.set_color(GLASS)
+	Meshes.lathe_into(lg, [Vector2(0.0, -0.74), Vector2(0.045, -0.73), Vector2(0.045, -0.61), Vector2(0.0, -0.6)], Transform3D(Basis.IDENTITY, Vector3(0.035, 0, 0.04)), 6)
+	var lantern := _put(lg, _glow_mat(3.0), arms[1], false)
+	return {"node": fig, "legs": legs, "arms": arms, "lantern": lantern}
 
 # --- Keeping in step ---------------------------------------------------------------------------------------
 
@@ -1448,6 +1527,13 @@ func advance(dt: float, close: bool) -> void:
 		var pos := a.lerp(b, smoothstep(0.0, 1.0, f))
 		node.position = at(pos.x, pos.y, 0.05 + absf(sin(_t * 6.0 + float(w.speed) * 10.0)) * 0.04)
 		node.rotation.y = lerp_angle(node.rotation.y, atan2(b.x - a.x, b.y - a.y), minf(1.0, dt * 4.0))
+		# The stride: legs and arms swing against each other, slowing at each turn of the round.
+		var pace := sin(f * PI)
+		var swing := sin(_t * 6.0 + float(w.speed) * 10.0) * 0.5 * pace
+		for k in 2:
+			var sd := 1.0 if k == 0 else -1.0
+			(w.legs[k] as Node3D).rotation.x = swing * sd
+			(w.arms[k] as Node3D).rotation.x = -swing * sd * (0.7 if k == 0 else 0.3)
 		(w.lantern as Node3D).visible = _lamp > 0.5
 	wayside.advance(dt)
 	# The street lamps' lights live in the close-up detail, so they only matter while it shows.

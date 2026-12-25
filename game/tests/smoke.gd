@@ -768,10 +768,10 @@ func check_keeping(sim: Sim, hud: Hud) -> void:
 	check("with Sap to spare it makes 1.6 times the Oil and drinks more Sap", is_equal_approx(oil["40true"], oil["40false"] * 1.6) and oil["sap40true"] < oil["sap40false"])
 	# Calmer Graft payouts.
 	var fruit0 := float(sim.s.made.fruit)
-	sim.s.made.fruit = 70.0 * pow(80.0, 2.0)
-	check("the first eighty Grafts come as before", sim.grafts_pending() == 80)
-	sim.s.made.fruit = 70.0 * pow(180.0, 2.0)
-	check("past eighty they come as the square root of the rest", sim.grafts_pending() == 90 and is_equal_approx(sim.fruit_for_grafts(90), 70.0 * pow(180.0, 2.0)))
+	sim.s.made.fruit = 70.0 * pow(30.0, 2.0)
+	check("the first thirty Grafts come as before", sim.grafts_pending() == 30)
+	sim.s.made.fruit = 70.0 * pow(130.0, 2.0)
+	check("past thirty they come as the square root of the rest", sim.grafts_pending() == 40 and is_equal_approx(sim.fruit_for_grafts(40), 70.0 * pow(130.0, 2.0)))
 	sim.s.made.fruit = fruit0
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(sim.s))
 	var again := Sim.new(Game.balance, saved)
@@ -3206,6 +3206,12 @@ func check_valley(sim: Sim, world: World, hud: Hud) -> void:
 	var vl := sim.valley
 	var view: ValleyView = main.valley_view
 	var tv: Dictionary = hud.txt.valley
+	check("roads lead round the valley and out of it, over the river by bridges", world.roads != null and world.roads.lines.size() >= 4 and world.roads.near(5.5, -54.0) < 2.0)
+	world.pan(Vector2(300, -120))
+	check("holding the right button slides the view", world.panned())
+	world.pan_home()
+	check("and a plain right click sends it home", not world.panned())
+	check("every walker in Hollowmere has legs and arms to stride with", world.town._walkers.all(func(w: Dictionary) -> bool: return (w.legs as Array).size() == 2 and (w.arms as Array).size() == 2))
 	for b: Dictionary in vl.cfg.buildings:
 		check("%s has its frost, ask and done lines" % b.name, tv.buildings.has(b.id) and tv.buildings[b.id].has("ask") and tv.buildings[b.id].has("done") and world.town.spots.has("b:" + String(b.id)))
 	for m: Dictionary in vl.cfg.moments:
