@@ -39,6 +39,8 @@ var _town_yaw_goal := 0.0
 var _town_pitch_goal := 0.52
 var _town_dist_goal := 30.0
 var _town := 0.0
+var _town_focus := Vector3.INF       ## where the Spyglass View looks: the square, or a place town_look() named
+var _town_focus_goal := Vector3.INF
 var _sweep := 0.0               ## seconds left of the look out over the valley as a Thaw Ring opens
 var _sweep_k := 0.0
 var _sweep_rate := 0.0
@@ -1505,6 +1507,25 @@ func zoom_by(f: float) -> void:
 	_zoom_goal = clampf(_zoom_goal * f, 0.55, 1.45)
 
 
+## Turns the Spyglass View to a place in the valley (the Lamplit Road, a Hollow, a Valley
+## Day's doings), from far enough back to take in `reach` meters round it. With no place,
+## back to the town square.
+func town_look(at := Vector3.INF, reach := 0.0) -> void:
+	_town_focus_goal = at
+	if at.is_finite():
+		_town_dist_goal = clampf(reach * 2.1 + 9.0, 13.0, 46.0)
+		# Stand beyond the place, looking back up the valley toward the glasshouse: from the
+		# glasshouse's own side the camera would end up inside the dome for anything near it.
+		var home := Vector3(13, 0, 42).normalized()
+		var out := Vector3(at.x, 0.0, at.z)
+		if out.length() > 1.0:
+			var a := home.signed_angle_to(out.normalized(), Vector3.UP) + 0.45
+			_town_yaw_goal = town_yaw + angle_difference(town_yaw, a)
+		_town_pitch_goal = clampf(_town_pitch_goal, 0.42, 0.75)
+	else:
+		_town_dist_goal = 30.0
+
+
 ## How far the camera has left the tree, for the hillside, the desk, the Spyglass View or a Thaw Ring sweep: 0 at the tree, 1 away.
 func away() -> float:
 	return maxf(maxf(_hill, _desk), maxf(_town, _sweep_k))
@@ -1599,7 +1620,14 @@ func _advance_cam(dt: float) -> void:
 		target = target.lerp(look_at, hk)
 	_town = move_toward(_town, 1.0 if town_view else 0.0, dt * 0.5)
 	var tk := smoothstep(0.0, 1.0, _town)
-	var tc := Hollowmere.center() + Vector3(0, TOWN_Y + 2.2, 0)
+	var square := Hollowmere.center() + Vector3(0, TOWN_Y + 2.2, 0)
+	if not town_view and _town <= 0.0:
+		_town_focus_goal = Vector3.INF
+		_town_focus = square
+	if not _town_focus.is_finite():
+		_town_focus = square
+	_town_focus = _town_focus.lerp(_town_focus_goal if _town_focus_goal.is_finite() else square, 1.0 - exp(-dt * 3.0))
+	var tc := _town_focus
 	var home := Vector3(13, 0, 42).normalized()
 	if tk > 0.0:
 		# The Spyglass View: down in Hollowmere, turning all the way round the square.
@@ -1617,7 +1645,7 @@ func _advance_cam(dt: float) -> void:
 	if _sweep_k > 0.0 and tk < 1.0:
 		var sk := smoothstep(0.0, 1.0, _sweep_k)
 		pos = pos.lerp(home * 20.0 + Vector3(0, 27.0, 0), sk)
-		target = target.lerp(tc * Vector3(0.6, 1.0, 0.6), sk)
+		target = target.lerp(square * Vector3(0.6, 1.0, 0.6), sk)
 	if photo:
 		target = photo_target
 		pos = target + Vector3(sin(photo_yaw) * cos(photo_pitch), sin(photo_pitch), cos(photo_yaw) * cos(photo_pitch)) * photo_dist

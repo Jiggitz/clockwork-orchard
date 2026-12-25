@@ -56,6 +56,21 @@ func _lamps() -> void:
 		world.hillside._make("lantern", world.hillside.spots[k])
 
 
+## The Spyglass View, turned to what a Hollowmere page is about, with the turn already finished.
+func _spy(page: String) -> void:
+	world.photo = false
+	world.town_view = true
+	ValleyPanel.look(main.hud, page)
+	world._town = 1.0
+	if world._town_focus_goal.is_finite():
+		world._town_focus = world._town_focus_goal
+	else:
+		world._town_focus = Vector3.INF
+	world.town_yaw = world._town_yaw_goal
+	world.town_pitch = world._town_pitch_goal
+	world.town_dist = world._town_dist_goal
+
+
 func _dusk(d: float) -> void:
 	world.dusk_goal = d
 	world.dusk = d
@@ -164,6 +179,16 @@ func _ready() -> void:
 			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _lamps(); _photo(world.hillside.spots[2] + Vector3(0, 1.7, 0), 3.6, float(Game.args.get("yaw", 5.3)), 0.12),
 		"lamp-3-day": func() -> void:
 			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _lamps(); _photo(world.hillside.spots[3] + Vector3(0, 1.7, 0), 3.6, float(Game.args.get("yaw", 5.3)), 0.12),
+		"spy-road": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); _spy("road"),
+		"spy-hollows": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); _spy("hollows"),
+		"spy-returning": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); _spy("returning"),
+		"spy-days": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); _spy("days"),
+		"spy-market": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); _spy("market"),
 		# The valley, thawed to the mountains.
 		"vale-wide": func() -> void:
 			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(0.0, 8.0, 0.0), 72.0, 0.57, 0.26),
