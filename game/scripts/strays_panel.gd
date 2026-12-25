@@ -33,7 +33,7 @@ static func fill(hud: Hud) -> void:
 			elif int(hud.sim.s.prunes) < int(cfg.get("need_prunes", 0)):
 				why = "The Knots stay shut until the second Prune."
 			elif i >= sy.knots_most():
-				why = "It opens after another Prune. Each Prune lets one new Stray come."
+				why = "It opens after another Prune. Each Prune makes room for one new Stray."
 			hud._row(head, why).modulate = Color(1, 1, 1, 0.6)
 			continue
 		var k: Dictionary = sy.st.knots[i]
