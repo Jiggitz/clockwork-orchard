@@ -60,7 +60,8 @@ var sun_col_now := Color.WHITE
 var sun_e_now := 1.0             ## the sun's strength after dusk, for SkiesView
 var _hill := 0.0
 var catcher: FruitCatcher        ## the Fruit Catcher's arm, once the schematic is drawn
-var gather_missed := false       ## the Keeper's Bench gathers missed Fruit
+var floor_seconds := 5.0         ## how long a fallen apple lies on the floor before it bursts
+signal fruit_burst(golden: bool, at: Vector3)
 var _dusk_shown := -1.0
 var falling: Array = []
 var look: Dictionary = {}
@@ -1237,15 +1238,14 @@ func _advance_fruit(dt: float) -> void:
 		f.node.position = p
 		f.node.rotation.x += f.v.z * dt * 5.0
 		f.node.rotation.z -= f.v.x * dt * 5.0
-		if f.age > 10.0 and gather_missed:
-			# The Keeper's Bench: Bink gathers what you missed.
-			catch_at(i, false)
-			continue
-		if f.age > 10.0:
-			f.node.scale *= 1.0 - minf(1.0, dt * 4.0)
-			if f.age > 11.0:
-				f.node.queue_free()
-				falling.remove_at(i)
+		# An apple left lying on the floor bursts, and its Fruit is lost.
+		if p.y <= ground + 0.001:
+			f.floor = float(f.get("floor", 0.0)) + dt
+		if float(f.get("floor", 0.0)) > floor_seconds:
+			sparks(f.node.global_position, Color(1.0, 0.85, 0.4) if f.golden else Color(0.9, 0.3, 0.2))
+			fruit_burst.emit(f.golden, f.node.global_position)
+			f.node.queue_free()
+			falling.remove_at(i)
 
 
 # --- Seasons and camera --------------------------------------------------------------

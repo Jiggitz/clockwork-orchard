@@ -554,7 +554,10 @@ func day_open() -> bool:
 		return sim.town.fair_open() and sim.pace.may_open("days")
 	var f := float(sim.s.season_t) / maxf(1.0, sim.season_len())
 	# One new thing at a time: the first Valley Day waits its turn (StoryPace).
-	return f >= float(d.from) and f < float(d.to) and sim.pace.may_open("days")
+	# A Day keeps at least 'least' seconds where the season has them, so a short winter
+	# still leaves room for every pull on the bell.
+	var to := maxf(float(d.to), float(d.from) + float(d.get("least", 0.0)) / maxf(1.0, sim.season_len()))
+	return f >= float(d.from) and f < minf(to, 1.0) and sim.pace.may_open("days")
 
 
 func day_state() -> Dictionary:
