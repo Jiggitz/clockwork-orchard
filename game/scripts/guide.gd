@@ -121,6 +121,10 @@ func _draw() -> void:
 		return
 	var pulse := 0.5 + 0.5 * sin(_t * 4.0)
 	var c := _centre()
+	# A target the camera has just swung past can come back with no place on the screen for
+	# a frame; drawing it logged "Invalid polygon data, triangulation failed".
+	if not c.is_finite():
+		return
 	if lock:
 		_dim(Color(0.03, 0.02, 0.01, 0.5))
 	elif soft:

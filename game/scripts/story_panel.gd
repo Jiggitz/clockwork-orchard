@@ -29,12 +29,23 @@ static func fill(hud: Hud) -> void:
 		hud.panel_body.add_child(hud.para(ts.none, 420, 15, Hud.SOFT))
 		return
 	hud.panel_body.add_child(hud.para(ts.questions_note, 420, 15, Hud.SOFT))
+	_pinboard(hud, ts)
 	for q: Dictionary in asked:
 		_question(hud, sb, ts, q, false)
 	if not done.is_empty():
 		hud.panel_body.add_child(hud.label(ts.answered_head, 19, Hud.TEAL, true))
 		for q: Dictionary in done:
 			_question(hud, sb, ts, q, true)
+
+
+## The way to Ottilie's Pinboard, once Bink has told of it: clues are tied there, and what
+## Bink works out is filed here under its question.
+static func _pinboard(hud: Hud, ts: Dictionary) -> void:
+	if not hud.sim.valley.pin.open() or not "pinboard" in hud.sim.s.lessons:
+		return
+	var b := hud.ghost(hud.button(String(ts.pin_open) + PinboardPanel.badge(hud), func() -> void: PinboardPanel.open(hud)))
+	hud.targets["story_pinboard"] = b
+	hud._row(String(ts.pin_head), String(ts.pin_note), b)
 
 
 ## Bink's account. The latest two paragraphs show unless the Keeper asks for all of it.

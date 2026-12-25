@@ -1122,6 +1122,9 @@ func check_roots() -> void:
 		a.tick(0.1)
 		check("reply path %d reaches Rooted (%d)" % [pick, a.s.roots.marrow], a.roots_tier("marrow") == 2)
 		a.gain("blossoms", 1.0e6)
+		# (Marrow only comes after the first Prune, which is also what turns up the page
+		# before his: the Workbench lists nothing behind a page still to come.)
+		a.s.prunes = maxi(int(a.s.prunes), 1)
 		check("Rooted shares Marrow's Schematic", a.draw_schematic("brass_bees"))
 		var b := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(a.s)))
 		check("Roots and answers survive a save", int(b.s.roots.marrow) == int(a.s.roots.marrow) and b.s.answers == a.s.answers and b.roots_tier("marrow") == 2 and b.fits({"if": talk("marrow").replies[pick].flag}))
@@ -1821,7 +1824,7 @@ func check_main_menu() -> void:
 	presets.load("res://export_presets.cfg")
 	var win := ".".join(Array(ver.split(".")).map(func(p: String) -> String: return str(int(p))))
 	check("the build name comes from project.godot (%s), and Windows says the same" % ver, Game.BUILD == Game.CHANNEL + " " + ver and str(presets.get_value("preset.0.options", "application/file_version", "")) == win)
-	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.20" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
+	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.21" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
 	var bink: BinkBody = main.world.bink
 	check("music at 80 is as loud as 30 used to be, and silent at 0", is_equal_approx(Game.slider_gain("Music", 80), 0.30) and Game.slider_gain("Music", 0) == 0.0 and is_equal_approx(Game.slider_gain("Effects", 80), 0.8))
 	check("Bink is a whole cat: bones (%d), coat, two eyes and collar gears" % bink._bones.size(), bink._bones.size() >= 25 and bink._coat.get_shader_parameter("coat") != null and bink._lids.size() == 2 and bink._gears.size() == 3)
@@ -3017,11 +3020,14 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 		for tr: Dictionary in sim.bal.traits:
 			if String(tr.style) == "Industry" and not tr.id in sim.s.traits:
 				sim.s.traits.append(tr.id)
-		for t: String in ["mending", "road", "hollows", "returning", "days", "pinboard", "kitchen"]:
+		for t: String in ["mending", "road", "hollows", "returning", "days", "kitchen"]:
 			ValleyPanel.tab = t
 			hud.toggle_panel("town")
 			await _look_over("menu Hollowmere " + t, hud.root, 0.7)
 			hud.toggle_panel("")
+		hud.toggle_panel("pinboard")
+		await _look_over("menu Pinboard", hud.root, 0.7)
+		hud.toggle_panel("")
 		ValleyPanel.tab = "market"
 		fill_almanac(sim)
 		# Notices have their own check (--look, notices). Which of them is up over these pages
@@ -3231,9 +3237,30 @@ func check_valley(sim: Sim, world: World, hud: Hud) -> void:
 		hud._fill_panel()
 		await wait(0.3)
 		check("the %s page fills" % t, hud.panel_body.get_child_count() > 2)
+	# Bink's ring on a Hollowmere page: the page's button until it is open, then the first
+	# thing to do on it (Rob, 0.0.1.20: it stayed on "Returning", and "Light" was dulled).
+	check("the Lamplit Road is open for this", vl.way.road_open())
+	for t: String in ["road", "returning"]:
+		ValleyPanel.tab = "market"
+		hud._fill_panel()
+		await wait(0.2)
+		var on_tab: Dictionary = hud._resolve("page:" + t)
+		check("the ring is on the %s page's button while another page is open" % t, on_tab.get("node") == hud.targets.get("page_" + t))
+		ValleyPanel.tab = t
+		hud._fill_panel()
+		await wait(0.2)
+		var on_act: Dictionary = hud._resolve("page:" + t)
+		check("and moves to the first thing to do once the %s page is open" % t, hud.targets.has("act_" + t) and on_act.get("node") == hud.targets["act_" + t] and on_act.get("node") is Button)
+	check("the Road's first thing to do is \"Light\"", (hud.targets["act_road"] as Button).text == "Light")
+	main.valley_view.advance(0.0)
+	check("the town's gold glints show in the Spyglass View", world.town_view and world.town._glint_mat.albedo_color.a > 0.99)
 	ValleyPanel.tab = "market"
 	hud.toggle_panel("town")
 	check("closing the panel comes back to the glasshouse", not world.town_view)
+	main.valley_view.advance(0.0)
+	check("and puts the town's gold glints out, so none shows through the glass", world.town._glint_mat.albedo_color.a < 0.01)
+	check("the shelf's own glint is not put out with them", (main.valley_view._new.material_override as StandardMaterial3D).albedo_color.a > 0.99)
+	check("the locked drawer's notice no longer gives the pages away", not "underlined" in String(tv.secrets.drawer.locked) and not "%" in String(tv.secrets.drawer.locked))
 	var kept: Dictionary = sim.s.valley.duplicate(true)
 	if sim.can_prune():
 		sim.prune()
@@ -3903,6 +3930,13 @@ func check_story_rules() -> void:
 	check("a side hint does not raise its question", not sb.asked(box) and sb.found_in(box) == 1)
 	sim.valley.v.threads.append("tick")
 	check("no answer before the story gives it", sb.asked(box) and not sb.answered(box))
+	var nums: Dictionary = sb.questions().filter(func(q: Dictionary) -> bool: return q.id == "numbers")[0]
+	sim.s.pages.append("summer")
+	check("one underlined number is not yet a question", not sb.asked(nums) and not String(nums.ask).contains("three"))
+	sim.s.pages.append("bark")
+	check("a second one is", sb.asked(nums) and sb.found_in(nums) == 2)
+	sim.s.pages.erase("bark")
+	sim.s.pages.erase("summer")
 	var lamp: Dictionary = sb.questions().filter(func(q: Dictionary) -> bool: return q.id == "lamp")[0]
 	sb.note_curio("barrels", 3)
 	check("the tally on the barrel does not give the lamp away", not sb.asked(lamp))
@@ -3950,7 +3984,54 @@ func check_story_page(sim: Sim, hud: Hud) -> void:
 	hud._fill_panel()
 	await wait(0.2)
 	check("an answered question is stamped", find_text(hud.panel_body, ts.answered_head))
-	hud.toggle_panel("almanac")
+	# Nothing is left behind by reading: every question opened and shut many times over, and the
+	# page left open, must not grow the scene or keep rebuilding itself.
+	AlmanacPanel.open(hud, "story")
+	await wait(0.3)
+	var nodes := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var objects := int(Performance.get_monitor(Performance.OBJECT_COUNT))
+	var orphans := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	for i in 20:
+		for q: Dictionary in sb.questions():
+			StoryPanel.open_q = String(q.id)
+			StoryPanel.whole = i % 2 == 0
+			hud._fill_panel()
+		await get_tree().process_frame
+	StoryPanel.open_q = ""
+	StoryPanel.whole = false
+	hud._fill_panel()
+	await wait(0.5)
+	var grew := [int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)) - nodes, int(Performance.get_monitor(Performance.OBJECT_COUNT)) - objects, int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)) - orphans]
+	check("240 questions opened and shut leave nothing behind (nodes, objects, orphans %s)" % [grew], grew[0] <= 5 and grew[1] <= 40 and grew[2] <= 0)
+	var first: Node = hud.panel_body.get_child(0)
+	StoryPanel.open_q = "clocks"
+	hud._fill_panel()
+	await wait(0.2)
+	first = hud.panel_body.get_child(0)
+	await wait(3.0)
+	check("an open question is drawn once and left alone", is_instance_valid(first) and hud.panel_body.get_child_count() > 0 and hud.panel_body.get_child(0) == first)
+	# The Pinboard is a menu of its own now, and the Story tab links to it.
+	StoryPanel.open_q = ""
+	sim.s.lessons.erase("pinboard")
+	if sim.valley.pin.v.clues.is_empty():
+		sim.valley.pin.v.clues.append(String(sim.valley.pin.cfg.clues[0].id))
+	hud._fill_panel()
+	check("the Story tab does not point at the Pinboard before Bink has told of it", not hud.targets.has("story_pinboard"))
+	sim.s.lessons.append("pinboard")
+	hud._fill_panel()
+	await wait(0.2)
+	check("then it links to the Pinboard", hud.targets.has("story_pinboard"))
+	await press(hud.targets["story_pinboard"])
+	await wait(0.3)
+	check("the link opens the Pinboard's own menu", hud.panel_open == "pinboard" and hud.panel_title.text == "Ottilie's Pinboard" and not hud.world.town_view and find_text(hud.panel_body, String(Game.text.valley.pinboard.note)))
+	hud.toggle_panel("")
+	main.valley_view.click("pin")
+	await wait(0.3)
+	check("a click on the board in the glasshouse opens it too", hud.panel_open == "pinboard")
+	hud.toggle_panel("town")
+	await wait(0.3)
+	check("Hollowmere no longer has a Pinboard page", hud.panel_open == "town" and not hud.targets.has("page_pinboard"))
+	hud.toggle_panel("")
 	release_lessons(held)
 
 
@@ -4635,6 +4716,8 @@ func check_rings(sim: Sim, world: World, hud: Hud) -> void:
 	if not sim.orchard.planted():
 		sim.orchard.on_prune()
 	sim.s.items["seed_packet"] = 1
+	if sim.town.t.fruit.is_empty():
+		sim.town.add_fruit(["rain"])   # the Skies Lesson gives one, and rings it in the Satchel
 	for place: String in ["bakehouse", "mill"]:
 		if not sim.valley.mended(place):
 			sim.valley.v.mended.append(place)
@@ -4957,6 +5040,21 @@ func check_sync_things(sim: Sim, hud: Hud) -> void:
 	hud.harvest.refresh()
 	check("the Pocket Tools are out of sight until Bink tells of them", not main.skies_view._bar.visible)
 	check("and so are the harvest clocks", not hud.harvest.visible)
+	# The Workbench counts only what it lists: its pages stop at the first one still to come.
+	var late: Dictionary = {}
+	for f: Dictionary in sim.bal.schematics:
+		if int(f.get("set", 1)) == 3:
+			late = f
+			break
+	var prunes_were := int(sim.s.prunes)
+	sim.s.prunes = 0
+	check("a schematic on a page behind one not yet shown is not counted", not sim.set_open(2) and not sim.bench_lists(late) and not sim.can_draw(late))
+	sim.s.prunes = prunes_were
+	check("a schematic on the first page is always listed", sim.bench_lists(sim.bal.schematics[0]) or int(sim.bal.schematics[0].get("set", 1)) != 1)
+	# Marked Fruit and Seed Packets are ringed where they lie in the Satchel.
+	check("the Skies Lesson rings the Marked Fruit itself", String(talk("skies").lines[1].look) == "item:marked")
+	var sap_lines: Array = talk("sapling").lines
+	check("the Graft Sapling Lesson ends by pointing at Seed Packets", String(sap_lines[-1].look) == "item:seed_packet" and "Seed Packets" in String(sap_lines[-1].text) and "Seed Packets" in String(sap_lines[-2].text))
 	# A first thing received is told at once, before the Keeper finds it alone (Rob, 0.0.1.19).
 	for id: String in ["box", "windfall", "seeds", "jewel", "tools", "pinboard", "shelf", "star", "fork", "seedworks"]:
 		check("'%s' is told as soon as the thing arrives" % id, hud._urgent(talk(id)))

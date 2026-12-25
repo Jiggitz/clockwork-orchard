@@ -28,10 +28,8 @@ static func head(hud: Hud) -> bool:
 			rows[1].append([t[0], t[1] + WaysidePanel.badge(hud, t[0])])
 	elif tab in ["road", "hollows", "returning", "days"]:
 		tab = "market"
-	# Ottilie's Pinboard, once there is something to pin.
-	if vl.pin.open():
-		rows[0].append(["pinboard", "Pinboard" + PinboardPanel.badge(hud)])
-	elif tab == "pinboard":
+	# (Ottilie's Pinboard is a menu of its own, opened from the board in the glasshouse.)
+	if tab == "pinboard":
 		tab = "market"
 	# The Preserving Kitchen and the Cider Press share the first row.
 	if vl.hearth.open():
@@ -55,7 +53,6 @@ static func head(hud: Hud) -> bool:
 	match tab:
 		"mending": _mending(hud)
 		"road", "hollows", "returning", "days": WaysidePanel.page(hud, tab)
-		"pinboard": PinboardPanel.page(hud)
 		"kitchen": HearthPanel.page(hud)
 		_: return true
 	return false
@@ -113,6 +110,8 @@ static func _mending(hud: Hud) -> void:
 					Game.sfx.tune([0, 5, 9], 0.07, 0.3)
 					hud._fill_panel())
 			var r := hud._row(line_label(hud, line), _have(hud, line), give)
+			if not hud.targets.has("act_mending"):
+				hud.targets["act_mending"] = give
 			var text: Label = r.get_child(0).get_child(0).get_child(1)
 			hud._live.append(func() -> void:
 				give.disabled = not vl.can_give(id, i)

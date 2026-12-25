@@ -42,7 +42,7 @@ func _init(owner: Sim) -> void:
 
 
 static func fresh() -> Dictionary:
-	return {"due": {}, "open": [], "want": [], "opened_at": -100000.0, "clock": 0.0, "rest_until": 0.0}
+	return {"due": {}, "open": [], "want": [], "opened_at": -100000.0, "clock": 0.0, "rest_until": 0.0, "opened": {}}
 
 
 ## Seconds the Keeper has actually spent at the orchard. Every wait here is counted in it, so
@@ -233,6 +233,37 @@ func line() -> Array:
 	return out
 
 
+## Has the Keeper finished what this unlock asked for (lit a lamp, woken a hollow)? An unlock
+## with no "done" is finished as soon as it is open.
+func unlock_done(id: String) -> bool:
+	var d: Dictionary = unlock(id).get("done", {})
+	if d.is_empty():
+		return true
+	if String(d.stat) == "mended":
+		return sim.s.valley.get("mended", []).size() >= int(d.target)
+	return _stat(String(d.stat)) >= float(d.target)
+
+
+## Unlocks of one "chain" come one job at a time (Rob, 0.0.1.20: the Road, the Hollows, Valley
+## Days and Mending "should not come rapid fire back to back to back"; "base progression here
+## on hollowmere completion"). This one waits while an earlier unlock of its chain is open and
+## its job is not done yet. So that nothing is ever stuck behind a job the Keeper leaves, the
+## wait ends `chain_most` seconds of play after that earlier one opened.
+func chain_waits(id: String) -> bool:
+	var chain := String(unlock(id).get("chain", ""))
+	if chain == "" or off:
+		return false
+	for d: Dictionary in cfg().get("unlocks", []):
+		if String(d.id) == id:
+			break
+		if String(d.get("chain", "")) != chain or not d.id in p.open or unlock_done(String(d.id)):
+			continue
+		# (Open with no time kept: an older save, which had it long ago.)
+		if p.opened.has(d.id) and now() - float(p.opened[d.id]) < float(cfg().get("chain_most", 900)):
+			return true
+	return false
+
+
 func _tick_unlocks() -> void:
 	# Nothing opens while the Keeper is away: what was reached in an absence waits in line
 	# and comes one thing at a time once they are back.
@@ -244,11 +275,12 @@ func _tick_unlocks() -> void:
 		var heard := true
 		for t: String in unlock(id).get("after", []):
 			heard = heard and t in sim.s.lessons
-		if not heard:
+		if not heard or chain_waits(id):
 			continue
 		p.open.append(id)
 		p.want.erase(id)
 		p.opened_at = now()
+		p.opened[id] = now()
 		sim.event.emit("unlock", {"id": id})
 		return
 
