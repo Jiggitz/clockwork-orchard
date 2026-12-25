@@ -1,6 +1,6 @@
 extends Node
 ## Pictures of the glass dome from inside and out, by day, by night, in frost and in rain.
-## Run (needs a real renderer): godot --path game -- --dome=out_dir [--only=in-day,out-night] [--size=1600x900] [--quality=low]
+## Run (needs a real renderer): godot --path game -- --dome=out_dir [--only=in-day,out-night] [--size=1600x900] [--quality=low] [--clouds=0..3]
 
 var main: Node
 var world: World
@@ -8,6 +8,8 @@ var dir := ""
 
 
 func _shot(n: String, frames := 6) -> void:
+	if Game.args.has("clouds"):
+		world.cloud_quality = int(Game.args.clouds)
 	for i in frames:
 		await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, n])

@@ -148,10 +148,11 @@ var water_quality := 2:
 		water_quality = clampi(to, 0, 2)
 		if _ground:
 			_ground.set_shader_parameter("water", water_quality)
-## Clouds: 0 thin painted streaks, 1 heaped clouds that drift, 2 heaped clouds with light and shade.
+## Clouds: 0 thin painted streaks, 1 heaped clouds that drift, 2 heaped clouds with light and shade,
+## 3 those with finer billows, softer shading and bright rims toward the sun.
 var cloud_quality := 2:
 	set(to):
-		cloud_quality = clampi(to, 0, 2)
+		cloud_quality = clampi(to, 0, 3)
 		if _sky:
 			_sky.set_shader_parameter("cloud_detail", cloud_quality)
 var glasshouse: Glasshouse       ## the dome: its frame, its glass and its crown

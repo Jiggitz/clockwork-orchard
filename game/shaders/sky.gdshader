@@ -8,7 +8,7 @@ uniform vec3 bot : source_color = vec3(0.48, 0.35, 0.23);
 uniform vec3 sun_col : source_color = vec3(1.0, 0.8, 0.55);
 uniform vec3 sun_dir = vec3(-0.5, 0.45, -0.7);
 uniform float clouds = 0.5;
-uniform int cloud_detail = 2;     // 0 thin painted streaks, 1 heaped clouds that drift, 2 heaped clouds with light and shade
+uniform int cloud_detail = 2;     // 0 thin painted streaks, 1 heaped clouds that drift, 2 heaped clouds with light and shade, 3 finer billows, softer shading, bright rims
 uniform float studio = 1.0;
 uniform float stars = 0.0;      // the main menu's evening
 
@@ -63,6 +63,10 @@ void sky() {
 			float cover = 0.52 - clouds * 0.20;
 			float body = cloud_fbm(uv * 0.75 + warp * 0.9, fine);
 			float puff = body + (cloud_fbm(uv * 3.1 + warp * 1.6, fine * fine * 0.7) - 0.5) * 0.22 * fine;
+			if (cloud_detail > 2) {
+				// Small billows along the edges, only where there is room on screen for them.
+				puff += (cloud_fbm(uv * 7.3 + warp * 2.4 + 5.0, fine * fine * 0.6) - 0.5) * 0.10 * fine * fine;
+			}
 			// Softer edges far off, where a hard edge would shimmer.
 			float dens = smoothstep(cover, cover + mix(0.34, 0.20, fine), puff);
 			vec2 to_sun = normalize(sun_dir.xz + vec2(0.0001)) * 0.16;
@@ -70,6 +74,11 @@ void sky() {
 			if (cloud_detail > 1) {
 				float toward = cloud_fbm((uv + to_sun) * 0.75 + warp * 0.9, fine);
 				lit = clamp(0.55 + (body - toward) * 4.5, 0.0, 1.0);
+				if (cloud_detail > 2) {
+					// A second, farther look toward the sun: big clouds shade the ones behind them.
+					float far_off = cloud_fbm((uv + to_sun * 2.6) * 0.75 + warp * 0.9, fine);
+					lit = clamp(mix(lit, 0.55 + (body - far_off) * 3.0, 0.45), 0.0, 1.0);
+				}
 			}
 			float thick = smoothstep(cover, cover + 0.45, puff);
 			float day = clamp(dot(mid, vec3(0.3, 0.55, 0.15)) * 1.6, 0.0, 1.0);
@@ -77,6 +86,11 @@ void sky() {
 			vec3 shade = mix(mid, top, 0.6) * mix(0.55, 0.70, day) + vec3(0.0, 0.01, 0.04);
 			vec3 cloud = mix(shade, bright, lit * (1.0 - 0.55 * thick));
 			cloud += sun_col * pow(s, 10.0) * (1.0 - thick) * 0.5;      // silver lining toward the sun
+			if (cloud_detail > 2) {
+				// Thin edges glow where the light comes through them.
+				float rim = dens * (1.0 - dens) * 4.0;
+				cloud += sun_col * rim * (0.10 + 0.35 * pow(s, 3.0)) * day;
+			}
 			c = mix(c, cloud, dens * smoothstep(0.015, 0.16, d.y) * 0.94);
 		}
 	}

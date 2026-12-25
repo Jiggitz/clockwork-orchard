@@ -806,6 +806,11 @@ func check_hillside(sim: Sim, hud: Hud) -> void:
 	await wait(0.1)
 	check("the Orchard view looks over the hillside", w.hill_view)
 	var sp: Vector3 = w.hillside.spots[1]
+	# A walker passing over the spot would take the click: let them go by first.
+	for _i in 60:
+		if main.orchard_view.pick(world_point(sp)) != "walker":
+			break
+		await wait(0.5)
 	await click(world_point(sp))
 	await wait(0.3)
 	check("clicking a ring on a walk chooses that spot", HillsidePanel.spot == 1)
