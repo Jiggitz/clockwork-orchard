@@ -308,6 +308,7 @@
     },
     {
       "id": "short_winter", "now": true, "title": "A shorter winter", "who": "bink", "teach": true, "stat": "winter_step", "target": 1,
+      "brief": [ { "mood": "happy", "text": "Look at the Season Clock, {name}! Winter's wedge is narrower than it was. The Thaw has pushed the cold back, and winter won't stay as long this Year.", "look": "year" }, { "mood": "determined", "text": "A short winter comes on quickly, though. The frost will settle sooner and bite harder, and Fittings will be cheap for less time. Be ready when the snow starts.", "look": "year" } ],
       "lines": [
         { "mood": "happy", "text": "Look at the Season Clock, {name}! Winter's wedge is narrower than it was. The Thaw has pushed the cold back, and winter won't stay as long this Year.", "look": "year" },
         { "mood": "neutral", "text": "Spring, summer and autumn have each grown to fill the space, so a Year is as long as it ever was. Every Thaw Ring we open takes a little more from winter.", "look": "year" },

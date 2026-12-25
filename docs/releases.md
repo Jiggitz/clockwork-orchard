@@ -43,6 +43,9 @@ Windows file version 0.0.1.22. From Rob's 0.0.1.21 play notes. Each piece's note
 - **Marrow introduces himself as soon as the first Thaw Ring brings him up the path (Rob's 0.0.1.21 notes):** his talk no longer waits for the first Prune to be talked over (balance.json `pace.beats`, the "marrow" beat has no "must" or "should" left). Hollowmere's medallion stays away until he has (`Hud`, the "town" medal).
 - **Introductions before tasks, for the whole cast:** `Sim.met(who)` is true once a person's first talk, named after them, has been heard. A Favor is open only for someone met (`Sim.favor_open`), a gift can be given only to someone met (`Hearth.can_gift`), and Roots that grow before then are kept without a notice. A new person needs only a first talk with their own id; tests/pace.gd checks that every Favor's asker has one.
 - **Strays begin after the third Prune** instead of the fifth (`strays.need_prunes`).
+- **Winter grows shorter as the valley thaws (Rob):** each Thaw Ring pushes winter back when the next Year begins, one step a Year at most: to three quarters of its length, then half, and in later acts a quarter and a last sliver. It never goes (balance.json `winter`, `Sim.winter_step`, `season_share`). Spring, summer and autumn grow to fit, so a Year keeps its length. The wedges on the Season Clock are drawn by length.
+- **Bink notices:** the Lesson "A shorter winter" at the first step, with a short word when Lessons are skipped, and the talk "Half a winter" at the second. Both are hints in the Story tab.
+- **A short winter is a sharp one:** frost, Rust Mites and the surge come sooner (`haste`). Winter never passes in under 60 seconds, and the Frost Vigil keeps at least 90 (`least`). If winter ends before a Year is chosen, the Year Ahead stays open until one is (`Keeping`, `year_late`). Short Winter, Cold Frame, Lamplighter and A Long Summer now say winter "passes in less time".
 
 ## Pre Release Beta 0.0.1.21
 

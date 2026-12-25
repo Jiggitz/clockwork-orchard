@@ -5611,7 +5611,7 @@ func check_0122(sim: Sim, hud: Hud) -> void:
 			if not line.has("look") or String(line.get("text", "")).length() < 20:
 				bare.append(l.id)
 	check("every short word for a skipped Lesson rings something %s" % [bare], bare.is_empty())
-	for id: String in ["seedworks", "lean", "cards", "binding"]:
+	for id: String in ["seedworks", "lean", "cards", "binding", "short_winter"]:
 		check("'%s' has a short word for a Keeper who skipped Lessons" % id, hud.lesson_by(id).get("brief", []).size() >= 1)
 	Hud.briefs = true
 	hud._queue.clear()
