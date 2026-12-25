@@ -536,9 +536,9 @@
     "tree_names": ["Young Tree", "Second Tree", "Third Tree"],
     "_orchard_strays": "Rob, 0.0.1.22. A hybrid attached to an orchard tree grows the Stray named in its 'stray' instead of helping the Brass Apple. 'rank' and the terrace add their perks: help is a share of the Stray's own boost, fruit is more fruit each autumn, grow is growing speed.",
     "terraces": [
-      {"name": "the top terrace", "perk": "Sheltered: a Stray here helps a quarter more.", "help": 1.25},
+      {"name": "the top terrace", "perk": "Sheltered: a Stray here helps 1.25× as much.", "help": 1.25},
       {"name": "the middle terrace", "perk": "Sunny: a Stray here bears one more fruit each autumn.", "fruit": 1},
-      {"name": "the lowest terrace", "perk": "Well watered: a Stray here grows a quarter faster.", "grow": 1.25}
+      {"name": "the lowest terrace", "perk": "Well watered: a Stray here grows 25% faster.", "grow": 1.25}
     ],
     "hybrid_ranks": {
       "garden": {"name": "Garden", "perk": ""},
