@@ -19,6 +19,32 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 - From 0.0.1.18 the installer is never seen: the game stays open under "Updating now" while the installer puts the new version beside it (`/VERYSILENT /UPDATE=2`), then closes for the swap and opens again. How the two speak is told at the top of game/scripts/updater.gd, so keep that file and installer/clockwork-orchard.iss in step. An installer must go on answering every `/UPDATE` number an earlier version sends: 0.0.1.15 to 0.0.1.17 close first and send `/SILENT /UPDATE=1`, which shows the installer's progress window.
 - For Steam, add the custom feature `steam` to its export preset. That build then never looks, since Steam does the updating.
 
+## Pre Release Beta 0.0.1.21
+
+Windows file version 0.0.1.21. From Rob's 0.0.1.20 play notes.
+
+- **Hollowmere's jobs come one at a time (Rob: they "should not come rapid fire back to back to back"):** Mending, the Lamplit Road, the Still Hollows, Valley Days and The Returning form a chain in balance.json `pace.unlocks` (`"chain"`, `"done"`). Each waits until the one before is done, at most 15 minutes of play (`chain_most`, `StoryPace.chain_waits`).
+- **Chimes for Hollowmere (Rob):** first lamp on the Lamplit Road, first Still Hollow and first Valley Day, each naming its Lesson, and later all 9 lamps, all 3 Hollows and 3 Valley Days.
+- **The Sap drop swells and can burst (Rob's "oil bulb"):** it glows after 30 seconds (was 5) for the old amount, swells 45 seconds more to FULL for 3 times that, and bursts after 30 seconds FULL, losing the Sap. Numbers in balance.json `hands` (`drop_*`). Easy Hands catches it at FULL.
+- **Evenings are 25% longer (Rob):** balance.json `night`. The day keeps its length, so a plain season is 630 seconds (was 600).
+- **Nothing in Hollowmere is finished before its Lesson:** a Still Hollow's challenge and the road's lamps count only once Bink has told of them (`Wayside.told`; always with Lessons skipped). A Hollow used to melt by itself minutes before she said what one was. When the Next Chime names a Hollowmere job, that job no longer waits behind the one before it.
+- **The Almanac comes with the second note (Rob):** its Lesson never sits out the breath, and a journal page's button reads "Keep it safe" until Bink has told of the Almanac.
+- **Bink's ring follows what she asks for in Hollowmere (Rob):** once a page is open, the ring moves to the first thing to do on it (`targets["act_<page>"]`), such as "Light" on the Road or "Set up a Birdbath" on The Returning. Marked Fruit is ringed in the Satchel.
+- **Hollowmere's gold glints are out unless the Spyglass View is open (Rob):** `Hollowmere.glints_seen`. This also covers gold lights before the Spyglass is introduced.
+- **Seed Packets are explained after the first join (Rob),** at the end of the Graft Sapling Lesson.
+- **The locked drawer gives less away (Rob):** a vaguer notice and Story tab hint. The question about the underlined numbers waits for two numbered pages and no longer says how many there are.
+- **The drawer's numbers are 7, 2 and 1 (Rob),** so they make a real date. The bark page's number was 4.
+- **The Workbench number counts only what is listed (Rob):** `Sim.bench_lists`. A later page could open before an earlier one, and its schematic was counted but not shown.
+- **The Spyglass View turns to the page you choose (Rob):** Road, Hollows, Returning and Days each turn it to their own place, and other pages look at the square (`World.town_look`, `ValleyPanel.look`).
+- **New Hillside Lanterns (Rob's pick):** the ones a player sets down are stained glass in brass (`Hillside.keeper_lantern`), apart from the hillside's own iron posts.
+- **Smoother clouds, with an Ultra level (Rob):** the finest noise fades toward the horizon, where it had turned to grain. Settings > Graphics > Clouds has Low, Medium, High and Ultra. The Ultra Quality sets Ultra.
+- **The Refinery gauge's pipe goes with the gauge (Rob)** after a Prune, until the branch grows back.
+- **Ottilie's Pinboard has its own menu (Rob):** a click on the board in the glasshouse opens it (`hud.toggle_panel("pinboard")`, `PinboardPanel.open`), and so does a row on the Almanac's Story tab once the Pinboard Lesson is heard (`hud.targets["story_pinboard"]`). The Pinboard page is gone from the Hollowmere menu. The count of pairs waiting to be tied shows on the Story tab's button.
+- **Graphics driver crash (Rob, once, perhaps on the Story tab):** nothing found. The Story tab is plain 2D controls; a new check in `--only=story` opens and shuts every question 240 times and finds nothing left behind.
+
+- **Found in final testing:** the Keepsake Shelf's glint stayed out when an orchard was loaded from the main menu, and the Seasons Leaning's held season missed the longer evening. Both are put right. The `--memory` check's "panels" part reports about half an object kept each time, as 0.0.1.20 does (0.63 there, 0.77 here over 48 rounds, 0.53 over 120), with almost no memory held.
+- Tests: the Hillside walk check failed now and then because a walker stood on the spot it clicks; it now waits for them to pass. A script error ends a quick part (`--only=`) early without a FAIL, so search the logs for "SCRIPT ERROR" too.
+
 ## Pre Release Beta 0.0.1.20
 
 Windows file version 0.0.1.20.

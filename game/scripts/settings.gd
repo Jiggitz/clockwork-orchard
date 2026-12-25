@@ -19,7 +19,9 @@ const DEFAULTS := {
 
 ## The three levels of an effect that has them (Rob: Low / Medium / High for every costly piece of the world).
 const LEVELS := [["Low", "low"], ["Medium", "medium"], ["High", "high"]]
-const LEVEL := {"low": 0, "medium": 1, "high": 2}
+const LEVEL := {"low": 0, "medium": 1, "high": 2, "ultra": 3}
+## The clouds have a fourth (Rob).
+const LEVELS_ULTRA := [["Low", "low"], ["Medium", "medium"], ["High", "high"], ["Ultra", "ultra"]]
 
 ## Every option with a fixed set of answers: [what the player reads, what is kept].
 const CHOICES := {
@@ -33,7 +35,7 @@ const CHOICES := {
 	"graphics.reflections": [["Off", "off"], ["On", "on"], ["Fine", "fine"]],
 	"graphics.glass": [["Off", "off"], ["Low", "low"], ["High", "high"]],
 	"graphics.room": LEVELS, "graphics.trees": LEVELS, "graphics.grass": LEVELS, "graphics.land": LEVELS, "graphics.water": LEVELS,
-	"graphics.clouds": LEVELS, "graphics.town": LEVELS, "graphics.rain": LEVELS,
+	"graphics.clouds": LEVELS_ULTRA, "graphics.town": LEVELS, "graphics.rain": LEVELS,
 	"graphics.aa": [["Off", "off"], ["FXAA", "fxaa"], ["MSAA 2x", "msaa2"], ["MSAA 4x", "msaa4"]],
 	"graphics.particles": [["Low", "low"], ["Medium", "medium"], ["High", "high"]],
 	"gameplay.text_speed": [["Slow", "slow"], ["Normal", "normal"], ["Fast", "fast"], ["Instant", "instant"]],
@@ -64,7 +66,7 @@ const PRESETS := {
 		"rain": "high", "particles": "high", "aa": "msaa4", "render_scale": 100},
 	"ultra": {"shadows": "ultra", "ssao": true, "glow": true, "mist": true, "reflections": "fine", "shafts": true,
 		"glass": "high", "floor_light": true, "bending": true, "mirrors": true, "room": "high",
-		"trees": "high", "grass": "high", "land": "high", "water": "high", "clouds": "high", "town": "high",
+		"trees": "high", "grass": "high", "land": "high", "water": "high", "clouds": "ultra", "town": "high",
 		"rain": "high", "particles": "high", "aa": "msaa4", "render_scale": 100},
 }
 

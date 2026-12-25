@@ -194,7 +194,7 @@ func hold_season() -> bool:
 	if not can_hold_season():
 		return false
 	k.hold_year = year_index()
-	k.hold_extra = float(k.hold_extra) + float(sim.bal.season_seconds) * sim.stat("len_" + sim.season()) * float(leaning_def().hold_share)
+	k.hold_extra = float(k.hold_extra) + (sim.season_len() - season_extra()) * float(leaning_def().hold_share)
 	sim.event.emit("season_held", {"season": sim.season()})
 	return true
 

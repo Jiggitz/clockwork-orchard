@@ -74,6 +74,7 @@ func sync(at_once := false) -> void:
 func advance(dt: float) -> void:
 	_t += dt
 	sync()
+	world.town.glints_seen(world.town_view)
 	pins.advance(dt)
 	hearth.advance(dt)
 	if world.town_view and not _was_view:
@@ -320,7 +321,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			Game.sfx.tune([0, 7, 12, 16], 0.1, 0.35)
 		_:
 			return
-	if refill and hud.panel_open == "town" and ValleyPanel.tab in ["road", "hollows", "returning", "days", "pinboard"]:
+	if refill and (hud.panel_open == "pinboard" or (hud.panel_open == "town" and ValleyPanel.tab in ["road", "hollows", "returning", "days"])):
 		hud._fill_panel.call_deferred()
 
 
@@ -387,7 +388,7 @@ func click(id: String) -> void:
 func _click_pins(id: String) -> bool:
 	var pin := sim.valley.pin
 	if id == "pin":
-		_open_tab("pinboard")
+		PinboardPanel.open(hud)
 		return true
 	if id.begins_with("s:"):
 		var sid := id.trim_prefix("s:")
@@ -402,7 +403,7 @@ func _click_pins(id: String) -> bool:
 			"found":
 				world.sparks(at, GLINT)
 			"locked":
-				hud.toast(String(hud.txt.valley.secrets.drawer.locked) % pin.drawer_pages(), Hud.SOFT)
+				hud.toast(String(hud.txt.valley.secrets.drawer.locked), Hud.SOFT)
 				Game.sfx.note(3, 0.12)
 		return true
 	return false
@@ -504,7 +505,10 @@ func _build_shelf() -> void:
 	var q := QuadMesh.new()
 	q.size = Vector2(0.7, 0.7)
 	_new.mesh = q
-	_new.material_override = world.town._glint_mat
+	# (Its own copy: the town's glints are put out while the Keeper is in the glasshouse.)
+	var shine: StandardMaterial3D = world.town._glint_mat.duplicate()
+	shine.albedo_color = Color.WHITE   # (The town's may be out already when an orchard is loaded.)
+	_new.material_override = shine
 	_new.position = Vector3(0, 2.75, 0)
 	_shelf.add_child(_new)
 

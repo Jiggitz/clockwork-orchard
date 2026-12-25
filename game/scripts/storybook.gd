@@ -242,11 +242,14 @@ func found_in(q: Dictionary) -> int:
 ## A question is asked once a hint that raises it has turned up, or its answer has. A hint
 ## marked "side" belongs under the question but does not raise it: it would not make the
 ## Keeper ask, and the question's own words would give something away.
+## A question with "needs" waits for that many of them, where one alone would not show the
+## pattern the question is about.
 func asked(q: Dictionary) -> bool:
+	var n := 0
 	for h: Dictionary in q.hints:
 		if not h.get("side", false) and found(h):
-			return true
-	return answered(q)
+			n += 1
+	return n >= int(q.get("needs", 1)) or answered(q)
 
 
 ## Whether the Keeper may be pointed toward a hint not yet found. A pointer that names a

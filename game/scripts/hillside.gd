@@ -405,6 +405,148 @@ func lantern_post(p: Vector3, parent: Node3D, height := 1.9) -> Node3D:
 	return root
 
 
+# --- The keeper's own lanterns -------------------------------------------------------------
+
+## Which lantern a keeper sets down as dressing: 0 the old iron post (as the stair's own),
+## 1 stained glass in brass, 2 a sea-glass globe on a crook, 3 a ruby glass apple.
+var lantern_style := 1
+var _tints: Array[StandardMaterial3D] = []
+var _brass_mat: StandardMaterial3D
+var _halo_soft: StandardMaterial3D   ## a fainter glow, so the colored glass keeps its color
+
+
+func _tinted(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = 0.3
+	m.emission_enabled = true
+	m.emission = c
+	m.emission_energy_multiplier = 1.6
+	_tints.append(m)
+	return m
+
+
+## A lantern that is plainly the keeper's own, not one of the hillside's iron posts.
+func keeper_lantern(parent: Node3D, style: int) -> Node3D:
+	var root := Node3D.new()
+	parent.add_child(root)
+	if not _brass_mat:
+		_brass_mat = _mat(Color(0.83, 0.62, 0.27), 0.3, 0.95)
+	var st := Meshes.begin()
+	var at := Vector3(0, 2.0, 0)
+	var col := WARM
+	match style:
+		1:
+			# Stained glass: a six-sided brass lantern on a slender post with a turned foot.
+			Meshes.lathe_into(st, [Vector2(0.24, 0.0), Vector2(0.22, 0.06), Vector2(0.10, 0.12), Vector2(0.05, 0.22), Vector2(0.075, 0.3), Vector2(0.04, 0.38), Vector2(0.04, 1.0), Vector2(0.07, 1.04), Vector2(0.04, 1.08), Vector2(0.04, 1.62), Vector2(0.16, 1.7), Vector2(0.22, 1.72), Vector2(0.22, 1.76), Vector2(0, 1.76)], Transform3D.IDENTITY, 14)
+			Meshes.lathe_into(st, [Vector2(0.24, 2.26), Vector2(0.27, 2.28), Vector2(0.25, 2.32), Vector2(0.14, 2.46), Vector2(0.05, 2.52), Vector2(0.07, 2.58), Vector2(0.03, 2.64), Vector2(0, 2.72)], Transform3D.IDENTITY, 6, false)
+			var rose := Meshes.begin()
+			var teal := Meshes.begin()
+			var amber := Meshes.begin()
+			for k in 6:
+				var a := TAU * k / 6.0
+				var b := TAU * (k + 1) / 6.0
+				var p0 := Vector3(cos(a), 0, sin(a)) * 0.2
+				var p1 := Vector3(cos(b), 0, sin(b)) * 0.2
+				Meshes.tube_into(st, [p0 + Vector3(0, 1.76, 0), p0 + Vector3(0, 2.27, 0)], 0.014, 5)
+				var mid := (p0 + p1) * 0.5
+				Meshes.tube_into(st, [p0 + Vector3(0, 2.1, 0), p1 + Vector3(0, 2.1, 0)], 0.008, 4)
+				var out := mid.normalized()
+				var lower: SurfaceTool = [rose, teal][k % 2]
+				Meshes.quad(lower, p0 + Vector3(0, 1.77, 0), p1 + Vector3(0, 1.77, 0), p1 + Vector3(0, 2.1, 0), p0 + Vector3(0, 2.1, 0), out)
+				Meshes.quad(amber, p0 + Vector3(0, 2.1, 0), p1 + Vector3(0, 2.1, 0), p1 + Vector3(0, 2.26, 0), p0 + Vector3(0, 2.26, 0), out)
+			for pair: Array in [[rose, Color(0.60, 0.05, 0.13)], [teal, Color(0.04, 0.46, 0.48)], [amber, Color(0.95, 0.50, 0.08)]]:
+				var m := _tinted(pair[1])
+				m.cull_mode = BaseMaterial3D.CULL_DISABLED
+				_part(root, (pair[0] as SurfaceTool).commit(), m).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			col = Color(1.0, 0.66, 0.50)
+		2:
+			# A sea-glass globe in a brass cage, hung from a tall crook.
+			Meshes.lathe_into(st, [Vector2(0.2, 0.0), Vector2(0.17, 0.05), Vector2(0.06, 0.1), Vector2(0.04, 0.2), Vector2(0.035, 0.6)], Transform3D.IDENTITY, 12)
+			var crook: Array = [Vector3(0, 0.55, 0)]
+			for k in 15:
+				var t := k / 14.0
+				var a := PI - t * PI * 1.25
+				crook.append(Vector3(0.36 + cos(a) * 0.36, 2.5 + sin(a) * 0.36, 0))
+			crook.insert(1, Vector3(0, 2.2, 0))
+			Meshes.tube_into(st, crook, 0.032, 8)
+			var tip: Vector3 = crook[-1]
+			Meshes.lathe_into(st, [Vector2(0.0, 0.07), Vector2(0.05, 0.04), Vector2(0.05, -0.04), Vector2(0.0, -0.07)], Transform3D(Basis.IDENTITY, tip), 8)
+			at = Vector3(0.72, 1.95, 0)
+			Meshes.tube_into(st, [Vector3(0.72, 2.5, 0), at + Vector3(0, 0.3, 0)], 0.01, 5)
+			Meshes.lathe_into(st, [Vector2(0.0, 0.34), Vector2(0.05, 0.3), Vector2(0.13, 0.26), Vector2(0.11, 0.22)], Transform3D(Basis.IDENTITY, at), 12)
+			Meshes.lathe_into(st, [Vector2(0.09, -0.22), Vector2(0.1, -0.26), Vector2(0.03, -0.3), Vector2(0.0, -0.38)], Transform3D(Basis.IDENTITY, at), 12)
+			for k in 4:
+				var ring: Array = []
+				for j in 13:
+					var a := -1.15 + 2.3 * j / 12.0
+					ring.append(at + Basis(Vector3.UP, TAU * k / 4.0) * Vector3(cos(a) * 0.255, sin(a) * 0.255, 0))
+				Meshes.tube_into(st, ring, 0.009, 4)
+			var globe := SphereMesh.new()
+			globe.radius = 0.24
+			globe.height = 0.48
+			globe.radial_segments = 24
+			globe.rings = 12
+			var g := _part(root, globe, _tinted(Color(0.06, 0.55, 0.47)))
+			g.position = at
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			col = Color(0.62, 0.95, 0.84)
+		_:
+			# A ruby glass apple with a brass stalk and leaf, held up in a curled brass stand.
+			Meshes.lathe_into(st, [Vector2(0.22, 0.0), Vector2(0.2, 0.05), Vector2(0.07, 0.1), Vector2(0.04, 0.2), Vector2(0.04, 1.5), Vector2(0.06, 1.56), Vector2(0.03, 1.62)], Transform3D.IDENTITY, 12)
+			for k in 3:
+				var arm: Array = []
+				for j in 9:
+					var t := j / 8.0
+					arm.append(Basis(Vector3.UP, TAU * k / 3.0) * Vector3(0.03 + 0.3 * sin(t * PI * 0.55), 1.55 + 0.42 * t, 0))
+				Meshes.tube_into(st, arm, 0.018, 6)
+				var curl: Array = []
+				for j in 8:
+					var a := j / 7.0 * PI * 1.5
+					curl.append(Basis(Vector3.UP, TAU * k / 3.0) * Vector3(0.3 + 0.045 - cos(a) * 0.045, 1.97 + sin(a) * 0.045, 0))
+				Meshes.tube_into(st, curl, 0.012, 5)
+			at = Vector3(0, 2.02, 0)
+			Meshes.tube_into(st, [at + Vector3(0, 0.24, 0), at + Vector3(0.02, 0.34, 0), at + Vector3(0.07, 0.42, 0)], 0.014, 5)
+			var leaf := Meshes.begin()
+			var l0 := at + Vector3(0.03, 0.35, 0)
+			for sgn: float in [-1.0, 1.0]:
+				Meshes.quad(leaf, l0, l0 + Vector3(0.1, 0.07, 0.06 * sgn), l0 + Vector3(0.24, 0.05, 0), l0 + Vector3(0.12, 0.02, 0), Vector3(0, 1, 0.3 * sgn).normalized())
+			var lm := _mat(Color(0.83, 0.62, 0.27), 0.3, 0.95)
+			lm.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_part(root, leaf.commit(), lm)
+			var apple := Meshes.begin()
+			var shape: Array = []
+			for j in 19:
+				var a := -PI / 2 + PI * j / 18.0
+				# Broad shoulders, a narrower base, and a dimple where the stalk sits.
+				var r := 0.27 * pow(cos(a), 0.62) * (1.0 + 0.10 * sin(a))
+				var y := 0.30 * sin(a) - 0.045 * pow(maxf(sin(a), 0.0), 12.0) + 0.02 * pow(maxf(-sin(a), 0.0), 12.0)
+				shape.append(Vector2(r, y))
+			Meshes.lathe_into(apple, shape, Transform3D(Basis.IDENTITY, at), 32)
+			_part(root, apple.commit(), _tinted(Color(0.72, 0.04, 0.04))).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			col = Color(1.0, 0.52, 0.34)
+	_part(root, st.commit(), _brass_mat)
+	var halo := MeshInstance3D.new()
+	var hq := QuadMesh.new()
+	hq.size = Vector2(1.5, 1.5)
+	halo.mesh = hq
+	if not _halo_soft:
+		_halo_soft = _halo_mat().duplicate()
+	halo.material_override = _halo_soft
+	halo.position = at
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(halo)
+	var light := OmniLight3D.new()
+	light.light_color = col
+	light.omni_range = 8.5
+	light.omni_attenuation = 1.15
+	light.light_size = 0.15
+	light.position = at + Vector3(0, 0.02, 0)
+	root.add_child(light)
+	_lamps.append({"light": light, "phase": _rng.randf() * TAU, "base": 1.5, "halo": halo})
+	return root
+
+
 var _halo: StandardMaterial3D
 
 
@@ -444,6 +586,10 @@ func advance(dt: float) -> void:
 	# Lanterns: quiet in bright day, glowing at dusk and in winter, each flickering in its own time.
 	var base := clampf(0.3 + 0.8 * _lamp, 0.4, 4.0)
 	_glass_mat.emission_energy_multiplier = 1.4 + 1.4 * _lamp
+	if _halo_soft:
+		_halo_soft.albedo_color = Color(1, 1, 1, clampf(0.06 + 0.12 * _lamp, 0.06, 0.4))
+	for m in _tints:
+		m.emission_energy_multiplier = 0.35 + 0.5 * _lamp
 	if _halo:
 		_halo.albedo_color = Color(1, 1, 1, clampf(0.15 + 0.3 * _lamp, 0.15, 1.0))
 	# Lanterns taken down elsewhere (the tree's own) drop out of the list here.
@@ -494,9 +640,12 @@ func _make(kind: String, p: Vector3) -> Node3D:
 	add_child(root)
 	match kind:
 		"lantern":
-			var l := lantern_post(Vector3.ZERO, root, 2.3)
-			l.scale = Vector3.ONE * 1.15
-			_lamps[-1].base = 1.5
+			if lantern_style > 0:
+				keeper_lantern(root, lantern_style).scale = Vector3.ONE * 1.15
+			else:
+				var l := lantern_post(Vector3.ZERO, root, 2.3)
+				l.scale = Vector3.ONE * 1.15
+				_lamps[-1].base = 1.5
 		"windbreak":
 			var st := Meshes.begin()
 			for x in 5:

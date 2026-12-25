@@ -225,7 +225,7 @@ Plays at the very end of endings 2 to 6, after Who is waiting.
 *Ottilie, or her voice up the speaking tube in The Long Way Up, at the last moment before the credits. The brass plate from the locked drawer has slipped out of Bink's Satchel onto the snow, or the floor.*
 
 OTTILIE (worried): Where did you find that?
-OTTILIE (sad): The drawer. Of course. Seven, four, one. It was our wedding day.
+OTTILIE (sad): The drawer. Of course. Seven, two, one. It was our wedding day.
 OTTILIE (sad): Then you had better know, before you decide what you think of me.
 OTTILIE (sad): It says 'No. 1' because I did not stop at one.
 

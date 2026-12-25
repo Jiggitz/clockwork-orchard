@@ -28,10 +28,8 @@ static func head(hud: Hud) -> bool:
 			rows[1].append([t[0], t[1] + WaysidePanel.badge(hud, t[0])])
 	elif tab in ["road", "hollows", "returning", "days"]:
 		tab = "market"
-	# Ottilie's Pinboard, once there is something to pin.
-	if vl.pin.open():
-		rows[0].append(["pinboard", "Pinboard" + PinboardPanel.badge(hud)])
-	elif tab == "pinboard":
+	# (Ottilie's Pinboard is a menu of its own, opened from the board in the glasshouse.)
+	if tab == "pinboard":
 		tab = "market"
 	# The Preserving Kitchen and the Cider Press share the first row.
 	if vl.hearth.open():
@@ -45,6 +43,7 @@ static func head(hud: Hud) -> bool:
 			var id: String = t[0]
 			var b := hud.button(t[1], func() -> void:
 				tab = id
+				look(hud, id)
 				hud._fill_panel())
 			if id != tab:
 				hud.ghost(b)
@@ -54,7 +53,6 @@ static func head(hud: Hud) -> bool:
 	match tab:
 		"mending": _mending(hud)
 		"road", "hollows", "returning", "days": WaysidePanel.page(hud, tab)
-		"pinboard": PinboardPanel.page(hud)
 		"kitchen": HearthPanel.page(hud)
 		_: return true
 	return false
@@ -112,6 +110,8 @@ static func _mending(hud: Hud) -> void:
 					Game.sfx.tune([0, 5, 9], 0.07, 0.3)
 					hud._fill_panel())
 			var r := hud._row(line_label(hud, line), _have(hud, line), give)
+			if not hud.targets.has("act_mending"):
+				hud.targets["act_mending"] = give
 			var text: Label = r.get_child(0).get_child(0).get_child(1)
 			hud._live.append(func() -> void:
 				give.disabled = not vl.can_give(id, i)
@@ -156,3 +156,37 @@ static func shelf(hud: Hud) -> void:
 			hud._row(String(k.name), _speaker(hud, tv.keepsakes[k.id]), look)
 		else:
 			hud._row("An empty place", "Something you haven't done yet belongs here.")
+
+
+## Turns the Spyglass View to what a page is about: the Lamplit Road, the Still Hollows, the
+## animals' homes, or where this season's Valley Day is kept. Any other page looks at the square.
+static func look(hud: Hud, page: String) -> void:
+	var world: World = hud.world
+	if world == null or world.town == null:
+		return
+	var want := ""
+	match page:
+		"road": want = "lamp:"
+		"hollows": want = "h:"
+		"returning": want = "c:"
+		"days":
+			var day := String(hud.sim.valley.way.day_def().get("id", ""))
+			want = {"fair": "fair", "vigil": "day:bell", "lantern": "day:lantern"}.get(day, "day:g")
+	if want == "":
+		world.town_look()
+		return
+	var places: Array[Vector3] = []
+	for id: String in world.town.spots:
+		if id.begins_with(want):
+			places.append(world.town.spots[id].at)
+	if places.is_empty():
+		world.town_look()
+		return
+	var mid := Vector3.ZERO
+	for p in places:
+		mid += p
+	mid /= places.size()
+	var reach := 3.0
+	for p in places:
+		reach = maxf(reach, mid.distance_to(p))
+	world.town_look(mid, reach)

@@ -1,6 +1,6 @@
 extends Node
 ## Pictures of the glass dome from inside and out, by day, by night, in frost and in rain.
-## Run (needs a real renderer): godot --path game -- --dome=out_dir [--only=in-day,out-night] [--size=1600x900] [--quality=low]
+## Run (needs a real renderer): godot --path game -- --dome=out_dir [--only=in-day,out-night] [--size=1600x900] [--quality=low] [--clouds=0..3]
 
 var main: Node
 var world: World
@@ -8,6 +8,8 @@ var dir := ""
 
 
 func _shot(n: String, frames := 6) -> void:
+	if Game.args.has("clouds"):
+		world.cloud_quality = int(Game.args.clouds)
 	for i in frames:
 		await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, n])
@@ -43,6 +45,32 @@ func _town() -> void:
 	world.set_thaw(420.0, true)
 	for id: String in world.town._b:
 		world.town.set_stage(id, 3, true)
+
+
+var _lamps_up := false
+
+func _lamps() -> void:
+	if _lamps_up:
+		return
+	_lamps_up = true
+	for k in 4:
+		world.hillside.lantern_style = k
+		world.hillside._make("lantern", world.hillside.spots[k])
+
+
+## The Spyglass View, turned to what a Hollowmere page is about, with the turn already finished.
+func _spy(page: String) -> void:
+	world.photo = false
+	world.town_view = true
+	ValleyPanel.look(main.hud, page)
+	world._town = 1.0
+	if world._town_focus_goal.is_finite():
+		world._town_focus = world._town_focus_goal
+	else:
+		world._town_focus = Vector3.INF
+	world.town_yaw = world._town_yaw_goal
+	world.town_pitch = world._town_pitch_goal
+	world.town_dist = world._town_dist_goal
 
 
 func _dusk(d: float) -> void:
@@ -136,6 +164,33 @@ func _ready() -> void:
 			_season("autumn"); _dusk(0.75); _town(); _photo(Hollowmere.center() + Vector3(0, 2.0, 0), 20.0, 3.6, 0.30),
 		"town-winter": func() -> void:
 			_season("winter"); _dusk(0.0); _town(); _photo(Hollowmere.center() + Vector3(3, 2.0, 6), 15.0, 2.0, 0.34),
+		# The keeper's lantern options, side by side on the hillside's first walk.
+		"lamps-day": func() -> void:
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _lamps(); _photo((world.hillside.spots[1] + world.hillside.spots[2]) * 0.5 + Vector3(0, 1.7, 0), 13.0, float(Game.args.get("yaw", 5.3)), 0.12),
+		"lamps-dusk": func() -> void:
+			_season("summer"); _dusk(0.85); world.set_thaw(420.0, true); _lamps(); _photo((world.hillside.spots[1] + world.hillside.spots[2]) * 0.5 + Vector3(0, 1.7, 0), 13.0, float(Game.args.get("yaw", 5.3)), 0.12),
+		"lamp-1": func() -> void:
+			_season("summer"); _dusk(0.85); world.set_thaw(420.0, true); _lamps(); _photo(world.hillside.spots[1] + Vector3(0, 1.7, 0), 3.6, float(Game.args.get("yaw", 5.3)), 0.12),
+		"lamp-2": func() -> void:
+			_season("summer"); _dusk(0.85); world.set_thaw(420.0, true); _lamps(); _photo(world.hillside.spots[2] + Vector3(0, 1.7, 0), 3.6, float(Game.args.get("yaw", 5.3)), 0.12),
+		"lamp-3": func() -> void:
+			_season("summer"); _dusk(0.85); world.set_thaw(420.0, true); _lamps(); _photo(world.hillside.spots[3] + Vector3(0, 1.7, 0), 3.6, float(Game.args.get("yaw", 5.3)), 0.12),
+		"lamp-1-day": func() -> void:
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _lamps(); _photo(world.hillside.spots[1] + Vector3(0, 1.7, 0), 3.6, float(Game.args.get("yaw", 5.3)), 0.12),
+		"lamp-2-day": func() -> void:
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _lamps(); _photo(world.hillside.spots[2] + Vector3(0, 1.7, 0), 3.6, float(Game.args.get("yaw", 5.3)), 0.12),
+		"lamp-3-day": func() -> void:
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _lamps(); _photo(world.hillside.spots[3] + Vector3(0, 1.7, 0), 3.6, float(Game.args.get("yaw", 5.3)), 0.12),
+		"spy-road": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); _spy("road"),
+		"spy-hollows": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); _spy("hollows"),
+		"spy-returning": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); _spy("returning"),
+		"spy-days": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); _spy("days"),
+		"spy-market": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); _spy("market"),
 		# The valley, thawed to the mountains.
 		"vale-wide": func() -> void:
 			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(0.0, 8.0, 0.0), 72.0, 0.57, 0.26),

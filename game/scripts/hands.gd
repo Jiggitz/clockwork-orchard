@@ -11,7 +11,10 @@ var h: Dictionary      ## saved state, sim.s.hands
 var cfg: Dictionary    ## bal.hands
 
 # Moment-to-moment state that does not need saving.
-var drop := 0.0                 ## Sap Tap drop, 0 to 1
+const DROP_FULL := 2.0
+var drop := 0.0                 ## Sap Tap drop: 1 is ready to catch, 2 is FULL, and FULL too long bursts
+var drop_held := 0.0            ## seconds the drop has hung FULL
+var bursts := 0                 ## drops that burst since the game opened, for the view to show
 var blooms_open := 0            ## Blossoms open and ready to pick
 var _bloom_t := 0.0
 var squeak := ""                ## joint id creaking now, or ""
@@ -62,7 +65,7 @@ static func fresh() -> Dictionary:
 func keep_air() -> void:
 	h.air = {"gilded": gilded, "gilded_t": _gilded_t, "mites": mites.duplicate(true), "mite_t": _mite_t,
 		"surge": surge.duplicate(), "jam": jam, "visitor": visitor.duplicate(),
-		"drop": drop, "blooms": blooms_open, "bloom_t": _bloom_t, "squeak": squeak, "squeak_t": _squeak_t}
+		"drop": drop, "drop_held": drop_held, "blooms": blooms_open, "bloom_t": _bloom_t, "squeak": squeak, "squeak_t": _squeak_t}
 
 
 ## Picks it all up again. What only lasts seconds starts its count over, so there is a
@@ -82,6 +85,7 @@ func _wake_air() -> void:
 	jam = float(a.jam)
 	visitor = a.visitor
 	drop = float(a.drop)
+	drop_held = float(a.get("drop_held", 0.0))
 	blooms_open = int(a.blooms)
 	_bloom_t = float(a.bloom_t)
 	squeak = String(a.squeak)
@@ -134,9 +138,25 @@ func _tick_drop(dt: float) -> void:
 	if int(sim.s.rings.sap_tap) <= 0:
 		drop = 0.0
 		return
-	drop = minf(1.0, drop + dt / float(cfg.drop_seconds))
-	if easy() and drop >= 1.0:
-		pump_tap()
+	# The last sliver of each stage is rounding, so it is snapped to the whole number.
+	if drop < 1.0:
+		drop += dt / float(cfg.drop_seconds)
+		if drop > 1.0 - 0.00001:
+			drop = 1.0
+	elif drop < DROP_FULL:
+		drop += dt / float(cfg.drop_swell_seconds)
+		if drop > DROP_FULL - 0.00001:
+			drop = DROP_FULL
+	else:
+		drop_held += dt
+		if easy():
+			pump_tap()
+		elif drop_held >= float(cfg.drop_hold_seconds):
+			# Nobody caught it: the drop bursts and its Sap is lost.
+			drop = 0.0
+			drop_held = 0.0
+			if not sim.away:
+				bursts += 1
 
 
 func _tick_bloom(dt: float) -> void:
@@ -422,11 +442,18 @@ func drop_ticks() -> float:
 	return lerpf(float(cfg.drop_ticks), float(cfg.drop_ticks_full), k)
 
 
+## How many times a plain ready drop this one holds: 1 when it first glows, rising to
+## 'drop_full_mul' when it hangs FULL.
+func drop_mul() -> float:
+	return lerpf(1.0, float(cfg.drop_full_mul), clampf(drop - 1.0, 0.0, 1.0))
+
+
 func pump_tap() -> float:
 	if drop < 1.0:
 		return 0.0
+	var n := sim.potential("sap_tap") * drop_ticks() * drop_mul() * sim.stat("drop")
 	drop = 0.0
-	var n := sim.potential("sap_tap") * drop_ticks() * sim.stat("drop")
+	drop_held = 0.0
 	sim.gain("sap", n)
 	h.drops = int(h.drops) + 1
 	sim.add_craft(float(sim.bal.keeper.hand_craft.drop))

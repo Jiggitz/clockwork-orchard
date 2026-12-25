@@ -51,7 +51,8 @@
     "favors_head": "Favors",
     "moment_out": "The Thaw has reached a Stilled Moment. Look for its glint and click it.",
     "moments_out": "The Thaw has reached %d Stilled Moments. Look for their glints and click them.",
-    "keep_page": "Keep it in the Almanac"
+    "keep_page": "Keep it in the Almanac",
+    "keep_page_early": "Keep it safe"
   },
   "lessons": [
     { "id": "hello",     "title": "Winding the mainspring", "who": "bink", "stat": "always", "target": 0, "lines": [
@@ -205,7 +206,7 @@
       { "mood": "determined", "text": "Strike clean again and again, and the streak builds: every five in a row makes it ring a little louder, up to three times as strong. Every branch hums along with it. Hold too long and it jams for a moment. Let go on the music's beat for a touch more.",
         "do": [{ "at": "limb:trunk", "stat": "hands:strikes", "more": 1, "hint": "Hold the Trunk's gear down, and let go in the gold" }] }] },
     { "id": "drop", "now": true,      "title": "The Sap drop", "who": "bink", "teach": true, "stat": "rings:sap_tap", "target": 1, "lines": [
-      { "mood": "happy", "text": "See the drop swelling under the Sap Tap? When it glows, click it. A full drop is a good splash of Sap.",
+      { "mood": "happy", "text": "See the drop swelling under the Sap Tap? When it glows, click it for a good splash of Sap. If you leave it to swell, it holds three times as much, but a drop left too long will burst.",
         "do": [{ "at": "hand:drop", "stat": "hands:drops", "more": 1, "hint": "Click the drop when it glows" }] }] },
     { "id": "valve", "now": true,     "title": "The Refinery's valve", "who": "bink", "teach": true, "stat": "rings:refinery", "target": 1, "lines": [
       { "mood": "neutral", "text": "The Refinery has a valve with a pressure needle. The needle swings back and forth: click while it's in the green and the Oil runs faster for a good while. The green moves every time.",
@@ -231,7 +232,7 @@
         "do": [{ "at": "hand:surge", "stat": "hands:surges", "more": 1, "hint": "Click the branch the cold is gathering on" }] }] },
     { "id": "skies",     "now": true, "title": "Skies and Marks", "who": "bink", "teach": true, "stat": "skies_seen", "target": 1, "lines": [
       { "mood": "happy", "text": "The sky's changing! Weather hasn't come over the glass since the Stillness. Each spell changes one thing for a while.", "look": "sky" },
-      { "mood": "neutral", "text": "Fruit caught under a special sky gets a Mark, and Marks make it worth far more. Marked Fruit goes in my Satchel. Here's one to start you off.", "look": "medal:satchel" }] },
+      { "mood": "neutral", "text": "Fruit caught under a special sky gets a Mark, and Marks make it worth far more. Marked Fruit goes in my Satchel. Here's one to start you off.", "look": "item:marked" }] },
     { "id": "seeds",     "now": true, "title": "Seed Packets", "who": "bink", "teach": true, "stat": "items:seed_packet", "target": 1, "lines": [
       { "mood": "happy", "text": "Ooh, a Seed Packet! Ottilie kept these in a tin. It holds a cutting from one of Aldous's old trees, though you never know which kind until you open it.", "look": "item:seed_packet" },
       { "mood": "neutral", "text": "Cuttings are for grafting, on the Grafting Bench beside the Graft Sapling. The Sapling takes root after your first Prune, and the packet waits in my Satchel until you want it. It won't spoil, I promise.", "look": "item:seed_packet" }] },
@@ -255,7 +256,9 @@
         { "mood": "neutral", "text": "It already has a bud. Do you see it? A Graft Bud swells every fifteen minutes. Pick it.", "do": [ { "at": "bud", "stat": "orchard:buds", "more": 1, "hint": "Pick the Graft Bud" } ] },
         { "mood": "neutral", "text": "Her notes say Aldous taught her to graft. Two cuttings, bound tight, and sometimes they grow into something neither one was.", "look": "sapling" },
         { "mood": "happy", "text": "I laid out a pair on the Grafting Bench. Join them and see if they take.", "do": [ { "at": "medal:orchard", "until": "panel:orchard", "hint": "Open the Graft Sapling" }, { "at": "join", "stat": "orchard:joins", "more": 1, "hint": "Join the two cuttings" } ] },
-        { "mood": "happy", "text": "Whatever takes will stay through every Prune: a hybrid trait, or each cutting grown a little stronger. One join per Prune, so choose your pairs well.", "look": "sapling" }
+        { "mood": "happy", "text": "Whatever takes will stay through every Prune: a hybrid trait, or each cutting grown a little stronger. One join per Prune, so choose your pairs well.", "look": "sapling" },
+        { "mood": "happy", "text": "One more thing, {name}. Seed Packets hold cuttings too, one in every packet.", "look": "item:seed_packet" },
+        { "mood": "happy", "text": "Open your Seed Packets in my Satchel, and the cuttings will be waiting on the Grafting Bench for your next join.", "look": "item:seed_packet" }
       ]
     },
     {
@@ -377,7 +380,7 @@
   "pages": {
     "note":   { "mood": "determined", "title": "The note on the bench", "body": "{name},\n\nKeep it growing. Whatever happens, keep it growing. One tree holds the frost back; an orchard could push it home. I'll explain when I can.\n\nBink knows where the Oil is.\n\nO.V.\n\n(The bottom of the page is torn away.)" },
     "summer": { "mood": "worried", "title": "A good year", "body": "Eleventh harvest without a frost. They rang the bells again. Marrow sent honey.\n\nNobody asks how. I wish someone would ask how.\n\n(In the bottom corner she has written a 7 and underlined it.)" },
-    "bark":   { "mood": "sad", "title": "Tucked in the bark", "body": "It will hurt to cut it back. Do it anyway.\n\nAldous used to say a tree that is never pruned is only a very slow way of falling over.\n\n(In the bottom corner she has written a 4 and underlined it.)" },
+    "bark":   { "mood": "sad", "title": "Tucked in the bark", "body": "It will hurt to cut it back. Do it anyway.\n\nAldous used to say a tree that is never pruned is only a very slow way of falling over.\n\n(In the bottom corner she has written a 2 and underlined it.)" },
     "hatch":  { "mood": "determined", "title": "Half a page, scorched", "body": "The ticking below is louder tonight. I have told Bink not to worry, and Bink has told me the same.\n\nIf the valley greens, then it is working, and I was right to go down to the Works.\n\n(In the corner that is left she has written a 1 and underlined it.)" },
     "frost_print": { "mood": "worried", "title": "Sketched from the frosted glass", "body": "(Not Ottilie's hand. Yours, the morning after: a three-toed print, longer than your forearm, pressed into the frost on the glasshouse roof.)\n\nBink won't look at it. When you ask what bird walks like that, Bink says, very quietly, \"Not one of ours.\"" },
     "stray_corner": {"mood": "worried", "title": "A torn corner, found in the Stillberry", "body": "(Ottilie's hand, the ink gone brown. Only a corner, torn from a larger page, and cold to the touch.)\n\n...and in all those summers I never once asked where a winter goes when it does not come.\n\nBink reads it twice, then looks up at the Trunk for a long time."}
@@ -968,11 +971,11 @@
       },
       "drawer": {
         "hint": "A locked drawer",
-        "locked": "The drawer has a lock with three wheels. Ottilie underlined one number on each of three journal pages, and you have found %d of them.",
+        "locked": "The drawer has a lock with three wheels, and it won't budge. Ottilie must have kept the numbers somewhere.",
         "found": {
           "who": "bink",
           "mood": "happy",
-          "text": "Summer, bark, hatch. Seven, four, one. It's open! There's a Music Box in here, and a little book of receipts. Lamp oil, every week, for years. I'm pinning this to the board."
+          "text": "Summer, bark, hatch. Seven, two, one. It's open! There's a Music Box in here, and a little book of receipts. Lamp oil, every week, for years. I'm pinning this to the board."
         }
       }
     },
@@ -1070,6 +1073,9 @@
     "recap_latest": "Show only the latest",
     "questions_head": "Open Questions",
     "questions_note": "The questions are Bink's. Open one to read every hint you have found for it.",
+    "pin_head": "Ottilie's Pinboard",
+    "pin_note": "Clues are tied together at the Pinboard. What Bink works out there is filed here, under its question.",
+    "pin_open": "Open the Pinboard",
     "count": "%d open, %d answered",
     "found": "%d of %d hints found.",
     "new_one": "There is one new thing to read.",
@@ -1308,7 +1314,8 @@
       },
       {
         "id": "numbers",
-        "ask": "Why did Ottilie underline a number on three of her pages?",
+        "ask": "Why did Ottilie underline a number in the corner of her pages?",
+        "needs": 2,
         "hints": [
           {
             "ref": "page:summer:2",
@@ -1325,7 +1332,7 @@
         ],
         "answer": {
           "when": "secret:drawer",
-          "text": "The numbers open the three-wheel lock on the drawer: seven, four, one. Inside were a Music Box and a book of receipts for lamp oil, one flask every week for years. That leaves a worse question."
+          "text": "The numbers open the three-wheel lock on the drawer: seven, two, one. Inside were a Music Box and a book of receipts for lamp oil, one flask every week for years. That leaves a worse question."
         }
       },
       {
@@ -1496,7 +1503,7 @@
           },
           {
             "ref": "secret:drawer",
-            "hint": "Three underlined numbers open the locked drawer.",
+            "hint": "The locked drawer needs three numbers.",
             "after": "lesson:pinboard"
           },
           {
