@@ -461,9 +461,10 @@ func _next_season() -> void:
 	event.emit("season", {"season": season()})
 
 
-## At the turn of the Year, winter gives ground for every Thaw Ring opened since.
+## At the turn of the Year, winter gives ground if a Thaw Ring has earned it.
 func _new_year_winter() -> void:
-	var to := clampi(int(s.thaw), 0, bal.winter.steps.size() - 1)
+	# One step a Year at most, so an orchard that is behind catches up a Year at a time.
+	var to := mini(clampi(int(s.thaw), 0, bal.winter.steps.size() - 1), winter_step() + 1)
 	if to > winter_step():
 		s.winter_step = to
 		event.emit("winter_step", {"step": to})

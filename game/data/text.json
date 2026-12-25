@@ -318,9 +318,9 @@
     {
       "id": "short_winter2", "now": true, "title": "Half a winter", "who": "bink", "stat": "winter_step", "target": 2,
       "lines": [
-        { "mood": "neutral", "text": "Winter has given up more of the Season Clock, {name}. It is half the season it was when you came.", "look": "year" },
+        { "mood": "neutral", "text": "Winter has given up more of the Season Clock, {name}. It's half the season it was when you came.", "look": "year" },
         { "mood": "worried", "text": "I ought to be pleased, and mostly I am. But a tree is supposed to rest. Four seasons are slowly turning into three, and nobody decided that they should." },
-        { "mood": "worried", "text": "I keep wondering where the cold goes when we push it back. It has to go somewhere, {name}. I've written that down in the Almanac." }
+        { "mood": "worried", "text": "I keep wondering where the cold goes when we push it back. It has to go somewhere, {name}. I've written that down in the Almanac.", "look": "tab:story" }
       ]
     },
     {
@@ -334,7 +334,7 @@
       "id": "short_winter4", "now": true, "title": "The last frost", "who": "bink", "stat": "winter_step", "target": 4,
       "lines": [
         { "mood": "worried", "text": "Look at the Season Clock. Winter is a sliver now, a last frost that is over almost before it starts.", "look": "year" },
-        { "mood": "determined", "text": "The tree will not let it shrink any further, and I'm glad. A Year with no winter in it at all is not a Year I want to keep, {name}." }
+        { "mood": "determined", "text": "The tree won't let it shrink any further, and I'm glad. A Year with no winter in it at all isn't a Year I want to keep, {name}." }
       ]
     },
     {
@@ -1204,7 +1204,7 @@
       },
       {
         "when": "winter_step>=1",
-        "text": "When the next Year began, winter's wedge on the Season Clock was narrower. The Thaw is pushing the cold back, and the other seasons have grown to fill the space. I was pleased. I am also keeping an eye on it."
+        "text": "When the next Year began, winter's wedge on the Season Clock was narrower. The Thaw is pushing the cold back, and the other seasons have grown to fill the space. I was pleased. I'm keeping an eye on it all the same."
       },
       {
         "when": "hands:visitors>=1",
@@ -1451,7 +1451,7 @@
           },
           {
             "ref": "lesson:short_winter:1",
-            "hint": "Watch the Season Clock when a new Year begins after a Thaw Ring opens.",
+            "hint": "After a Thaw Ring opens, watch the Season Clock when the next Year begins.",
             "after": "thaw>=1"
           },
           {

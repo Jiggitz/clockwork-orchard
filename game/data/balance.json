@@ -401,7 +401,7 @@
       { "id": "dry",    "name": "A Dry Year",       "hard": 0, "fx": { "oil": 1.25, "sap": 0.9 },
         "text": "Clear skies and a hot Refinery. Oil +25%, Sap -10%." },
       { "id": "summer", "name": "A Long Summer",    "hard": 0, "fx": { "len_summer": 1.3, "len_winter": 0.75 },
-        "text": "Summer runs 30% longer, and winter is a quarter shorter." },
+        "text": "Summer runs 30% longer, and winter passes in a quarter less time." },
       { "id": "heavy",  "name": "A Heavy Autumn",   "hard": 0, "fx": { "fruit": 1.25, "blossoms": 0.9 },
         "text": "The boughs bend. Fruit +25%, Blossoms -10%." },
       { "id": "windy",  "name": "A Windy Year",     "hard": 1, "sky": "wind", "fx": { "zone": 0.75, "blossoms": 1.15 },

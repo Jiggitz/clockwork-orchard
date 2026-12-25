@@ -3379,7 +3379,13 @@ func check_winter_rules() -> void:
 	check("a save from before has a full winter until its Year turns", sim.winter_step() == 0)
 	sim.s.season = 3
 	sim._next_season()
-	check("then it takes up every step its Thaw Rings have earned", sim.winter_step() == 2)
+	check("then it catches up one step a Year", sim.winter_step() == 1)
+	sim.s.season = 3
+	sim._next_season()
+	check("until it has every step its Thaw Rings have earned", sim.winter_step() == 2)
+	sim.s.season = 3
+	sim._next_season()
+	check("and no more than that", sim.winter_step() == 2)
 	# The floor, with everything that shortens winter at once.
 	sim.s.winter_step = steps.size() - 1
 	sim.fx["len_winter"] = 0.1
