@@ -4127,7 +4127,7 @@ func check_strays_rules() -> void:
 	sim.s.thaw = 1
 	sim.s.prunes = int(cfg.need_prunes) - 1
 	sim.tick(0.1)
-	check("nor before the third Prune", int(cfg.need_prunes) == 3 and sy.st.knots.is_empty() and not sy.open())
+	check("nor before the second Prune", int(cfg.need_prunes) == 2 and sy.st.knots.is_empty() and not sy.open())
 	sim.s.prunes = int(cfg.need_prunes)
 	sim.tick(0.1)
 	check("the first Knot opens at Trunk Ring 30", sy.st.knots.size() == 1 and sy.st.knots[0].id == "" and not sy.st.knots[0].ask)
@@ -4135,9 +4135,37 @@ func check_strays_rules() -> void:
 	check("the first Stray sprouts by itself", sy.st.knots[0].id != "" and int(sy.st.found) == 1 and sim.stat_of("strays:found") == 1.0)
 	var first: String = sy.st.knots[0].id
 	check("it is a gentle one", bool(sy.kind(first).get("wild", false)) and not sy.grown(first) and sy.fx().is_empty())
+	# One new Stray a Prune, and no more than one in a clock Year (Rob, 0.0.1.22).
+	sim.s.rings.trunk = 45
+	sim.tick(0.1)
+	check("the second Prune brings one Stray and one Knot, however tall the Trunk", sy.st.knots.size() == 1 and sy.new_allowed() == 1 and not sy.can_new())
+	sim.s.prunes = int(cfg.need_prunes) + 1
+	sim.tick(0.1)
+	check("the next Prune opens a Knot for one more", sy.st.knots.size() == 2 and sy.new_allowed() == 2)
+	sim.tick(float(cfg.wild_wait) + 1.0)
+	check("which does not sprout in the same clock Year", sy.st.knots[1].id == "" and int(sy.st.found) == 1)
+	sim.s.seasons_seen = int(sim.s.seasons_seen) + 4
+	sim.tick(float(cfg.wild_wait) + 1.0)
+	check("and does in the next", sy.st.knots[1].id != "" and int(sy.st.found) == 2 and sy.st.knots.size() == 2)
+	var late: String = sy.st.knots[1].id
+	sim.s.season = 2
+	sim.s.season_t = 1.0
+	sy.st.knots[1].grown = 0.999
+	var had := int(sy.st.fruit.get(late, 0))
+	sim.tick(sy.grow_time() * 0.01)
+	check("a Stray that comes of age in autumn bears its first fruit that autumn", sy.grown(late) and (not sy.kind(late).has("fruit") or int(sy.st.fruit.get(late, 0)) > had))
+	sy.st.fruit = {}
+	sim.s.season = 0
+	sim.s.season_t = 1.0
+	# The rest tries each Stray's own rules, with Prunes enough behind the Keeper.
+	sy.st.knots.resize(1)
+	sy.st.found = 1
+	sy.st.new_year = -1
+	sim.s.prunes = 20
+	sim.s.rings.trunk = 35
 	sy.st.knots[0].id = "lantern_plum"
 	sy.st.book = ["lantern_plum"]
-	sim.tick(float(cfg.grow_seconds) + 1.0)
+	sim.tick(sy.grow_time() + 1.0)
 	check("it grows up and then helps", sy.grown("lantern_plum") and is_equal_approx(sim.stat("evening") / sim.skies.mul("evening"), 1.08))
 	# the Lantern Plum holds the frost off in the evening
 	sim.s.season = 3
@@ -4152,12 +4180,14 @@ func check_strays_rules() -> void:
 	check("the second Knot opens at Ring 40, and the tree fills it", sy.st.knots.size() == 2 and not sy.st.knots[1].ask)
 	for i in 3:
 		sim.event.emit("marked", {"marks": ["rain"], "first": false})
+	sy.st.new_year = -1
 	sim.tick(0.1)
 	check("three Rain-kissed Fruit bring the Rainglass Pear", sy.st.knots[1].id == "rainglass_pear" and "rainglass_pear" in sy.st.book)
 	sim.event.emit("mite_gone", {"branch": "sap_tap"})
 	sim.tick(0.1)
 	check("a Bitter Stray waits for a free Knot", "magpie_thorn" in sy.st.ready and not sy.on_tree("magpie_thorn"))
 	sim.s.rings.trunk = 52
+	sy.st.new_year = -1
 	sim.tick(0.1)
 	sim.tick(0.1)
 	check("and takes the third Knot", sy.st.knots.size() == 3 and sy.st.knots[2].id == "magpie_thorn" and int(sy.st.bitter) == 1)
@@ -4241,7 +4271,7 @@ func check_strays_rules() -> void:
 	old.tick(0.1)
 	# (A thing an older save has never been told of takes its turn in the line: tests/pace.gd.)
 	old.tick(0.1)
-	check("an older save picks up its Knots, once their turn in the line has come", old.strays.st.knots.size() == 2)
+	check("an older save picks up its first Knot, once its turn in the line has come", old.strays.st.knots.size() == 1)
 
 
 func check_strays_page(sim: Sim, hud: Hud) -> void:

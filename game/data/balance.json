@@ -433,9 +433,9 @@
     "bind_slots": 3, "bind_mul": 1.5
   },
   "strays": {
-    "_note": "Strays, docs/strays.md. Knots open at these Trunk Rings once the first Thaw Ring is reached and the third Prune is done. Seconds unless named.",
-    "need_thaw": 1, "need_prunes": 3, "knots": [30, 40, 50, 60],
-    "first_wait": 20, "wild_wait": 240, "choose_wait": 300, "grow_seconds": 150,
+    "_note": "Strays, docs/strays.md. Knots open at these Trunk Rings once the first Thaw Ring is reached and the second Prune is done. Each Prune from then on allows one more new Stray, at most one a clock Year (Strays.can_new). Seconds unless named.",
+    "need_thaw": 1, "need_prunes": 2, "knots": [30, 40, 50, 60],
+    "first_wait": 20, "wild_wait": 240, "choose_wait": 300, "grow_years": 0.5,
     "cap": 1.25, "floor": 0.5, "bears": 2, "harlequin_bears": 3, "fruit_max": 6, "sell_ticks": 120,
     "magpie_share": 0.05, "magpie_back": 1.5, "cinder_oil": 0.03, "rain_longer": 1.5, "spin_full": 40,
     "sorts": { "sweet": "Sweet", "sharp": "Sharp", "bitter": "Bitter" },
