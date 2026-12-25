@@ -1402,7 +1402,7 @@ func favor_made(f: Dictionary) -> float:
 
 
 func favor_open(f: Dictionary) -> bool:
-	return int(s.thaw) >= int(f.need_thaw) and roots_tier(f.who) >= int(f.get("need_tier", 0)) and (not f.has("need_favor") or f.need_favor in s.favors)
+	return met(String(f.who)) and int(s.thaw) >= int(f.need_thaw) and roots_tier(f.who) >= int(f.get("need_tier", 0)) and (not f.has("need_favor") or f.need_favor in s.favors)
 
 
 # --- The Ledger and its Tempo ------------------------------------------------
@@ -1509,13 +1509,22 @@ func answer(talk: String, reply: Dictionary) -> void:
 	valley.hearth.answered(reply)
 
 
-## Roots only ever grow.
+## Has this person introduced themselves yet? Their first talk carries their own name
+## ("marrow"). Nothing of theirs is asked of the Keeper before it: no Favor, no gift, no
+## word about Roots (Rob, 0.0.1.21: "Make sure introductions happen before character quests
+## become available"). A new person needs only a first talk named after them.
+func met(who: String) -> bool:
+	return who == "bink" or who in s.lessons
+
+
+## Roots only ever grow. (What grows before a person is met is kept, and said nothing of.)
 func grow_roots(who: String, n: int) -> void:
 	if n <= 0:
 		return
 	var was := roots_tier(who)
 	s.roots[who] = int(s.roots.get(who, 0)) + roundi(n * float(tp.roots))
-	event.emit("roots", {"who": who, "tier": roots_tier(who), "new_tier": roots_tier(who) > was})
+	if met(who):
+		event.emit("roots", {"who": who, "tier": roots_tier(who), "new_tier": roots_tier(who) > was})
 
 
 ## 0 before Budding, then 1 for Budding, 2 for Rooted.
