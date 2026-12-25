@@ -2455,7 +2455,8 @@ func _clear_spot(want: Vector2, size: Vector2) -> Vector2:
 	spots.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(want) < b.distance_squared_to(want))
 	for at in spots:
 		if is_clear.call(at):
-			if _spot == Vector2.INF or not is_clear.call(_spot) or _spot.distance_to(want) > at.distance_to(want) + 60.0:
+			# (The spot kept from a shorter line may not hold a taller one whole.)
+			if _spot == Vector2.INF or _spot.x > room.x or _spot.y > room.y or not is_clear.call(_spot) or _spot.distance_to(want) > at.distance_to(want) + 60.0:
 				_spot = at
 			return _spot
 	# Nowhere is clear (a small window at a large UI scale): where it covers the least.

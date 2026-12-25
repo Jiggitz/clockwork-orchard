@@ -161,7 +161,7 @@ static func fruit_section(hud: Hud) -> void:
 			box.add_child(hud.ghost(hud.button("Enter at the Fair", func() -> void:
 				tw.enter_fair(i)
 				hud._fill_panel())))
-		var p := hud._row("Brass Apple: " + sim.skies.marks_name(f.marks), "Worth ×%s%s" % [Sim.fmt(sim.skies.value(f.marks)), ", sealed" if f.sealed else ""])
+		var p := hud._row("Fruit: " + sim.skies.marks_name(f.marks), "Worth ×%s%s" % [Sim.fmt(sim.skies.value(f.marks)), ", sealed" if f.sealed else ""])
 		(p.get_child(0).get_child(0) as VBoxContainer).add_child(box)
 		# The newest one is what Bink rings when she tells of Marked Fruit ("item:marked").
 		hud.targets["item_marked"] = p

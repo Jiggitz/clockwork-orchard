@@ -479,7 +479,8 @@ func check_tutor(sim: Sim, hud: Hud) -> void:
 	hud.lesson_gap = 0.0
 	hud._queue.clear()
 	await clear_popups()
-	# The story keeps pace: Marrow's arrival is held until the first Prune has been talked over.
+	# Marrow introduces himself with the first Thaw Ring, whether or not the first Prune has
+	# been talked over (Rob, 0.0.1.21): his talk is held by nothing.
 	var heard_before: Array = sim.s.lessons.duplicate()
 	for id: String in ["pruned", "thaw", "marrow"]:
 		sim.s.lessons.erase(id)
@@ -487,11 +488,7 @@ func check_tutor(sim: Sim, hud: Hud) -> void:
 	hud._seen["pruned"] = true
 	sim.s.pace.due.clear()
 	hud._check_lessons()
-	check("Marrow's arrival is held while the first Prune is not talked over", not hud._seen.has("marrow") and hud._seen.has("thaw") and BinkHints.due(sim).any(func(d: Dictionary) -> bool: return d.id == "pace_first_prune" and d.tier == BinkHints.SOON))
-	sim.s.lessons.append("pruned")
-	sim.pace.tick(float(sim.bal.pace.slow_most) + 1.0)  # the story's waits count time actually played
-	hud._check_lessons()
-	check("and comes once it is", hud._seen.has("marrow") and hud._seen.has("thaw"))
+	check("Marrow's arrival is not held while the first Prune is not talked over", hud._seen.has("marrow") and hud._seen.has("thaw") and sim.pace.held().is_empty())
 	hud._queue.clear()
 	for id: String in heard_before:
 		if not id in sim.s.lessons:
@@ -1962,6 +1959,8 @@ func check_main_menu() -> void:
 					jerk[b] = maxf(jerk.get(b, 0.0), absf(v - float(pace[b])))
 				pace[b] = v
 			was[b] = q
+	if stage == "air":
+		leaps -= 1   # the watch ended in mid-leap, so that one has no landing to judge
 	var worst: String = jerk.keys().reduce(func(a: String, b: String) -> String: return a if jerk[a] > jerk[b] else b)
 	var trunk := maxf(maxf(jerk.hips, jerk.spine), maxf(jerk.chest, jerk.head))
 	check("Bink moves smoothly: no part starts or stops with a jolt (body and head %.3f; sharpest %s, %.3f)" % [trunk, worst, jerk[worst]], trunk < 0.03 and jerk[worst] < 0.6)
@@ -3242,6 +3241,10 @@ func check_valley(sim: Sim, world: World, hud: Hud) -> void:
 	check("Bink's Lessons cover the spyglass, mending and the shelf", ["spyglass", "mending", "shelf"].all(func(id: String) -> bool: return Game.text.lessons.any(func(l: Dictionary) -> bool: return l.id == id)))
 	check("the spyglass Lesson is due once a moment is in reach", sim.stat_of("spyglass_ready") == 1.0 and sim.stat_of("mending_ready") == 0.0 and sim.stat_of("keepsakes") == 0.0)
 	hud.refresh()
+	check("Hollowmere's medallion waits until Marrow has introduced himself", not hud.medals.town.b.visible)
+	# (This orchard was jumped forward: in play his talk comes with the first Thaw Ring.)
+	sim.s.lessons.append("marrow")
+	hud.refresh()
 	check("and the Hollowmere medallion counts it", hud.medals.town.b.visible and hud.medals.town.badge.visible)
 	var before := float(sim.s["yield"].blossoms)
 	hud.toggle_panel("town")
@@ -3920,6 +3923,8 @@ func check_hearth_rules() -> void:
 	var pennies := int(sim.town.t.pennies)
 	check("a good sells for its price", h.sell("jam") == h.price("jam") and int(sim.town.t.pennies) == pennies + h.price("jam") and h.held("jam") == 0 and h.sell("jam") == 0)
 	roots = int(sim.s.roots.get("marrow", 0))
+	check("nothing can be given to someone who has not introduced himself", not "marrow" in sim.s.lessons and h.gift("marrow", "ice_cider") == "" and h.held("ice_cider") == 1)
+	sim.s.lessons.append("marrow")
 	check("an ordinary gift is thanked", h.gift("marrow", "ice_cider") == "thanks" and int(sim.s.roots.get("marrow", 0)) == roots + int(h.cfg.gift_roots) and not h.favorite_found("marrow"))
 	check("one gift at a time", not h.can_gift("marrow") and h.gift("marrow", "frosted_preserves") == "")
 	sim.tick(float(h.cfg.gift_wait) + 1.0)
@@ -4725,6 +4730,7 @@ func check_pacing(_sim: Sim, world: World, hud: Hud) -> void:
 	e.gain("oil", 1.0e6)
 	e.s.thaw = 1
 	e.grow_roots("marrow", 4)
+	e.s.lessons.append("marrow")
 	e._check_progress()
 	var fv: Dictionary = e.bal.favors[0]
 	check("Oil made before Marrow asked doesn't count", not "marrow_oil" in e.s.favors and e.favor_made(fv) == 0.0 and e.favor_target(fv) >= float(fv.least))
@@ -4760,7 +4766,7 @@ func check_pacing(_sim: Sim, world: World, hud: Hud) -> void:
 	check("after 3 Prunes only the Rings below 20 cost more", is_equal_approx(rg0.regrow_mul(), 1.3) and rg0.ring_cost("trunk", 4).gears > span and rg0.ring_cost("trunk", 4).gears < span * 1.3)
 	rg0.s.rings.trunk = 25
 	var same25: bool = rg0.ring_cost("trunk").gears == ring25
-	rg0.s.rings.trunk = 0
+	rg0.s.rings.trunk = 1   # where a new Trunk starts, and where ring1 was priced
 	check("and a low Ring costs 30% more", same25 and absf(float(rg0.ring_cost("trunk").gears) - ring1 * 1.3) <= 2.0)
 	rg0.s.prunes = 40
 	check("the rise stops after 10 Prunes", is_equal_approx(rg0.regrow_mul(), 2.0))

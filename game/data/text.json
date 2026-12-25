@@ -31,7 +31,7 @@
   },
   "demo_end": {
     "title": "Congratulations!",
-    "text": ["You have reached the end of %s.", "Feel free to continue playing, building, exploring and unlocking achievements.", "The story ends here for now. We hope you'll join us in the full version to see what happens next.", "Thank you!"],
+    "text": ["You have reached the end of %s.", "Feel free to continue playing, building, exploring and finding Hallmarks.", "The story ends here for now. We hope you'll join us in the full version to see what happens next.", "Thank you!"],
     "button": "Keep playing"
   },
   "almanac": {
