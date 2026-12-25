@@ -17,6 +17,13 @@
   "feed_share": { "gears": 0.5, "sap": 0.8, "oil": 0.75 },
   "tend": { "base": 1.0, "ticks_worth": 0.6 },
   "oiling": { "mul": 2.0, "seconds": 60, "cost_base": 15, "cost_ticks": 25 },
+  "winter": {
+    "_note": "Winter gives ground as the valley thaws. 'steps' is winter's share of a plain season after each Thaw Ring (the other three seasons grow to fit, so a Year keeps its length). Winter never passes in under 'least_seconds', its dusk keeps 'least_dusk' seconds where it can, and frost, Rust Mites and the surge come quicker by (1 / share) to the power 'haste'.",
+    "steps": [1.0, 0.75, 0.5, 0.25, 0.15],
+    "least_seconds": 60,
+    "least_dusk": 40,
+    "haste": 0.6
+  },
   "frost": { "seconds_to_freeze": 250, "slow_at_full": 0.5, "spring_melt_seconds": 400 },
   "sluice": { "use": 3, "oil": 1.6 },
   "falling_fruit": { "every": 7, "ticks_worth": 40, "golden_chance": 0.04, "golden_guarantee": 24, "floor_seconds": 5 },
@@ -107,7 +114,7 @@
     { "id": "early_spring",  "style": "Seasons",  "name": "Early Spring",    "cost": 5, "fx": { "len_spring": 1.4, "branch_cost": 0.9 }, "text": "Spring lasts 40% longer, and Rings cost 10% less." },
     { "id": "long_autumn",   "style": "Seasons",  "name": "Long Autumn",     "cost": 8, "fx": { "len_autumn": 1.4, "fruit": 1.2 }, "text": "Autumn lasts 40% longer, with 20% more Fruit." },
     { "id": "heavy_bough",   "style": "Seasons",  "name": "Heavy Bough",     "cost": 8, "fx": { "fruit": 1.4 },          "text": "+40% Fruit." },
-    { "id": "short_winter",  "style": "Seasons",  "name": "Short Winter",    "cost": 5, "fx": { "len_winter": 0.6 },     "text": "Winter is 40% shorter." },
+    { "id": "short_winter",  "style": "Seasons",  "name": "Short Winter",    "cost": 5, "fx": { "len_winter": 0.6 },     "text": "Winter passes in 40% less time." },
     { "id": "ember_heart",   "style": "Warmth",   "name": "Ember Heart",     "cost": 5, "fx": { "warmth": 1.5 },         "text": "+50% Warmth, so the Thaw spreads sooner." },
     { "id": "lined_bark",    "style": "Warmth",   "name": "Lined Bark",      "cost": 5, "fx": { "frost": 0.5, "winter_out": 1.25 }, "text": "Frost creeps in half as fast, and winter slows you less." },
     { "id": "banked_coals",  "style": "Warmth",   "name": "Banked Coals",    "cost": 5, "fx": { "start_rings": 5 },      "text": "Your tree regrows with 5 extra Trunk Rings." },
@@ -130,7 +137,7 @@
     {"id": "warmth", "branch": "Gardening", "name": "Sunward", "ranks": 5, "stat": "warmth", "per": 0.07, "say": "The Thaw spreads {p}% faster"},
     {"id": "grafting", "branch": "Gardening", "name": "Grafting Knife", "ranks": 3, "stat": "blossoms", "per": 0.12, "needs": "fruit", "at": 2, "say": "The Bloom opens {p}% more Blossoms"},
     {"id": "harvest_moon", "branch": "Gardening", "name": "Harvest Moon", "ranks": 3, "stat": "len_autumn", "per": 0.09, "needs": "fruit", "at": 2, "say": "Autumn lasts {p}% longer"},
-    {"id": "cold_frame", "branch": "Gardening", "name": "Cold Frame", "ranks": 3, "stat": "len_winter", "per": -0.06, "needs": "warmth", "at": 2, "say": "Winter is {p}% shorter"},
+    {"id": "cold_frame", "branch": "Gardening", "name": "Cold Frame", "ranks": 3, "stat": "len_winter", "per": -0.06, "needs": "warmth", "at": 2, "say": "Winter passes in {p}% less time"},
     {"id": "pruning", "branch": "Gardening", "name": "Pruning Shears", "ranks": 3, "stat": "branch_cost", "per": -0.04, "needs": "warmth", "at": 2, "say": "Every branch's Rings cost {p}% less"},
     {"id": "pollen_brush", "branch": "Gardening", "name": "Pollen Brush", "ranks": 2, "stat": "fruit", "per": 0.08, "needs": "grafting", "at": 2, "say": "The Bloom's Blossoms ripen into a further {p}% more Fruit"},
     {"id": "long_summer", "branch": "Gardening", "name": "Long Summer", "ranks": 2, "stat": "len_summer", "per": 0.08, "needs": "harvest_moon", "at": 2, "say": "Summer, when the Bloom opens most, lasts {p}% longer"},
@@ -152,7 +159,7 @@
     {"id": "copper_kettle", "branch": "Wardcraft", "name": "Copper Kettle", "ranks": 3, "stat": "oil", "per": 0.12, "needs": "frost", "at": 2, "say": "The Refinery cooks {p}% more Oil"},
     {"id": "bellows", "branch": "Wardcraft", "name": "Stove Bellows", "ranks": 3, "stat": "winter_out", "per": 0.06, "needs": "winter", "at": 2, "say": "Winter slows your branches a further {p}% less"},
     {"id": "ember_sap", "branch": "Wardcraft", "name": "Ember Sap", "ranks": 3, "stat": "warmth", "per": 0.12, "needs": "winter", "at": 2, "say": "The Thaw spreads a further {p}% faster"},
-    {"id": "lamplighter", "branch": "Wardcraft", "name": "Lamplighter", "ranks": 2, "stat": "len_winter", "per": -0.04, "needs": "ward_lantern", "at": 2, "say": "Winter is {p}% shorter"},
+    {"id": "lamplighter", "branch": "Wardcraft", "name": "Lamplighter", "ranks": 2, "stat": "len_winter", "per": -0.04, "needs": "ward_lantern", "at": 2, "say": "Winter passes in {p}% less time"},
     {"id": "warming_pan", "branch": "Wardcraft", "name": "Warming Pan", "ranks": 2, "stat": "sap", "per": 0.08, "needs": "copper_kettle", "at": 2, "say": "The Sap Tap draws {p}% more Sap"},
     {"id": "banked_fire", "branch": "Wardcraft", "name": "Banked Fire", "ranks": 2, "stat": "winter_out", "per": 0.04, "needs": "bellows", "at": 2, "say": "Winter slows your branches a further {p}% less, on top of the Stove Bellows"},
     {"id": "hearth_glow", "branch": "Wardcraft", "name": "Hearth Glow", "ranks": 2, "stat": "warmth", "per": 0.08, "needs": "ember_sap", "at": 2, "say": "The Thaw spreads a further {p}% faster, on top of Ember Sap"}
@@ -396,7 +403,7 @@
       { "id": "dry",    "name": "A Dry Year",       "hard": 0, "fx": { "oil": 1.25, "sap": 0.9 },
         "text": "Clear skies and a hot Refinery. Oil +25%, Sap -10%." },
       { "id": "summer", "name": "A Long Summer",    "hard": 0, "fx": { "len_summer": 1.3, "len_winter": 0.75 },
-        "text": "Summer runs 30% longer, and winter is a quarter shorter." },
+        "text": "Summer runs 30% longer, and winter passes in a quarter less time." },
       { "id": "heavy",  "name": "A Heavy Autumn",   "hard": 0, "fx": { "fruit": 1.25, "blossoms": 0.9 },
         "text": "The boughs bend. Fruit +25%, Blossoms -10%." },
       { "id": "windy",  "name": "A Windy Year",     "hard": 1, "sky": "wind", "fx": { "zone": 0.75, "blossoms": 1.15 },
@@ -619,7 +626,7 @@
       "spring": {"id": "blossom", "name": "Blossom Day", "from": 0.3, "to": 0.7, "acts": 6, "cost": {"kind": "yield", "yield": "blossoms", "ticks": 45, "least": 150}, "craft": 12, "box": "copper", "roots": "marrow"},
       "summer": {"id": "lantern", "name": "Lantern Night", "from": 0.72, "to": 1.0, "acts": 5, "cost": {"kind": "yield", "yield": "oil", "ticks": 45, "least": 150}, "craft": 12, "box": "copper", "roots": "marrow"},
       "autumn": {"id": "fair", "name": "Harvest Fair", "from": 0.0, "to": 1.0, "acts": 0},
-      "winter": {"id": "vigil", "name": "Frost Vigil", "from": 0.12, "to": 0.6, "acts": 6, "every": 8, "frost_back": 0.12, "craft": 12, "box": "copper", "roots": "marrow"}
+      "winter": {"id": "vigil", "name": "Frost Vigil", "from": 0.12, "to": 0.6, "least": 90, "acts": 6, "every": 8, "frost_back": 0.12, "craft": 12, "box": "copper", "roots": "marrow"}
     },
     "hearth": {
       "meeting_craft": 22, "meeting_roots": 2,

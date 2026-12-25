@@ -30,7 +30,8 @@ These close the holes found between the script and the game as built. Every scen
 - **The Strays.** Four of the twelve wheels in the Gear Halls have cracked pawls. Their winters leaked up the roots and became the four Knots (scene 4.6).
 - **The drawer.** It opens in Act I with seven, two, one, and holds a Music Box and the oil receipts. The Regulator's plate is under its false bottom (scene 3.2).
 - **Marrow's bees.** His own hives are brass. The bees that return in Act I are a wild swarm that he will not hive until his third Favor.
-- **A Year** is four seasons of about ten minutes each.
+- **A Year** is about forty minutes. It begins as four seasons of about ten minutes each, and winter's share shrinks as the valley thaws (see the next rule).
+- **The shrinking winter (approved by Rob on 25 December 2026).** The gray season on the Season Clock is the Stillness pressing in. It is not a true winter, which the valley has not had in twelve years. Each Thaw Ring pushes that season back when the next Year begins: to three quarters of its length, then half, then a quarter, and last to a sliver that Bink calls the last frost. It never goes entirely. Spring, summer and autumn grow to fit, so a Year keeps its length. Act I has two Thaw Rings, so it ends with winter at half. The Keeper is doing in small what Ottilie did in large, and nobody says so before scene 3.2: Bink is pleased at the first step and uneasy from the second ("I keep wondering where the cold goes when we push it back"). Wren's working-out in Act III should point back at the Season Clock, and scene 4.6 answers Bink's question, because the Strays are where the winters went. A true winter, full length and white on the Season Clock, comes back only in the ending A Real Winter. In One More Turn the Season Clock has no winter at all.
 
 ## Places to add to Hollowmere when Act II is built
 

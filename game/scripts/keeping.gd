@@ -23,7 +23,7 @@ func _init(owner: Sim) -> void:
 static func fresh() -> Dictionary:
 	return {
 		"leaning": "", "lean_open": false, "slip": false, "hold_year": -1, "hold_extra": 0.0,
-		"year": "", "year_offer": [], "year_pick": "", "years_kept": 0,
+		"year": "", "year_offer": [], "year_pick": "", "year_late": false, "years_kept": 0,
 		"cards": [], "card_t": {},
 		"seed_found": false, "seed_season": -1, "seed_pour": {}, "spring_cleans": 0, "spring_winds": 0, "ripen_from": -1, "lean_ranks": {}, "seed_parts": [], "seed_paid": {}, "seed_ask": {}, "heartseed": false,
 		"bound": [], "bind_open": false, "bind_free": false,
@@ -228,6 +228,13 @@ func pick_year(id: String) -> bool:
 	k.year_pick = id
 	k.year_picks = int(k.year_picks) + 1
 	sim.event.emit("year_picked", {"name": year_def(id).name})
+	if bool(k.get("year_late", false)):
+		k.year_late = false
+		k.year = id
+		k.year_pick = ""
+		k.year_offer = []
+		sim.recalc()
+		sim.event.emit("year_began", {"name": year_def().name, "text": year_def().text})
 	return true
 
 
@@ -288,6 +295,17 @@ func on_season() -> void:
 			if sim.away and k.year != "" and k.year_pick == "":
 				k.year_offer = []
 				return
+			# A short winter can pass before a Keeper has chosen. The pages then stay open
+			# into the new Year, which begins the moment one is picked.
+			if not sim.away and year_choice_waits() and sim.winter_step() > 0:
+				if k.year != "":
+					k.years_kept = int(k.years_kept) + 1
+					sim.give_box(year_box(k.year))
+					sim.event.emit("year_paid", {"name": year_def().name, "box": year_box(k.year)})
+				k.year = ""
+				k.year_late = true
+				sim.recalc()
+				return
 			# The Year that has just ended pays its Music Box.
 			if k.year != "":
 				k.years_kept = int(k.years_kept) + 1
@@ -320,6 +338,7 @@ func _roll_years() -> void:
 		offer.append(hard[sim.rng.randi() % hard.size()])
 	k.year_offer = offer
 	k.year_pick = ""
+	k.year_late = false
 	sim.event.emit("year_offer", {})
 
 

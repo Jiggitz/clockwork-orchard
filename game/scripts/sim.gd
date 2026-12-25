@@ -92,7 +92,7 @@ func fresh_state() -> Dictionary:
 		"frost": {}, "ward": 0, "boosts": [], "items": {}, "boxes": {"tin": 0, "copper": 0},
 		"craft": 0.0, "level": 1, "jewels": 0, "skills": {}, "chime": 0, "chimes": [], "endless": 0,
 		"tends": 0, "oilings": 0, "boxes_got": 0, "boxes_wound": 0, "brushes": 0, "golden_miss": 0, "frost_max": 0.0,
-		"hatch_clicks": 0, "lessons": [], "pages": ["note"], "warmth": 0.0, "thaw": 0, "thaw_scale": 1.0,
+		"hatch_clicks": 0, "lessons": [], "pages": ["note"], "warmth": 0.0, "thaw": 0, "winter_step": 0, "thaw_scale": 1.0,
 		"season_oil": 0.0, "season_blossoms": 0.0, "favors": [], "saved_at": 0.0,
 		"roots": {}, "answers": {}, "read": {"note": 1},
 		"ledger": Ledger.blank(), "tempo": "true_seasons", "fresh_cut": false,
@@ -221,11 +221,36 @@ func season() -> String:
 	return bal.seasons[int(s.season)]
 
 
+## How far winter has been pushed back: one step for each Thaw Ring, taken up when a
+## new Year begins so that no season changes its length while it is running.
+func winter_step() -> int:
+	return clampi(int(s.get("winter_step", 0)), 0, bal.winter.steps.size() - 1)
+
+
+## The share of a plain season that a season takes at a step. What winter gives up is
+## shared out among the other three, so a Year keeps its length.
+func season_share(name: String, step := -1) -> float:
+	var w := float(bal.winter.steps[winter_step() if step < 0 else clampi(step, 0, bal.winter.steps.size() - 1)])
+	return w if name == "winter" else 1.0 + (1.0 - w) / 3.0
+
+
+## The part of the Season Clock's face each season takes this Year, in order.
+func season_faces(step := -1) -> Array:
+	var out: Array = []
+	for n: String in bal.seasons:
+		out.append(season_share(n, step) / 4.0)
+	return out
+
+
 func season_len(name := "") -> float:
 	if name == "":
 		name = season()
 	var extra := keeping.season_extra() if keeping and name == season() else 0.0
-	return float(bal.season_seconds) * stat("len_" + name) * (1.0 + _night_share() * (float(bal.night.longer) - 1.0)) + extra
+	var plain := float(bal.season_seconds) * season_share(name) * stat("len_" + name) * (1.0 + _night_share() * (float(bal.night.longer) - 1.0))
+	if name == "winter":
+		# However many things shorten it, the last frost never passes in a blink.
+		plain = maxf(plain, float(bal.winter.least_seconds))
+	return plain + extra
 
 
 ## The share of a plain season that was evening before the nights were drawn out.
@@ -236,7 +261,16 @@ func _night_share() -> float:
 ## How long this season's evening lasts, in seconds. The nights are 'longer' times what
 ## they were, and that time is added to the season, so the day keeps its length.
 func night_len() -> float:
-	return float(bal.season_seconds) * stat("len_" + season()) * _night_share() * float(bal.night.longer) * stat("dusk")
+	var n := float(bal.season_seconds) * season_share(season()) * stat("len_" + season()) * _night_share() * float(bal.night.longer) * stat("dusk")
+	if season() == "winter":
+		# A short winter still keeps a dusk long enough for what comes by night.
+		n = maxf(n, minf(float(bal.winter.least_dusk), season_len() * 0.6))
+	return n
+
+
+## How much quicker winter's troubles come as the winter itself grows short.
+func winter_haste() -> float:
+	return pow(1.0 / season_share("winter"), float(bal.winter.haste))
 
 
 func _season_fx(k: String) -> float:
@@ -415,6 +449,8 @@ func _next_season() -> void:
 		s.peak[b] = maxf(float(s.peak.get(b, 0.0)), out_rate.get(b, 0.0))
 	s.season = (int(s.season) + 1) % 4
 	s.seasons_seen = int(s.seasons_seen) + 1
+	if season() == "spring":
+		_new_year_winter()
 	s.season_oil = 0.0
 	s.season_blossoms = 0.0
 	keeping.on_season()
@@ -423,6 +459,15 @@ func _next_season() -> void:
 		s.healing = false
 		event.emit("healed", {})
 	event.emit("season", {"season": season()})
+
+
+## At the turn of the Year, winter gives ground if a Thaw Ring has earned it.
+func _new_year_winter() -> void:
+	# One step a Year at most, so an orchard that is behind catches up a Year at a time.
+	var to := mini(clampi(int(s.thaw), 0, bal.winter.steps.size() - 1), winter_step() + 1)
+	if to > winter_step():
+		s.winter_step = to
+		event.emit("winter_step", {"step": to})
 
 
 func _tick_boosts(dt: float) -> void:
@@ -441,9 +486,10 @@ func _tick_frost(dt: float) -> void:
 			continue
 		if w and int(s.ward) <= 0 and not strays.holds_frost():
 			# Outer branches take turns: each starts a little later than the last.
-			if s.season_t > (8.0 + 14.0 * ((i + int(s.seasons_seen) / 4) % 3)) * float(bal.season_seconds) / 180.0:
+			# A shorter winter brings its frost sooner and sharper.
+			if s.season_t > (8.0 + 14.0 * ((i + int(s.seasons_seen) / 4) % 3)) * float(bal.season_seconds) / 180.0 * season_share("winter"):
 				var was := frozen(b)
-				s.frost[b] = minf(float(tp.frost_most), s.frost[b] + dt * stat("frost") * float(tp.frost) / float(bal.frost.seconds_to_freeze))
+				s.frost[b] = minf(float(tp.frost_most), s.frost[b] + dt * winter_haste() * stat("frost") * float(tp.frost) / float(bal.frost.seconds_to_freeze))
 				s.frost_max = maxf(s.frost_max, s.frost[b])
 				if frozen(b) and not was:
 					event.emit("frozen", {"branch": b})
