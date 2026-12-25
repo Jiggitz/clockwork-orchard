@@ -776,10 +776,36 @@ func _build_night() -> void:
 	hud.root.add_child(night)
 	hud.root.move_child(night, hud.guide.get_index())	# under the lesson and its guide
 	hud.root.move_child(night, 0)
+	# Frost on the glass, behind the meter.
+	_frost = ColorRect.new()
+	_frost.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_frost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frost.show_behind_parent = true
+	_frost_mat = ShaderMaterial.new()
+	_frost_mat.shader = preload("res://shaders/frost.gdshader")
+	_frost.material = _frost_mat
+	night.add_child(_frost)
+	# The Visitor itself, out on the roof.
+	visitor = NightVisitor.new()
+	world.add_child(visitor)
+	_owned.append(visitor)
+	visitor.tapped.connect(func(at: Vector3) -> void:
+		Game.sfx.play("thud", 0.35, 2.4)
+		_tap_at = at
+		_tap_age = 0.0)
+
+
+var visitor: NightVisitor       ## the shape on the roof (scripts/night_visitor.gd)
+var _frost: ColorRect
+var _frost_mat: ShaderMaterial
+var _frost_amt := 0.0
+var _tap_at := Vector3.ZERO
+var _tap_age := 99.0
 
 
 func _open_night(big: bool) -> void:
 	night.visible = true
+	visitor.come(world.cam)
 	Game.sfx.play("thud", 0.8, 0.45)
 	if big:
 		hud.say("The glass is frosting over... Something's on the roof. Wind the tree! Keep it ticking, loud as you can!", 7.0)
@@ -788,46 +814,42 @@ func _open_night(big: bool) -> void:
 
 
 func _close_night(d: Dictionary) -> void:
-	night.visible = false
+	# The frost melts back and the Visitor takes wing; the meter goes at once.
+	visitor.go()
 	if d.big:
 		pass   # Bink's talk "tp1" (text.json) says it, and asks what you'll do.
 	else:
 		hud.say("Gone again. I don't like how quiet it is.", 4.0)
 
 
-func _advance_night(_dt: float) -> void:
+func _advance_night(dt: float) -> void:
+	var hd := sim.hands
+	var on := not hd.visitor.is_empty()
+	if on and not visitor.here:
+		visitor.come(world.cam)
+	visitor.level = hd.visitor_level() if on else visitor.level
+	visitor.advance(dt, world.cam)
+	# The frost grows in over a few seconds, thins as the tree ticks louder, and melts after.
+	var want := (1.0 - 0.6 * hd.visitor_level()) if on else 0.0
+	_frost_amt = move_toward(_frost_amt, want, dt * (0.3 if want > _frost_amt else 0.22))
+	_tap_age += dt
+	if not on and _frost_amt <= 0.0 and not visitor.here:
+		night.visible = false
 	if night.visible:
+		_frost_mat.set_shader_parameter("amount", _frost_amt)
+		_frost_mat.set_shader_parameter("view", night.size)
+		_frost_mat.set_shader_parameter("tap_age", _tap_age)
+		if _tap_age < 9.0 and not world.cam.is_position_behind(_tap_at):
+			_frost_mat.set_shader_parameter("tap", world.cam.unproject_position(_tap_at) / get_viewport().get_visible_rect().size)
 		night.queue_redraw()
 
 
-## A frost vignette, the tall shape on the roof, and how loud the ticking is.
+## How loud the ticking is, on a plate at the foot of the view.
 func _draw_night(c: Control) -> void:
 	var hd := sim.hands
 	if hd.visitor.is_empty():
 		return
-	var sz := c.size
 	var lvl := hd.visitor_level()
-	var frost := Color(0.75, 0.82, 0.92, 0.38 * (1.0 - 0.6 * lvl))
-	for i in 6:
-		var w := 70.0 - i * 10.0
-		c.draw_rect(Rect2(0, 0, sz.x, w), Color(frost, frost.a / (i + 1)))
-		c.draw_rect(Rect2(0, sz.y - w, sz.x, w), Color(frost, frost.a / (i + 1)))
-		c.draw_rect(Rect2(0, 0, w, sz.y), Color(frost, frost.a / (i + 1)))
-		c.draw_rect(Rect2(sz.x - w, 0, w, sz.y), Color(frost, frost.a / (i + 1)))
-	# The silhouette leans in, and backs away as the ticking grows.
-	var x := sz.x * 0.5 + (1.0 - lvl) * 40.0 * sin(_t * 0.7)
-	var y := 30.0 - lvl * 120.0
-	var sh := Color(0.04, 0.05, 0.08, 0.85 * (1.0 - lvl * 0.7))
-	var body := PackedVector2Array([
-		Vector2(x - 40, y + 150), Vector2(x - 10, y + 95), Vector2(x + 30, y + 90),
-		Vector2(x + 52, y + 120), Vector2(x + 20, y + 160), Vector2(x - 20, y + 165)])
-	c.draw_colored_polygon(body, sh)
-	c.draw_line(Vector2(x + 25, y + 95), Vector2(x + 40, y + 40), sh, 7.0, true)
-	c.draw_circle(Vector2(x + 42, y + 34), 11.0, sh)
-	c.draw_line(Vector2(x + 50, y + 34), Vector2(x + 105, y + 44 + 8.0 * sin(_t * 1.3)), sh, 4.0, true)
-	c.draw_line(Vector2(x - 8, y + 160), Vector2(x - 14, y + 260), sh, 3.0)
-	c.draw_line(Vector2(x + 12, y + 160), Vector2(x + 18, y + 260), sh, 3.0)
-	c.draw_circle(Vector2(x + 45, y + 31), 3.0, Color(0.85, 0.92, 1.0, 0.8 * (1.0 - lvl)))
 	# The ticking meter.
 	var r := night_meter_rect()
 	var mw := r.size.x

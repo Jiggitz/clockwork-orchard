@@ -1205,7 +1205,7 @@ func catch_at(i: int, by_hand := true) -> void:
 func catcher_take(i: int) -> void:
 	var f: Dictionary = falling[i]
 	falling.remove_at(i)
-	catcher.take(f.node, f.golden)
+	catcher.take(f.node, f.golden, f.v)
 
 
 func _advance_fruit(dt: float) -> void:
