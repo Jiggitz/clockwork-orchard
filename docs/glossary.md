@@ -9,8 +9,8 @@ The grammar comes from three places: **clockmaking** (springs, jewels, movements
 | Generic term | Clockwork Orchard term | Notes |
 |---|---|---|
 | Currency, resources | **Yield** | Gears, Sap, Oil, Blossoms and Fruit are all Yield. |
-| Per second | **Per tick** | One tick is one second. Production reads "120 Gears per tick." |
-| Production rate | **Tick rate** | |
+| Per second | **Per second** | Rob, 0.0.1.22: text the player reads says "seconds", never "ticks", for a length of time. Production reads "120 Gears per second." The tree still "ticks" as a verb. |
+| Production rate | **Speed** | Was "tick rate" until 0.0.1.22. |
 | Global multiplier | **Torque** | "+10% Torque" boosts everything. |
 | Click, tap | **Tend** | Tending the tree; winding the mainspring is a kind of tending. |
 | Upgrade | **Fitting** | "Buy the Copper Valve fitting." |

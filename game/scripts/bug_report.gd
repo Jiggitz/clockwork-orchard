@@ -128,7 +128,7 @@ func _build() -> void:
 	thanks.alignment = BoxContainer.ALIGNMENT_CENTER
 	thanks.add_theme_constant_override("separation", 18)
 	p.add_child(thanks)
-	for l: Label in [title("Thank you, your report was sent.", 32), label("It helps make Clockwork Orchard better.", 19, SOFT)]:
+	for l: Label in [title("Thank you. Your report was sent.", 32), label("It helps make Clockwork Orchard better.", 19, SOFT)]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		thanks.add_child(l)
 	_done = _key("Close", close)
