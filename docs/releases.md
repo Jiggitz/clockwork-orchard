@@ -23,6 +23,14 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 
 Windows file version 0.0.1.22. From Rob's 0.0.1.21 play notes. Each piece's notes are added here as it is merged.
 
+- **Hollowmere's jobs say who is asking (Rob):** the row under a job reads "The frogs need ...", "The hedgehog needs ...", "This lamp needs ...", "Each garland needs ..." in place of "It asks for ...". The lead-in is the `needs` key of each entry in text.json `valley.returning` and `valley.days` (`WaysidePanel._pay_row` takes it as `who`).
+- **"Find them and click them" (Rob):** the finches, the frogs and the bats are greeted with `returning.greet_many`; an entry marked `"many": true` uses it. The hedgehog and the wild swarm keep "it".
+- **1.5× in place of "half again" (Rob):** Windfall Net, Tuning Fork Rack, Music Box Comb, the Binding Lesson, the Rainglass Pear, the Chime Fig and the Magpie Thorn. This replaces the earlier "half again as much" wording rule.
+- **Seconds, never ticks, for a length of time (Rob):** branch cards and "Next Ring" lines read "per second", the Self-Winder winds "once every second", the Quick Brush hint says "ten seconds", and the Tempo lines say the tree keeps a share of "its speed" while you're away. The tree still "ticks" as a verb. docs/glossary.md is updated.
+- **The Harvest Fair's page sends you to Bink's Satchel (Rob),** where the "Enter at the Fair" button is, not to the Market page.
+- **"Stay away from the glass at night." (Rob)** in the reply after the Night Visitor, and in docs/script/act-1.md.
+- **Another grammar pass:** every string new since the 0.0.1.14 pass was read. One fix: the bug report's "Thank you. Your report was sent."
+
 ## Pre Release Beta 0.0.1.21
 
 Windows file version 0.0.1.21. From Rob's 0.0.1.20 play notes.
