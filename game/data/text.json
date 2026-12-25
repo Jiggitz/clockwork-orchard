@@ -7,10 +7,10 @@
     "bloom": "The Bloom turns Oil and Gears into glass Blossoms. Grow it to open more."
   },
   "ring_next": {
-    "trunk": "Next Ring: the Trunk turns out {n} more Gears per tick.",
-    "sap_tap": "Next Ring: the Sap Tap draws {n} more Sap per tick.",
-    "refinery": "Next Ring: the Refinery cooks {n} more Oil per tick.",
-    "bloom": "Next Ring: the Bloom opens {n} more Blossoms per tick."
+    "trunk": "Next Ring: the Trunk turns out {n} more Gears per second.",
+    "sap_tap": "Next Ring: the Sap Tap draws {n} more Sap per second.",
+    "refinery": "Next Ring: the Refinery cooks {n} more Oil per second.",
+    "bloom": "Next Ring: the Bloom opens {n} more Blossoms per second."
   },
   "ring_bonus": {
     "trunk": "At Ring {ring}, the Trunk turns out {mul}× the Gears.",
@@ -144,7 +144,7 @@
           { "mood": "happy", "text": "Through you and the whole tree. I heard how loud you made it ring." }] },
         { "flag": "tp1_ask", "tone": "honest", "text": "Is there something you're not telling me, Bink?", "answer": [
           { "mood": "worried", "text": "If there is, I'm not telling me either. There's frost where the answer should be." }] },
-        { "flag": "tp1_order", "tone": "firm", "add": {"overwind": 1}, "text": "Stay off the glass at night. I'll deal with it.", "answer": [
+        { "flag": "tp1_order", "tone": "firm", "add": {"overwind": 1}, "text": "Stay away from the glass at night. I'll deal with it.", "answer": [
           { "mood": "sad", "text": "Yes, {name}. ...Ottilie used to say that. \"I'll deal with it.\"" }] }] },
     { "id": "fair",      "who": "bink", "stat": "fair_open", "target": 1, "lines": [
       { "mood": "happy", "text": "It's the Harvest Fair! Well. It's Marrow, a trestle table and a ribbon he found in a drawer. But it's the first real one in twelve years, and that makes it the biggest." }] },
@@ -330,7 +330,7 @@
       "brief": [ { "mood": "happy", "text": "The Seed-Works draws on your hybrids, {name}, so the Brass Apple can carry only three of them at a time now.", "look": "medal:orchard" }, { "mood": "happy", "text": "Choose the three to bind in the Graft Sapling menu. The others wait safely on the Sapling.", "look": "medal:orchard" } ],
       "lines": [
         { "mood": "worried", "text": "The Seed-Works is waking, and it draws on your hybrids. The Brass Apple can carry only three hybrids at a time now.", "look": "medal:orchard" },
-        { "mood": "neutral", "text": "The three you bind grow half again as strong, so choose the ones that suit how you keep the tree. The others wait safely on the Sapling.", "do": [ { "at": "medal:orchard", "until": "panel:orchard", "hint": "Open the Graft Sapling" }, { "at": "bind", "stat": "keeping:bind_keeps", "more": 1, "hint": "Bind up to three hybrids, then keep your choice" } ] },
+        { "mood": "neutral", "text": "The three you bind grow 1.5× as strong, so choose the ones that suit how you keep the tree. The others wait safely on the Sapling.", "do": [ { "at": "medal:orchard", "until": "panel:orchard", "hint": "Open the Graft Sapling" }, { "at": "bind", "stat": "keeping:bind_keeps", "more": 1, "hint": "Bind up to three hybrids, then keep your choice" } ] },
         { "mood": "happy", "text": "They're bound tight. You may bind them again after every Prune, and I saved a cutting for you while you worked." }
       ]
     },
@@ -756,11 +756,15 @@
       "note": "Most of the animals fled when time stopped. Make a home for one and it will come visiting. Greet it three times and it stays for good.",
       "chapter": "The Returning",
       "greet": "Find it through the spyglass and click it.",
+      "greet_many": "Find them through the spyglass and click them.",
+      "needs": "It needs",
       "visits": "Greeted %d of %d times.",
       "wrens": {
         "gone": "Small brown birds used to nest in the hedge by the gate. Nothing has sung there since the frost.",
         "made": "The Birdbath is up by the top of the road. Watch for small brown birds.",
         "make": "Set up a Birdbath",
+        "needs": "The finches need",
+        "many": true,
         "feed": "Set out seed",
         "here": "The finches are at the Birdbath.",
         "away": "The finches have found the Birdbath. They will be back.",
@@ -775,6 +779,7 @@
         "made": "The Woven Hives are out beside the Apiary. Listen for the wild swarm.",
         "need": "The wild swarm won't come until Marrow's Apiary is mended.",
         "make": "Set out two Woven Hives",
+        "needs": "The wild swarm needs",
         "feed": "Set out sugar water",
         "here": "The wild swarm is at the Woven Hives.",
         "away": "The wild swarm has found the Woven Hives. It will be back.",
@@ -789,6 +794,8 @@
         "made": "The Sedge Pond is open water again. Watch its banks.",
         "need": "The frogs are waiting for the Sedge Pond to melt. It is one of the Still Hollows.",
         "feed": "Set out water",
+        "needs": "The frogs need",
+        "many": true,
         "here": "The frogs are out on the bank of the Sedge Pond.",
         "away": "The frogs have found the pond again. They will be back.",
         "settled": "The frogs have come home for good.",
@@ -801,6 +808,7 @@
         "gone": "Something small used to rustle along the bottom of the hedge at dusk.",
         "made": "The Hedgerow is planted by the top of the road. Watch it at dusk.",
         "make": "Plant a Hedgerow",
+        "needs": "The hedgehog needs",
         "feed": "Set out Fruit",
         "here": "The hedgehog is out under the Hedgerow.",
         "away": "The hedgehog has found the Hedgerow. It will be back.",
@@ -814,6 +822,8 @@
         "gone": "The belfry has been empty since the clock stopped.",
         "made": "The belfry is sound again. Watch the Clock Tower at dusk.",
         "need": "The bats are waiting for the Clock Tower to be mended.",
+        "needs": "The bats need",
+        "many": true,
         "feed": "Set out Fruit",
         "here": "The bats are out over the Clock Tower.",
         "away": "The bats have found the belfry again. They will be back.",
@@ -1021,7 +1031,7 @@
       "blossom": {
         "when": "Held in the middle of spring.",
         "what": "Hang six blossom garlands around the square. Each one takes Blossoms from the Bloom.",
-        "act": "Hang a garland",
+        "act": "Hang a garland", "needs": "Each garland needs",
         "count": "%d of %d garlands hung.",
         "done": "The square is dressed for Blossom Day. It comes around again next spring.",
         "lines": [
@@ -1039,7 +1049,7 @@
       "lantern": {
         "when": "Held in the evening at the end of summer.",
         "what": "Light five paper lanterns and set them on the mill race. Each one takes Oil, and each one carries somebody's wish.",
-        "act": "Float a lantern",
+        "act": "Float a lantern", "needs": "Each lantern needs",
         "count": "%d of %d lanterns floated.",
         "done": "The lanterns have all gone down the race. Lantern Night comes around again next summer.",
         "lines": [
@@ -1066,7 +1076,7 @@
       },
       "fair": {
         "when": "Held all autumn on the Fair green.",
-        "what": "Enter one Marked Fruit on the Market page, and the judges score its Marks when autumn ends.",
+        "what": "Enter one Marked Fruit from Bink's Satchel, and the judges score its Marks when autumn ends.",
         "lines": [
           {
             "who": "marrow",
@@ -1082,7 +1092,7 @@
       "vigil": {
         "when": "Held in the first half of winter.",
         "what": "Ring the tower bell six times. Every pull drives the frost back a little on every branch, and a Stillness surge beaten during the Vigil pays double.",
-        "act": "Ring the bell",
+        "act": "Ring the bell", "needs": "Each pull needs",
         "rope": "The rope is cold and the bell is heavy. Give it a moment between pulls.",
         "count": "%d of %d pulls on the bell.",
         "done": "The Vigil is kept. You can go on ringing the bell until it ends, and the frost will still draw back.",
