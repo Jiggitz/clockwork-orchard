@@ -74,6 +74,7 @@ func sync(at_once := false) -> void:
 func advance(dt: float) -> void:
 	_t += dt
 	sync()
+	world.town.glints_seen(world.town_view)
 	pins.advance(dt)
 	hearth.advance(dt)
 	if world.town_view and not _was_view:
@@ -402,7 +403,7 @@ func _click_pins(id: String) -> bool:
 			"found":
 				world.sparks(at, GLINT)
 			"locked":
-				hud.toast(String(hud.txt.valley.secrets.drawer.locked) % pin.drawer_pages(), Hud.SOFT)
+				hud.toast(String(hud.txt.valley.secrets.drawer.locked), Hud.SOFT)
 				Game.sfx.note(3, 0.12)
 		return true
 	return false
@@ -504,7 +505,8 @@ func _build_shelf() -> void:
 	var q := QuadMesh.new()
 	q.size = Vector2(0.7, 0.7)
 	_new.mesh = q
-	_new.material_override = world.town._glint_mat
+	# (Its own copy: the town's glints are put out while the Keeper is in the glasshouse.)
+	_new.material_override = world.town._glint_mat.duplicate()
 	_new.position = Vector3(0, 2.75, 0)
 	_shelf.add_child(_new)
 

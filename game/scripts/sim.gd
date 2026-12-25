@@ -625,8 +625,19 @@ func bench_busy() -> bool:
 	return String(s.bench.id) != ""
 
 
+## Is this schematic on a page the Workbench shows? Its pages are laid out in order and stop
+## at the first one still to turn up, but a later page can open first (the second Thaw Ring
+## before the third Prune). The medallion then counted a schematic that was not listed
+## (Rob, 0.0.1.20: "a 1 notification on the workbench but no options to choose from").
+func bench_lists(f: Dictionary) -> bool:
+	for n in range(1, int(f.get("set", 1)) + 1):
+		if not set_open(n):
+			return false
+	return true
+
+
 func can_draw(f: Dictionary) -> bool:
-	return not f.id in s.schematics and not bench_busy() and schematic_known(f) and schematic_earned(f) and can_pay(schematic_cost(f))
+	return not f.id in s.schematics and not bench_busy() and bench_lists(f) and schematic_known(f) and schematic_earned(f) and can_pay(schematic_cost(f))
 
 
 ## Drawing a Schematic pays for it and puts it on the Workbench, where Bink builds it.
