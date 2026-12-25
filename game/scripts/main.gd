@@ -421,7 +421,8 @@ func _process(dt: float) -> void:
 	# Evening draws in over the last part of every season, and the lanterns come up.
 	var through := float(sim.s.season_t) / maxf(1.0, sim.season_len())
 	var lantern := 0.62 if float(sim.s.get("lantern", 0.0)) > 0.0 else 0.0
-	world.dusk_season = maxf(smoothstep(0.80, 0.95, through) * 0.62 if Game.opts.read("gameplay", "evenings") else 0.0, lantern)
+	var dusk_from := sim.dusk_at() / maxf(1.0, sim.season_len())
+	world.dusk_season = maxf(smoothstep(dusk_from, dusk_from + 0.75 * (1.0 - dusk_from), through) * 0.62 if Game.opts.read("gameplay", "evenings") else 0.0, lantern)
 	hands_view.advance(dt)
 	skies_view.advance(dt)
 	orchard_view.advance(dt)

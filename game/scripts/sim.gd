@@ -225,7 +225,18 @@ func season_len(name := "") -> float:
 	if name == "":
 		name = season()
 	var extra := keeping.season_extra() if keeping and name == season() else 0.0
-	return float(bal.season_seconds) * stat("len_" + name) + extra
+	return float(bal.season_seconds) * stat("len_" + name) * (1.0 + _night_share() * (float(bal.night.longer) - 1.0)) + extra
+
+
+## The share of a plain season that was evening before the nights were drawn out.
+func _night_share() -> float:
+	return float(bal.night.share)
+
+
+## How long this season's evening lasts, in seconds. The nights are 'longer' times what
+## they were, and that time is added to the season, so the day keeps its length.
+func night_len() -> float:
+	return float(bal.season_seconds) * stat("len_" + season()) * _night_share() * float(bal.night.longer) * stat("dusk")
 
 
 func _season_fx(k: String) -> float:
@@ -244,7 +255,7 @@ func evening() -> bool:
 
 ## When this season's evening begins, in seconds. The bats in the belfry draw it out.
 func dusk_at() -> float:
-	return season_len() * (1.0 - 0.2 * stat("dusk"))
+	return season_len() - night_len()
 
 
 func potential(b: String) -> float:

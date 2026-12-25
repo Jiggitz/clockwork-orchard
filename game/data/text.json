@@ -206,7 +206,7 @@
       { "mood": "determined", "text": "Strike clean again and again, and the streak builds: every five in a row makes it ring a little louder, up to three times as strong. Every branch hums along with it. Hold too long and it jams for a moment. Let go on the music's beat for a touch more.",
         "do": [{ "at": "limb:trunk", "stat": "hands:strikes", "more": 1, "hint": "Hold the Trunk's gear down, and let go in the gold" }] }] },
     { "id": "drop", "now": true,      "title": "The Sap drop", "who": "bink", "teach": true, "stat": "rings:sap_tap", "target": 1, "lines": [
-      { "mood": "happy", "text": "See the drop swelling under the Sap Tap? When it glows, click it. A full drop is a good splash of Sap.",
+      { "mood": "happy", "text": "See the drop swelling under the Sap Tap? When it glows, click it for a good splash of Sap. If you leave it to swell, it holds three times as much, but a drop left too long will burst.",
         "do": [{ "at": "hand:drop", "stat": "hands:drops", "more": 1, "hint": "Click the drop when it glows" }] }] },
     { "id": "valve", "now": true,     "title": "The Refinery's valve", "who": "bink", "teach": true, "stat": "rings:refinery", "target": 1, "lines": [
       { "mood": "neutral", "text": "The Refinery has a valve with a pressure needle. The needle swings back and forth: click while it's in the green and the Oil runs faster for a good while. The green moves every time.",
@@ -380,7 +380,7 @@
   "pages": {
     "note":   { "mood": "determined", "title": "The note on the bench", "body": "{name},\n\nKeep it growing. Whatever happens, keep it growing. One tree holds the frost back; an orchard could push it home. I'll explain when I can.\n\nBink knows where the Oil is.\n\nO.V.\n\n(The bottom of the page is torn away.)" },
     "summer": { "mood": "worried", "title": "A good year", "body": "Eleventh harvest without a frost. They rang the bells again. Marrow sent honey.\n\nNobody asks how. I wish someone would ask how.\n\n(In the bottom corner she has written a 7 and underlined it.)" },
-    "bark":   { "mood": "sad", "title": "Tucked in the bark", "body": "It will hurt to cut it back. Do it anyway.\n\nAldous used to say a tree that is never pruned is only a very slow way of falling over.\n\n(In the bottom corner she has written a 4 and underlined it.)" },
+    "bark":   { "mood": "sad", "title": "Tucked in the bark", "body": "It will hurt to cut it back. Do it anyway.\n\nAldous used to say a tree that is never pruned is only a very slow way of falling over.\n\n(In the bottom corner she has written a 2 and underlined it.)" },
     "hatch":  { "mood": "determined", "title": "Half a page, scorched", "body": "The ticking below is louder tonight. I have told Bink not to worry, and Bink has told me the same.\n\nIf the valley greens, then it is working, and I was right to go down to the Works.\n\n(In the corner that is left she has written a 1 and underlined it.)" },
     "frost_print": { "mood": "worried", "title": "Sketched from the frosted glass", "body": "(Not Ottilie's hand. Yours, the morning after: a three-toed print, longer than your forearm, pressed into the frost on the glasshouse roof.)\n\nBink won't look at it. When you ask what bird walks like that, Bink says, very quietly, \"Not one of ours.\"" },
     "stray_corner": {"mood": "worried", "title": "A torn corner, found in the Stillberry", "body": "(Ottilie's hand, the ink gone brown. Only a corner, torn from a larger page, and cold to the touch.)\n\n...and in all those summers I never once asked where a winter goes when it does not come.\n\nBink reads it twice, then looks up at the Trunk for a long time."}
@@ -975,7 +975,7 @@
         "found": {
           "who": "bink",
           "mood": "happy",
-          "text": "Summer, bark, hatch. Seven, four, one. It's open! There's a Music Box in here, and a little book of receipts. Lamp oil, every week, for years. I'm pinning this to the board."
+          "text": "Summer, bark, hatch. Seven, two, one. It's open! There's a Music Box in here, and a little book of receipts. Lamp oil, every week, for years. I'm pinning this to the board."
         }
       }
     },
@@ -1332,7 +1332,7 @@
         ],
         "answer": {
           "when": "secret:drawer",
-          "text": "The numbers open the three-wheel lock on the drawer: seven, four, one. Inside were a Music Box and a book of receipts for lamp oil, one flask every week for years. That leaves a worse question."
+          "text": "The numbers open the three-wheel lock on the drawer: seven, two, one. Inside were a Music Box and a book of receipts for lamp oil, one flask every week for years. That leaves a worse question."
         }
       },
       {

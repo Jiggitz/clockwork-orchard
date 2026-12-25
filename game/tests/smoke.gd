@@ -1556,6 +1556,43 @@ func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 		return hd.drop_ticks())
 	sim.s.level = level
 	check("a drop holds more Sap as the Keeper Level rises %s" % [ticks], is_equal_approx(ticks[0], 2.0) and ticks[1] > 6.0 and is_equal_approx(ticks[2], 12.0) and is_equal_approx(ticks[3], 12.0))
+	# The drop takes its time: 30 s to glow, 45 s more to FULL at three times the Sap,
+	# then it hangs FULL for 30 s and bursts, and its Sap is lost.
+	var was_easy: bool = sim.s.get("easy_hands", false)
+	sim.s.easy_hands = false
+	hd.drop = 0.0
+	hd.drop_held = 0.0
+	for i in 29:
+		hd._tick_drop(1.0)
+	var early: bool = hd.drop < 1.0 and is_zero_approx(hd.pump_tap())
+	hd._tick_drop(1.0)
+	check("the drop glows after 30 seconds, not before", early and is_equal_approx(hd.drop, 1.0) and is_equal_approx(hd.drop_mul(), 1.0))
+	var plain: float = sim.potential("sap_tap") * hd.drop_ticks() * sim.stat("drop")
+	for i in 44:
+		hd._tick_drop(1.0)
+	var nearly: bool = hd.drop < Hands.DROP_FULL - 0.01
+	hd._tick_drop(1.0)
+	check("it swells to FULL 45 seconds later", nearly and is_equal_approx(hd.drop, Hands.DROP_FULL))
+	check("a FULL drop is drawn much bigger than a glowing one", view._drop_size() > 1.9)
+	for i in 29:
+		hd._tick_drop(1.0)
+	check("it hangs FULL for 30 seconds", is_equal_approx(hd.drop, Hands.DROP_FULL))
+	var drops0: int = hd.h.drops
+	var full_pay: float = hd.pump_tap()
+	check("a FULL drop gives three times the Sap of a glowing one", plain > 0.0 and is_equal_approx(full_pay, plain * 3.0) and int(hd.h.drops) == drops0 + 1 and hd.drop == 0.0)
+	hd.drop = Hands.DROP_FULL
+	hd.drop_held = 29.5
+	sap = sim.s.total.sap
+	var bursts0: int = hd.bursts
+	hd._tick_drop(1.0)
+	check("left FULL too long it bursts, and the Sap is lost", hd.drop == 0.0 and hd.bursts == bursts0 + 1 and is_equal_approx(sim.s.total.sap, sap) and int(hd.h.drops) == drops0 + 1)
+	sim.s.easy_hands = true
+	hd.drop = Hands.DROP_FULL - 0.001
+	hd._tick_drop(1.0)
+	hd._tick_drop(1.0)
+	check("Easy Hands catches the drop when it is FULL", hd.drop < 0.1 and sim.s.total.sap > sap and int(hd.h.drops) == drops0 + 2)
+	sim.s.easy_hands = was_easy
+	hd.drop = 0.0
 	hd.gilded = 4.0
 	await wait(0.3)
 	await click(world.cam.unproject_position(view._gilded.global_position))
@@ -3377,6 +3414,12 @@ func check_wayside_rules() -> void:
 	w.home_state("bats").greets = 3
 	sim.recalc()
 	check("bats lengthen the evening", sim.dusk_at() < d0 - 1.0)
+	# Nights are a quarter longer than they were, and the day is as long as it was.
+	var plain_sim := Sim.new(Game.balance, {})
+	plain_sim.sign_ledger("Tester", "Other", "they", "true_seasons")
+	var base_len: float = float(plain_sim.bal.season_seconds)
+	check("the evening is a quarter longer than it was", is_equal_approx(plain_sim.season_len() - plain_sim.dusk_at(), base_len * 0.2 * 1.25))
+	check("and the day is as long as it was", is_equal_approx(plain_sim.dusk_at(), base_len * 0.8))
 	# feed
 	w.home_state("wrens").wait = 300.0
 	sim.gain("blossoms", 1000.0)
