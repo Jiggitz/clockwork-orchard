@@ -1122,6 +1122,9 @@ func check_roots() -> void:
 		a.tick(0.1)
 		check("reply path %d reaches Rooted (%d)" % [pick, a.s.roots.marrow], a.roots_tier("marrow") == 2)
 		a.gain("blossoms", 1.0e6)
+		# (Marrow only comes after the first Prune, which is also what turns up the page
+		# before his: the Workbench lists nothing behind a page still to come.)
+		a.s.prunes = maxi(int(a.s.prunes), 1)
 		check("Rooted shares Marrow's Schematic", a.draw_schematic("brass_bees"))
 		var b := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(a.s)))
 		check("Roots and answers survive a save", int(b.s.roots.marrow) == int(a.s.roots.marrow) and b.s.answers == a.s.answers and b.roots_tier("marrow") == 2 and b.fits({"if": talk("marrow").replies[pick].flag}))
@@ -3271,9 +3274,30 @@ func check_valley(sim: Sim, world: World, hud: Hud) -> void:
 		hud._fill_panel()
 		await wait(0.3)
 		check("the %s page fills" % t, hud.panel_body.get_child_count() > 2)
+	# Bink's ring on a Hollowmere page: the page's button until it is open, then the first
+	# thing to do on it (Rob, 0.0.1.20: it stayed on "Returning", and "Light" was dulled).
+	check("the Lamplit Road is open for this", vl.way.road_open())
+	for t: String in ["road", "returning"]:
+		ValleyPanel.tab = "market"
+		hud._fill_panel()
+		await wait(0.2)
+		var on_tab: Dictionary = hud._resolve("page:" + t)
+		check("the ring is on the %s page's button while another page is open" % t, on_tab.get("node") == hud.targets.get("page_" + t))
+		ValleyPanel.tab = t
+		hud._fill_panel()
+		await wait(0.2)
+		var on_act: Dictionary = hud._resolve("page:" + t)
+		check("and moves to the first thing to do once the %s page is open" % t, hud.targets.has("act_" + t) and on_act.get("node") == hud.targets["act_" + t] and on_act.get("node") is Button)
+	check("the Road's first thing to do is \"Light\"", (hud.targets["act_road"] as Button).text == "Light")
+	main.valley_view.advance(0.0)
+	check("the town's gold glints show in the Spyglass View", world.town_view and world.town._glint_mat.albedo_color.a > 0.99)
 	ValleyPanel.tab = "market"
 	hud.toggle_panel("town")
 	check("closing the panel comes back to the glasshouse", not world.town_view)
+	main.valley_view.advance(0.0)
+	check("and puts the town's gold glints out, so none shows through the glass", world.town._glint_mat.albedo_color.a < 0.01)
+	check("the shelf's own glint is not put out with them", (main.valley_view._new.material_override as StandardMaterial3D).albedo_color.a > 0.99)
+	check("the locked drawer's notice no longer gives the pages away", not "underlined" in String(tv.secrets.drawer.locked) and not "%" in String(tv.secrets.drawer.locked))
 	var kept: Dictionary = sim.s.valley.duplicate(true)
 	if sim.can_prune():
 		sim.prune()
@@ -3949,6 +3973,13 @@ func check_story_rules() -> void:
 	check("a side hint does not raise its question", not sb.asked(box) and sb.found_in(box) == 1)
 	sim.valley.v.threads.append("tick")
 	check("no answer before the story gives it", sb.asked(box) and not sb.answered(box))
+	var nums: Dictionary = sb.questions().filter(func(q: Dictionary) -> bool: return q.id == "numbers")[0]
+	sim.s.pages.append("summer")
+	check("one underlined number is not yet a question", not sb.asked(nums) and not String(nums.ask).contains("three"))
+	sim.s.pages.append("bark")
+	check("a second one is", sb.asked(nums) and sb.found_in(nums) == 2)
+	sim.s.pages.erase("bark")
+	sim.s.pages.erase("summer")
 	var lamp: Dictionary = sb.questions().filter(func(q: Dictionary) -> bool: return q.id == "lamp")[0]
 	sb.note_curio("barrels", 3)
 	check("the tally on the barrel does not give the lamp away", not sb.asked(lamp))
@@ -4728,6 +4759,8 @@ func check_rings(sim: Sim, world: World, hud: Hud) -> void:
 	if not sim.orchard.planted():
 		sim.orchard.on_prune()
 	sim.s.items["seed_packet"] = 1
+	if sim.town.t.fruit.is_empty():
+		sim.town.add_fruit(["rain"])   # the Skies Lesson gives one, and rings it in the Satchel
 	for place: String in ["bakehouse", "mill"]:
 		if not sim.valley.mended(place):
 			sim.valley.v.mended.append(place)
@@ -5050,6 +5083,21 @@ func check_sync_things(sim: Sim, hud: Hud) -> void:
 	hud.harvest.refresh()
 	check("the Pocket Tools are out of sight until Bink tells of them", not main.skies_view._bar.visible)
 	check("and so are the harvest clocks", not hud.harvest.visible)
+	# The Workbench counts only what it lists: its pages stop at the first one still to come.
+	var late: Dictionary = {}
+	for f: Dictionary in sim.bal.schematics:
+		if int(f.get("set", 1)) == 3:
+			late = f
+			break
+	var prunes_were := int(sim.s.prunes)
+	sim.s.prunes = 0
+	check("a schematic on a page behind one not yet shown is not counted", not sim.set_open(2) and not sim.bench_lists(late) and not sim.can_draw(late))
+	sim.s.prunes = prunes_were
+	check("a schematic on the first page is always listed", sim.bench_lists(sim.bal.schematics[0]) or int(sim.bal.schematics[0].get("set", 1)) != 1)
+	# Marked Fruit and Seed Packets are ringed where they lie in the Satchel.
+	check("the Skies Lesson rings the Marked Fruit itself", String(talk("skies").lines[1].look) == "item:marked")
+	var sap_lines: Array = talk("sapling").lines
+	check("the Graft Sapling Lesson ends by pointing at Seed Packets", String(sap_lines[-1].look) == "item:seed_packet" and "Seed Packets" in String(sap_lines[-1].text) and "Seed Packets" in String(sap_lines[-2].text))
 	# A first thing received is told at once, before the Keeper finds it alone (Rob, 0.0.1.19).
 	for id: String in ["box", "windfall", "seeds", "jewel", "tools", "pinboard", "shelf", "star", "fork", "seedworks"]:
 		check("'%s' is told as soon as the thing arrives" % id, hud._urgent(talk(id)))

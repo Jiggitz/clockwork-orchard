@@ -1344,6 +1344,16 @@ func _finish(m: Dictionary) -> void:
 		(m.mat as ShaderMaterial).set_shader_parameter("frost", 0.0)
 
 
+## The gold glints over the town (a building to mend, a Stilled Moment, a lamp to light, a
+## visitor) are for the Spyglass View. From inside the glasshouse they showed through the
+## glass as gold lights with nothing to click (Rob, 0.0.1.20: "Hide hinted hollowmere gold
+## hints while in glasshouse").
+func glints_seen(on: bool) -> void:
+	var a := 1.0 if on else 0.0
+	if not is_equal_approx(_glint_mat.albedo_color.a, a):
+		_glint_mat.albedo_color = Color(1.0, 1.0, 1.0, a)
+
+
 func show_glints(buildings: Dictionary) -> void:
 	for id: String in _b:
 		(_b[id].glint as Node3D).visible = bool(buildings.get(id, false))

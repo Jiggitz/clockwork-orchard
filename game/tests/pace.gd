@@ -249,6 +249,41 @@ func _unlocks(cfg: Dictionary, talks: Array) -> void:
 	late.pace.p.clock = float(late.pace.p.clock) + gap + 1.0
 	late.pace.tick(0.1)
 	check("and opens after", late.pace.is_open("valley"))
+	# Hollowmere's jobs come one at a time: the next waits until the one before is done.
+	var town = _new()
+	town.s.thaw = 1
+	town.s.lessons.append_array(["pruned", "marrow", "town", "spyglass"])
+	town.pace.p.open.append_array(["valley", "spyglass"])
+	town.pace.tick(0.1)
+	town.pace.tick(gap + 1.0)
+	for id: String in ["meeting", "road", "hollows", "days"]:
+		town.pace.may_open(id)
+	town.pace.tick(0.1)
+	check("Mending opens first", town.pace.is_open("meeting") and not town.pace.is_open("road"))
+	town.s.lessons.append_array(["meeting1", "mending"])
+	town.pace.tick(0.1)
+	town.pace.tick(gap * 5.0)
+	town.pace.tick(0.1)
+	check("the Lamplit Road waits while nothing is mended yet, though its Lessons are heard and the breath is over", not town.pace.is_open("road") and town.pace.chain_waits("road") and not town.pace.unlock_done("meeting"))
+	town.pace.may_open("shelf")
+	town.pace.tick(0.1)
+	check("something outside Hollowmere's jobs can open meanwhile", town.pace.is_open("shelf"))
+	town.s.lessons.append("shelf")
+	town.pace.tick(0.1)
+	town.pace.tick(gap + 1.0)
+	town.s.valley.mended.append("well")
+	town.pace.tick(0.1)
+	check("with the first building mended, the Road opens", town.pace.is_open("road") and not town.pace.is_open("hollows"))
+	town.s.lessons.append("road")
+	town.pace.tick(0.1)
+	town.pace.tick(float(cfg.chain_most) + 1.0)
+	town.pace.tick(0.1)
+	check("a job left undone holds the next only so long", town.pace.is_open("hollows") and not town.pace.unlock_done("road"))
+	var chained := true
+	for d: Dictionary in cfg.unlocks:
+		if d.has("chain") != d.has("done"):
+			chained = false
+	check("every chained unlock says what finishes it", chained)
 	# Hours away use up none of the waits.
 	var gone = _new()
 	gone.s.prunes = 1
