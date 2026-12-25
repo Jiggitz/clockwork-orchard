@@ -3209,6 +3209,12 @@ func check_valley(sim: Sim, world: World, hud: Hud) -> void:
 	var vl := sim.valley
 	var view: ValleyView = main.valley_view
 	var tv: Dictionary = hud.txt.valley
+	check("roads lead round the valley and out of it, over the river by bridges", world.roads != null and world.roads.lines.size() >= 4 and world.roads.near(5.5, -54.0) < 2.0)
+	world.pan(Vector2(300, -120))
+	check("holding the right button slides the view", world.panned())
+	world.pan_home()
+	check("and a plain right click sends it home", not world.panned())
+	check("every walker in Hollowmere has legs and arms to stride with", world.town._walkers.all(func(w: Dictionary) -> bool: return (w.legs as Array).size() == 2 and (w.arms as Array).size() == 2))
 	for b: Dictionary in vl.cfg.buildings:
 		check("%s has its frost, ask and done lines" % b.name, tv.buildings.has(b.id) and tv.buildings[b.id].has("ask") and tv.buildings[b.id].has("done") and world.town.spots.has("b:" + String(b.id)))
 	for m: Dictionary in vl.cfg.moments:

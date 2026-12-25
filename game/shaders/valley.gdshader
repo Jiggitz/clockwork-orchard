@@ -8,6 +8,8 @@ uniform vec3 far_col : source_color = vec3(0.6, 0.6, 0.45);
 uniform float flow = 0.0;
 uniform bool is_tree = false;   // a plain painted thing standing in the valley (the far cottages)
 uniform int detail = 2;         // 0 plain ground, 1 rock, heath and snow caps, 2 those and the grain of the meadows
+uniform sampler2D roads : filter_linear, repeat_disable, hint_default_white;   // how far to the nearest cart road (Roads.mask)
+uniform bool has_roads = false;
 uniform int water = 2;          // 0 flat water, 1 depth, foam and shore, 2 those and running ripples
 #include "valley.gdshaderinc"
 
@@ -47,6 +49,20 @@ void fragment() {
 			float hue = hash(fid + 21.0);
 			vec3 petal = hue < 0.35 ? vec3(0.98, 0.96, 0.90) : (hue < 0.6 ? vec3(1.0, 0.82, 0.25) : (hue < 0.8 ? vec3(0.95, 0.55, 0.70) : vec3(0.62, 0.52, 0.95)));
 			c = mix(c, petal * 0.78, bloom * near * 0.7);
+		}
+		if (has_roads) {
+			// Cart roads: pale packed earth, two wheel ruts, and a ragged grass verge.
+			vec2 ruv = wp.xz / 440.0 + 0.5;
+			if (ruv.x > 0.0 && ruv.x < 1.0 && ruv.y > 0.0 && ruv.y < 1.0) {
+				float rd = texture(roads, ruv).r * 4.0;
+				float edge = rd + (noise(wp.xz * 1.3) - 0.5) * 0.7 + (m - 0.5) * 0.25;
+				float road = smoothstep(1.55, 1.15, edge);
+				vec3 earth = mix(vec3(0.42, 0.32, 0.21), vec3(0.58, 0.48, 0.34), noise(wp.xz * 0.9) * 0.6 + m * 0.4);
+				float rut = smoothstep(0.22, 0.05, abs(rd - 0.62)) * 0.22;
+				earth *= 1.0 - rut;
+				earth = mix(earth, grass * 0.7, smoothstep(0.30, 0.0, rd) * 0.45 * smoothstep(0.35, 0.7, noise(wp.xz * 0.5 + 9.0)));   // a grassy crown
+				c = mix(c, earth * (0.85 + n * 0.2), road * 0.92);
+			}
 		}
 		// The mountains: heath, then bare rock in bands, then snow that never melts.
 		float slope = 1.0 - wn.y;
