@@ -26,6 +26,12 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 - **Bink's greeting always comes first:** a game started between midnight and 4 AM has the Night Owl Hallmark from the first second, which put the Almanac Lesson ahead of "hello". Nothing is told ahead of the greeting and the first Grow in the first ten minutes (`Hud.OPENING`). Tests set `Hands.night_hour` (12; `--hour=2` plays as a night owl), so they run the same at any time of day.
 
 - **No Hallmark before the Almanac (Rob: "it cant be completed until after the Almanac has already been unlocked. All of the Hallmarks should have that requirement"):** `Hands.hallmark` strikes nothing until Bink has told of the Almanac (`hallmarks_open`; always open with Lessons skipped). A Hallmark whose moment passes before then is not struck for that moment and has to be earned again.
+- **A new thing gets its Lesson at once (Rob: "Windfall prompt was AFTER I collected the windfall basket", "I just got the music box lesson when I had 4 music boxes", "those items should have their lesson given ASAP before the player can find it for themselves"):** the Lessons for a first Music Box, the first windfall basket, a first Seed Packet, the first Jewels, the Pocket Tools, the first Pinboard clue, the Keepsake Shelf, the Gold Star and the Seed-Works are told the moment the thing arrives, ahead of the breath between Lessons (`"now": true` in text.json; `Hud._urgent` no longer leaves out a Lesson that brings its own thing out).
+  - The thing waits for the Lesson: a Music Box can't be wound from the Satchel, and the windfall basket under the tree is out of sight and can't be gathered, until Bink has told of it (`Hud.THING_LESSON`, `told_of`). The basket in the glasshouse was how a windfall could be gathered before its Lesson.
+  - **Branch Forks at Trunk Ring 25 (Rob: "did not get the lesson for the fork"):** the Lesson is in the same group and is told as the fork opens.
+  - A first-thing Lesson was held back by two rules meant for things that have gone away (`Hud._still_so`, `Hud._timely`), because its own thing is hidden until told. With "now" on them, the Windfall and Pocket Tools Lessons would never have come; both rules now leave such Lessons alone.
+  - New line (Rob), checked by the grammar thread, after "Here's a Graft for being brave.": "You'll use Grafts later on, {name}. I'll explain them when we get there."
+  - Tests: new checks at the end of `--only=sync`; `--play`.
 
 ## Pre Release Beta 0.0.1.19
 
