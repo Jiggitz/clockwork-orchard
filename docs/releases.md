@@ -32,6 +32,12 @@ Players' games offer an update as soon as its GitHub release is published, so pu
   - A first-thing Lesson was held back by two rules meant for things that have gone away (`Hud._still_so`, `Hud._timely`), because its own thing is hidden until told. With "now" on them, the Windfall and Pocket Tools Lessons would never have come; both rules now leave such Lessons alone.
   - New line (Rob), checked by the grammar thread, after "Here's a Graft for being brave.": "You'll use Grafts later on, {name}. I'll explain them when we get there."
   - Tests: new checks at the end of `--only=sync`; `--play`.
+- **Fewer late Lessons, Game Pacing's share (Rob: "If it's user triggered and there are no other higher priority lessons, things like that should be immediate"):** found with the play-through (`--play --minutes=80 --speed=30`, with and without `--hasty`).
+  - Lessons set off by the Keeper's own action are marked `"now"` and skip the pause: strike, drop, valve, blossom, board, earned, healing, mending, road, hollows, returning, kitchen, lean, cards, binding (bench, refit and cart already were).
+  - A first-ever Gilded Gear, squeak, Rust Mite or cold surge waits while Bink can't tell of it (`Hands.busy`, set by the Hud), so its Lesson comes while the thing is on screen. The Gilded Gear Lesson used to come 3 to 4 minutes after the first gear.
+  - Bink leaves out a later line that only asks for something already done (`Hud._asks_for_done`), so she never says "click this" with nothing ringed.
+  - The Almanac Lesson waits for the tree's first Lessons: a game begun at night stamped the Night Owl Hallmark at once, and the Almanac came before "hello".
+  - Checks: `--only=sync` (`check_sync_0119`).
 
 ## Pre Release Beta 0.0.1.19
 
