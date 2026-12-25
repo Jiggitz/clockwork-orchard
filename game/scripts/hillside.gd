@@ -409,7 +409,7 @@ func lantern_post(p: Vector3, parent: Node3D, height := 1.9) -> Node3D:
 
 ## Which lantern a keeper sets down as dressing: 0 the old iron post (as the stair's own),
 ## 1 stained glass in brass, 2 a sea-glass globe on a crook, 3 a ruby glass apple.
-var lantern_style := 0
+var lantern_style := 1
 var _tints: Array[StandardMaterial3D] = []
 var _brass_mat: StandardMaterial3D
 var _halo_soft: StandardMaterial3D   ## a fainter glow, so the colored glass keeps its color
