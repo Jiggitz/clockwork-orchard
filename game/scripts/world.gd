@@ -39,6 +39,9 @@ var _town_yaw_goal := 0.0
 var _town_pitch_goal := 0.52
 var _town_dist_goal := 30.0
 var _town := 0.0
+var _pan := Vector3.ZERO             ## the keeper's own slide of the view (right button held)
+var _pan_goal := Vector3.ZERO
+var _pan_view := 0
 var _town_focus := Vector3.INF       ## where the Spyglass View looks: the square, or a place town_look() named
 var _town_focus_goal := Vector3.INF
 var _sweep := 0.0               ## seconds left of the look out over the valley as a Thaw Ring opens
@@ -115,6 +118,7 @@ var room_quality := 2:
 			m.set_shader_parameter("detail", room_quality)
 		if glasshouse:
 			glasshouse.wall_detail(room_quality)
+var roads: Roads                 ## the cart roads round and out of the valley
 var _ground: ShaderMaterial
 var _woods: Array[ShaderMaterial] = []
 var _meadow: Array[MultiMeshInstance3D] = []    ## grass tufts, then wildflowers
@@ -859,6 +863,10 @@ func _build_valley() -> void:
 				st.add_index(k)
 	_ground = _valley_mat()
 	_mesh(st.commit(), _ground, Vector3.ZERO, false)
+	roads = Roads.new()
+	_ground.set_shader_parameter("roads", roads.mask)
+	_ground.set_shader_parameter("has_roads", true)
+	roads.bridges(self, _valley_mat(Color(0.47, 0.44, 0.40)))
 
 	# Woods: a few shapes of each kind of tree, so no two neighbours match.
 	# (They are shaped by a die of their own, so the valley's own die rolls as it always has.)
@@ -882,6 +890,10 @@ func _build_valley() -> void:
 		var s := _rng.randf_range(0.8, 1.6)
 		count += 1
 		spots[0 if d > 75.0 or _rng.randf() < 0.4 else 1][die.randi() % 3].append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU) * Basis.from_scale(Vector3(s, s * _rng.randf_range(0.9, 1.3), s)), p))
+	# No tree stands in a road. (Taken out after the dice are thrown, so the rest stay put.)
+	for kind in 2:
+		for k in 3:
+			spots[kind][k] = (spots[kind][k] as Array).filter(func(t: Transform3D) -> bool: return roads.near(t.origin.x, t.origin.z) > 2.6)
 	for kind in 2:
 		var mat := ShaderMaterial.new()
 		mat.shader = preload("res://shaders/woods.gdshader")
@@ -926,6 +938,11 @@ func _build_valley() -> void:
 		if ok:
 			p.y = height(p.x, p.z)
 			homes.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * _rng.randf_range(1.1, 1.5)), p))
+	# Stepping a cottage back from the river can set it down in the middle of town (one stood
+	# inside the Mill). Those are left out here, after the dice are thrown, so that every
+	# other cottage and all that is scattered after them stays where it was.
+	homes = homes.filter(func(h: Transform3D) -> bool:
+		return Vector2(h.origin.x + 13.0, h.origin.z + 42.0).length() > 22.0 and roads.near(h.origin.x, h.origin.z) > 4.5)
 	_scatter(walls.commit(), homes, _valley_mat(Color(0.82, 0.72, 0.56)))
 	_scatter(roofs.commit(), homes, _valley_mat(Color(0.50, 0.22, 0.13)))
 	_windows = StandardMaterial3D.new()
@@ -955,7 +972,7 @@ func _build_meadow() -> void:
 		var on_lane := false
 		for i in lane.size() - 1:
 			on_lane = on_lane or Geometry2D.get_closest_point_to_segment(q, lane[i], lane[i + 1]).distance_to(q) < 1.7
-		if on_lane:
+		if on_lane or roads.near(p.x, p.z) < 1.9:
 			continue
 		p.y = height(p.x, p.z) - 0.02
 		var s := die.randf_range(0.75, 1.35)
@@ -1532,9 +1549,34 @@ func away() -> float:
 	return maxf(maxf(_hill, _desk), maxf(_town, _sweep_k))
 
 
+## Slides the view sideways and up or down (in the valley: over the ground), as far as the
+## place allows. rel is the mouse's move in pixels; the view follows the hand, as if the
+## scene were being dragged.
+func pan(rel: Vector2) -> void:
+	if drifting or photo:
+		return
+	var b := cam.global_basis
+	var outside := town_view or hill_view
+	var k := (town_dist if town_view else (hill_dist if hill_view else 9.0)) * 0.0016
+	var fwd := Vector3(-b.z.x, 0.0, -b.z.z).normalized()
+	_pan_goal += (-b.x * rel.x + (fwd if outside else Vector3.UP) * rel.y) * k
+	var flat := Vector2(_pan_goal.x, _pan_goal.z).limit_length(26.0 if outside else 3.2)
+	_pan_goal = Vector3(flat.x, 0.0 if outside else clampf(_pan_goal.y, -2.2, 4.0), flat.y)
+
+
+## Lets the view go back to where it belongs.
+func pan_home() -> void:
+	_pan_goal = Vector3.ZERO
+
+
+func panned() -> bool:
+	return _pan_goal != Vector3.ZERO
+
+
 ## Brings the view round the tree until a place on the glasshouse floor or wall is in sight,
 ## for something Bink is pointing at. It looks from the far side, a little off the trunk.
 func face(at: Vector3) -> void:
+	pan_home()
 	var across := atan2(-at.x, -at.z)
 	var a := across + 0.5
 	var b := across - 0.5
@@ -1647,6 +1689,17 @@ func _advance_cam(dt: float) -> void:
 		var sk := smoothstep(0.0, 1.0, _sweep_k)
 		pos = pos.lerp(home * 20.0 + Vector3(0, 27.0, 0), sk)
 		target = target.lerp(square * Vector3(0.6, 1.0, 0.6), sk)
+	# The keeper's own pan (right button held): the whole view slides, and goes home when
+	# the view changes.
+	var view := 2 if town_view else (1 if hill_view else 0)
+	if view != _pan_view or drifting:
+		_pan_view = view
+		_pan_goal = Vector3.ZERO
+	_pan = _pan.lerp(_pan_goal, 1.0 - exp(-dt * 10.0))
+	pos += _pan
+	target += _pan
+	if view == 0 and _pan != Vector3.ZERO:
+		pos.y = maxf(pos.y, 0.5)
 	if photo:
 		target = photo_target
 		pos = target + Vector3(sin(photo_yaw) * cos(photo_pitch), sin(photo_pitch), cos(photo_yaw) * cos(photo_pitch)) * photo_dist

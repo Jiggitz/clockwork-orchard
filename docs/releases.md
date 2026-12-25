@@ -23,6 +23,11 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 
 Windows file version 0.0.1.22. From Rob's 0.0.1.21 play notes. Each piece's notes are added here as it is merged.
 
+- **The mill's "roof coming through" (Rob):** it was never the mill. One of World's far cottages was stepped back from the river into the town and stood inside the mill. Cottages that land in the town or on a road are now dropped after the dice are thrown, so every other cottage stays where it was.
+- **Roads (Rob: "More roads in landscape leading in/out/around the valley"):** scripts/roads.gd (`Roads`, World.roads): a ring road round the valley and three roads out through the hills, painted into the ground from a distance mask (valley.gdshader `roads`, `has_roads`): packed earth, wheel ruts, a ragged verge, snowed over in winter. A stone bridge stands wherever a road crosses the river (`Roads.bridges`). Trees and grass keep off them (`Roads.near`).
+- **Walkers (Rob: "Better detail to walkers"):** Hollowmere's townsfolk are built by `Hollowmere._figure`: boots, legs and arms that swing as they walk, coat or skirt and apron, buttons, belt, scarf, a face, hair, one of five hats, a basket, and the lantern carried in the hand.
+- **Hold right click to pan (Rob):** `World.pan` slides the view while the right button is held: sideways and up or down round the tree, over the ground on the hillside and in the Spyglass View. A plain right click, a change of view or `World.face` sends it home (`pan_home`). Main._panning; the Camera Obscura keeps its own right drag.
+
 ## Pre Release Beta 0.0.1.21
 
 Windows file version 0.0.1.21. From Rob's 0.0.1.20 play notes.

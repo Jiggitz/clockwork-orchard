@@ -20,6 +20,8 @@ var sim: Sim
 var _down := Vector2.ZERO
 var _dragging := false
 var _pressed := false
+var _panning := false    ## the right button is held: the view slides with the mouse
+var _pan_moved := 0.0
 var _tick := 0.0
 var _idle := 40.0
 
@@ -484,6 +486,15 @@ func _unhandled_input(e: InputEvent) -> void:
 			MOUSE_BUTTON_WHEEL_DOWN:
 				if not hud.over_ui(e.position):
 					world.zoom_by(1.075)
+			MOUSE_BUTTON_RIGHT:
+				# Held and dragged, the right button slides the view; a plain click sends it home.
+				if e.pressed:
+					_panning = not hud.over_ui(e.position)
+					_pan_moved = 0.0
+				else:
+					if _panning and _pan_moved < 7.0:
+						world.pan_home()
+					_panning = false
 			MOUSE_BUTTON_LEFT:
 				if e.pressed:
 					_pressed = true
@@ -502,7 +513,11 @@ func _unhandled_input(e: InputEvent) -> void:
 						_click(e.position)
 					_pressed = false
 	elif e is InputEventMouseMotion:
-		if _pressed:
+		if _panning:
+			_pan_moved += (e.relative as Vector2).length()
+			if _pan_moved >= 7.0:
+				world.pan(e.relative)
+		elif _pressed:
 			if _dragging or e.position.distance_to(_down) > 7.0:
 				_dragging = true
 				if Game.opts.read("controls", "drag"):
