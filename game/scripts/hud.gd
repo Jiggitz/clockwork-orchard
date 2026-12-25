@@ -63,6 +63,7 @@ const TOAST_MAX := 3
 var _toast_wait: Array = []      ## toasts waiting for room: [text, colour]
 var watch_panel: PanelContainer
 var year_panel: PanelContainer
+var _faces_set := false          ## the Season Clock has been set to this game's Year
 var year_pick: Button            ## opens the three Years on offer, in winter
 var years_open := false          ## the Year Ahead's cards are the page that is open
 var veil: ColorRect
@@ -232,7 +233,7 @@ func _build_year() -> void:
 	season_key.tooltip_text = "Winds the calendar on to the next season."
 	v.add_child(season_key)
 	year_pick = button("The Year Ahead", func() -> void: KeepingPanel.open_years(self))
-	year_pick.tooltip_text = "Choose the Year that follows this winter."
+	year_pick.tooltip_text = "Choose the Year Ahead."
 	v.add_child(year_pick)
 	year = Dial.new()
 	year.mode = "year"
@@ -2140,6 +2141,9 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			_queue_page(d.id)
 		"season":
 			say(season_word(d.season, "bark"))
+		"winter_step":
+			year.flash = 1.0
+			toast("Winter has given ground on the Season Clock.", SOFT)
 		"frozen":
 			say("The %s has stopped! Quick, brush it." % sim.bal.branches[d.branch].name)
 		"leaned":
@@ -2338,6 +2342,11 @@ func advance(dt: float) -> void:
 	watch.b = sim.s.craft / sim.craft_needed()
 	year.season = int(sim.s.season)
 	year.a = sim.s.season_t / sim.season_len()
+	if _faces_set:
+		year.faces = sim.season_faces()
+	else:
+		_faces_set = true
+		year.set_faces(sim.season_faces())
 	for y: String in res:
 		# The words are only rebuilt when the whole number has changed.
 		var whole := floorf(sim.s["yield"][y])

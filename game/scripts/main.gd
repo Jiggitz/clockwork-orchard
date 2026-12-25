@@ -32,6 +32,7 @@ func _ready() -> void:
 	add_child(world)
 	# A caught apple pays its Fruit (and a golden one its Music Box).
 	world.fruit_caught.connect(_on_caught)
+	world.fruit_burst.connect(func(_golden: bool, _at: Vector3) -> void: Game.sfx.play("thud", 0.35, 1.6))
 	world.apply_options(Game.opts)
 	Game.opts.changed.connect(func(_tab: String) -> void:
 		world.apply_options(Game.opts)
