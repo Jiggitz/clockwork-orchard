@@ -1952,6 +1952,8 @@ func check_main_menu() -> void:
 					jerk[b] = maxf(jerk.get(b, 0.0), absf(v - float(pace[b])))
 				pace[b] = v
 			was[b] = q
+	if stage == "air":
+		leaps -= 1   # the watch ended in mid-leap, so that one has no landing to judge
 	var worst: String = jerk.keys().reduce(func(a: String, b: String) -> String: return a if jerk[a] > jerk[b] else b)
 	var trunk := maxf(maxf(jerk.hips, jerk.spine), maxf(jerk.chest, jerk.head))
 	check("Bink moves smoothly: no part starts or stops with a jolt (body and head %.3f; sharpest %s, %.3f)" % [trunk, worst, jerk[worst]], trunk < 0.03 and jerk[worst] < 0.6)
