@@ -320,7 +320,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			Game.sfx.tune([0, 7, 12, 16], 0.1, 0.35)
 		_:
 			return
-	if refill and hud.panel_open == "town" and ValleyPanel.tab in ["road", "hollows", "returning", "days", "pinboard"]:
+	if refill and (hud.panel_open == "pinboard" or (hud.panel_open == "town" and ValleyPanel.tab in ["road", "hollows", "returning", "days"])):
 		hud._fill_panel.call_deferred()
 
 
@@ -387,7 +387,7 @@ func click(id: String) -> void:
 func _click_pins(id: String) -> bool:
 	var pin := sim.valley.pin
 	if id == "pin":
-		_open_tab("pinboard")
+		PinboardPanel.open(hud)
 		return true
 	if id.begins_with("s:"):
 		var sid := id.trim_prefix("s:")
