@@ -45,6 +45,17 @@ func _town() -> void:
 		world.town.set_stage(id, 3, true)
 
 
+var _lamps_up := false
+
+func _lamps() -> void:
+	if _lamps_up:
+		return
+	_lamps_up = true
+	for k in 4:
+		world.hillside.lantern_style = k
+		world.hillside._make("lantern", world.hillside.spots[k])
+
+
 func _dusk(d: float) -> void:
 	world.dusk_goal = d
 	world.dusk = d
@@ -136,6 +147,23 @@ func _ready() -> void:
 			_season("autumn"); _dusk(0.75); _town(); _photo(Hollowmere.center() + Vector3(0, 2.0, 0), 20.0, 3.6, 0.30),
 		"town-winter": func() -> void:
 			_season("winter"); _dusk(0.0); _town(); _photo(Hollowmere.center() + Vector3(3, 2.0, 6), 15.0, 2.0, 0.34),
+		# The keeper's lantern options, side by side on the hillside's first walk.
+		"lamps-day": func() -> void:
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _lamps(); _photo((world.hillside.spots[1] + world.hillside.spots[2]) * 0.5 + Vector3(0, 1.7, 0), 13.0, float(Game.args.get("yaw", 5.3)), 0.12),
+		"lamps-dusk": func() -> void:
+			_season("summer"); _dusk(0.85); world.set_thaw(420.0, true); _lamps(); _photo((world.hillside.spots[1] + world.hillside.spots[2]) * 0.5 + Vector3(0, 1.7, 0), 13.0, float(Game.args.get("yaw", 5.3)), 0.12),
+		"lamp-1": func() -> void:
+			_season("summer"); _dusk(0.85); world.set_thaw(420.0, true); _lamps(); _photo(world.hillside.spots[1] + Vector3(0, 1.7, 0), 3.6, float(Game.args.get("yaw", 5.3)), 0.12),
+		"lamp-2": func() -> void:
+			_season("summer"); _dusk(0.85); world.set_thaw(420.0, true); _lamps(); _photo(world.hillside.spots[2] + Vector3(0, 1.7, 0), 3.6, float(Game.args.get("yaw", 5.3)), 0.12),
+		"lamp-3": func() -> void:
+			_season("summer"); _dusk(0.85); world.set_thaw(420.0, true); _lamps(); _photo(world.hillside.spots[3] + Vector3(0, 1.7, 0), 3.6, float(Game.args.get("yaw", 5.3)), 0.12),
+		"lamp-1-day": func() -> void:
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _lamps(); _photo(world.hillside.spots[1] + Vector3(0, 1.7, 0), 3.6, float(Game.args.get("yaw", 5.3)), 0.12),
+		"lamp-2-day": func() -> void:
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _lamps(); _photo(world.hillside.spots[2] + Vector3(0, 1.7, 0), 3.6, float(Game.args.get("yaw", 5.3)), 0.12),
+		"lamp-3-day": func() -> void:
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _lamps(); _photo(world.hillside.spots[3] + Vector3(0, 1.7, 0), 3.6, float(Game.args.get("yaw", 5.3)), 0.12),
 		# The valley, thawed to the mountains.
 		"vale-wide": func() -> void:
 			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(0.0, 8.0, 0.0), 72.0, 0.57, 0.26),
