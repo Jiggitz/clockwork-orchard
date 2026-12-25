@@ -5308,6 +5308,8 @@ func check_0122(sim: Sim, hud: Hud) -> void:
 	var told: Array = sim.s.lessons.duplicate()
 	var mode := String(sim.s.lessons_mode)
 	var thaw := int(sim.s.thaw)
+	var pages_were: Array = sim.s.pages.duplicate()
+	var read_were: Variant = sim.s.read.duplicate()
 	var chat := hud.bink_chat
 	var world: World = main.world
 	hud.toggle_panel("")
@@ -5338,6 +5340,13 @@ func check_0122(sim: Sim, hud: Hud) -> void:
 	sim.s.lessons.append("story")
 	sim.s.thaw = maxi(thaw, 1)
 	sim.s.lessons.append("town")
+	# (A first Thaw Ring turns up a page of Ottilie's: read it and put it away.)
+	await wait(0.5)
+	var guard := 0
+	while hud.veil.visible and guard < 10:
+		guard += 1
+		await step()
+		await wait(0.2)
 	check("the Story chapter brings what she has heard, and the market brings errands %s" % [chat.asks()], chat.asks() == ["advice", "rumors", "errand", "hello"])
 	var pool := chat.rumor_pool()
 	var heard := true
@@ -5466,6 +5475,8 @@ func check_0122(sim: Sim, hud: Hud) -> void:
 	sim.s.lessons = told
 	sim.s.lessons_mode = mode
 	sim.s.thaw = thaw
+	sim.s.pages = pages_were
+	sim.s.read = read_were
 	release_lessons(quiet)
 	hud.refresh()
 
