@@ -22,6 +22,8 @@ func _ready() -> void:
 			await _gears(world)
 		"night":
 			await _night(main, world, sim)
+		"catcher":
+			await _catcher(main, world, sim)
 	get_tree().quit()
 
 
@@ -69,6 +71,8 @@ func _gears(world: World) -> void:
 
 
 func _shot(name: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [str(Game.args.anim), name])
 
@@ -95,12 +99,64 @@ func _night(main: Node, world: World, sim: Sim) -> void:
 			main.hud.close_modal()
 			if Game.args.has("close"):
 				world.photo = true
-				world.photo_target = v._body_at + Vector3(0, 0.3, 0)
+				var at := v._rig.global_position + Vector3(0, float(Game.args.get("up", "1.7")), 0)
+				var inside := 1.0 if Game.args.has("inside") else -1.0
+				world.photo_target = at
 				world.photo_dist = float(Game.args.get("dist", "6"))
-				world.photo_yaw = atan2(v._body_at.x, v._body_at.z) + float(Game.args.get("yaw", "0.5"))
-				world.photo_pitch = 0.25
-		if i >= n * 2 / 3:
+				world.photo_yaw = atan2(-at.x * inside, -at.z * inside) + float(Game.args.get("yaw", "0.5"))
+				world.photo_pitch = float(Game.args.get("pitch", "0.25"))
+		if i >= n * 2 / 3 and not Game.args.has("noticks"):
 			hd.visitor_tick(float(hd.cfg.visitor_target) / (n / 3.0 - 1.0))
 			hd.update_visitor_early()
 		await _shot("night-%02d" % i)
 		print("night %d: %s t %.1f level %.2f peer %.2f open %.2f" % [i, v._stage, v._t, v.level, v._peer, v._open])
+	if Game.args.has("leave"):
+		v.go()
+		for i in 5:
+			await get_tree().create_timer(0.45).timeout
+			await _shot("night-%02d" % (n + i))
+			print("leaving %d: %s t %.1f" % [i, v._stage, v._t])
+
+
+## The Fruit Catcher at work : apples dropped one at a time,
+## then --burst= at once. Frames every --step= seconds; it prints where the net is and how
+## sharply the arm moved, so a jerk or a flip shows as a number as well as in the picture.
+func _catcher(main: Node, world: World, sim: Sim) -> void:
+	var c := world.catcher
+	if not "fruit_catcher" in sim.s.schematics:
+		sim.s.schematics.append("fruit_catcher")
+		sim.recalc()
+	world.photo = true
+	world.photo_target = c._pivot + Vector3(0, 0.4, 0)
+	world.photo_dist = float(Game.args.get("dist", "6.5"))
+	world.photo_yaw = atan2(c._pivot.x, c._pivot.z) + float(Game.args.get("yaw", "0.7"))
+	world.photo_pitch = 0.22
+	var n := int(Game.args.get("n", "24"))
+	var gap := float(Game.args.get("step", "0.25"))
+	var burst := int(Game.args.get("burst", "1"))
+	var was := c._tip
+	var was_v := Vector3.ZERO
+	var worst := 0.0
+	var fastest := 0.0
+	var caught := [0]
+	c.netted.connect(func(_g: bool, _at: Vector3) -> void: caught[0] += 1)
+	for i in n:
+		if i == 1:
+			for k in burst:
+				world.drop_fruit(false)
+				world.falling[-1].wiggle = 0.01
+		var left := gap
+		while left > 0.0:
+			await get_tree().process_frame
+			var dt := get_process_delta_time()
+			left -= dt
+			var v := (c._tip - was) / maxf(dt, 0.001)
+			if dt < 0.2:
+				if v.length() > 6.0:
+					print("  fast: %.1f m/s, job %s t %.2f" % [v.length(), ("busy %.2f of %.2f+%.2f" % [float(c._job.t), float(c._job.reach), float(c._job.swing)]) if not c._job.is_empty() else "at rest", c._t])
+				fastest = maxf(fastest, v.length())
+				worst = maxf(worst, (v - was_v).length() / maxf(dt, 0.001))
+			was_v = v
+			was = c._tip
+		await _shot("catch-%02d" % i)
+	print("catcher: %d dropped, %d netted, fastest %.1f m/s, sharpest change %.0f m/s2, waiting %d, still falling %d" % [burst, caught[0], fastest, worst, c._queue.size(), world.falling.size()])

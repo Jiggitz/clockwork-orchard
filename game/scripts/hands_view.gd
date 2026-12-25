@@ -803,14 +803,31 @@ var _tap_at := Vector3.ZERO
 var _tap_age := 99.0
 
 
+const LOOK_UP := 3.6            ## seconds the camera looks up at the roof as the Visitor lands
+var _look_left := 0.0
+var _night_line := ""           ## what Bink cries out once you have seen it
+var _night_line_for := 0.0
+
+
 func _open_night(big: bool) -> void:
 	night.visible = true
 	visitor.come(world.cam)
 	Game.sfx.play("thud", 0.8, 0.45)
-	if big:
-		hud.say("The glass is frosting over... Something's on the roof. Wind the tree! Keep it ticking, loud as you can!", 7.0)
+	_night_line = "The glass is frosting over... Something's on the roof. Wind the tree! Keep it ticking, loud as you can!" if big else "It's back on the roof. Keep the tree ticking!"
+	_night_line_for = 7.0 if big else 5.0
+	# First you see it: the camera turns up to the roof while it comes down onto the glass.
+	# Only then does Bink cry out. Away from the plain view of the room she speaks at once.
+	if world.plain_view():
+		_look_left = LOOK_UP
+		world.roof_look = visitor.watch_point()
 	else:
-		hud.say("It's back on the roof. Keep the tree ticking!", 5.0)
+		_say_night_line()
+
+
+func _say_night_line() -> void:
+	if _night_line != "":
+		hud.say(_night_line, _night_line_for)
+		_night_line = ""
 
 
 func _close_night(d: Dictionary) -> void:
@@ -828,6 +845,12 @@ func _advance_night(dt: float) -> void:
 	if on and not visitor.here:
 		visitor.come(world.cam)
 	visitor.level = hd.visitor_level() if on else visitor.level
+	if _look_left > 0.0:
+		_look_left -= dt
+		if _look_left <= 0.0 or not on or not world.plain_view():
+			_look_left = 0.0
+			world.roof_look = Vector3.ZERO
+			_say_night_line()
 	visitor.advance(dt, world.cam)
 	# The frost grows in over a few seconds, thins as the tree ticks louder, and melts after.
 	var want := (1.0 - 0.6 * hd.visitor_level()) if on else 0.0

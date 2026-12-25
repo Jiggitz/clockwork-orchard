@@ -11,7 +11,7 @@ const TIP := 0.45             ## seconds to tip an apple in and settle
 const ANGLE := -1.05           ## where it stands round the planter, in radians
 const AT_R := 2.3            ## how far from the trunk
 const GRAVITY := 5.5          ## as apples fall in the world
-const WAITING := 4            ## apples it will leave lying for its next turn
+const WAITING := 3            ## apples it will leave lying for its next turn
 
 signal netted(golden: bool, at: Vector3)
 
@@ -164,7 +164,7 @@ func advance(dt: float) -> void:
 		# At rest the net bobs a little, as if listening for falling fruit.
 		var to := _rest + Vector3(0, 0, sin(_t * 1.3) * 0.03)
 		to.x = _at.x + angle_difference(_at.x, _rest.x)
-		var w := 5.0
+		var w := 2.6    # unhurried: the half turn back to rest takes about two seconds
 		var d := _at - to
 		var c := _at_v + d * w
 		var e := exp(-w * dt)
@@ -194,7 +194,7 @@ func advance(dt: float) -> void:
 			var k := _smooth((t - reach) / swing)
 			var c := _between(_job.to, _over, k)
 			c.z += sin(k * PI) * float(_job.lift)
-			c.y = maxf(c.y, lerpf(float(_job.to.y), 0.5, sin(k * PI)))
+			c.y = maxf(c.y, 0.5)
 			_pose(c)
 			node.global_position = _tip + Vector3(0, -0.07, 0)
 		elif t < reach + swing + tip:
@@ -227,12 +227,12 @@ func advance(dt: float) -> void:
 ## Sets the arm on its way to an apple: it aims for where the apple will be by the time
 ## the net can get there, and hurries when more are waiting.
 func _begin(f: Dictionary) -> void:
-	var haste := minf(1.0 + 0.3 * _queue.size(), 2.0)
+	var haste := minf(1.0 + 0.12 * _queue.size(), 1.35)
 	var node: Node3D = f.node
 	var to := _cyl(node.global_position)
 	var reach := 0.5
 	for n in 2:
-		reach = clampf(0.34 + 0.15 * absf(angle_difference(_at.x, to.x)) + 0.10 * Vector2(to.y - _at.y, to.z - _at.z).length(), 0.42, 0.9) / haste
+		reach = clampf(0.40 + 0.28 * absf(angle_difference(_at.x, to.x)) + 0.14 * Vector2(to.y - _at.y, to.z - _at.z).length(), 0.55, 1.3) / haste
 		# Where it will have fallen to by then.
 		var ghost := {"p": node.global_position, "v": f.v}
 		var left := reach
@@ -242,7 +242,7 @@ func _begin(f: Dictionary) -> void:
 		to = _cyl(ghost.p as Vector3)
 	to.x = _at.x + angle_difference(_at.x, to.x)
 	_job = {"node": node, "golden": f.golden, "v": f.v, "t": 0.0, "from": _at, "to": to, "netted": false, "reach": reach,
-		"swing": (0.5 + 0.17 * absf(angle_difference(to.x, _over.x))) / haste, "tip": TIP / haste, "lift": 0.22}
+		"swing": (0.6 + 0.36 * absf(angle_difference(to.x, _over.x))) / haste, "tip": TIP / haste, "lift": 0.22}
 
 
 ## A point as the arm sees it, kept to where the net can go.
