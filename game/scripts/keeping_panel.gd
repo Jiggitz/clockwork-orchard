@@ -148,7 +148,8 @@ static func cards_section(hud: Hud) -> void:
 static func seed_section(hud: Hud) -> void:
 	var sim := hud.sim
 	var kp := sim.keeping
-	if not kp.k.seed_found:
+	# (Not before Bink has told of it: the cradle and its list arrive with her Lesson.)
+	if not kp.k.seed_found or not hud.told_of("seedworks"):
 		return
 	hud.panel_body.add_child(hud.label("The Seed-Works", 19, Hud.TEAL, true))
 	if kp.k.heartseed:
