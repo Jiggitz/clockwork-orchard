@@ -36,6 +36,10 @@ var stage := 0
 var found: Array = []             ## hybrid ids in the order they were found
 var hybrid_pairs := {}            ## hybrid id -> [kind a, kind b]
 
+## Where an attached hybrid's Stray grows from the trunk, and which way (OrchardView builds it).
+var stray_at := Vector3.ZERO
+var stray_dir := Vector3.UP
+
 var _body: Node3D
 var _gears: Array[Dictionary] = []    ## {"node", "speed", "rot", "face", "r"}
 var _leaf_mats: Array[ShaderMaterial] = []
@@ -122,6 +126,10 @@ func _rebuild() -> void:
 		tr.append(r * (0.74 + 0.26 * (1.0 - t) + 0.95 * pow(maxf(0.0, 1.0 - t * 4.5), 2.0)))
 	_tube(bark, tp, tr, 14)
 	var crown: Vector3 = tp[n]
+	# The Stray's place: high on the trunk, to the side of the heart gear and in full view.
+	var beside := (face.normalized() * 0.55 + face.cross(Vector3.UP).normalized() * 0.85).normalized()
+	stray_at = _along(tp, 0.66) + beside * _along_f(tr, 0.66) * 0.8
+	stray_dir = (beside * 0.9 + Vector3.UP * 0.45).normalized()
 
 	# Two copper strands wound round it: the old wood and the new, grown together.
 	for k in 2:

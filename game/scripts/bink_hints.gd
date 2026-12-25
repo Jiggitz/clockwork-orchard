@@ -122,6 +122,10 @@ static func due(sim: Sim) -> Array:
 	var orc := sim.orchard
 	if orc.planted() and (bool(orc.o.bud_ready) or (int(orc.o.tries) > 0 and orc.cuttings_total() >= 2)) and not bool(kp.k.bind_open):
 		add.call("sapling", UNDONE)
+	if orc.pot_ready():
+		add.call("plant", UNDONE)
+	if "attach" in sim.s.lessons and sim.grove.attach_ready():
+		add.call("attach", UNDONE)
 	if sim.orchard.forks_waiting() > 0:
 		add.call("forks", UNDONE)
 	if sim.story.fresh_count() > 0:

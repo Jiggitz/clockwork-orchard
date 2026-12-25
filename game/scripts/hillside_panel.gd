@@ -4,6 +4,36 @@ class_name HillsidePanel
 ## Brass Apple, and the harvest clocks. Rules in orchard.gd.
 
 static var spot := -1           ## the spot picked by clicking on the hillside
+static var plot := -1           ## the empty plot picked for a tree
+static var tree := -1           ## the planted tree picked
+static var moving := -1         ## the tree that is looking for a new plot
+static var sure := ""           ## the hybrid whose "Attach" is waiting for a second click
+
+
+static func clear() -> void:
+	spot = -1
+	plot = -1
+	tree = -1
+	moving = -1
+	sure = ""
+
+
+static func pick_plot(i: int) -> void:
+	spot = -1
+	tree = -1
+	sure = ""
+	plot = i
+
+
+static func pick_tree(i: int) -> void:
+	if tree != i:
+		clear()
+	tree = i
+
+
+## Whether the empty plots are ringed: a tree is ready to plant, or one is being moved.
+static func choosing(sim: Sim) -> bool:
+	return sim.orchard.pot_ready() or moving >= 0
 
 
 static func fill(hud: Hud) -> void:
@@ -11,12 +41,14 @@ static func fill(hud: Hud) -> void:
 	var orc := sim.orchard
 	var pennies := int(sim.town.t.pennies)
 	hud.panel_title.text = "The Hillside"
-	hud.panel_body.add_child(hud.para("Three terraces of plots below the glasshouse, waiting for the trees to come. Dress the walks: each kind works once, however many you set down, and picking a thing up gives every Penny back.", 420))
+	hud.panel_body.add_child(hud.para("Three terraces of plots below the glasshouse, for the trees you plant out. Dress the walks: each kind works once, however many you set down, and picking a thing up gives every Penny back.", 420))
 	hud.panel_body.add_child(hud.label("Purse: " + TownPanel.pennies(pennies), 18, TownPanel.COPPER, true))
 	if not sim.town.market_open():
 		hud.panel_body.add_child(hud.para("Pennies come from Hollowmere's market, once the first Thaw Ring wakes the valley.", 420, 15))
 	elif pennies < 20:
 		hud.panel_body.add_child(hud.para(TownPanel.EARN, 420, 15, Hud.SOFT))
+
+	_trees(hud)
 
 	# The chosen spot.
 	if spot >= 0:
@@ -70,3 +102,135 @@ static func fill(hud: Hud) -> void:
 			hud._fill_panel())
 		lb.disabled = not on and pennies < int(orc.cfg.tree_lamp_cost)
 		hud._row(sim.bal.branches[b].name, "A lantern hangs here." if on else "No lantern yet.", lb if on else lb)
+
+
+# --- The orchard's trees (Rob, 0.0.1.22): where each is planted, and what is attached to it ----
+
+static func _trees(hud: Hud) -> void:
+	var orc := hud.sim.orchard
+	if not orc.planted():
+		return
+	var words: Dictionary = hud.txt.orchard_trees
+	var n: int = orc.o.trees.size()
+	if moving >= 0 and not orc.can_move(moving):
+		moving = -1
+	hud.panel_body.add_child(hud.label("Your trees  %d of %d" % [n, int(orc.cfg.trees_most)], 19, Hud.TEAL, true))
+	if moving >= 0:
+		hud.panel_body.add_child(hud.para(words.moving % orc.tree_name(moving), 420, 15, Hud.TEAL))
+	elif orc.pot_ready():
+		hud.panel_body.add_child(hud.para(words.ready, 420, 15, Hud.TEAL))
+	elif n == 0:
+		var need := int(orc.cfg.stages[1].hybrids)
+		hud.panel_body.add_child(hud.para(words.soon if orc.o.hybrids.size() >= need else words.hybrids % [need, orc.o.hybrids.size()], 420, 15))
+	elif n < int(orc.cfg.trees_most):
+		var left := orc.pot_wait()
+		hud.panel_body.add_child(hud.para(words.soon if left == 0 else words.rooting % ("%d more Prune%s" % [left, "" if left == 1 else "s"]), 420, 15))
+	if plot >= 0:
+		_plot_row(hud, words)
+	for i in n:
+		_tree_row(hud, words, i)
+
+
+static func _plot_row(hud: Hud, words: Dictionary) -> void:
+	var orc := hud.sim.orchard
+	var d := orc.terrace_def(plot)
+	var head := "Plot %d, on %s" % [plot + 1, d.name]
+	if orc.plot_frozen(plot):
+		hud._row(head, words.frozen)
+		return
+	var b: Button = null
+	if moving >= 0 and orc.plot_free(plot):
+		b = hud.button("Move it here", func() -> void:
+			var i := moving
+			if orc.move_tree(i, plot):
+				clear()
+				tree = i
+				hud._fill_panel())
+	elif orc.pot_ready() and orc.plot_free(plot):
+		b = hud.button("Plant it here", func() -> void:
+			if orc.plant_out(plot):
+				clear()
+				tree = orc.o.trees.size() - 1
+				hud._fill_panel())
+	if b:
+		hud.targets["plant"] = b
+	hud._row(head, d.perk, b)
+
+
+## What an attached hybrid's Stray is up to.
+static func _stray_text(hud: Hud, i: int) -> String:
+	var sim := hud.sim
+	var words: Dictionary = hud.txt.orchard_trees
+	var k := sim.grove.stray(i)
+	if k.is_empty():
+		if sim.grove.waiting()[0] != i:
+			return words.wait_turn
+		if int(sim.s.prunes) <= int(sim.orchard.o.stray_prune):
+			return words.wait_prune
+		return words.wait_year
+	var d := sim.strays.kind(k.id)
+	if float(k.grown) < 1.0:
+		return words.growing % [d.name, int(float(k.grown) * 100.0)]
+	return "%s: %s" % [d.name, d.text]
+
+
+static func _tree_row(hud: Hud, words: Dictionary, i: int) -> void:
+	var sim := hud.sim
+	var orc := sim.orchard
+	var t: Dictionary = orc.o.trees[i]
+	var where := orc.terrace_def(int(t.plot))
+	var id := String(t.hybrid)
+	var text := "On %s. %s" % [where.name, where.perk]
+	if id != "":
+		var rank := orc.rank_def(id)
+		text += "\nCarries %s (%s). %s" % [orc.hybrid(id).name, rank.name, rank.perk]
+		text = text.strip_edges() + "\n" + _stray_text(hud, i)
+	var b: Button = null
+	if moving == i:
+		b = hud.ghost(hud.button("Leave it", func() -> void:
+			moving = -1
+			plot = -1
+			hud._fill_panel()))
+	elif orc.can_move(i):
+		b = hud.ghost(hud.button("Move", func() -> void:
+			clear()
+			moving = i
+			hud._fill_panel()))
+		b.tooltip_text = words.move_tip
+	var row := hud._row(orc.tree_name(i), text, b)
+	if tree == i:
+		row.self_modulate = Color(0.85, 1.0, 0.9)
+	if id != "" or moving >= 0:
+		return
+	if int(sim.strays.st.found) <= 0:
+		hud.panel_body.add_child(hud.para(words.no_strays, 420, 15, Hud.SOFT))
+		return
+	if tree != i:
+		var pick := hud.button("Attach a hybrid", func() -> void:
+			pick_tree(i)
+			hud._fill_panel())
+		hud.panel_body.add_child(pick)
+		if not hud.targets.has("attach"):
+			hud.targets["attach"] = pick
+		return
+	var free := orc.attachable()
+	hud.panel_body.add_child(hud.para(words.attach if not free.is_empty() else words.none_free, 420, 15))
+	for h: String in free:
+		var hid := h
+		var d := orc.hybrid(h)
+		var rank := orc.rank_def(h)
+		var stray := sim.grove.kind_of(h)
+		var grows: String = words.grows % sim.strays.kind(stray).name if stray in sim.strays.st.book else words.grows_new
+		var ask := sure == h
+		var a := hud.button("Yes, attach it" if ask else "Attach", func() -> void:
+			if sure != hid:
+				sure = hid
+				hud._fill_panel()
+			elif orc.attach(i, hid):
+				sure = ""
+				hud._fill_panel())
+		if not ask:
+			hud.ghost(a)
+		if ask or not hud.targets.has("attach"):
+			hud.targets["attach"] = a
+		hud._row("%s  ·  %s" % [d.name, rank.name], ("%s %s" % [grows, rank.perk]).strip_edges() + ("\n" + words.sure if ask else ""), a)

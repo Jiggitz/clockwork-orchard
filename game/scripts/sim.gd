@@ -25,6 +25,7 @@ var pace: StoryPace           ## the silent record that keeps the story in step 
 var keeping: Keeping           ## the Leaning, the Year Ahead, punch cards, Binding, the seed-works
 var valley: Valley             ## Mending Hollowmere, Stilled Moments, the Keepsake Shelf
 var story: StoryBook           ## the Almanac's Story chapter: hints found, and what has been read
+var grove: Grove               ## Strays on the orchard's planted trees
 var strays: Strays             ## limbs that sprout by themselves from Knots in the Trunk
 var _share := 1.0              ## how much of the tick rate holds while away
 
@@ -58,6 +59,7 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 	keeping = Keeping.new(self)
 	valley = Valley.new(self)
 	strays = Strays.new(self)
+	grove = Grove.new(self)
 	story = StoryBook.new(self)
 	for y in YIELDS:
 		net[y] = 0.0
@@ -80,6 +82,7 @@ func let_go() -> void:
 	keeping = null
 	valley = null
 	strays = null
+	grove = null
 	story = null
 	pace = null
 
@@ -323,6 +326,7 @@ func tick(dt: float) -> void:
 	keeping.tick(dt)
 	valley.tick(dt)
 	strays.tick(dt)
+	grove.tick(dt)
 	pace.tick(dt)
 	if not away:
 		_tick_frost(dt)
@@ -1247,6 +1251,10 @@ func stat_of(k: String) -> float:
 		"fair_open": return 1.0 if town.fair_open() else 0.0
 		"forks_ready": return orchard.forks_waiting()
 		"hillside_ready": return 1.0 if orchard.hillside_open() and int(town.t.pennies) >= 20 else 0.0
+		"pot_ready": return 1.0 if orchard.pot_ready() else 0.0
+		"trees_out": return s.orchard.trees.size()
+		"trees_moved": return s.orchard.moves
+		"attach_ready": return 1.0 if grove.attach_ready() else 0.0
 		"dressed": return s.orchard.dressing.size()
 		"forks": return s.orchard.forks.size()
 		"jewels_set":

@@ -522,7 +522,7 @@
       { "id": "hearth_bark", "rank": "heirloom", "stray": "cinder_quince",   "pair": ["ember", "frost"],  "name": "Hearth Bark",   "fx": { "frost": 0.8 },                     "text": "Frost creeps in 20% slower." },
       { "id": "orchard_queen", "rank": "heirloom", "stray": "harlequin_apple", "pair": ["bloom", "fruit"],  "name": "Orchard Queen", "fx": { "fruit": 1.12, "blossoms": 1.08 },  "text": "Fruit 1.12×, Blossoms 1.08×." },
       { "id": "snow_blossom", "rank": "masterwork", "stray": "chime_fig",  "pair": ["bloom", "frost"],  "name": "Snow Blossom",  "fx": { "len_spring": 1.15 },               "text": "Spring lasts 1.15× as long." },
-      { "id": "ice_cider",     "pair": ["fruit", "frost"],  "name": "Ice Cider",     "fx": { "len_autumn": 1.12 },               "text": "Autumn lasts 1.12× as long." }
+      { "id": "ice_cider", "rank": "masterwork", "stray": "harlequin_apple",     "pair": ["fruit", "frost"],  "name": "Ice Cider",     "fx": { "len_autumn": 1.12 },               "text": "Autumn lasts 1.12× as long." }
     ],
     "stages": [{"name": "Graft Sapling", "hybrids": 0, "text": "In Ottilie's copper pot beside the Brass Apple."}, {"name": "Young Tree", "hybrids": 4, "fx": {"bud_speed": 1.25}, "crop_ticks": 30, "text": "Planted out on the hillside. Graft Buds swell 25% faster, and each one comes with a crop: half a minute of every branch's work."}, {"name": "Fruiting Tree", "hybrids": 8, "bud_grafts": 1, "crop_ticks": 60, "fx": {"bud_speed": 1.1}, "text": "Heavy with fruit of its own: each Graft Bud gives 2 Grafts and a full minute of every branch's work."}, {"name": "Great Tree", "hybrids": 12, "bud_grafts": 1, "crop_ticks": 120, "tries": 1, "fx": {"torque": 1.1}, "text": "As tall as the Brass Apple, and older-looking than it should be. +10% Torque, and one more join can wait at the Grafting Bench."}],
     "trees_most": 3, "pot_prunes": 2, "tree_seasons": 4, "old_plot": 4, "frozen_plot": 7,
@@ -659,7 +659,7 @@
         {"id": "frosted_preserves", "name": "Frosted Preserves", "place": "kitchen", "pair": ["fruit", "frost"], "pennies": 20},
         {"id": "gilded_tart", "name": "Gilded Tart", "place": "kitchen", "pair": ["gilded", "honey"], "pennies": 100},
         {"id": "rain_cider", "name": "Rain-kissed Cider", "place": "press", "pair": ["fruit", "rain"], "pennies": 14},
-        {"id": "ice_cider", "rank": "masterwork", "stray": "harlequin_apple", "name": "Frostfall Cider", "place": "press", "pair": ["fruit", "frost"], "pennies": 22},
+        {"id": "ice_cider", "name": "Frostfall Cider", "place": "press", "pair": ["fruit", "frost"], "pennies": 22},
         {"id": "storm_cider", "name": "Stormcask Cider", "place": "press", "pair": ["fruit", "storm"], "pennies": 32},
         {"id": "moon_cordial", "name": "Moonlit Cordial", "place": "press", "pair": ["fruit", "moon"], "pennies": 26}
       ],

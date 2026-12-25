@@ -85,15 +85,12 @@ func grown(id: String) -> bool:
 func tick(dt: float) -> void:
 	for i in orc.o.trees.size():
 		var k := stray(i)
-		if k.is_empty() or is_grown(i):
-			continue
-		k.grown = minf(1.0, float(k.grown) + dt * grow_mul(i) / sim.strays.grow_seconds())
-		if is_grown(i):
+		if not k.is_empty() and sim.strays.grow(k, dt, grow_mul(i)):
 			sim.recalc()
 			sim.event.emit("grove_grown", {"tree": i, "id": k.id, "name": sim.strays.kind(k.id).name, "where": orc.tree_name(i)})
 			# One that comes of age in autumn still bears that autumn.
 			if sim.season() == "autumn":
-				sim.strays.bear_grove([i])
+				sim.strays.bear_from([[String(k.id), bears(i)]])
 	if allowed() and int(sim.strays.st.found) > 0:
 		var w := waiting()
 		if not w.is_empty():
@@ -107,6 +104,15 @@ func _sprout(i: int) -> void:
 	orc.o.stray_year = year()
 	var fresh := sim.strays.note_found(id)
 	sim.event.emit("grove_stray", {"tree": i, "id": id, "name": sim.strays.kind(id).name, "where": orc.tree_name(i), "new": fresh})
+
+
+## What bears this autumn: [kind, extra fruit] for each fully grown Stray.
+func bearing() -> Array:
+	var out: Array = []
+	for i in orc.o.trees.size():
+		if is_grown(i):
+			out.append([String(stray(i).id), bears(i)])
+	return out
 
 
 ## Every fully grown orchard Stray's help, for the shared limit in Strays.fx.

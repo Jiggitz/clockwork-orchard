@@ -11,6 +11,7 @@ var world: World
 var garden: HillGarden                 ## grass, flowers, shrubs, hives, old trees, butterflies (0.0.1.12)
 var plots: Array[Vector3] = []        ## nine plot centres
 var stakes: Array[Node3D] = []        ## each plot's label stake, taken up once a tree is planted there
+var plot_marks: Array[MeshInstance3D] = []   ## a ring round each plot, shown while the Keeper chooses one
 var spots: Array[Vector3] = []        ## twelve dressing spots along the walks
 var spot_marks: Array[MeshInstance3D] = []
 var _lamps: Array[Dictionary] = []    ## {"light", "glass", "phase", "base"}
@@ -152,6 +153,15 @@ func _build_plots() -> void:
 	edge.radius = 0.16
 	edge.height = 0.2
 	var rocks: Array = []
+	var ring := TorusMesh.new()
+	ring.rings = 48
+	ring.ring_segments = 8
+	ring.inner_radius = 1.62
+	ring.outer_radius = 1.78
+	var ring_mat := StandardMaterial3D.new()
+	ring_mat.albedo_color = Color(0.5, 0.95, 0.8, 0.55)
+	ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	for r in World.HILL_ROWS.size():
 		for c in [-1, 0, 1]:
 			var p := _y(at(World.HILL_ROWS[r] - 0.65, World.HILL_A + c * 0.27))
@@ -190,6 +200,14 @@ func _build_plots() -> void:
 			stake.rotation.y = -(World.HILL_A + c * 0.27) - PI / 2
 			add_child(stake)
 			stakes.append(stake)
+			var pm := MeshInstance3D.new()
+			pm.mesh = ring
+			pm.material_override = ring_mat
+			pm.position = p + Vector3(0, 0.16, 0)
+			pm.visible = false
+			add_child(pm)
+			plot_marks.append(pm)
+	_freeze(plots[int(Game.balance.orchard.frozen_plot)])
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -752,6 +770,39 @@ func sway(dt: float) -> void:
 			if h:
 				h.rotation.z = sin(_t * 1.3 + i) * 0.08
 				h.rotation.x = sin(_t * 0.9 + i * 2.0) * 0.06
+
+
+## The plot the Thaw has not reached yet: hard white frost over the bed.
+func _freeze(p: Vector3) -> void:
+	var m := CylinderMesh.new()
+	m.top_radius = 1.24
+	m.bottom_radius = 1.32
+	m.height = 0.1
+	m.radial_segments = 28
+	var ice := _mat(Color(0.86, 0.93, 1.0), 0.35)
+	var n := MeshInstance3D.new()
+	n.mesh = m
+	n.material_override = ice
+	n.position = p + Vector3(0, 0.12, 0)
+	add_child(n)
+
+
+func show_plots(on: bool, free: Callable) -> void:
+	for i in plot_marks.size():
+		plot_marks[i].visible = on and free.call(i)
+
+
+func plot_at(mouse: Vector2, cam: Camera3D) -> int:
+	for i in plots.size():
+		if cam.is_position_behind(plots[i]):
+			continue
+		var c := cam.unproject_position(plots[i])
+		var edge := cam.unproject_position(plots[i] + cam.global_basis.x * 1.5)
+		var d := mouse - c
+		d.y *= 1.7   # a plot is seen lying down
+		if d.length() < c.distance_to(edge):
+			return i
+	return -1
 
 
 func spot_at(mouse: Vector2, cam: Camera3D) -> int:
