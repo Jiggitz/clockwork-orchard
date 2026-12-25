@@ -686,7 +686,7 @@ func _tab_graphics(b: VBoxContainer) -> void:
 	_pick(b, Settings.NAMES.grass, "graphics", "grass", [], "Low has none. Medium grows them close by. High grows them thick out to the far fields")
 	_pick(b, Settings.NAMES.land, "graphics", "land", [], "Medium adds rock, heath and snow caps. High adds fine grain and meadow flowers")
 	_pick(b, Settings.NAMES.water, "graphics", "water", [], "Medium adds depth, foam and a pebbled shore. High adds running ripples")
-	_pick(b, Settings.NAMES.clouds, "graphics", "clouds", [], "Medium adds heaped, drifting clouds. High adds light and shade")
+	_pick(b, Settings.NAMES.clouds, "graphics", "clouds", [], "Medium adds heaped, drifting clouds. High adds light and shade. Ultra adds finer billows and softer shading")
 	_pick(b, Settings.NAMES.town, "graphics", "town", [], "Medium adds roof tiles, plaster, timber and stone. High adds moss, cracks and wear")
 	b.add_child(label("Weather", 19, TEAL, true))
 	_pick(b, Settings.NAMES.rain, "graphics", "rain", [], "How thickly the rain falls")
