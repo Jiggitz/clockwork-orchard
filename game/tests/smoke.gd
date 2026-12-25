@@ -4960,7 +4960,7 @@ func check_sync_things(sim: Sim, hud: Hud) -> void:
 	# A first thing received is told at once, before the Keeper finds it alone (Rob, 0.0.1.19).
 	for id: String in ["box", "windfall", "seeds", "jewel", "tools", "pinboard", "shelf", "star", "fork", "seedworks"]:
 		check("'%s' is told as soon as the thing arrives" % id, hud._urgent(talk(id)))
-	check("a menu that is only earned still takes its turn", Hud.unlocks(talk("board")) and not hud._urgent(talk("board")) and not hud._urgent(talk("workbench")))
+	check("a menu that is only earned still takes its turn", Hud.unlocks(talk("workbench")) and not hud._urgent(talk("workbench")) and not hud._urgent(talk("town")))
 	# Nothing of it can be collected or used before that Lesson.
 	var had_boxes: Dictionary = sim.s.boxes.duplicate()
 	var box_told: bool = "box" in sim.s.lessons
