@@ -1297,6 +1297,16 @@ var _back_roll := 1.0            ## ...and the length of its first breath
 var _first_pass := true          ## no Lesson has come due yet in this sitting
 var _stale := {}                 ## Lessons whose moment came before this sitting: id -> true
 var _exploring := ""             ## the menu Bink told of last, until the Keeper has looked it over
+const OFFER_AGAIN := 30.0        ## seconds between Bink's reminders while she waits to be asked
+static var offer_wait_mul := 1.0 ## tests that time the queue set this to 0: passive Lessons are simply told
+var offering := false            ## Bink is waiting to be asked what she has to tell
+var _offer := ""                 ## the passive Lesson she is offering
+var _offer_from := -1000000      ## when she first offered it, in ticks
+var _offer_said := -1000000      ## when she last said so
+var _offer_line := ""            ## her words for this offer
+var _offer_noted := false        ## the one notice for a Keeper who stayed in a menu has been given
+const MENU_BEAT := 1.5           ## seconds after a menu is shut before a talk may begin
+var _menu_shut := -1000000       ## when a menu was last seen open with no talk under way, in ticks
 const EXPLORE_GAPS := 3.0        ## a menu left open longer than this many shortest breaths holds nothing up
 var _explore_from := 0           ## when that Lesson ended, in ticks
 var _explored := false           ## ...and has opened it
@@ -1337,7 +1347,18 @@ func _check_lessons() -> void:
 			_talk_ended = Time.get_ticks_msec()
 		elif _explored or panel_open != "":
 			_exploring = ""
+	# A menu Bink has just told of holds everything else back while it is looked over.
 	var looking := _exploring != "" and panel_open == _exploring
+	# No passive Lesson begins while any menu is open (Rob, 0.0.1.21: "If the player is EVER
+	# in the Almanac, or one of the other bottom right menus, hold off on lessons until they
+	# finish the task and bring their attention back to the tree or elsewhere"). A talk
+	# already under way carries on, since it may be walking the Keeper through that menu, and
+	# an event (see _event) is told at once all the same. After the menu is shut there is a
+	# short beat before Bink speaks. (The longer breath between Lessons is not started over,
+	# so a Keeper who uses the menus often is not told late.)
+	if panel_open != "" and not lesson.visible:
+		_menu_shut = Time.get_ticks_msec()
+	var in_menu := (panel_open != "" or Time.get_ticks_msec() - _menu_shut < MENU_BEAT * 1000.0) and not lesson.visible
 	# The breath is a different length each time, and it is also kept after time away,
 	# however early in the game that is.
 	# The breath is counted from the end of the last talk (_end_talk), whatever kind of talk
@@ -1357,20 +1378,29 @@ func _check_lessons() -> void:
 	sim.pace.set("hold", looking or resting or lesson.visible)
 	# A first-ever event (a Gilded Gear, a squeak) waits for a moment when Bink is free to
 	# tell of it at once (Hands.busy), so its Lesson is never told after the thing is gone.
-	sim.hands.busy = String(sim.s.lessons_mode) == "teach" and (lesson.visible or veil.visible or looking or not world.bink.is_home())
-	if looking:
-		return
-	if not lesson.visible and not veil.visible and not _queue.is_empty():
+	# (Nor while a menu is open: the Keeper's eyes are elsewhere, and the first of anything
+	# should be seen.)
+	sim.hands.busy = String(sim.s.lessons_mode) == "teach" and (lesson.visible or veil.visible or in_menu or not world.bink.is_home())
+	var offered := false
+	if looking and not _queue.any(_event):
+		pass
+	elif not lesson.visible and not veil.visible and not _queue.is_empty():
 		# While Bink is out on an errand, her talks wait for her to come home.
 		# After the first ten minutes, taught Lessons come one at a time with a breath between
 		# them, so a Prune or a Thaw Ring does not bury the player in talk. Story talks never wait.
 		# First in line: a Lesson about something on screen now, or one a menu is waiting on.
 		var order: Array = []
 		for i in _queue.size():
-			if _urgent(_queue[i]):
+			if _event(_queue[i]):
 				order.append(i)
 		# Then a Lesson that brings out a menu or a thing the Keeper has earned (Pruning, the
 		# Workbench), before Lessons that only tell of something.
+		# (Vital before background, always: Rob, 0.0.1.21. What is happening now and the
+		# story's own talks, then what the Next Chime needs, then what brings out something
+		# new, then the rest.)
+		for i in _queue.size():
+			if not i in order and _urgent(_queue[i]):
+				order.append(i)
 		for i in _queue.size():
 			if not i in order and _chime_needs(_queue[i]):
 				order.append(i)
@@ -1380,6 +1410,7 @@ func _check_lessons() -> void:
 		for i in _queue.size():
 			if not i in order:
 				order.append(i)
+		var cand := -1
 		for i: int in order:
 			# Bink's greeting always comes first, whatever else is already so. (A Keeper who
 			# starts after midnight has the Night Owl Hallmark, and with it something for the
@@ -1392,11 +1423,117 @@ func _check_lessons() -> void:
 			# A Lesson waits while what it speaks of is not there to be seen or done.
 			if not _timely(_queue[i]) or not _still_so(_queue[i]):
 				continue
-			if world.bink.is_home() or not needs_bink(_queue[i]):
+			if not (world.bink.is_home() or not needs_bink(_queue[i])):
+				continue
+			# An event is told at once, whatever is open. Of the rest, the first in line is
+			# the one that waits for the Keeper to be back at the tree.
+			if _event(_queue[i]):
 				start_talk(_queue.pop_at(i))
+				cand = -2
 				break
+			if cand < 0:
+				cand = i
+		if cand >= 0:
+			var l: Dictionary = _queue[cand]
+			if in_menu:
+				# (She has waited her two minutes and the menu is still open: one notice,
+				# so a Keeper who lives in a menu knows she is waiting.)
+				offered = _offer == String(l.id)
+				if offered and _offer_over() and not _offer_noted:
+					_offer_noted = true
+					toast(String(txt.bink_chat.offer_note), SOFT)
+			else:
+				# A passive Lesson is offered first: "I have something to tell you!" The
+				# Keeper clicks her to hear it, and if they don't she tells it herself after
+				# a while (Rob, 0.0.1.21). One the Next Chime is waiting on is simply told.
+				if offers_on() and not _chime_needs(l):
+					if _offer != String(l.id):
+						_offer = String(l.id)
+						_offer_from = Time.get_ticks_msec()
+						_offer_noted = false
+						_offer_said = -1000000
+						var lines: Array = (txt.bink_chat.offer as Array).filter(func(o: String) -> bool: return o != _offer_line)
+						_offer_line = String(lines.pick_random())
+					offered = not _offer_over()
+				if not offered:
+					_offer = ""
+					start_talk(_queue.pop_at(cand))
 	elif story_done() and not sim.s.demo_end and not lesson.visible and not veil.visible and _pages_waiting == 0:
 		show_demo_end()
+	offering = offered and not in_menu and not lesson.visible and world.bink.is_home()
+	if offering and Time.get_ticks_msec() - _offer_said > OFFER_AGAIN * 1000.0:
+		# Her bubble, and again every so often while she waits.
+		_offer_said = Time.get_ticks_msec()
+		_say_now(tx(_offer_line), 6.0)
+
+
+## Is this talk about something happening this minute: a Gilded Gear in the air, the season
+## turning, Marrow coming up the path? Then it is told right away, even over an open menu
+## (Rob, 0.0.1.21: "If it's an EVENT lesson, a falling gear, marrow coming, etc, then it
+## should be showed right away. If it's a passive lesson like hollowmere tasks, they should be
+## able to be held back"). A story talk is always an event. A taught Lesson is one when
+## text.json marks it "event", and not when it was already so before the orchard was opened.
+func _event(l: Dictionary) -> bool:
+	if not bool(l.get("teach", false)) and not bool(l.get("brief", false)):
+		return true
+	return bool(l.get("event", false)) and _urgent(l)
+
+
+## Does Bink offer passive Lessons, or simply tell them? She offers once she has told the
+## Keeper to click her (the end of "Growing Rings"), and always with Lessons skipped.
+func offers_on() -> bool:
+	return offer_wait_mul > 0.0 and (String(sim.s.lessons_mode) != "teach" or "grow" in sim.s.lessons)
+
+
+## How long she waits to be asked before she tells it herself: balance.json pace.tell_wait,
+## shorter early in a new orchard (like the breath) and when a crowd is waiting.
+func offer_wait() -> float:
+	var w := float(sim.bal.pace.get("tell_wait", 120.0)) * offer_wait_mul
+	if float(sim.s.time) <= LESSON_GAP_FROM and not _back:
+		w *= float(sim.bal.pace.get("tell_early", 0.4))
+	if waiting_count() > CROWD:
+		w *= float(sim.bal.pace.get("tell_crowd", 0.5))
+	return w
+
+
+func _offer_over() -> bool:
+	return Time.get_ticks_msec() - _offer_from >= offer_wait() * 1000.0
+
+
+## The passive Lesson Bink would tell next if asked: the one she is offering, or the first
+## that could be told now, breath or no breath. Empty when there is none.
+func next_to_tell() -> Dictionary:
+	if lesson.visible or veil.visible or not world.bink.is_home():
+		return {}
+	var best := {}
+	var rank := 99
+	for l: Dictionary in _queue:
+		if not String(l.id) in ["hello", "grow"] and not "grow" in sim.s.lessons and String(sim.s.lessons_mode) == "teach" and float(sim.s.time) < OPENING:
+			continue
+		if not _timely(l) or not _still_so(l):
+			continue
+		# Vital before background (Rob, 0.0.1.21): what is happening now, what the Next Chime
+		# needs, what brings out something new, and then the rest.
+		var r := 0 if _urgent(l) else (1 if _chime_needs(l) else (2 if unlocks(l) else 3))
+		if String(l.id) == _offer:
+			r = -1
+		if r < rank:
+			rank = r
+			best = l
+	return best
+
+
+## The Keeper asked Bink what she had to tell: she tells it now.
+func tell_next() -> bool:
+	var l := next_to_tell()
+	if l.is_empty():
+		return false
+	_queue.erase(l)
+	_offer = ""
+	offering = false
+	bark.visible = false
+	start_talk(l)
+	return true
 
 
 ## Has the Keeper already done everything this Lesson teaches? Then it needs no telling

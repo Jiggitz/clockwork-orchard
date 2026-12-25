@@ -700,6 +700,7 @@
   "pace": {
     "slow": 240, "slow_most": 1200,
     "unlock_gap": 60, "block_most": 300, "chain_most": 900,
+    "tell_wait": 120, "tell_early": 0.4, "tell_crowd": 0.5,
     "unlocks": [
       { "id": "tools",      "lessons": ["tools"], "after": ["pruned"] },
       { "id": "sapling",    "lessons": ["sapling"], "after": ["pruned"] },
