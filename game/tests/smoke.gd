@@ -3017,11 +3017,14 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 		for tr: Dictionary in sim.bal.traits:
 			if String(tr.style) == "Industry" and not tr.id in sim.s.traits:
 				sim.s.traits.append(tr.id)
-		for t: String in ["mending", "road", "hollows", "returning", "days", "pinboard", "kitchen"]:
+		for t: String in ["mending", "road", "hollows", "returning", "days", "kitchen"]:
 			ValleyPanel.tab = t
 			hud.toggle_panel("town")
 			await _look_over("menu Hollowmere " + t, hud.root, 0.7)
 			hud.toggle_panel("")
+		hud.toggle_panel("pinboard")
+		await _look_over("menu Pinboard", hud.root, 0.7)
+		hud.toggle_panel("")
 		ValleyPanel.tab = "market"
 		fill_almanac(sim)
 		# Notices have their own check (--look, notices). Which of them is up over these pages
@@ -3950,7 +3953,54 @@ func check_story_page(sim: Sim, hud: Hud) -> void:
 	hud._fill_panel()
 	await wait(0.2)
 	check("an answered question is stamped", find_text(hud.panel_body, ts.answered_head))
-	hud.toggle_panel("almanac")
+	# Nothing is left behind by reading: every question opened and shut many times over, and the
+	# page left open, must not grow the scene or keep rebuilding itself.
+	AlmanacPanel.open(hud, "story")
+	await wait(0.3)
+	var nodes := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var objects := int(Performance.get_monitor(Performance.OBJECT_COUNT))
+	var orphans := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	for i in 20:
+		for q: Dictionary in sb.questions():
+			StoryPanel.open_q = String(q.id)
+			StoryPanel.whole = i % 2 == 0
+			hud._fill_panel()
+		await get_tree().process_frame
+	StoryPanel.open_q = ""
+	StoryPanel.whole = false
+	hud._fill_panel()
+	await wait(0.5)
+	var grew := [int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)) - nodes, int(Performance.get_monitor(Performance.OBJECT_COUNT)) - objects, int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)) - orphans]
+	check("240 questions opened and shut leave nothing behind (nodes, objects, orphans %s)" % [grew], grew[0] <= 5 and grew[1] <= 40 and grew[2] <= 0)
+	var first: Node = hud.panel_body.get_child(0)
+	StoryPanel.open_q = "clocks"
+	hud._fill_panel()
+	await wait(0.2)
+	first = hud.panel_body.get_child(0)
+	await wait(3.0)
+	check("an open question is drawn once and left alone", is_instance_valid(first) and hud.panel_body.get_child_count() > 0 and hud.panel_body.get_child(0) == first)
+	# The Pinboard is a menu of its own now, and the Story tab links to it.
+	StoryPanel.open_q = ""
+	sim.s.lessons.erase("pinboard")
+	if sim.valley.pin.v.clues.is_empty():
+		sim.valley.pin.v.clues.append(String(sim.valley.pin.cfg.clues[0].id))
+	hud._fill_panel()
+	check("the Story tab does not point at the Pinboard before Bink has told of it", not hud.targets.has("story_pinboard"))
+	sim.s.lessons.append("pinboard")
+	hud._fill_panel()
+	await wait(0.2)
+	check("then it links to the Pinboard", hud.targets.has("story_pinboard"))
+	await press(hud.targets["story_pinboard"])
+	await wait(0.3)
+	check("the link opens the Pinboard's own menu", hud.panel_open == "pinboard" and hud.panel_title.text == "Ottilie's Pinboard" and not hud.world.town_view and find_text(hud.panel_body, String(Game.text.valley.pinboard.note)))
+	hud.toggle_panel("")
+	main.valley_view.click("pin")
+	await wait(0.3)
+	check("a click on the board in the glasshouse opens it too", hud.panel_open == "pinboard")
+	hud.toggle_panel("town")
+	await wait(0.3)
+	check("Hollowmere no longer has a Pinboard page", hud.panel_open == "town" and not hud.targets.has("page_pinboard"))
+	hud.toggle_panel("")
 	release_lessons(held)
 
 
