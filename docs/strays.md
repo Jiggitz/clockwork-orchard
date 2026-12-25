@@ -37,12 +37,12 @@ All Stray boosts multiply together under one shared limit (`cap` 1.25, `floor` 0
 | Stray | Sort | Comes when | Help | Fruit, cracked open |
 |---|---|---|---|---|
 | Lantern Plum | Sweet | 12 Clean Strikes in the evening, or by itself | No frost creeps in during the evening; branches work 8% harder then | Two minutes of evening light |
-| Rainglass Pear | Sweet | 3 Rain-kissed Fruit caught, or by itself | Rain lasts half again as long; Sap +4% | Calls a short shower |
+| Rainglass Pear | Sweet | 3 Rain-kissed Fruit caught, or by itself | Rain lasts 1.5× as long; Sap +4% | Calls a short shower |
 | Pinwheel Lime | Sweet | A Wind Streak of 15 while the wind blows, or by itself | Every 40 Clean Strikes throw a Gilded Gear; winding +5% | A Gilded Gear falls at once |
-| Chime Fig | Sweet | 20 Clean Strikes on the beat, or by itself | The beat pays 15% more; rung in the evening of all four seasons of a Year it drops a Copper Music Box | The beat pays half again as much for two minutes |
+| Chime Fig | Sweet | 20 Clean Strikes on the beat, or by itself | The beat pays 15% more; rung in the evening of all four seasons of a Year it drops a Copper Music Box | The beat pays 1.5× as much for two minutes |
 | Cinder Quince | Sharp | 10 frost brushes in one winter | Frost 15% slower; burns 3% of the Oil made in summer | Clears all frost and keeps branches warm for two minutes |
 | Harlequin Apple | Sweet | Five gentler Strays are in the Book | Fruit +5%; bears three fruit of any kind in the Book | (bears the others' fruit) |
-| Magpie Thorn | Bitter | A Rust Mite is left alone until it goes | Hoards 5% of Gears made; cut it for the hoard and half again | none |
+| Magpie Thorn | Bitter | A Rust Mite is left alone until it goes | Hoards 5% of Gears made; cut it for 1.5× the hoard | none |
 | Stillberry | Bitter | After the Night Visitor | Sap -6%, frost 40% slower; cut in spring for a Copper Music Box and a torn page corner | No frost for a minute and a half |
 
 ## The story

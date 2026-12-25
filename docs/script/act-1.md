@@ -370,7 +370,7 @@ PART 7: THE SECOND THAW RING: THE NIGHT VISITOR
 (  answer to reply 1) BINK (happy): Through you and the whole tree. I heard how loud you made it ring.
 (YOUR REPLY 2) Is there something you're not telling me, Bink?   [saves tp1_ask]
 (  answer to reply 2) BINK (worried): If there is, I'm not telling me either. There's frost where the answer should be.
-(YOUR REPLY 3) Stay off the glass at night. I'll deal with it.   [saves tp1_order; Overwind +1]
+(YOUR REPLY 3) Stay away from the glass at night. I'll deal with it.   [saves tp1_order; Overwind +1]
 (  answer to reply 3) BINK (sad): Yes, {name}. ...Ottilie used to say that. "I'll deal with it."
 
 --- Journal page: "Sketched from the frosted glass" ---
