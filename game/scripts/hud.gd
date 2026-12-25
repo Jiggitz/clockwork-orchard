@@ -622,6 +622,7 @@ func _fill_panel() -> void:
 		"movement": _panel_movement()
 		"satchel": _panel_satchel()
 		"almanac": AlmanacPanel.fill(self)
+		"pinboard": PinboardPanel.fill(self)
 		"shears": _panel_prune()
 		"settings": _panel_settings()
 	panel_tabs.visible = panel_tabs.get_child_count() > 0

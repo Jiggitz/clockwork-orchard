@@ -1,5 +1,6 @@
 class_name PinboardPanel
-## Ottilie's Pinboard, a page of the Hollowmere panel, and the Almanac's Night Sightings (0.0.1.13).
+## Ottilie's Pinboard, a menu of its own that opens from the board in the glasshouse (and from
+## the Almanac's Story tab), and the Almanac's Night Sightings.
 
 static var picked := ""         ## the clue waiting for its partner
 
@@ -9,14 +10,21 @@ static func badge(hud: Hud) -> String:
 	return " (%d)" % n if n > 0 else ""
 
 
-static func page(hud: Hud) -> void:
+## Opens the Pinboard's menu, from the board itself or from a link.
+static func open(hud: Hud) -> void:
+	Game.sfx.note(14, 0.12)
+	if hud.panel_open != "pinboard":
+		hud.toggle_panel("pinboard")
+
+
+static func fill(hud: Hud) -> void:
+	hud.panel_title.text = "Ottilie's Pinboard"
 	_board(hud)
 
 
 static func _board(hud: Hud) -> void:
 	var pin := hud.sim.valley.pin
 	var tp: Dictionary = hud.txt.valley.pinboard
-	hud.panel_body.add_child(hud.label("Ottilie's Pinboard", 19, Hud.TEAL, true))
 	hud.panel_body.add_child(hud.para(String(tp.note), 420, 15))
 	hud.panel_body.add_child(hud.label(String(tp.count) % [pin.v.threads.size(), pin.cfg.threads.size()], 16, Hud.CREAM, true))
 	if not pin.open():
