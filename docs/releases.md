@@ -53,6 +53,8 @@ Windows file version 0.0.1.22. From Rob's 0.0.1.21 play notes. Each piece's note
 - **Walkers (Rob: "Better detail to walkers"):** Hollowmere's townsfolk are built by `Hollowmere._figure`: boots, legs and arms that swing as they walk, coat or skirt and apron, buttons, belt, scarf, a face, hair, one of five hats, a basket, and the lantern carried in the hand.
 - **Hold right click to pan (Rob):** `World.pan` slides the view while the right button is held: sideways and up or down round the tree, over the ground on the hillside and in the Spyglass View. A plain right click, a change of view or `World.face` sends it home (`pan_home`). Main._panning; the Camera Obscura keeps its own right drag.
 - **Found in testing:** Bink's speech bubble kept its last place when a taller line came up, so at a large UI scale its foot could slip off the screen (`Hud._clear_spot`).
+- **Plant your own orchard (Rob):** the Graft Sapling no longer plants itself out at four hybrids. It waits in its pot until the Keeper chooses one of eight plots, up to three grafted trees in all, each movable once after a Prune. The three terraces have a perk each. Rules and numbers: docs/strays.md, balance.json `orchard`.
+- **Strays in the orchard (Rob):** a hybrid attached to a planted tree stops helping the Brass Apple and grows a Stray of its own there, which a Prune never touches. Joining the same pair again makes a fresh hybrid for the Brass Apple. Hybrids are Garden, Heirloom or Masterwork.
 
 ## Pre Release Beta 0.0.1.21
 

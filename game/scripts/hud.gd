@@ -580,7 +580,7 @@ func toggle_panel(id: String) -> void:
 	world.hill_view = id == "hillside"
 	world.town_view = id == "town"
 	if id != "hillside":
-		HillsidePanel.spot = -1
+		HillsidePanel.clear()
 	if id != "":
 		Game.sfx.play("wind", 0.5)
 		_fill_panel()
@@ -882,7 +882,7 @@ func _panel_prune() -> void:
 	panel_body.add_child(head)
 	panel_body.add_child(para("You lose your Yield, Rings and Fittings. You keep Grafts, Graft traits, Schematics, the Movement, the Satchel and the Thaw.", 420))
 	if sim.strays.open():
-		panel_body.add_child(para(PRUNE_STRAYS, 420))
+		panel_body.add_child(para(PRUNE_STRAYS + ("" if sim.orchard.o.trees.is_empty() else " Strays in the orchard are left alone."), 420))
 	var l := para("", 420, 17, CREAM)
 	panel_body.add_child(l)
 	var go := button("Prune the tree", func() -> void: _confirm_prune())
@@ -1550,6 +1550,8 @@ static func menu_of(at: String) -> String:
 			return "workbench"
 		"dial":
 			return "movement"
+		"plot", "attach":
+			return "hillside"
 		"prune", "lean":
 			return "shears"
 		"join", "cradle", "bind":
@@ -2269,6 +2271,26 @@ func _on_event(kind: String, d: Dictionary) -> void:
 		"tree_grew":
 			toast("The Sapling has grown: the %s" % d.name, OrchardView.GREEN)
 			say("Look out past the glass! %s" % d.text, 7.0)
+		"planted_out":
+			sim.orchard.o.stage_seen = maxi(int(sim.orchard.o.get("stage_seen", 0)), sim.orchard.stage())
+			toast("Planted out: the %s, on %s" % [d.name, sim.orchard.terrace_def(int(d.plot)).name], OrchardView.GREEN)
+			Game.sfx.tune([0, 4, 7, 12], 0.12, 0.4)
+			if int(d.tree) == 0:
+				say(String(sim.orchard.stage_def().text), 7.0)
+		"moved_tree":
+			toast("The %s has moved to %s" % [d.name, sim.orchard.terrace_def(int(d.plot)).name], OrchardView.GREEN)
+			Game.sfx.tune([0, 7], 0.12, 0.35)
+		"attached":
+			toast("%s is attached to the %s" % [d.name, sim.orchard.tree_name(int(d.tree))], OrchardView.GREEN)
+			Game.sfx.tune([0, 7, 12], 0.12, 0.35)
+		"grove_stray":
+			toast("A Stray has budded on the %s: the %s" % [d.where, d.name], STRAY)
+			if panel_open == "hillside":
+				_fill_panel.call_deferred()
+		"grove_grown":
+			toast("The %s on the %s is fully grown." % [d.name, d.where], STRAY)
+			if panel_open == "hillside":
+				_fill_panel.call_deferred()
 		"grafted":
 			if d.kind == "hybrid":
 				toast(hybrid_note(d), OrchardView.BUD)
@@ -2638,7 +2660,7 @@ const MEDAL_LESSON := {"almanac": "almanac", "board": "board", "movement": "jewe
 
 ## The Lesson that introduces a thing on the screen that is not a menu. It stays out of sight
 ## until Bink has told of it, like the menus above (Rob, 0.0.1.17: still not quite in step).
-const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks"}
+const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach"}
 
 
 ## Has Bink told of this thing yet (or is she telling of it now)? Always yes with Lessons skipped.
@@ -3105,6 +3127,24 @@ func _resolve(at: String) -> Dictionary:
 							return _ctl(targets["dress"]) if targets.has("dress") else {"shape": {"c": c, "r": 34.0}}
 						return {"shape": {"c": c, "r": maxf(30.0, _pixel_radius(hs.spots[i], 0.55) + 6.0)}}
 			return {}
+		"plot":
+			# The button once a plot is chosen, else a free plot in plain sight.
+			if not world.hill_view:
+				return _resolve("medal:hillside")
+			if targets.has("plant") and is_instance_valid(targets["plant"]):
+				return _ctl(targets["plant"])
+			var hp := world.hillside.plots
+			for i: int in [4, 3, 5, 1, 0, 2, 6, 8]:
+				if not sim.orchard.plot_free(i) or world.cam.is_position_behind(hp[i]):
+					continue
+				var c := world.cam.unproject_position(hp[i])
+				if get_viewport().get_visible_rect().grow(-40.0).has_point(c) and c.x < panel.position.x - 60.0:
+					return {"shape": {"c": c, "r": maxf(40.0, _pixel_radius(hp[i], 1.6))}}
+			return {}
+		"attach":
+			if not world.hill_view:
+				return _resolve("medal:hillside")
+			return _ctl(targets["attach"]) if targets.has("attach") and is_instance_valid(targets["attach"]) else {}
 		"harvest":
 			if not harvest or not harvest.visible:
 				return {"gone": true}

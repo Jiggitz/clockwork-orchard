@@ -146,6 +146,9 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"strays":
 			check_strays_rules()
 			await check_strays_page(sim, hud)
+		"planting":
+			check_planting_rules()
+			await check_planting(sim, world, hud)
 		"almanac":
 			await check_almanac(sim, hud)
 		"hearth":
@@ -165,7 +168,7 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"sync":
 			await check_sync(sim, hud)
 		_:
-			check("--only knows the part '%s' (away, orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, sill, pacing, updates, report, sync, rings)" % part, false)
+			check("--only knows the part '%s' (away, orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, planting, sill, pacing, updates, report, sync, rings)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -946,9 +949,13 @@ func check_0108(sim: Sim, hud: Hud) -> void:
 				orc.o.hybrids.append(hy.id)
 				break
 	orc.tick(0.1)
+	check("four hybrids ready the Sapling, and it waits in its pot for the Keeper", orc.stage() == 0 and not orc.planted_out() and orc.pot_ready())
+	var bare: Array = orc.o.trees.duplicate(true)
+	orc.plant_out(0)
 	await wait(0.3)
-	check("four hybrids plant the Sapling out as a Young Tree", orc.stage() == 1 and orc.planted_out() and main.orchard_view._hill_tree != null and main.orchard_view._hill_tree.visible)
+	check("planted out, it stands on the hillside as a Young Tree", orc.stage() == 1 and orc.planted_out() and main.orchard_view._hill_tree != null and main.orchard_view._hill_tree.visible)
 	orc.o.hybrids = keep
+	orc.o.trees = bare
 	orc.o.stage_seen = 0
 	sim.s.schematics.erase("barrel_1")
 	sim.recalc()
@@ -4400,6 +4407,169 @@ func check_strays_rules() -> void:
 	check("an older save picks up its first Knot, once its turn in the line has come", old.strays.st.knots.size() == 1)
 
 
+## Planting out, moving, attaching a hybrid, and the orchard's own Strays (Rob, 0.0.1.22).
+func check_planting_rules() -> void:
+	var sim := Sim.new(Game.balance)
+	sim.pace.open_all()
+	var orc := sim.orchard
+	var gr := sim.grove
+	var ids: Array = orc.cfg.hybrids.map(func(h: Dictionary) -> String: return h.id)
+	for h: Dictionary in orc.cfg.hybrids:
+		if not orc.cfg.hybrid_ranks.has(h.get("rank", "")) or sim.strays.kind(h.get("stray", "")).get("sort", "bitter") == "bitter":
+			check("every hybrid has a rank and a gentle Stray (%s)" % h.id, false)
+	sim.s.prunes = 3
+	orc._plant()
+	orc.o.hybrids = ids.slice(0, 3)
+	check("three hybrids don't ready the Sapling", not orc.pot_ready() and orc.stage() == 0 and not orc.plant_out(0))
+	orc.o.hybrids = ids.slice(0, 4)
+	check("four do, and nothing is planted until the Keeper says", orc.pot_ready() and orc.stage() == 0)
+	check("not in the frozen plot", not orc.plant_out(int(orc.cfg.frozen_plot)) and not orc.plant_out(-1) and not orc.plant_out(9))
+	check("the Keeper plants it on the lowest terrace", orc.plant_out(6) and orc.stage() == 1 and int(orc.o.trees[0].plot) == 6)
+	check("a tree can't move before the next Prune", not orc.can_move(0) and not orc.pot_ready())
+	orc.on_prune()
+	sim.s.prunes = 4
+	check("after it, it moves once", orc.move_tree(0, 2) and orc.tree_at(6) < 0 and not orc.move_tree(0, 6))
+	check("one Prune does not ready the next sprig", not orc.pot_ready() and orc.pot_wait() == 1)
+	orc.on_prune()
+	sim.s.prunes = 5
+	check("two do, and the taken plot is not free", orc.pot_ready() and not orc.plant_out(2) and orc.plant_out(6))
+	orc.on_prune()
+	orc.on_prune()
+	sim.s.prunes = 7
+	check("three trees is the most", orc.plant_out(3) and orc.pot_empty() and not orc.pot_ready())
+	# Attaching: the hybrid leaves the Brass Apple, and the same pair takes afresh for it.
+	check("nothing can be attached before the first Stray is met", not gr.attach_ready())
+	sim.strays.st.found = 1
+	sim.strays.st.book = ["lantern_plum"]
+	sim.recalc()
+	var gears := sim.stat("gears")
+	check("a hybrid is attached to a tree", gr.attach_ready() and orc.attach(1, "brass_sap") and not orc.can_attach(1, "forge_heart") and not orc.can_attach(0, "brass_sap"))
+	check("and stops helping the Brass Apple", is_equal_approx(sim.stat("gears") * 1.12, gears))
+	orc.o.cuttings = {"copper": 2, "well": 2}
+	orc.o.tries = 2
+	check("its pair takes afresh", orc.join("copper", "well").get("again", false) and is_equal_approx(sim.stat("gears"), gears))
+	check("only once", orc.join("copper", "well").kind == "plain" and orc.o.hybrids.count("brass_sap") == 1)
+	# Its Stray: from a bud, over half a Year, a quarter faster on the lowest terrace.
+	sim.s.seasons_seen = 8
+	gr.tick(0.1)
+	check("its Stray buds at once, small, and goes into the Book", gr.stray(1).get("id", "") == "rainglass_pear" and float(gr.stray(1).grown) == 0.0 and "rainglass_pear" in sim.strays.st.book)
+	check("a kind met out here opens no Knot in the Trunk", int(sim.strays.st.found) == 1)
+	gr.tick(sim.strays.grow_time() * 0.5)
+	check("the lowest terrace grows it a quarter faster", is_equal_approx(float(gr.stray(1).grown), 0.625) and not sim.strays.grown("rainglass_pear"))
+	orc.attach(0, "forge_heart")
+	gr.tick(1.0)
+	check("a second Stray waits for another Prune", gr.stray(0).is_empty())
+	sim.s.prunes = 8
+	gr.tick(1.0)
+	check("and for another clock Year", gr.stray(0).is_empty())
+	sim.s.seasons_seen = 12
+	gr.tick(1.0)
+	check("then it comes", gr.stray(0).get("id", "") == "pinwheel_lime")
+	sim.s.season = 2
+	sim.strays.st.fruit = {}
+	gr.stray(1).grown = 0.9999
+	gr.tick(5.0)
+	check("one that comes of age in autumn bears that autumn", sim.strays.grown("rainglass_pear") and int(sim.strays.st.fruit.get("rainglass_pear", 0)) == 2)
+	check("and helps", is_equal_approx(sim.strays.fx().get("sap", 1.0), 1.04))
+	gr.stray(0).grown = 1.0
+	check("a Masterwork on the top terrace helps 1.5 and a quarter times over", is_equal_approx(sim.strays.fx().tend, 1.0 + 0.05 * 1.5 * 1.25))
+	sim.strays.st.fruit = {}
+	sim.strays._bear()
+	check("and bears one more fruit", int(sim.strays.st.fruit.get("pinwheel_lime", 0)) == 3 and int(sim.strays.st.fruit.get("rainglass_pear", 0)) == 2)
+	sim.strays.on_prune()
+	orc.on_prune()
+	check("a Prune leaves the orchard's Strays alone", gr.is_grown(0) and gr.is_grown(1))
+	# Binding: what is attached is neither bound nor bindable, and a bound hybrid is not attached.
+	orc.o.again = []
+	sim.keeping.k.bind_open = true
+	sim.keeping.k.bind_free = true
+	sim.keeping._first_binding()
+	check("Binding passes over attached hybrids", not "brass_sap" in sim.keeping.k.bound and not sim.keeping.toggle_bound("brass_sap") and orc.attachable().is_empty())
+	# Saved and read back; and an orchard from before, whose Sapling had planted itself out.
+	var copy := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(sim.s)))
+	check("trees and Strays come through a save", copy.orchard.o.trees.size() == 3 and copy.grove.is_grown(0) and copy.orchard.tree_at(2) == 0)
+	var old: Dictionary = JSON.parse_string(JSON.stringify(sim.s))
+	for key: String in ["trees", "pot_prunes", "again"]:
+		old.orchard.erase(key)
+	var was := Sim.new(Game.balance, old)
+	check("an older orchard's tree stays on its plot, and may be moved", was.orchard.o.trees.size() == 1 and was.orchard.tree_at(4) == 0 and was.orchard.can_move(0) and was.orchard.stage() == 1)
+	copy.let_go()
+	was.let_go()
+	sim.let_go()
+
+
+## The same by clicking, with Bink telling it.
+func check_planting(sim: Sim, w: World, hud: Hud) -> void:
+	var orc := sim.orchard
+	var held := hold_lessons()
+	if hud.panel_open != "":
+		hud.toggle_panel("")
+	sim.s.prunes = maxi(int(sim.s.prunes), 3)
+	if not orc.planted():
+		orc._plant()
+	orc.o.trees = []
+	orc.o.again = []
+	orc.o.stray_prune = -1
+	orc.o.stray_year = -1
+	orc.o.hybrids = ["brass_sap", "forge_heart", "gilt_petal", "cold_iron"]
+	sim.keeping.k.bound = []
+	sim.strays.st.found = 1
+	if sim.strays.st.book.is_empty():
+		sim.strays.st.book = ["lantern_plum"]
+	sim.town.add_pennies(100)
+	hud.refresh()
+	await wait(0.5)
+	check("the Sapling waits in its pot", main.orchard_view._root.visible and main.orchard_view._trees.is_empty())
+	hud.start_talk(talk("planting"))
+	for i in 60:
+		if not hud.lesson.visible:
+			break
+		await step()
+		await wait(0.15)
+		if hud.panel_open == "hillside" and orc.o.trees.is_empty() and not hud._step.is_empty():
+			await wait(2.5)   # the view swings out over the hillside
+	check("Bink's Lesson leads to a planted tree", orc.o.trees.size() == 1 and orc.stage() == 1)
+	check("it stands on the plot that was chosen", main.orchard_view._trees.size() == 1 and (main.orchard_view._trees[0].node as Node3D).position.distance_to(w.hillside.plots[int(orc.o.trees[0].plot)]) < 0.1)
+	if hud.panel_open == "hillside":
+		hud.toggle_panel("")
+	hud.start_talk(talk("attach"))
+	for i in 60:
+		if not hud.lesson.visible:
+			break
+		await step()
+		await wait(0.15)
+	check("Bink's second Lesson leads to an attached hybrid", String(orc.o.trees[0].hybrid) != "")
+	await wait(0.5)
+	check("its Stray buds on the tree", not sim.grove.stray(0).is_empty() and main.orchard_view._trees[0].limb != null)
+	# Moving it by hand, after a Prune.
+	sim.s.prunes = int(sim.s.prunes) + 1
+	if hud.panel_open != "hillside":
+		await press(hud.medals["hillside"].b)
+	await wait(2.5)
+	hud._fill_panel()
+	await press(find("Move", hud.panel_body))
+	await wait(0.3)
+	check("moving a tree rings the free plots", w.hillside.plot_marks[3].visible == orc.plot_free(3) and not w.hillside.plot_marks[int(orc.cfg.frozen_plot)].visible)
+	# A free plot the open menu does not cover, clicked on the hill itself.
+	var to := -1
+	for i in w.hillside.plots.size():
+		var c := world_point(w.hillside.plots[i])
+		if orc.plot_free(i) and c.x > 60.0 and c.x < hud.panel.position.x - 40.0 and c.y > 180.0 and c.y < 700.0 and main.orchard_view.pick(c) == "plot:%d" % i:
+			to = i
+	await click(world_point(w.hillside.plots[to]))
+	await wait(0.3)
+	check("clicking a plot chooses it", to >= 0 and HillsidePanel.plot == to)
+	check("the menu has a button for every plot, for those it covers", find("Plot 4", hud.panel_body) != null and find("Plot 8", hud.panel_body).disabled)
+	var here := find("Move it here", hud.panel_body)
+	if here:
+		await press(here)
+	await wait(0.3)
+	check("and the tree moves there", int(orc.o.trees[0].plot) == to)
+	hud.toggle_panel("")
+	await wait(0.5)
+	release_lessons(held)
+
+
 func check_strays_page(sim: Sim, hud: Hud) -> void:
 	var sy := sim.strays
 	sim.s.thaw = 1
@@ -4952,7 +5122,7 @@ func check_report() -> void:
 ## "look" or a "do", so a new line can't be written without saying what it points at.
 const PLAIN_LINES := ["refit:0", "star:0", "mites:1", "fork:1", "fork:2", "lean:2", "seedworks:3", "binding:2", "spyglass:1", "spyglass:3", "sightings:1"]
 ## Targets that are only there while something is happening; the others must always resolve.
-const PASSING := ["hand", "frosted", "benchjob", "harvest", "moment", "spot", "bud", "fork", "year_card", "year_pick", "lean", "cradle", "bind", "card", "join", "schematic", "wind", "dial", "oil", "fit", "prune", "fruit", "sky", "tools", "tool"]
+const PASSING := ["hand", "frosted", "benchjob", "harvest", "moment", "spot", "plot", "attach", "bud", "fork", "year_card", "year_pick", "lean", "cradle", "bind", "card", "join", "schematic", "wind", "dial", "oil", "fit", "prune", "fruit", "sky", "tools", "tool"]
 const IN_MENU := {"tab": "almanac", "page": "town", "item": "satchel", "sill": "settings"}
 
 

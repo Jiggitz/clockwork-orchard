@@ -790,6 +790,27 @@ func _stage() -> void:
 				sim.strays.st.book.append(ids[i])
 		sim.strays.st.found = sim.strays.st.book.size()
 		sim.strays.st.fruit = {"lantern_plum": 2, "cinder_quince": 1}
+	if a.has("grove"):
+		# --grove=4:forge_heart:1,2:hearth_bark:0.4,6: trees on these plots, with a hybrid and its
+		# Stray's growth. --hybrids=12: how many hybrids have been found (4 without it).
+		var gv := sim.orchard
+		gv.o.planted = true
+		for h: Dictionary in gv.cfg.hybrids.slice(0, int(a.get("hybrids", 4))):
+			if not h.id in gv.o.hybrids:
+				gv.o.hybrids.append(h.id)
+		for one: String in str(a.grove).split(","):
+			var bits := one.split(":")
+			gv._add_tree(int(bits[0]), int(sim.s.prunes))
+			var gt: Dictionary = gv.o.trees.back()
+			gt.since = int(sim.s.seasons_seen) - 8
+			if bits.size() > 1:
+				gt.hybrid = bits[1]
+				if not bits[1] in gv.o.hybrids:
+					gv.o.hybrids.append(bits[1])
+			if bits.size() > 2:
+				gt.stray = {"id": sim.grove.kind_of(bits[1]), "grown": float(bits[2])}
+				sim.strays.note_found(gt.stray.id)
+				sim.strays.st.found = maxi(1, int(sim.strays.st.found))
 	if a.has("keeping"):
 		# --keeping=Industry,2[,heart]: a Leaning, how many seed-works parts are mended, the Heartseed.
 		var kv: PackedStringArray = str(a.keeping).split(",")
@@ -837,9 +858,9 @@ func _shoot() -> void:
 		world.bink.hold(a.has("sit"), int(a.get("spot", "0")))
 	if a.has("nohud"):
 		hud.visible = false
-	if a.has("look"):
-		# --look=x,y,z,dist[,yaw,pitch]: the camera looks at a point by the tree, from close by.
-		var lv: PackedStringArray = str(a.look).split(",")
+	if a.has("lookat"):
+		# --lookat=x,y,z,dist[,yaw,pitch]: the camera looks at a point by the tree, from close by.
+		var lv: PackedStringArray = str(a.lookat).split(",")
 		world.photo = true
 		world.photo_target = Vector3(float(lv[0]), float(lv[1]), float(lv[2]))
 		world.photo_dist = float(lv[3])

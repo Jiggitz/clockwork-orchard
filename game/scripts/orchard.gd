@@ -15,12 +15,17 @@ func _init(owner: Sim) -> void:
 	if not sim.s.has("orchard") or not sim.s.orchard is Dictionary:
 		sim.s.orchard = {}
 	o = sim.s.orchard
+	var had_trees: bool = o.has("trees")
 	for key: String in fresh():
 		if not o.has(key):
 			o[key] = fresh()[key]
 	# An orchard kept before the Sapling existed, already past its first Prune.
 	if not o.planted and int(sim.s.prunes) > 0:
 		_plant()
+	# Before 0.0.1.22 the Sapling planted itself out on the middle plot at four hybrids. It
+	# stays where it stood, and may be moved once straight away.
+	if not had_trees and o.planted and grown_stage() >= 1:
+		_add_tree(int(cfg.old_plot), -1)
 
 
 static func fresh() -> Dictionary:
@@ -28,6 +33,11 @@ static func fresh() -> Dictionary:
 		"planted": false, "bud_t": 0.0, "bud_ready": false, "buds": 0,
 		"cuttings": {}, "tries": 0, "joins": 0, "hybrids": [], "plain": {},
 		"last": {}, "forks": {},
+		"trees": [],          # one per tree planted out: {"plot", "since" season, "prune" it was set down at, "hybrid", "stray"}
+		"again": [],          # hybrids joined a second time for the Brass Apple while the first grows in the orchard
+		"pot_prunes": 0,      # Prunes the sprig in the pot has had since the last tree was planted out
+		"moves": 0, "attached": 0,
+		"stray_prune": -1, "stray_year": -1,   # when the orchard last sprouted a Stray (Grove)
 		"dressing": {}, "tree_lamps": [], "tint": "clear", "windfall_t": 0.0, "windfall_ready": false, "windfalls": 0,
 	}
 
@@ -58,11 +68,17 @@ func planted() -> bool:
 	return bool(o.planted)
 
 
-## The Sapling grows with the hybrids found at the Bench: in its pot, then planted out on the
-## hillside as a Young Tree (4 hybrids), a Fruiting Tree (8) and a Great Tree (all 12).
+## The Sapling grows with the hybrids found at the Bench: in its pot, then on the hillside as
+## a Young Tree (4 hybrids), a Fruiting Tree (8) and a Great Tree (all 12). It stays a
+## sapling in its pot, however many hybrids there are, until the Keeper plants it out.
 func stage() -> int:
 	if not o.planted:
 		return -1
+	return grown_stage() if planted_out() else 0
+
+
+## The stage its hybrids have earned it, planted out or not.
+func grown_stage() -> int:
 	var n: int = o.hybrids.size()
 	var at := 0
 	for i in cfg.stages.size():
@@ -84,7 +100,97 @@ func stage_fx() -> Dictionary:
 
 
 func planted_out() -> bool:
-	return stage() >= 1
+	return not o.trees.is_empty()
+
+
+# --- Planting out (Rob, 0.0.1.22): the Keeper chooses the plot and the moment ---------------
+
+func plot_count() -> int:
+	return cfg.terraces.size() * 3
+
+
+## The terrace a plot is on: 0 nearest the glasshouse, 2 the lowest.
+func terrace(plot: int) -> int:
+	return clampi(plot / 3, 0, cfg.terraces.size() - 1)
+
+
+func terrace_def(plot: int) -> Dictionary:
+	return cfg.terraces[terrace(plot)]
+
+
+func tree_at(plot: int) -> int:
+	for i in o.trees.size():
+		if int(o.trees[i].plot) == plot:
+			return i
+	return -1
+
+
+## One plot is still frozen: it waits for the first Heartseed (script 2.1).
+func plot_frozen(plot: int) -> bool:
+	return plot == int(cfg.frozen_plot)
+
+
+func plot_free(plot: int) -> bool:
+	return plot >= 0 and plot < plot_count() and not plot_frozen(plot) and tree_at(plot) < 0
+
+
+## Prunes the sprig in the pot still needs before it can be planted out.
+func pot_wait() -> int:
+	return 0 if o.trees.is_empty() else maxi(0, int(cfg.pot_prunes) - int(o.pot_prunes))
+
+
+## A tree is ready to leave the pot: the Sapling at four hybrids, each later sprig after two
+## more Prunes.
+func pot_ready() -> bool:
+	if not o.planted or o.trees.size() >= int(cfg.trees_most) or not sim.pace.may_open("planting"):
+		return false
+	return grown_stage() >= 1 and pot_wait() == 0
+
+
+func pot_empty() -> bool:
+	return o.trees.size() >= int(cfg.trees_most)
+
+
+func _add_tree(plot: int, prune: int) -> void:
+	o.trees.append({"plot": plot, "since": int(sim.s.seasons_seen), "prune": prune, "hybrid": "", "stray": {}})
+
+
+func plant_out(plot: int) -> bool:
+	if not pot_ready() or not plot_free(plot):
+		return false
+	_add_tree(plot, int(sim.s.prunes))
+	o.pot_prunes = 0
+	sim.recalc()
+	sim.event.emit("planted_out", {"tree": o.trees.size() - 1, "plot": plot, "name": tree_name(o.trees.size() - 1)})
+	return true
+
+
+## A tree may be moved once after each Prune, for nothing. Its hybrid and Stray go with it.
+func can_move(i: int) -> bool:
+	return i >= 0 and i < o.trees.size() and int(sim.s.prunes) > int(o.trees[i].prune)
+
+
+func move_tree(i: int, plot: int) -> bool:
+	if not can_move(i) or not plot_free(plot):
+		return false
+	o.trees[i].plot = plot
+	o.trees[i].prune = int(sim.s.prunes)
+	o.moves = int(o.moves) + 1
+	sim.recalc()
+	sim.event.emit("moved_tree", {"tree": i, "plot": plot, "name": tree_name(i)})
+	return true
+
+
+## The first tree is the Sapling itself and is called by its stage. Later ones are named by order.
+func tree_name(i: int) -> String:
+	return String(cfg.stages[maxi(1, grown_stage())].name) if i == 0 else String(cfg.tree_names[i])
+
+
+## How big a tree stands: the first grows with the hybrids found, the later ones with the Years.
+func tree_stage(i: int) -> int:
+	if i == 0:
+		return maxi(1, grown_stage())
+	return 2 if int(sim.s.seasons_seen) - int(o.trees[i].since) >= int(cfg.tree_seasons) else 1
 
 
 func _check_stage() -> void:
@@ -201,6 +307,10 @@ func join(a: String, b: String) -> Dictionary:
 	if not h.is_empty() and not h.id in o.hybrids:
 		o.hybrids.append(h.id)
 		got = {"kind": "hybrid", "id": h.id, "name": h.name, "text": h.text}
+	elif not h.is_empty() and not hybrid_free(h.id):
+		# Its hybrid is out in the orchard: the pair takes afresh, for the Brass Apple.
+		o.again.append(h.id)
+		got = {"kind": "hybrid", "id": h.id, "name": h.name, "text": h.text, "again": true}
 	else:
 		var notes: Array = []
 		for id: String in [a, b]:
@@ -215,11 +325,54 @@ func join(a: String, b: String) -> Dictionary:
 	return got
 
 
+# --- Hybrids attached to the orchard's trees (Rob, 0.0.1.22) --------------------------------
+
+## The tree a hybrid is attached to, or -1.
+func tree_of(id: String) -> int:
+	for i in o.trees.size():
+		if String(o.trees[i].hybrid) == id:
+			return i
+	return -1
+
+
+## Whether the Brass Apple has this hybrid to work with: one attached to an orchard tree gives
+## its Stray in place of its gift, unless its pair has been joined afresh since.
+func hybrid_free(id: String) -> bool:
+	return tree_of(id) < 0 or id in o.again
+
+
+## Hybrids that can be attached now: found, not in the orchard, and not bound to the Brass Apple.
+func attachable() -> Array:
+	return o.hybrids.filter(func(id: String) -> bool: return tree_of(id) < 0 and not (sim.keeping.binding() and id in sim.keeping.k.bound))
+
+
+func rank_def(id: String) -> Dictionary:
+	return cfg.hybrid_ranks[String(hybrid(id).get("rank", "garden"))]
+
+
+func can_attach(i: int, id: String) -> bool:
+	return i >= 0 and i < o.trees.size() and String(o.trees[i].hybrid) == "" and id in attachable()
+
+
+## Attached for good: the graft grows into the tree. (The panel asks once before it does it.)
+func attach(i: int, id: String) -> bool:
+	if not can_attach(i, id):
+		return false
+	o.trees[i].hybrid = id
+	o.trees[i].stray = {}
+	o.attached = int(o.attached) + 1
+	sim.recalc()
+	sim.event.emit("attached", {"tree": i, "id": id, "name": hybrid(id).name})
+	return true
+
+
 ## Every trait the Bench has made: hybrids plus plain pushes. Kept through Prunes.
 func fx() -> Dictionary:
 	var d := {}
 	for id: String in o.hybrids:
 		var h := hybrid(id)
+		if not hybrid_free(id):
+			continue   # it grows its Stray in the orchard instead
 		# With Binding, only bound hybrids work, and each gives more (Keeping.hybrid_share).
 		var share := sim.keeping.hybrid_share(id) if sim.keeping else 1.0
 		for k in h.get("fx", {}):
@@ -305,6 +458,8 @@ func on_prune() -> void:
 	else:
 		for i in int(cfg.cuttings_per_prune):
 			add_cutting(_random_kind())
+	if planted_out():
+		o.pot_prunes = int(o.pot_prunes) + 1
 	o.tries = mini(int(o.tries) + 1, tries_most())
 
 

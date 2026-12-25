@@ -518,20 +518,33 @@
       { "id": "frost",  "name": "Frostbitten Whip", "stat": "winter_out", "text": "Strengthens winter work." }
     ],
     "hybrids": [
-      { "id": "brass_sap",     "pair": ["copper", "well"],  "name": "Brass Sap",     "fx": { "gears": 1.12, "sap": 1.12 },       "text": "Gears and Sap 1.12× as strong." },
-      { "id": "forge_heart",   "pair": ["copper", "ember"], "name": "Forge Heart",   "fx": { "torque": 1.1 },                    "text": "Every branch 1.1× as strong." },
-      { "id": "gilt_petal",    "pair": ["copper", "bloom"], "name": "Gilt Petal",    "fx": { "blossoms": 1.15, "tend": 1.1 },    "text": "Blossoms 1.15×, winding 1.1×." },
-      { "id": "cold_iron",     "pair": ["copper", "frost"], "name": "Cold Iron",     "fx": { "winter_out": 1.2, "gears": 1.08 }, "text": "Winter work 1.2×, Gears 1.08×." },
-      { "id": "pitch_pine",    "pair": ["well", "ember"],   "name": "Pitch Pine",    "fx": { "oil": 1.15, "refinery_use": 0.92 }, "text": "Oil 1.15×, and the Refinery drinks less Sap." },
-      { "id": "dew_graft",     "pair": ["well", "bloom"],   "name": "Dew Graft",     "fx": { "blossoms": 1.12, "sap": 1.08 },    "text": "Blossoms 1.12×, Sap 1.08×." },
-      { "id": "juice_root",    "pair": ["well", "fruit"],   "name": "Juice Root",    "fx": { "fruit": 1.15 },                    "text": "Fruit 1.15× as plentiful." },
-      { "id": "spiced_pippin", "pair": ["ember", "fruit"],  "name": "Spiced Pippin", "fx": { "fruit": 1.1, "warmth": 1.15 },     "text": "Fruit 1.1×, Warmth 1.15×." },
-      { "id": "hearth_bark",   "pair": ["ember", "frost"],  "name": "Hearth Bark",   "fx": { "frost": 0.8 },                     "text": "Frost creeps in 20% slower." },
-      { "id": "orchard_queen", "pair": ["bloom", "fruit"],  "name": "Orchard Queen", "fx": { "fruit": 1.12, "blossoms": 1.08 },  "text": "Fruit 1.12×, Blossoms 1.08×." },
-      { "id": "snow_blossom",  "pair": ["bloom", "frost"],  "name": "Snow Blossom",  "fx": { "len_spring": 1.15 },               "text": "Spring lasts 1.15× as long." },
-      { "id": "ice_cider",     "pair": ["fruit", "frost"],  "name": "Ice Cider",     "fx": { "len_autumn": 1.12 },               "text": "Autumn lasts 1.12× as long." }
+      { "id": "brass_sap", "rank": "garden", "stray": "rainglass_pear",     "pair": ["copper", "well"],  "name": "Brass Sap",     "fx": { "gears": 1.12, "sap": 1.12 },       "text": "Gears and Sap 1.12× as strong." },
+      { "id": "forge_heart", "rank": "masterwork", "stray": "pinwheel_lime",   "pair": ["copper", "ember"], "name": "Forge Heart",   "fx": { "torque": 1.1 },                    "text": "Every branch 1.1× as strong." },
+      { "id": "gilt_petal", "rank": "garden", "stray": "pinwheel_lime",    "pair": ["copper", "bloom"], "name": "Gilt Petal",    "fx": { "blossoms": 1.15, "tend": 1.1 },    "text": "Blossoms 1.15×, winding 1.1×." },
+      { "id": "cold_iron", "rank": "heirloom", "stray": "chime_fig",     "pair": ["copper", "frost"], "name": "Cold Iron",     "fx": { "winter_out": 1.2, "gears": 1.08 }, "text": "Winter work 1.2×, Gears 1.08×." },
+      { "id": "pitch_pine", "rank": "garden", "stray": "cinder_quince",    "pair": ["well", "ember"],   "name": "Pitch Pine",    "fx": { "oil": 1.15, "refinery_use": 0.92 }, "text": "Oil 1.15×, and the Refinery drinks less Sap." },
+      { "id": "dew_graft", "rank": "garden", "stray": "lantern_plum",     "pair": ["well", "bloom"],   "name": "Dew Graft",     "fx": { "blossoms": 1.12, "sap": 1.08 },    "text": "Blossoms 1.12×, Sap 1.08×." },
+      { "id": "juice_root", "rank": "garden", "stray": "rainglass_pear",    "pair": ["well", "fruit"],   "name": "Juice Root",    "fx": { "fruit": 1.15 },                    "text": "Fruit 1.15× as plentiful." },
+      { "id": "spiced_pippin", "rank": "heirloom", "stray": "lantern_plum", "pair": ["ember", "fruit"],  "name": "Spiced Pippin", "fx": { "fruit": 1.1, "warmth": 1.15 },     "text": "Fruit 1.1×, Warmth 1.15×." },
+      { "id": "hearth_bark", "rank": "heirloom", "stray": "cinder_quince",   "pair": ["ember", "frost"],  "name": "Hearth Bark",   "fx": { "frost": 0.8 },                     "text": "Frost creeps in 20% slower." },
+      { "id": "orchard_queen", "rank": "heirloom", "stray": "harlequin_apple", "pair": ["bloom", "fruit"],  "name": "Orchard Queen", "fx": { "fruit": 1.12, "blossoms": 1.08 },  "text": "Fruit 1.12×, Blossoms 1.08×." },
+      { "id": "snow_blossom", "rank": "masterwork", "stray": "chime_fig",  "pair": ["bloom", "frost"],  "name": "Snow Blossom",  "fx": { "len_spring": 1.15 },               "text": "Spring lasts 1.15× as long." },
+      { "id": "ice_cider", "rank": "masterwork", "stray": "harlequin_apple",     "pair": ["fruit", "frost"],  "name": "Ice Cider",     "fx": { "len_autumn": 1.12 },               "text": "Autumn lasts 1.12× as long." }
     ],
     "stages": [{"name": "Graft Sapling", "hybrids": 0, "text": "In Ottilie's copper pot beside the Brass Apple."}, {"name": "Young Tree", "hybrids": 4, "fx": {"bud_speed": 1.25}, "crop_ticks": 30, "text": "Planted out on the hillside. Graft Buds swell 25% faster, and each one comes with a crop: half a minute of every branch's work."}, {"name": "Fruiting Tree", "hybrids": 8, "bud_grafts": 1, "crop_ticks": 60, "fx": {"bud_speed": 1.1}, "text": "Heavy with fruit of its own: each Graft Bud gives 2 Grafts and a full minute of every branch's work."}, {"name": "Great Tree", "hybrids": 12, "bud_grafts": 1, "crop_ticks": 120, "tries": 1, "fx": {"torque": 1.1}, "text": "As tall as the Brass Apple, and older-looking than it should be. +10% Torque, and one more join can wait at the Grafting Bench."}],
+    "trees_most": 3, "pot_prunes": 2, "tree_seasons": 4, "old_plot": 4, "frozen_plot": 7,
+    "tree_names": ["Young Tree", "Second Tree", "Third Tree"],
+    "_orchard_strays": "Rob, 0.0.1.22. A hybrid attached to an orchard tree grows the Stray named in its 'stray' instead of helping the Brass Apple. 'rank' and the terrace add their perks: help is a share of the Stray's own boost, fruit is more fruit each autumn, grow is growing speed.",
+    "terraces": [
+      {"name": "the top terrace", "perk": "Sheltered: a Stray here helps 1.25× as much.", "help": 1.25},
+      {"name": "the middle terrace", "perk": "Sunny: a Stray here bears one more fruit each autumn.", "fruit": 1},
+      {"name": "the lowest terrace", "perk": "Well watered: a Stray here grows 25% faster.", "grow": 1.25}
+    ],
+    "hybrid_ranks": {
+      "garden": {"name": "Garden", "perk": ""},
+      "heirloom": {"name": "Heirloom", "perk": "Its Stray bears one more fruit.", "fruit": 1},
+      "masterwork": {"name": "Masterwork", "perk": "Its Stray bears one more fruit and helps 1.5× as much.", "fruit": 1, "help": 1.5}
+    },
     "spots": 12, "tree_lamp_cost": 15, "windfall_seconds": 600, "windfall_ticks": 45,
     "dressing": [
       { "id": "lantern",   "name": "Hillside Lantern", "cost": 30, "fx": { "frost": 0.95 },       "text": "Frost creeps in 5% slower. Glows warm at dusk." },
@@ -704,6 +717,7 @@
       { "id": "tools",      "lessons": ["tools"], "after": ["pruned"] },
       { "id": "sapling",    "lessons": ["sapling"], "after": ["pruned"] },
       { "id": "hillside",   "lessons": ["hillside"], "after": ["sapling"] },
+      { "id": "planting",   "lessons": ["planting"], "after": ["hillside"] },
       { "id": "strays",     "lessons": ["strays", "strays_knot", "strays_bitter"] },
       { "id": "valley",     "lessons": ["town"], "after": ["marrow"] },
       { "id": "spyglass",   "lessons": ["spyglass"], "after": ["town"] },

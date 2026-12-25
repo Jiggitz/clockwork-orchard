@@ -29,6 +29,7 @@ var _t := 0.0
 var walker: HillWalker
 var _hill_tree: HillTree          ## the Sapling planted out on the hillside, once it is a Young Tree
 var _hill_bud: Node3D
+var _trees: Array = []            ## every planted tree: {"node", "limb", "sig", "mats", "fruit", "flash"}
 var _stage := -2
 
 
@@ -145,11 +146,14 @@ func advance(dt: float) -> void:
 	_advance_hillside(dt)
 	walker.advance(dt)
 	_advance_hill_tree(dt)
-	_root.visible = orc.planted() and not orc.planted_out()
+	_root.visible = orc.planted() and not orc.pot_empty()
 	if not _root.visible:
 		return
 	# The Sapling fills out a little with every join at the Bench.
+	# After it is planted out, a new sprig starts small and fills out with every Prune.
 	var j := mini(int(orc.o.joins), 10)
+	if orc.planted_out():
+		j = clampi(int(orc.o.pot_prunes) * 3, 0, 6)
 	if j != _grown:
 		_grown = j
 		var k := 0.75 + 0.05 * j
@@ -157,36 +161,88 @@ func advance(dt: float) -> void:
 		for i in _leaves.size():
 			_leaves[i].visible = i < 3 + j / 2
 	_tree.rotation.z = sin(_t * 0.7) * 0.02
-	_bud.visible = bool(orc.o.bud_ready)
+	_bud.visible = bool(orc.o.bud_ready) and not orc.planted_out()
 	if _bud.visible:
 		var p := 1.0 + 0.15 * sin(_t * 3.0)
 		_bud.scale = Vector3(p, p, p)
 
 
-## Planted out: the Sapling as a hillside tree of its own (HillTree), on the middle
-## terrace's centre plot. It grows with every hybrid found.
+## The trees the Keeper has planted out, each a hillside tree of its own (HillTree) on its
+## plot. The first is the Sapling: it grows with every hybrid found and bears the Graft Bud.
 func _advance_hill_tree(dt: float) -> void:
 	var orc := sim.orchard
-	var st := orc.stage()
-	if st != _stage:
-		_stage = st
-		if _hill_tree == null and st >= 1:
-			_hill_tree = HillTree.new()
-			var hd := World.hill_dir()
-			_hill_tree.face = (hd * 14.0 + Vector3(-hd.z, 0.0, hd.x) * 8.0).normalized()   # toward the Orchard view's camera
-			for hy: Dictionary in orc.cfg.hybrids:
-				_hill_tree.hybrid_pairs[hy.id] = hy.pair
-			world.add_child(_hill_tree)
-			_hill_tree.position = world.hillside.plots[4] + Vector3(0, 0.02, 0)
-			_hill_bud = _hill_tree.bud
-		if _hill_tree:
-			_hill_tree.visible = st >= 1
-		if world.hillside.stakes.size() > 4:
-			world.hillside.stakes[4].visible = st < 1
-	if _hill_tree and _hill_tree.visible:
-		_hill_tree.set_state(st, orc.o.hybrids)
-		_hill_tree.advance(dt, world)
+	var hs := world.hillside
+	while _trees.size() < orc.o.trees.size():
+		var t := HillTree.new()
+		var hd := World.hill_dir()
+		t.face = (hd * 14.0 + Vector3(-hd.z, 0.0, hd.x) * 8.0).normalized()   # toward the Orchard view's camera
+		for hy: Dictionary in orc.cfg.hybrids:
+			t.hybrid_pairs[hy.id] = hy.pair
+		world.add_child(t)
+		t.bud.visible = false
+		_trees.append({"node": t, "limb": null, "sig": "", "mats": [], "flash": 0.0})
+		if _hill_tree == null:
+			_hill_tree = t
+			_hill_bud = t.bud
+	# (An orchard loaded in another's place can have fewer.)
+	while _trees.size() > orc.o.trees.size():
+		(_trees.pop_back().node as Node3D).queue_free()
+		if _trees.is_empty():
+			_hill_tree = null
+			_hill_bud = null
+	for i in _trees.size():
+		var t: HillTree = _trees[i].node
+		t.position = hs.plots[int(orc.o.trees[i].plot)] + Vector3(0, 0.02, 0)
+		t.set_state(orc.tree_stage(i), _limbs_of(i))
+		t.advance(dt, world)
+		_advance_grove(i, dt)
+	if _hill_bud:
 		_hill_bud.visible = bool(orc.o.bud_ready)
+	for i in hs.stakes.size():
+		hs.stakes[i].visible = orc.tree_at(i) < 0
+
+
+## The hybrids whose grafted limbs a tree wears: the Sapling all but those attached to another
+## tree, a later tree the one it was given.
+func _limbs_of(i: int) -> Array:
+	var orc := sim.orchard
+	if i > 0:
+		var id := String(orc.o.trees[i].hybrid)
+		return [] if id == "" else [id]
+	return orc.o.hybrids.filter(func(id: String) -> bool: return orc.tree_of(id) <= 0)
+
+
+## An attached hybrid's Stray: built when it sprouts, and sized as it grows from a bud.
+func _advance_grove(i: int, dt: float) -> void:
+	var k: Dictionary = _trees[i]
+	var t: HillTree = k.node
+	var st: Dictionary = sim.grove.stray(i)
+	var id := String(st.get("id", ""))
+	if id != String(k.sig):
+		if k.limb:
+			(k.limb as Node3D).queue_free()
+		k.limb = null
+		k.mats = []
+		k.sig = id
+		if id != "":
+			k.merge(StraysView.make_limb(t, sim.strays.kind(id), t.stray_dir, 2.15, 40 + i, Meshes.leaf()), true)
+	if k.limb == null:
+		return
+	k.flash = maxf(0.0, float(k.flash) - dt * 0.5)
+	var g := float(st.grown)
+	var full: float = [0.62, 0.78, 0.92][t.stage - 1]
+	(k.limb as Node3D).position = t.stray_at
+	(k.limb as Node3D).scale = Vector3.ONE * lerpf(0.05, 1.0, smoothstep(0.0, 1.0, g)) * full * (1.0 + 0.06 * float(k.flash))
+	(k.fruit as Node3D).scale = Vector3.ONE * maxf(0.001, smoothstep(0.75, 1.0, g))
+	for m: ShaderMaterial in k.mats:
+		m.set_shader_parameter("phase", _t)
+	if id == "pinwheel_lime":
+		(k.fruit as Node3D).rotation.y = _t * 0.6
+
+
+## The middle of a planted tree, to click or ring.
+func tree_pos(i: int) -> Vector3:
+	return (_trees[i].node as Node3D).global_position + Vector3(0, 1.7, 0) if i >= 0 and i < _trees.size() else Vector3.ZERO
 
 
 func hill_tree_pos() -> Vector3:
@@ -203,6 +259,12 @@ func _advance_hillside(dt: float) -> void:
 		_dress_sig = sig
 		hs.dress(orc.o.dressing)
 	hs.show_spots(world.hill_view, orc.o.dressing)
+	var choosing := world.hill_view and HillsidePanel.choosing(sim)
+	hs.show_plots(choosing, orc.plot_free)
+	if choosing:
+		for i in hs.plot_marks.size():
+			var pk := 1.0 + 0.03 * sin(_t * 3.0 + i) + (0.08 if i == HillsidePanel.plot else 0.0)
+			hs.plot_marks[i].scale = Vector3(pk, 1.0, pk)
 	for i in hs.spot_marks.size():
 		var m := hs.spot_marks[i]
 		if m.visible:
@@ -339,7 +401,16 @@ func pick(mouse: Vector2) -> String:
 		if _hill_bud and _hill_bud.is_visible_in_tree() and _near(_hill_bud.global_position, mouse, 34.0):
 			return "bud"
 		var i := world.hillside.spot_at(mouse, world.cam)
-		return "spot:%d" % i if i >= 0 else ""
+		if i >= 0:
+			return "spot:%d" % i
+		for t in _trees.size():
+			if _near(tree_pos(t), mouse, maxf(26.0, hud._pixel_radius(tree_pos(t), 0.9))):
+				return "tree:%d" % t
+		i = world.hillside.plot_at(mouse, world.cam)
+		if i < 0:
+			return ""
+		var here := sim.orchard.tree_at(i)
+		return "tree:%d" % here if here >= 0 else "plot:%d" % i
 	if _basket and _basket.visible and _near(basket_pos(), mouse, 40.0):
 		return "basket"
 	if not _root.visible:
@@ -356,10 +427,29 @@ func click(id: String) -> void:
 		walker.greet()
 		return
 	if id.begins_with("spot:"):
+		HillsidePanel.clear()
 		HillsidePanel.spot = int(id.trim_prefix("spot:"))
 		if hud.panel_open == "hillside":
 			hud._fill_panel()
 		Game.sfx.note(14, 0.12)
+		return
+	if id.begins_with("plot:"):
+		HillsidePanel.pick_plot(int(id.trim_prefix("plot:")))
+		if hud.panel_open == "hillside":
+			hud._fill_panel()
+			hud.panel_scroll.scroll_vertical = 0
+		Game.sfx.note(10, 0.12)
+		return
+	if id.begins_with("tree:"):
+		var ti := int(id.trim_prefix("tree:"))
+		HillsidePanel.pick_tree(ti)
+		if String(sim.grove.stray(ti).get("id", "")) == "chime_fig" and sim.grove.is_grown(ti):
+			sim.strays.ring()
+		_trees[ti].flash = 1.0
+		if hud.panel_open == "hillside":
+			hud._fill_panel()
+			hud.panel_scroll.scroll_vertical = 0
+		Game.sfx.note(12, 0.12)
 		return
 	if id == "basket":
 		if not hud.told_of("harvest"):
@@ -385,8 +475,9 @@ func click(id: String) -> void:
 
 
 func _exit_tree() -> void:
-	if is_instance_valid(_hill_tree):
-		_hill_tree.queue_free()
+	for t: Dictionary in _trees:
+		if is_instance_valid(t.node):
+			(t.node as Node).queue_free()
 	if is_instance_valid(walker):
 		walker.queue_free()
 	if is_instance_valid(_root):

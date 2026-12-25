@@ -7,10 +7,10 @@ The act's question: who tears the pages, and can Bink be trusted? It answers tha
 **When:** the first Heartseed, grown in the Seed-Works at the end of Act I, has finished ripening (about hour 6).
 
 BINK (happy): {name}! The Heartseed is ripe. Listen to it. It has a tick of its own now.
-BINK (neutral): I said that I didn't know where it belonged. I do now. Look at the hillside. There is a terrace that the Thaw has only just reached, and nothing has ever grown on it.
-BINK (determined): Our graft was the hill's second tree. This will be its third, and it is a kind of tree that was never here before. Let's not keep it waiting.
+BINK (neutral): I said that I didn't know where it belonged. I do now. Look at the hillside. There is one plot that was always frozen hard. The Thaw has only just reached it, and nothing has ever grown there.
+BINK (determined): Everything we've planted on the hill grew from the Brass Apple. This won't. It's a kind of tree that was never here before. Let's not keep it waiting.
 
-*The player plants the Heartseed. The Copper Willow rises on the terrace beside the grafted tree. A folded page drops out of the seed's husk.*
+*The player plants the Heartseed. The Copper Willow rises on the thawed plot, among the grafted trees. A folded page drops out of the seed's husk.*
 
 **PAGE: "Luck"**
 
