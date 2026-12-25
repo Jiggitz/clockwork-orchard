@@ -462,11 +462,11 @@
   "people": { "bink": "Bink", "marrow": "Marrow", "ottilie": "Ottilie Vane" },
   "lesson_known": ["You worked that out before I could explain it, {name}. Nicely done!", "I was about to show you that, {name}, and you've already done it!", "You're a step ahead of me, {name}. I'll save my breath for the next thing."],
   "orchard_trees": {
-    "ready": "A sapling is ready to leave its pot. Click a ringed plot to choose where it goes.",
+    "ready": "A sapling is ready to leave its pot. Click a ringed plot, or its button below, to choose where it goes.",
     "soon": "The sapling is almost ready to leave its pot.",
     "hybrids": "The Graft Sapling can be planted out here once you have found %d hybrids. You have found %d.",
     "rooting": "A new sprig is rooting in the pot. It can be planted out after %s.",
-    "moving": "Click a ringed plot to choose a new place for the %s. Its hybrid and its Stray go with it.",
+    "moving": "Click a ringed plot, or its button below, to choose a new place for the %s. Its hybrid and its Stray go with it.",
     "move_tip": "A tree can be moved once after each Prune, for free.",
     "frozen": "The ground here is still frozen hard. Nothing can be planted in it yet.",
     "no_strays": "Once you have met your first Stray, you can attach a hybrid to a tree out here.",
