@@ -14,6 +14,13 @@ func check(what: String, ok: bool) -> void:
 	fails += 0 if ok else 1
 
 
+func _held(sim):
+	var b: Dictionary = sim.pace.beat("marrow")
+	b["must"] = ["first_prune"]
+	b["should"] = ["summer_page", "first_frost", "schematic"]
+	return sim
+
+
 func cfg_chimes() -> Array:
 	return _new().bal.chimes
 
@@ -39,13 +46,26 @@ func _initialize() -> void:
 		sound = sound and (not d.has("heard") or d.heard in talks)
 	check("every beat names real points and talks, and every point has a line from Bink", sound)
 
-	# Marrow's arrival: held for the first Prune, slowed by what is left undone.
+	# Marrow introduces himself the moment the first Thaw Ring brings him up the path (Rob,
+	# 0.0.1.21): nothing holds his talk, pruned or not, and nothing of his is asked before it.
+	var early = _new()
+	early.s.thaw = 1
+	check("Marrow's arrival waits for nothing, not even the first Prune", early.pace.talk_ready("marrow") and early.pace.held().is_empty())
+	var fav: Dictionary = early.bal.favors[0]
+	early.grow_roots("marrow", 5)
+	check("no Favor of his is open before he has introduced himself", not early.favor_open(fav) and not early.valley.hearth.can_gift("marrow"))
+	early.s.lessons.append("marrow")
+	check("and it is once he has", early.favor_open(fav))
+	for f: Dictionary in early.bal.favors:
+		check("%s is asked by someone with a first talk of their own" % f.id, String(f.who) in talks)
+
+	# How a beat is held, tried on Marrow's with the first Prune as its "must".
 	# (These orchards have the valley let open already; the turn-taking is checked below.)
-	var sim = _new()
+	var sim = _held(_new())
 	sim.pace.open_all()
 	check("nothing is held in a new orchard", sim.pace.held().is_empty() and sim.pace.waiting().is_empty() and sim.pace.talk_ready("hello"))
 	sim.s.thaw = 1
-	check("Marrow's arrival is held until the first Prune is talked over", not sim.pace.talk_ready("marrow") and sim.pace.waiting()[0] == "first_prune")
+	check("a beat is held until its \"must\" is met", not sim.pace.talk_ready("marrow") and sim.pace.waiting()[0] == "first_prune")
 	check("but the Thaw talk comes with the Thaw Ring, whatever is left undone", sim.pace.talk_ready("thaw"))
 	sim.pace.p.clock = float(sim.pace.p.clock) + 100000.0
 	check("however long the Keeper waits", not sim.pace.talk_ready("marrow"))
@@ -55,7 +75,7 @@ func _initialize() -> void:
 	sim.s.schematics.append("frost_brush")
 	check("with everything done it plays at once", sim.pace.talk_ready("marrow") and sim.pace.held().is_empty())
 
-	var slow = _new()
+	var slow = _held(_new())
 	slow.pace.open_all()
 	slow.s.thaw = 1
 	slow.s.lessons.append("pruned")
@@ -64,7 +84,7 @@ func _initialize() -> void:
 	check("and still waits two thirds of the way through", not slow.pace.talk_ready("marrow"))
 	slow.s.lessons.append("winter")
 	check("doing one of them shortens the wait at once", slow.pace.talk_ready("marrow"))
-	var patient = _new()
+	var patient = _held(_new())
 	patient.pace.open_all()
 	patient.s.thaw = 1
 	patient.s.lessons.append("pruned")

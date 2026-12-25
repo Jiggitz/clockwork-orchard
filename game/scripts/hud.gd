@@ -446,7 +446,7 @@ func _rebuild_card() -> void:
 
 	_live_card.append(func() -> void:
 		var r := int(sim.s.rings[id])
-		rate.text = "Not grown yet" if r == 0 else "Ring %d · %s %s per tick" % [r, Sim.fmt(sim.out_rate[id]), txt.yield[d.makes]]
+		rate.text = "Not grown yet" if r == 0 else "Ring %d · %s %s per second" % [r, Sim.fmt(sim.out_rate[id]), txt.yield[d.makes]]
 		var wait: String = sim.starved[id]
 		note.add_theme_color_override("font_color", TEAL)
 		if sim.frozen(id):
@@ -1126,7 +1126,7 @@ func _ledger_tempo() -> void:
 
 
 func tempo_levers(d: Dictionary) -> String:
-	return "Yield ×%s · Costs ×%s · Frost ×%s · Craft ×%s · Roots ×%s · Keeps %d%% of the tick rate while you're away" % [d.out, d.cost, d.frost, d.craft, d.roots, roundi(float(d.offline) * 100.0)]
+	return "Yield ×%s · Costs ×%s · Frost ×%s · Craft ×%s · Roots ×%s · Keeps %d%% of its speed while you're away" % [d.out, d.cost, d.frost, d.craft, d.roots, roundi(float(d.offline) * 100.0)]
 
 
 func _ledger_sign() -> void:
@@ -2082,7 +2082,7 @@ func show_report(r: Dictionary) -> void:
 		t.add_child(para("%d season%s went by." % [r.seasons, "" if r.seasons == 1 else "s"], 320, 15))
 	if r.frost:
 		t.add_child(para("There's a little frost on the branches. I did what I could.", 320, 15))
-	t.add_child(para("Tempo: %s. Away from home it keeps %d%% of its tick rate." % [sim.tp.name, roundi(float(sim.tp.offline) * 100.0)], 320, 15))
+	t.add_child(para("Tempo: %s. While you're away it keeps %d%% of its speed." % [sim.tp.name, roundi(float(sim.tp.offline) * 100.0)], 320, 15))
 	v.add_child(button("Back to it", close_modal))
 
 
@@ -2558,7 +2558,7 @@ func refresh() -> void:
 	harvest.refresh()
 	_medal("workbench", sim.s.total.blossoms > 0.0, ready_n)
 	_medal("board", sim.hands.board_open(), Board.ready_count(sim))
-	_medal("town", sim.town.market_open() or sim.valley.view_open(), sim.valley.ready_count())
+	_medal("town", (sim.town.market_open() or sim.valley.view_open()) and (sim.met("marrow") or sim.pace.off), sim.valley.ready_count())
 	_medal("movement", int(sim.s.level) > 1, int(sim.s.jewels))
 	var boxes := 0
 	for t: String in sim.s.boxes:

@@ -1113,6 +1113,8 @@ func check_roots() -> void:
 		var favor: Dictionary = a.bal.favors[0]
 		check("Favor waits for Budding", not a.favor_open(favor))
 		a.answer("marrow", talk("marrow").replies[pick])
+		check("nor is it open before Marrow has finished introducing himself", not a.favor_open(favor))
+		a.s.lessons.append("marrow")
 		check("reply %d opens Budding and the Favor" % pick, a.roots_tier("marrow") == 1 and a.favor_open(favor))
 		var had: int = a.s.roots.marrow
 		a.answer("marrow", talk("marrow").replies[0])
@@ -4104,7 +4106,7 @@ func check_strays_rules() -> void:
 	sim.s.thaw = 1
 	sim.s.prunes = int(cfg.need_prunes) - 1
 	sim.tick(0.1)
-	check("nor before the fifth Prune", int(cfg.need_prunes) == 5 and sy.st.knots.is_empty() and not sy.open())
+	check("nor before the third Prune", int(cfg.need_prunes) == 3 and sy.st.knots.is_empty() and not sy.open())
 	sim.s.prunes = int(cfg.need_prunes)
 	sim.tick(0.1)
 	check("the first Knot opens at Trunk Ring 30", sy.st.knots.size() == 1 and sy.st.knots[0].id == "" and not sy.st.knots[0].ask)
