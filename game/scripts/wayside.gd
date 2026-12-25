@@ -138,8 +138,21 @@ func _tick_road() -> void:
 		kindle(false)
 
 
-func can_light() -> bool:
+## Has Bink told of this part of the valley yet (its turn in the line of unlocks has come)?
+## Until then its job cannot be done, so nothing is finished ahead of its Lesson (0.0.1.21:
+## a Still Hollow melted eight minutes before Bink said what one was). Always yes with Lessons
+## skipped. The stats that bring the Lessons due do not ask this, or they would never come.
+func told(id: String) -> bool:
+	return sim.pace.off or String(sim.s.lessons_mode) != "teach" or sim.pace.is_open(id)
+
+
+## A lamp could be filled and lit, as far as the road and the Keeper's stores go.
+func _could_light() -> bool:
 	return road_open() and lamps() < lamp_count() and not v.lamp_ask.is_empty() and can_pay(v.lamp_ask)
+
+
+func can_light() -> bool:
+	return _could_light() and told("road")
 
 
 ## Fills and lights the next lamp down the road. It burns for good, and the Thaw
@@ -265,7 +278,7 @@ func _win(h: Dictionary) -> void:
 func _tick_hollows() -> void:
 	# The Old Dovecote: the worst frost of the winter, on any grown branch.
 	var st := hollow_state("cote")
-	if sim.season() != "winter" or not hollow_open("cote") or hollow_done("cote"):
+	if sim.season() != "winter" or not hollow_open("cote") or hollow_done("cote") or not told("hollows"):
 		return
 	if not st.get("w_on", false):
 		st.w_on = true
@@ -300,13 +313,17 @@ func _check_streak() -> void:
 	var h := hollow("dell")
 	if not hollow_open("dell"):
 		return
+	# (A run of Clean Strikes from before Bink told of the Hollows does not count.)
+	if not told("hollows"):
+		rain_run = 0
+		return
 	while not hollow_done("dell") and rain_run >= int(h.tiers[hollow_tier("dell")]):
 		_win(h)
 
 
 func _note_marked(marks: Array) -> void:
 	var h := hollow("pond")
-	if not hollow_open("pond") or hollow_done("pond"):
+	if not hollow_open("pond") or hollow_done("pond") or not told("hollows"):
 		return
 	var st := hollow_state("pond")
 	var t: Dictionary = h.tiers[int(st.tier)]
@@ -616,7 +633,7 @@ func ready_count() -> int:
 
 func stat(k: String) -> float:
 	match k:
-		"road_ready": return 1.0 if lamps() > 0 or (can_light() and not v.moments.is_empty()) else 0.0
+		"road_ready": return 1.0 if lamps() > 0 or (_could_light() and not v.moments.is_empty()) else 0.0
 		"lamps": return lamps()
 		"hollows_open": return 1.0 if road_open() and hollow_open("dell") else 0.0
 		"hollows_melted": return hollows_melted()

@@ -253,6 +253,9 @@ func chain_waits(id: String) -> bool:
 	var chain := String(unlock(id).get("chain", ""))
 	if chain == "" or off:
 		return false
+	# The Chime Clock leads: when the Next Chime asks for this job, it waits for nothing.
+	if String(sim.chime().get("lesson", "")) in unlock(id).get("lessons", []):
+		return false
 	for d: Dictionary in cfg().get("unlocks", []):
 		if String(d.id) == id:
 			break
