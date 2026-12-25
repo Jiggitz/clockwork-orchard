@@ -395,6 +395,47 @@ func check_tutor(sim: Sim, hud: Hud) -> void:
 	await wait(4.0 * Hud.EARLY_GAP + 0.3)
 	check("and comes when that is over", (hud.lesson.visible and hud._talk.id == "windowsill") or "windowsill" in sim.s.lessons)
 	await clear_popups()
+	# With more than two things waiting, the breath is the shortest, not a random stretch.
+	Hud.gap_spread = 3.0
+	hud._gap_roll = 3.0
+	hud.lesson_gap = 1.5
+	hud._talk_ended = Time.get_ticks_msec()
+	var want_was: Array = sim.pace.p.want.duplicate()
+	sim.pace.p.want = []
+	sim.s.lessons.erase("windowsill")
+	hud._seen["windowsill"] = true
+	hud._queue = [talk("windowsill")]
+	await wait(1.5 * Hud.EARLY_GAP + 0.6)
+	check("with little waiting, the breath may stretch to its longest", hud.waiting_count() == 1 and not hud.lesson.visible and hud._queue.size() == 1)
+	sim.pace.p.want = ["a", "b"]
+	await wait(0.5)
+	check("with more than two things waiting, it is the shortest", (hud.lesson.visible and hud._talk.id == "windowsill") or "windowsill" in sim.s.lessons)
+	sim.pace.p.want = want_was
+	await clear_popups()
+	Hud.gap_spread = 1.0
+	hud._gap_roll = 1.0
+	# The Lesson the Next Chime is waiting on does not sit out the breath.
+	hud.lesson_gap = 600.0
+	hud._talk_ended = Time.get_ticks_msec()
+	sim.s.lessons.erase("windowsill")
+	hud._seen["windowsill"] = true
+	hud._queue = [talk("windowsill")]
+	await wait(0.5)
+	check("a taught Lesson the Next Chime does not need sits out the breath", not hud.lesson.visible and hud._queue.size() == 1)
+	var chime0: Dictionary = sim.bal.chimes[0]
+	var chime_was: Dictionary = chime0.duplicate()
+	chime0["target"] = 1000000000
+	chime0["lesson"] = "windowsill"
+	await wait(0.5)
+	check("the Lesson the Next Chime is waiting on comes at once", sim.chime() == chime0 and ((hud.lesson.visible and hud._talk.id == "windowsill") or "windowsill" in sim.s.lessons))
+	chime0.clear()
+	chime0.merge(chime_was)
+	await clear_popups()
+	var named := true
+	for c: Dictionary in sim.bal.chimes:
+		if c.has("lesson") and hud.lesson_by(String(c.lesson)).is_empty():
+			named = false
+	check("every Chime's Lesson is a real Lesson", named)
 	sim.s.time = time_was
 	Hud.gap_spread = spread_was
 	hud.lesson_gap = 0.0
@@ -750,10 +791,13 @@ func check_hillside(sim: Sim, hud: Hud) -> void:
 	# Finish the one being told, then let the others wait until the hillside has been checked.
 	await finish_guiding()
 	await clear_popups()
+	# (A talk still on screen would take the clicks below: hear it out first.)
+	await clear_popups()
 	var held := hold_lessons()
 	if hud.panel_open != "hillside":
 		await press(hud.medals["hillside"].b)
-		await wait(3.0)
+	# (Bink's Lesson may have opened it a moment ago: either way the view takes its time.)
+	await wait(3.0)
 	# Cleared only now: the Hillside lesson itself has the player set something down.
 	for k: String in orc.o.dressing.keys():
 		orc.take_up(int(k))
@@ -1719,6 +1763,8 @@ func check_0112(sim: Sim, world: World, hud: Hud) -> void:
 
 func _ready() -> void:
 	main = get_parent()
+	# The same run at midnight as at noon (--hour=2 plays as a Keeper up after midnight).
+	Hands.night_hour = int(Game.args.get("hour", "12"))
 	shots = Game.args.get("test", "1")
 	if shots == "1":
 		shots = ""
@@ -1775,7 +1821,7 @@ func check_main_menu() -> void:
 	presets.load("res://export_presets.cfg")
 	var win := ".".join(Array(ver.split(".")).map(func(p: String) -> String: return str(int(p))))
 	check("the build name comes from project.godot (%s), and Windows says the same" % ver, Game.BUILD == Game.CHANNEL + " " + ver and str(presets.get_value("preset.0.options", "application/file_version", "")) == win)
-	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.19" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
+	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.20" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
 	var bink: BinkBody = main.world.bink
 	check("music at 80 is as loud as 30 used to be, and silent at 0", is_equal_approx(Game.slider_gain("Music", 80), 0.30) and Game.slider_gain("Music", 0) == 0.0 and is_equal_approx(Game.slider_gain("Effects", 80), 0.8))
 	check("Bink is a whole cat: bones (%d), coat, two eyes and collar gears" % bink._bones.size(), bink._bones.size() >= 25 and bink._coat.get_shader_parameter("coat") != null and bink._lids.size() == 2 and bink._gears.size() == 3)
@@ -2514,6 +2560,18 @@ func _run() -> void:
 	hud.amount = 1
 	sim.gain("gears", 2000.0)
 	await wait(0.4)
+	# (With the first two Lessons heard, the Almanac's comes next if something is already
+	# in it, such as the Night Owl Hallmark of a game begun at night: hear it, then go on.)
+	var guard_a := 0
+	while hud.lesson.visible and String(hud._talk.get("id", "")) == "almanac" and guard_a < 40:
+		guard_a += 1
+		await step()
+		await wait(0.1)
+	if hud.panel_open == "almanac":
+		hud.toggle_panel("")
+	if hud.selected != "sap_tap":
+		await click(world.cam.unproject_position(world.tree.gear_pos("sap_tap")))
+		await wait(0.2)
 	await press(find("Grow", hud.card))
 	check("Sap Tap grows from its bud", int(sim.s.rings.sap_tap) == 1)
 	await wait(1.5)
@@ -2581,8 +2639,13 @@ func _run() -> void:
 	# (StoryPace, one new thing at a time) is checked in tests/pace.gd and by --play.
 	sim.pace.open_all()
 	# The Graft Sapling takes root at the first Prune; plant it here so its medallion shows.
+	# (Planted by hand here, it has no Lesson to give: Bink's Sapling Lesson is walked with a
+	# real Prune in check_orchard and in tests/play.gd. Told here, its Graft Bud ring falls
+	# under the row of medallions this walk brings out all at once.)
 	if not sim.orchard.planted():
 		sim.orchard.on_prune()
+		if not "sapling" in sim.s.lessons:
+			sim.s.lessons.append("sapling")
 	# Keeper Level 2 opens the Movement; hand work alone takes longer to reach it now.
 	while int(sim.s.level) < 2:
 		sim.add_craft(40.0)
@@ -4529,7 +4592,7 @@ func check_report() -> void:
 
 ## Taught lines that name nothing on screen. Every other line of a taught Lesson needs a
 ## "look" or a "do", so a new line can't be written without saying what it points at.
-const PLAIN_LINES := ["refit:0", "star:0", "mites:1", "fork:1", "lean:2", "seedworks:0", "seedworks:1", "seedworks:3", "binding:2", "spyglass:1", "spyglass:3", "sightings:1"]
+const PLAIN_LINES := ["refit:0", "star:0", "mites:1", "fork:1", "fork:2", "lean:2", "seedworks:0", "seedworks:1", "seedworks:3", "binding:2", "spyglass:1", "spyglass:3", "sightings:1"]
 ## Targets that are only there while something is happening; the others must always resolve.
 const PASSING := ["hand", "frosted", "benchjob", "harvest", "moment", "spot", "bud", "fork", "year_card", "year_pick", "lean", "cradle", "bind", "card", "join", "schematic", "wind", "dial", "oil", "fit", "prune", "fruit", "sky", "tools", "tool"]
 const IN_MENU := {"tab": "almanac", "page": "town", "item": "satchel", "sill": "settings"}
@@ -4692,6 +4755,7 @@ func check_rings(sim: Sim, world: World, hud: Hud) -> void:
 
 func check_sync(sim: Sim, hud: Hud) -> void:
 	await check_sync_0117(sim, hud)
+	check_sync_0119(hud)
 	hud._end_talk() if hud.lesson.visible else null
 	hud._queue.clear()
 	sim.s.lessons_mode = "teach"
@@ -4721,7 +4785,7 @@ func check_sync(sim: Sim, hud: Hud) -> void:
 	hud.refresh()
 	check("with Lessons skipped nothing waits for Bink", hud.medals.board.b.visible and hud.medals.movement.b.visible)
 	sim.s.lessons_mode = "teach"
-	check("a Lesson a menu waits on takes its turn, and the menu waits with it", Hud.unlocks(hud.lesson_by("board")) and not hud._urgent(hud.lesson_by("board")) and not hud._urgent(hud.lesson_by("jewel")) and not hud._urgent(hud.lesson_by("earned")))
+	check("a Lesson a menu waits on takes its turn, and the menu waits with it", Hud.unlocks(hud.lesson_by("workbench")) and not hud._urgent(hud.lesson_by("workbench")) and not hud._urgent(hud.lesson_by("town")))
 	# Each menu's Lesson can start while its medallion is hidden, and brings it out at once:
 	# otherwise the Lesson and the medallion wait for each other, or the Lesson passes itself over.
 	var told: Array = sim.s.lessons.duplicate()
@@ -4752,6 +4816,10 @@ func check_sync(sim: Sim, hud: Hud) -> void:
 	sim.add_fitting("trunk")
 	check("the Twin Flywheel is next, and the Trunk is too thin for it", String(sim.next_fitting("trunk").id) == "flywheel" and int(sim.s.rings.trunk) < int(sim.next_fitting("trunk").ring))
 	check("so nothing is ringed for it", hud._resolve("fit:trunk").has("gone") and not hud.step_doable({"at": "fit:trunk"}))
+	# (Put aside any Lesson that came due meanwhile: this check is about the Fittings Lesson.)
+	if hud.lesson.visible:
+		hud._end_talk()
+	hud._queue.clear()
 	hud.start_talk(fit_l)
 	await wait(0.2)
 	check("and Bink doesn't ask for a Fitting the player already added", hud._step.is_empty())
@@ -4813,8 +4881,15 @@ func check_sync_0117(sim: Sim, hud: Hud) -> void:
 	fresh.find_page("summer")
 	check("the first thing found opens it (a journal page)", fresh.stat_of("almanac_found") == 1.0)
 	var other := Sim.new(Game.balance, {})
+	other.s.lessons_mode = "teach"
 	other.hands.hallmark(String(other.hands.cfg.hallmarks[0].id))
-	check("or a Hallmark", other.stat_of("almanac_found") == 1.0)
+	Hands.night_hour = 2
+	other.hands._tick_marks(0.1)
+	Hands.night_hour = 12
+	check("but never a Hallmark: none is struck before Bink has told of the Almanac, not even the Night Owl", other.hands.h.hallmarks.is_empty() and other.stat_of("almanac_found") == 0.0)
+	other.s.lessons.append("almanac")
+	other.hands.hallmark(String(other.hands.cfg.hallmarks[0].id))
+	check("and they are struck once she has", other.hands.h.hallmarks.size() == 1)
 	check("the Almanac Lesson comes with the first thing found", String(hud.lesson_by("almanac").stat) == "almanac_found" and Hud.unlocks(hud.lesson_by("almanac")))
 	var mode: String = sim.s.lessons_mode
 	var told: Array = sim.s.lessons.duplicate()
@@ -4882,10 +4957,41 @@ func check_sync_things(sim: Sim, hud: Hud) -> void:
 	hud.harvest.refresh()
 	check("the Pocket Tools are out of sight until Bink tells of them", not main.skies_view._bar.visible)
 	check("and so are the harvest clocks", not hud.harvest.visible)
-	check("their Lessons take their turn, one new thing at a time", Hud.unlocks(talk("tools")) and Hud.unlocks(talk("windfall")) and not hud._urgent(talk("tools")) and not hud._urgent(talk("windfall")))
+	# A first thing received is told at once, before the Keeper finds it alone (Rob, 0.0.1.19).
+	for id: String in ["box", "windfall", "seeds", "jewel", "tools", "pinboard", "shelf", "star", "fork", "seedworks"]:
+		check("'%s' is told as soon as the thing arrives" % id, hud._urgent(talk(id)))
+	check("a menu that is only earned still takes its turn", Hud.unlocks(talk("workbench")) and not hud._urgent(talk("workbench")) and not hud._urgent(talk("town")))
+	# Nothing of it can be collected or used before that Lesson.
+	var had_boxes: Dictionary = sim.s.boxes.duplicate()
+	var box_told: bool = "box" in sim.s.lessons
+	sim.s.lessons.erase("box")
+	sim.s.boxes["tin"] = 2
+	var wound := int(sim.s.boxes_wound)
+	if hud.panel_open != "satchel":
+		hud.toggle_panel("satchel")
+	await wait(0.4)
+	check("a Music Box can't be wound before Bink tells of it", find("Wind", hud.panel_body) == null and not hud.targets.has("open_all"))
+	hud.open_box("tin")
+	check("not even by another way in", int(sim.s.boxes_wound) == wound and int(sim.s.boxes.tin) == 2)
+	sim.s.lessons.append("box")
+	hud._fill_panel()
+	await wait(0.2)
+	check("and can be once she has", find("Wind", hud.panel_body) != null)
+	hud.toggle_panel("")
+	sim.s.boxes = had_boxes
+	if not box_told:
+		sim.s.lessons.erase("box")
+	await clear_popups()
+	sim.orchard.o.windfall_ready = true
+	var baskets := int(sim.orchard.o.windfalls)
+	await wait(0.3)
+	check("the windfall basket under the tree is out of sight until its Lesson", main.orchard_view._basket == null or not main.orchard_view._basket.visible)
+	main.orchard_view.click("basket")
+	check("and can't be gathered", int(sim.orchard.o.windfalls) == baskets)
+	sim.orchard.o.windfall_ready = false
 	hud._queue.append(talk("windfall"))
 	hud.harvest.refresh()
-	check("the windfall clock stays out of sight while its Lesson waits in line", not hud.harvest.visible)
+	check("the windfall clock stays out of sight until its Lesson begins", not hud.harvest.visible)
 	hud._queue.clear()
 	sim.orchard.o.windfall_ready = true
 	check("the Windfall Lesson comes due with the first basket", sim.stat_of("windfall_known") >= 1.0)
@@ -4926,6 +5032,7 @@ func check_sync_things(sim: Sim, hud: Hud) -> void:
 	sim.s.season = season
 	sim.s.level = maxi(int(sim.s.level), 2)
 	check("a count that has been reached never waits", hud._still_so(talk("jewel")))
+	check("a first thing's Lesson is not held back because the thing is still hidden", hud._still_so(talk("windfall")) or sim.stat_of("windfall_known") < 1.0)
 	check("a story talk never waits on it", hud._still_so(talk("pruned")))
 	# The breath between Lessons is a different length each time, one to three times the shortest.
 	await clear_popups()
@@ -5037,3 +5144,40 @@ func check_sync_things(sim: Sim, hud: Hud) -> void:
 	sim.s.lessons = told
 	release_lessons(quiet)
 	hud.refresh()
+
+
+## Rob's 0.0.1.19 notes: late prompts. A Lesson set off by the Keeper's own action is told at
+## once, a first-ever event waits until Bink can tell of it, and she never asks for what is done.
+func check_sync_0119(hud: Hud) -> void:
+	for id: String in ["strike", "drop", "valve", "blossom", "board", "bench", "earned", "healing", "refit", "cart", "mending", "road", "hollows", "returning", "kitchen", "lean", "cards", "binding"]:
+		check("the Lesson '%s' follows the Keeper's own action, so it does not wait out the pause" % id, bool(hud.lesson_by(id).get("now", false)))
+	# The Almanac never comes before the tree's own first Lessons.
+	var night := Sim.new(Game.balance, {})
+	night.s.lessons_mode = "teach"
+	night.s.pages.append("t")   # (something for the Almanac, found in the first second)
+	check("a thing found in the first second does not bring the Almanac before 'hello'", night.stat_of("almanac_found") == 0.0)
+	night.s.lessons.append("grow")
+	check("it comes once the first Lessons are heard", night.stat_of("almanac_found") == 1.0)
+	# The first Gilded Gear waits while Bink is busy.
+	var g := Sim.new(Game.balance, {})
+	g.hands.busy = true
+	g.hands._gilded_t = 0.5
+	for i in 20:
+		g.hands._tick_gilded(0.1)
+	check("the first Gilded Gear does not fall while Bink is busy", g.hands.gilded < 0.0 and int(g.hands.h.gilded_seen) == 0)
+	g.hands.busy = false
+	g.hands._tick_gilded(0.1)
+	check("and falls the moment she is free", g.hands.gilded > 0.0 and int(g.hands.h.gilded_seen) == 1)
+	g.hands.gilded = -1.0
+	g.hands.busy = true
+	g.hands._gilded_t = 0.05
+	g.hands._tick_gilded(0.1)
+	check("later ones never wait", g.hands.gilded > 0.0)
+	# A later line that only asks for what is done is left out.
+	var was: Dictionary = hud._talk
+	hud._talk = {"id": "t", "lines": [{"text": "a"}, {"text": "b", "do": [{"at": "limb:trunk", "stat": "tends", "reach": 0}]}, {"text": "c", "do": [{"at": "limb:trunk", "stat": "tends", "reach": 1.0e12}]}]}
+	check("Bink leaves out a later line that asks for what is already done", hud._asks_for_done(hud._talk.lines[1]))
+	check("but not one that is still to do", not hud._asks_for_done(hud._talk.lines[2]))
+	hud._talk = {"id": "t", "lines": [{"text": "b", "do": [{"at": "limb:trunk", "stat": "tends", "reach": 0}]}]}
+	check("and never a talk's first line", not hud._asks_for_done(hud._talk.lines[0]))
+	hud._talk = was

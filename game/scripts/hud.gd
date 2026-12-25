@@ -790,13 +790,15 @@ func _panel_satchel() -> void:
 	var boxes := 0
 	for tier: String in sim.bal.boxes:
 		boxes += int(sim.s.boxes.get(tier, 0))
-	if boxes >= 2:
+	# A Music Box is not wound before Bink has told of it (Rob, 0.0.1.19).
+	var boxes_told := told_of("boxes")
+	if boxes >= 2 and boxes_told:
 		var all := button("Open All  ·  %d Music Boxes" % boxes, open_all_boxes)
 		all.tooltip_text = "Winds every Music Box in the Satchel at once."
 		panel_body.add_child(all)
 		targets["open_all"] = all
 	for tier: String in sim.bal.boxes:
-		var n := int(sim.s.boxes.get(tier, 0))
+		var n := int(sim.s.boxes.get(tier, 0)) if boxes_told else 0
 		if n > 0:
 			any = true
 			var wb := button("Wind", func() -> void: open_box(tier))
@@ -1260,6 +1262,7 @@ const LESSON_GAP_FROM := 1200.0  ## seconds played before the breath between tau
 ## 0.0.1.19: "Slow down the first few lessons in the first 10 minutes. Give the player some
 ## time to explore a bit."
 const EARLY_GAP := 0.3
+const OPENING := 600.0           ## seconds in which nothing is told ahead of Bink's greeting and the first Grow
 var lesson_gap := 60.0           ## the shortest breath, in seconds, between one talk ending and the next taught Lesson
 ## The longest breath, as a multiple of the shortest. Rob, 0.0.1.18: "anywhere between
 ## 1 minute and 3 minutes", so Lessons do not come like clockwork.
@@ -1318,12 +1321,20 @@ func _check_lessons() -> void:
 	# it was, and from the first minute of a new orchard.
 	var share := 1.0 if float(sim.s.time) > LESSON_GAP_FROM or _back else EARLY_GAP
 	# (Winding and growing are one opening lesson: the Keeper is left to explore after both.)
-	if not "grow" in sim.s.lessons:
+	if not "grow" in sim.s.lessons and float(sim.s.time) < OPENING:
 		share = 0.0
-	var resting: bool = Time.get_ticks_msec() - _talk_ended < lesson_gap * _gap_roll * share * 1000.0
+	# The breath stretches at random only while little is waiting. With more than two things
+	# in line (Lessons due, and new things waiting their turn to open), it is the shortest
+	# one, so that nothing comes long after its moment. Rob, 0.0.1.19: "tighten everything
+	# up to reduce late prompts as much as possible."
+	var roll := _gap_roll if waiting_count() <= CROWD else 1.0
+	var resting: bool = Time.get_ticks_msec() - _talk_ended < lesson_gap * roll * share * 1000.0
 	# Nothing new opens (StoryPace) until Bink is ready to tell of it, so the thing and its
 	# Lesson arrive together.
 	sim.pace.set("hold", looking or resting or lesson.visible)
+	# A first-ever event (a Gilded Gear, a squeak) waits for a moment when Bink is free to
+	# tell of it at once (Hands.busy), so its Lesson is never told after the thing is gone.
+	sim.hands.busy = String(sim.s.lessons_mode) == "teach" and (lesson.visible or veil.visible or looking or not world.bink.is_home())
 	if looking:
 		return
 	if not lesson.visible and not veil.visible and not _queue.is_empty():
@@ -1338,14 +1349,22 @@ func _check_lessons() -> void:
 		# Then a Lesson that brings out a menu or a thing the Keeper has earned (Pruning, the
 		# Workbench), before Lessons that only tell of something.
 		for i in _queue.size():
+			if not i in order and _chime_needs(_queue[i]):
+				order.append(i)
+		for i in _queue.size():
 			if not i in order and unlocks(_queue[i]):
 				order.append(i)
 		for i in _queue.size():
 			if not i in order:
 				order.append(i)
 		for i: int in order:
+			# Bink's greeting always comes first, whatever else is already so. (A Keeper who
+			# starts after midnight has the Night Owl Hallmark, and with it something for the
+			# Almanac, from the first second.)
+			if not String(_queue[i].id) in ["hello", "grow"] and not "grow" in sim.s.lessons and String(sim.s.lessons_mode) == "teach" and float(sim.s.time) < OPENING:
+				continue
 			# ("now": a Lesson about something already happening on screen, such as Rust Mites.)
-			if resting and bool(_queue[i].get("teach", false)) and not _urgent(_queue[i]):
+			if resting and bool(_queue[i].get("teach", false)) and not _urgent(_queue[i]) and not _chime_needs(_queue[i]):
 				continue
 			# A Lesson waits while what it speaks of is not there to be seen or done.
 			if not _timely(_queue[i]) or not _still_so(_queue[i]):
@@ -1406,7 +1425,10 @@ func _urgent(l: Dictionary) -> bool:
 	# (For the first breath after coming back, nothing at all jumps the line.)
 	if _back_from >= 0 and Time.get_ticks_msec() - _back_from < lesson_gap * _back_roll * 1000.0:
 		return false
-	return bool(l.get("now", false)) and not unlocks(l) and not _stale.has(l.id)
+	# (A first thing received is "now" too, even when its Lesson brings the thing out: Rob,
+	# 0.0.1.19, "those items should have their lesson given ASAP before the player can find
+	# it for themselves".)
+	return bool(l.get("now", false)) and not _stale.has(l.id)
 
 
 ## Starts the breath before the next taught Lesson: a different length each time.
@@ -1419,6 +1441,26 @@ func _take_breath() -> void:
 ## clocks)? What it brings stays out of sight until Bink tells of it, so nothing is lost by
 ## its waiting: it takes its turn behind the Lessons ahead of it, one new thing at a time
 ## (Rob, 0.0.1.18: "the unlock AND Bink's tutorial need to queue").
+## Is this the Lesson the Next Chime is waiting on? Rob, 0.0.1.20: when the objective before
+## is done and nothing is left to do but the next one, the Lesson that teaches it does not
+## sit out the breath between Lessons: it comes at once. (balance.json chimes, "lesson".)
+const CROWD := 2                 ## more than this many waiting, and the breath is the shortest
+
+
+## How much is waiting on Bink: taught Lessons in line, and new things in the line of unlocks.
+func waiting_count() -> int:
+	var n := 0
+	for l: Dictionary in _queue:
+		if bool(l.get("teach", false)):
+			n += 1
+	return n + (sim.pace.p.get("want", []) as Array).size()
+
+
+func _chime_needs(l: Dictionary) -> bool:
+	var c: Dictionary = sim.chime()
+	return String(c.get("lesson", "")) == String(l.get("id", "")) and sim.stat_of(c.stat) < float(c.target)
+
+
 static func unlocks(l: Dictionary) -> bool:
 	return String(l.get("id", "")) in MEDAL_LESSON.values() or String(l.get("id", "")) in THING_LESSON.values()
 
@@ -1440,7 +1482,8 @@ func _timely(l: Dictionary) -> bool:
 			var menu := menu_of(at)
 			if menu != "" and String(MEDAL_LESSON.get(menu, l.id)) != String(l.id) and not introduced(menu):
 				return false
-		if bool(l.get("now", false)) and line.has("look") and String(line.look) != own and _resolve(String(line.look)).has("gone"):
+		# (A thing its own Lesson brings out, such as the harvest clocks, is hidden until then.)
+		if bool(l.get("now", false)) and not String(l.id) in THING_LESSON.values() and line.has("look") and String(line.look) != own and _resolve(String(line.look)).has("gone"):
 			return false
 		for st: Dictionary in line.get("do", []):
 			if _step_done(st, _due_base(l, st)):
@@ -1460,7 +1503,8 @@ func _still_so(l: Dictionary) -> bool:
 		return true
 	if sim.stat_of(String(l.stat)) < float(l.target):
 		return false
-	if bool(l.get("now", false)):
+	# (Not asked of a Lesson that brings its own menu or thing out: that is hidden until told.)
+	if bool(l.get("now", false)) and not unlocks(l):
 		for st: Dictionary in (l.lines[0] as Dictionary).get("do", []):
 			if not _step_done(st, _due_base(l, st)):
 				return not _resolve(String(st.at)).has("gone")
@@ -1580,6 +1624,11 @@ func _next_line() -> void:
 			_end_talk()
 		return
 	var line: Dictionary = _lines.pop_front()
+	# A later line that only asks for something the Keeper has already done is left out, so
+	# Bink never says "click this" with nothing ringed (Rob, 0.0.1.19: late prompts).
+	if _asks_for_done(line):
+		_next_line()
+		return
 	var who: String = line.get("who", _talk.who)
 	var mood: String = line.get("mood", "neutral")
 	lesson_name.text = txt.people[who]
@@ -1601,6 +1650,20 @@ func _next_line() -> void:
 			world.bink.cheer()
 		Game.sfx.note(19, 0.16)
 		Game.sfx.note(24 if mood != "sad" else 16, 0.12)
+
+
+## Is this a line that does nothing but ask for steps that are all done? Never the first
+## line of a talk (that one says what the talk is about), and never when hearing it again.
+func _asks_for_done(line: Dictionary) -> bool:
+	if _replay or not line.has("do") or line.has("look") or line.has("replies"):
+		return false
+	var lines: Array = _talk.get("lines", [])
+	if lines.is_empty() or line == lines[0]:
+		return false
+	for st: Dictionary in line.do:
+		if not _step_done(st, _due_base(_talk, st)) and not _step_done(st, _stat_now(st)):
+			return false
+	return true
 
 
 ## Swaps the mood with a quick crossfade.
@@ -1906,6 +1969,8 @@ func close_modal() -> void:
 
 
 func open_box(tier: String) -> void:
+	if not told_of("boxes"):
+		return
 	var found := sim.wind_box(tier)
 	if found.is_empty():
 		return
@@ -2536,7 +2601,7 @@ const MEDAL_LESSON := {"almanac": "almanac", "board": "board", "movement": "jewe
 
 ## The Lesson that introduces a thing on the screen that is not a menu. It stays out of sight
 ## until Bink has told of it, like the menus above (Rob, 0.0.1.17: still not quite in step).
-const THING_LESSON := {"tools": "tools", "harvest": "windfall"}
+const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box"}
 
 
 ## Has Bink told of this thing yet (or is she telling of it now)? Always yes with Lessons skipped.

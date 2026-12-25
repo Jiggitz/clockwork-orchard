@@ -9,6 +9,7 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 1. **Tag:** the version alone, higher than every one before it, such as `0.0.1.16`. It must equal `config/version` in that build.
 2. **File:** the signed installer from build\, under the name it was built with ("Clockwork Orchard Beta 0.0.1.16 Setup.exe"; GitHub turns the spaces into dots). GitHub works out its checksum by itself.
 3. **Notes (always, Rob):** shown to players under "What's new" when the game offers the update, so they must list everything it brings that a player would notice. Six to ten short lines beginning with "- ", the most noticeable first, in plain words. Links, tables and pictures don't show. At most 1,500 letters; about ten lines of 55 letters are seen before the list scrolls.
+   New notes go on top, under "What's new in <version>", with the notes of the last two patches kept below them under "From <version>" (Rob: "Let's keep that trend going with all future patches as well"). The 1,500 letters cover all of it, so keep the new lines short and shorten the oldest notes first if it runs over.
 
 - A draft is never offered, so a release can be prepared at leisure. One marked "pre-release" is offered like any other.
 - A release without its installer, or whose installer carries another number, is passed over.
@@ -17,6 +18,28 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 - 0.0.1.15 is the first version that looks, so older ones are updated by hand.
 - From 0.0.1.18 the installer is never seen: the game stays open under "Updating now" while the installer puts the new version beside it (`/VERYSILENT /UPDATE=2`), then closes for the swap and opens again. How the two speak is told at the top of game/scripts/updater.gd, so keep that file and installer/clockwork-orchard.iss in step. An installer must go on answering every `/UPDATE` number an earlier version sends: 0.0.1.15 to 0.0.1.17 close first and send `/SILENT /UPDATE=1`, which shows the installer's progress window.
 - For Steam, add the custom feature `steam` to its export preset. That build then never looks, since Steam does the updating.
+
+## Pre Release Beta 0.0.1.20
+
+Windows file version 0.0.1.20.
+
+- **The Lesson the Next Chime is waiting on comes at once (Rob):** a Chime in `balance.json` can name its Lesson (`"lesson"`). While that Chime is unfinished and its Lesson is in line, the Lesson does not sit out the breath between Lessons (`Hud._chime_needs`).
+- **A crowd gets the shortest breath (Rob: "tighten everything up to reduce late prompts as much as possible"):** with more than two things waiting (taught Lessons due, plus new things in the line of unlocks), the breath is its shortest length, not a random stretch (`Hud.waiting_count`, `CROWD`). In `--play --minutes=80 --speed=30`: town 8 minutes after its moment (was 17 to 22), meeting1 14 (28 to 31), shelf 15 (24 to 28), story 25 (39 to 42).
+- **Bink's greeting always comes first:** a game started between midnight and 4 AM has the Night Owl Hallmark from the first second, which put the Almanac Lesson ahead of "hello". Nothing is told ahead of the greeting and the first Grow in the first ten minutes (`Hud.OPENING`). Tests set `Hands.night_hour` (12; `--hour=2` plays as a night owl), so they run the same at any time of day.
+
+- **No Hallmark before the Almanac (Rob: "it cant be completed until after the Almanac has already been unlocked. All of the Hallmarks should have that requirement"):** `Hands.hallmark` strikes nothing until Bink has told of the Almanac (`hallmarks_open`; always open with Lessons skipped). A Hallmark whose moment passes before then is not struck for that moment and has to be earned again.
+- **A new thing gets its Lesson at once (Rob: "Windfall prompt was AFTER I collected the windfall basket", "I just got the music box lesson when I had 4 music boxes", "those items should have their lesson given ASAP before the player can find it for themselves"):** the Lessons for a first Music Box, the first windfall basket, a first Seed Packet, the first Jewels, the Pocket Tools, the first Pinboard clue, the Keepsake Shelf, the Gold Star and the Seed-Works are told the moment the thing arrives, ahead of the breath between Lessons (`"now": true` in text.json; `Hud._urgent` no longer leaves out a Lesson that brings its own thing out).
+  - The thing waits for the Lesson: a Music Box can't be wound from the Satchel, and the windfall basket under the tree is out of sight and can't be gathered, until Bink has told of it (`Hud.THING_LESSON`, `told_of`). The basket in the glasshouse was how a windfall could be gathered before its Lesson.
+  - **Branch Forks at Trunk Ring 25 (Rob: "did not get the lesson for the fork"):** the Lesson is in the same group and is told as the fork opens.
+  - A first-thing Lesson was held back by two rules meant for things that have gone away (`Hud._still_so`, `Hud._timely`), because its own thing is hidden until told. With "now" on them, the Windfall and Pocket Tools Lessons would never have come; both rules now leave such Lessons alone.
+  - New line (Rob), checked by the grammar thread, after "Here's a Graft for being brave.": "You'll use Grafts later on, {name}. I'll explain them when we get there."
+  - Tests: new checks at the end of `--only=sync`; `--play`.
+- **Fewer late Lessons, Game Pacing's share (Rob: "If it's user triggered and there are no other higher priority lessons, things like that should be immediate"):** found with the play-through (`--play --minutes=80 --speed=30`, with and without `--hasty`).
+  - Lessons set off by the Keeper's own action are marked `"now"` and skip the pause: strike, drop, valve, blossom, board, earned, healing, mending, road, hollows, returning, kitchen, lean, cards, binding (bench, refit and cart already were).
+  - A first-ever Gilded Gear, squeak, Rust Mite or cold surge waits while Bink can't tell of it (`Hands.busy`, set by the Hud), so its Lesson comes while the thing is on screen. The Gilded Gear Lesson used to come 3 to 4 minutes after the first gear.
+  - Bink leaves out a later line that only asks for something already done (`Hud._asks_for_done`), so she never says "click this" with nothing ringed.
+  - The Almanac Lesson waits for the tree's first Lessons: a game begun at night stamped the Night Owl Hallmark at once, and the Almanac came before "hello".
+  - Checks: `--only=sync` (`check_sync_0119`).
 
 ## Pre Release Beta 0.0.1.19
 

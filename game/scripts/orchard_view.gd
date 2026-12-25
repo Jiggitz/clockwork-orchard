@@ -235,7 +235,8 @@ func _advance_hillside(dt: float) -> void:
 	# The windfall basket under the tree, when one is waiting.
 	if _basket == null:
 		_basket = _make_basket()
-	_basket.visible = bool(orc.o.windfall_ready) and not world.hill_view
+	# (Out of sight until Bink has told of the windfall, like its harvest clock.)
+	_basket.visible = bool(orc.o.windfall_ready) and not world.hill_view and hud.told_of("harvest")
 	if _basket.visible:
 		_basket.position.y = 1.02 + 0.03 * sin(_t * 2.5)
 
@@ -361,6 +362,8 @@ func click(id: String) -> void:
 		Game.sfx.note(14, 0.12)
 		return
 	if id == "basket":
+		if not hud.told_of("harvest"):
+			return
 		var at := basket_pos()
 		var g := sim.orchard.gather_windfall()
 		if not g.is_empty():
