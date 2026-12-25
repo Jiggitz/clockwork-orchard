@@ -972,7 +972,7 @@ func _ask_lessons() -> void:
 
 
 func _show_presents() -> void:
-	var v := _open_modal("Every lesson, wrapped up", 460)
+	var v := _open_modal("Every Lesson, wrapped up", 460)
 	for l: Dictionary in sim.bal.lesson_rewards:
 		v.add_child(para(l.text, 460, 18, CREAM))
 	for d: Dictionary in sim.bal.trinkets:
@@ -2151,7 +2151,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 		"streak_held":
 			toast("A slip, but the Wind Streak holds", KeepingPanel.TINTS["Industry"])
 		"season_held":
-			toast("You hold the %s a while longer" % d.season, KeepingPanel.TINTS["Seasons"])
+			toast("This %s runs a quarter longer" % d.season, KeepingPanel.TINTS["Seasons"])
 		"year_offer":
 			toast("Aldous's pages are open: choose the Year Ahead", KeepingPanel.GOLD)
 		"year_picked":
@@ -2163,7 +2163,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 		"card_ran":
 			toast("Punch Card: %s" % d.name, SOFT)
 		"seed_part":
-			toast("The Seed-Works: %s mended, %d of 4" % [d.name, d.n], KeepingPanel.GOLD)
+			toast("The Seed-Works: %s is mended, %d of 4" % [_lower_the(String(d.name)), d.n], KeepingPanel.GOLD)
 			if panel_open == "orchard":
 				_fill_panel()
 		"lean_rank":
@@ -2273,7 +2273,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			if d.kind == "hybrid":
 				toast(hybrid_note(d), OrchardView.BUD)
 			else:
-				toast("The join holds: %s a little stronger" % " and ".join(d.names), OrchardView.GREEN)
+				toast("The join holds: %s, each a little stronger" % " and ".join(d.names), OrchardView.GREEN)
 		"dressed", "decorated":
 			if panel_open == "hillside":
 				_fill_panel.call_deferred()
