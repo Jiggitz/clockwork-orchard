@@ -22,6 +22,8 @@ const WAITS := {
 	"returning": "a lamp lit on the road",
 	"kitchen": "the Bakehouse mended",
 	"strays_knot": "a Stray asking for its Knot",
+	"planting": "a fourth hybrid joined",
+	"attach": "a tree planted out on the hillside",
 }
 
 var fails := 0
