@@ -4,6 +4,7 @@ extends Node
 ##   gears    names every flat, turning part (a gear, a wheel) that does not turn about its own axle
 ##   catcher  the Fruit Catcher netting apples, as a sheet of frames
 ##   night    the Night Visitor's visit, as a sheet of frames
+##   visit    the same visit at its real pace, to sit and watch: --times=, --lead= seconds before it
 
 
 func _ready() -> void:
@@ -22,6 +23,8 @@ func _ready() -> void:
 			await _gears(world)
 		"night":
 			await _night(main, world, sim)
+		"visit":
+			await _visit(main, world, sim)
 		"catcher":
 			await _catcher(main, world, sim)
 	get_tree().quit()
@@ -116,6 +119,57 @@ func _night(main: Node, world: World, sim: Sim) -> void:
 			await get_tree().create_timer(0.45).timeout
 			await _shot("night-%02d" % (n + i))
 			print("leaving %d: %s t %.1f" % [i, v._stage, v._t])
+
+
+## The visit as a player has it, start to finish, with nothing sped up or stopped. The tree is
+## wound by itself from the 12th second; winding it by hand works too. The pictures are kept in
+## memory and written at the end, so saving them never makes it stutter.
+func _visit(main: Node, world: World, sim: Sim) -> void:
+	var hd := sim.hands
+	var v: NightVisitor = main.hands_view.visitor
+	var win := get_window()
+	win.always_on_top = true
+	win.move_to_center()
+	win.grab_focus()
+	sim.s.season = 3
+	world.set_season("winter", true)
+	hd.h.visitor_done = true
+	var shots: Array = []
+	for round in int(Game.args.get("times", "1")):
+		# The notices from setting the scene up clear away first.
+		await _watch(main, world, float(Game.args.get("lead", "20")))
+		print("visit %d starts" % round)
+		hd._visitor_starts(true)
+		var t := 0.0
+		var next := 0.0
+		var stage := ""
+		while (not hd.visitor.is_empty() or v.here) and t < 90.0:
+			await get_tree().process_frame
+			var dt := get_process_delta_time()
+			t += dt
+			world.dusk_goal = 1.0
+			main.hud.close_modal()
+			if t > 12.0 and not hd.visitor.is_empty():
+				hd.visitor_tick(float(hd.cfg.visitor_target) / 24.0 * dt)
+				hd.update_visitor_early()
+			if v._stage != stage:
+				stage = v._stage
+				print("  %.1f s: %s, level %.2f" % [t, stage if stage != "" else "gone", v.level])
+			if t >= next and DisplayServer.get_name() != "headless":
+				next += 1.5
+				shots.append(["visit%d-%04.1f" % [round, t], get_viewport().get_texture().get_image()])
+		print("  over after %.1f s" % t)
+	await _watch(main, world, 3.0)
+	for s: Array in shots:
+		(s[1] as Image).save_png("%s/%s.png" % [str(Game.args.anim), s[0]])
+
+
+func _watch(main: Node, world: World, seconds: float) -> void:
+	while seconds > 0.0:
+		await get_tree().process_frame
+		seconds -= get_process_delta_time()
+		world.dusk_goal = 1.0
+		main.hud.close_modal()
 
 
 ## The Fruit Catcher at work : apples dropped one at a time,
