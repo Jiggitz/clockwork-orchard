@@ -1311,7 +1311,8 @@
       },
       {
         "id": "numbers",
-        "ask": "Why did Ottilie underline a number on three of her pages?",
+        "ask": "Why did Ottilie underline a number in the corner of her pages?",
+        "needs": 2,
         "hints": [
           {
             "ref": "page:summer:2",

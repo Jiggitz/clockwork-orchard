@@ -3906,6 +3906,13 @@ func check_story_rules() -> void:
 	check("a side hint does not raise its question", not sb.asked(box) and sb.found_in(box) == 1)
 	sim.valley.v.threads.append("tick")
 	check("no answer before the story gives it", sb.asked(box) and not sb.answered(box))
+	var nums: Dictionary = sb.questions().filter(func(q: Dictionary) -> bool: return q.id == "numbers")[0]
+	sim.s.pages.append("summer")
+	check("one underlined number is not yet a question", not sb.asked(nums) and not String(nums.ask).contains("three"))
+	sim.s.pages.append("bark")
+	check("a second one is", sb.asked(nums) and sb.found_in(nums) == 2)
+	sim.s.pages.erase("bark")
+	sim.s.pages.erase("summer")
 	var lamp: Dictionary = sb.questions().filter(func(q: Dictionary) -> bool: return q.id == "lamp")[0]
 	sb.note_curio("barrels", 3)
 	check("the tally on the barrel does not give the lamp away", not sb.asked(lamp))
