@@ -61,7 +61,7 @@ Wind the calendar: **hold** the current season longer, or **skip** to the next o
 Reroll the three trait choices you're offered at a prune, or try out a trait for one run before committing.
 
 ### Trinkets (permanent, rare)
-Small permanent bonuses that never reset, such as a Golden Mainspring (+5% Gears forever) or Aldous's Pocketknife, his grafting knife, hidden behind the workshop clock (+1 trait choice at every prune). There are a limited number to collect, and each has a line of story. Trinkets also come from finishing a row of the Fruit Almanac and, rarely, from the shops' featured item of the Year.
+Small permanent bonuses that never reset, such as a Golden Mainspring (+5% Gears forever) or Aldous's Pocketknife, his grafting knife, hidden in the back of the tall clock (+1 trait choice at every prune). There are a limited number to collect, and each has a line of story. Trinkets also come from finishing a row of the Fruit Almanac and, rarely, from the shops' featured item of the Year.
 
 ### Marked Fruit
 Fruit with a Mark (Rain-kissed, Frosted, Storm-charged, Moonlit, Gilded, Prismatic) is kept in the Satchel as single items to sell, gift, enter at the Fair or keep for the Almanac (active-play.md).
