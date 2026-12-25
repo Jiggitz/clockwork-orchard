@@ -4856,8 +4856,15 @@ func check_sync_0117(sim: Sim, hud: Hud) -> void:
 	fresh.find_page("summer")
 	check("the first thing found opens it (a journal page)", fresh.stat_of("almanac_found") == 1.0)
 	var other := Sim.new(Game.balance, {})
+	other.s.lessons_mode = "teach"
 	other.hands.hallmark(String(other.hands.cfg.hallmarks[0].id))
-	check("or a Hallmark", other.stat_of("almanac_found") == 1.0)
+	Hands.night_hour = 2
+	other.hands._tick_marks(0.1)
+	Hands.night_hour = 12
+	check("but never a Hallmark: none is struck before Bink has told of the Almanac, not even the Night Owl", other.hands.h.hallmarks.is_empty() and other.stat_of("almanac_found") == 0.0)
+	other.s.lessons.append("almanac")
+	other.hands.hallmark(String(other.hands.cfg.hallmarks[0].id))
+	check("and they are struck once she has", other.hands.h.hallmarks.size() == 1)
 	check("the Almanac Lesson comes with the first thing found", String(hud.lesson_by("almanac").stat) == "almanac_found" and Hud.unlocks(hud.lesson_by("almanac")))
 	var mode: String = sim.s.lessons_mode
 	var told: Array = sim.s.lessons.duplicate()

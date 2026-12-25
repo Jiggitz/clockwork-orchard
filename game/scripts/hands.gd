@@ -771,8 +771,15 @@ func _tick_marks(dt: float) -> void:
 		hallmark("night_owl")
 
 
+## Whether Hallmarks can be struck yet: not before Bink has told of the Almanac, where they are
+## kept. Rob, 0.0.1.20: "it cant be completed until after the Almanac has already been unlocked.
+## All of the Hallmarks should have that requirement."
+func hallmarks_open() -> bool:
+	return sim.begun() and (String(sim.s.lessons_mode) != "teach" or "almanac" in sim.s.lessons)
+
+
 func hallmark(id: String) -> void:
-	if id in h.hallmarks:
+	if id in h.hallmarks or not hallmarks_open():
 		return
 	for d: Dictionary in cfg.hallmarks:
 		if d.id == id:
