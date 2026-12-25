@@ -137,6 +137,9 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			check_wayside_rules()
 		"pinboard":
 			check_pinboard_rules()
+		"winter":
+			check_winter_rules()
+			await check_winter_clock(sim, hud)
 		"story":
 			check_story_rules()
 			await check_story_page(sim, hud)
@@ -3354,6 +3357,118 @@ func _fill(sim: Sim, id: String) -> void:
 # --- The valley comes alive (--only=wayside) --------------------------------------------------
 
 ## The rules of the Lamplit Road, Still Hollows, The Returning and Valley Days, on an orchard of their own.
+## Winter gives ground with each Thaw Ring (0.0.1.22): a Year keeps its length, the step is
+## taken up at the turn of the Year, and nothing that lives in winter is squeezed out.
+func check_winter_rules() -> void:
+	var sim := Sim.new(Game.balance)
+	sim.pace.open_all()
+	var steps: Array = sim.bal.winter.steps
+	var plain := 0.0
+	for n: String in sim.bal.seasons:
+		plain += sim.season_len(n)
+	check("a new game has four even seasons", sim.winter_step() == 0 and is_equal_approx(sim.season_len("winter"), sim.season_len("spring")))
+	var even := true
+	var narrower := true
+	for i in steps.size():
+		sim.s.winter_step = i
+		var year := 0.0
+		var face := 0.0
+		for n: String in sim.bal.seasons:
+			year += sim.season_len(n)
+		for f: float in sim.season_faces():
+			face += f
+		even = even and absf(year - plain) < 0.5 and absf(face - 1.0) < 0.0001
+		narrower = narrower and (i == 0 or float(steps[i]) < float(steps[i - 1]))
+	check("a Year is as long at every step, and the Season Clock's face is always whole", even)
+	check("winter is shorter at each step, and never gone", narrower and float(steps[-1]) > 0.0)
+	# The step waits for the turn of the Year.
+	sim.s.winter_step = 0
+	sim.s.thaw = 1
+	sim.s.season = 1
+	var got: Array = []
+	sim.event.connect(func(kind: String, d: Dictionary) -> void:
+		if kind == "winter_step":
+			got.append(int(d.step)))
+	sim._next_season()
+	sim._next_season()
+	check("a Thaw Ring does not change the Year that is running", sim.winter_step() == 0 and sim.season() == "winter")
+	sim._next_season()
+	check("winter gives ground when the next Year begins", sim.season() == "spring" and sim.winter_step() == 1 and got == [1])
+	check("the other three seasons grow to fit", sim.season_len("spring") > sim.season_len("winter") and is_equal_approx(sim.season_len("spring"), sim.season_len("autumn")))
+	sim._next_season()
+	check("and it is said only once", got == [1])
+	# An older save has no step of its own: it takes one up at its next spring.
+	sim.s.erase("winter_step")
+	sim.s.thaw = 2
+	check("a save from before has a full winter until its Year turns", sim.winter_step() == 0)
+	sim.s.season = 3
+	sim._next_season()
+	check("then it catches up one step a Year", sim.winter_step() == 1)
+	sim.s.season = 3
+	sim._next_season()
+	check("until it has every step its Thaw Rings have earned", sim.winter_step() == 2)
+	sim.s.season = 3
+	sim._next_season()
+	check("and no more than that", sim.winter_step() == 2)
+	# The floor, with everything that shortens winter at once.
+	sim.s.winter_step = steps.size() - 1
+	sim.fx["len_winter"] = 0.1
+	check("winter never passes in under its least length", sim.season_len("winter") >= float(sim.bal.winter.least_seconds) - 0.01)
+	sim.fx.erase("len_winter")
+	sim.s.season = 3
+	check("the last frost keeps a dusk for what comes by night", sim.night_len() >= minf(float(sim.bal.winter.least_dusk), sim.season_len() * 0.6) - 0.01 and sim.night_len() < sim.season_len())
+	check("a short winter's frost comes quicker", sim.winter_haste() > 1.0)
+	check("the surge still fits inside the last frost", float(sim.bal.hands.surge_at) * sim.season_share("winter") + float(sim.bal.hands.surge_warn) < sim.season_len("winter"))
+	var vg: Dictionary = sim.valley.way.cfg.days.winter
+	if true:
+		var open_for := (minf(maxf(float(vg.to), float(vg.from) + float(vg.least) / sim.season_len()), 1.0) - float(vg.from)) * sim.season_len()
+		check("the Frost Vigil can still be kept in the last frost", open_for >= float(vg.acts - 1) * float(vg.every))
+	sim.s.winter_step = 0
+	check("a full winter is as it always was", is_equal_approx(sim.winter_haste(), 1.0))
+	# The Year Ahead: a winter that ends before the choice leaves the pages open.
+	var kp := sim.keeping
+	sim.s.winter_step = 1
+	sim.s.thaw = 1
+	sim.s.season = 3
+	kp._roll_years()
+	var offer: Array = kp.k.year_offer.duplicate()
+	sim._next_season()
+	check("the Year Ahead stays open when a short winter ends unchosen", sim.season() == "spring" and kp.year_choice_waits() and String(kp.k.year) == "")
+	check("and the Year begins the moment one is picked", kp.pick_year(String(offer[0])) and String(kp.k.year) == String(offer[0]) and kp.k.year_offer.is_empty())
+	# Bink's words: a talk for every step, and the hints filed in the Story tab.
+	var told := 0
+	for l: Dictionary in Game.text.lessons:
+		if String(l.get("stat", "")) == "winter_step":
+			told += 1
+	check("Bink has something to say at every step", told == steps.size() - 1)
+	sim.s.winter_step = 0
+	check("the Story tab says nothing of it before it happens", not sim.story.met("winter_step>=1"))
+	sim.s.winter_step = 1
+	check("and files it once winter has given ground", sim.story.met("winter_step>=1"))
+
+
+## The Season Clock draws its wedges by length, and Bink's Lesson rings it.
+func check_winter_clock(sim: Sim, hud: Hud) -> void:
+	sim.pace.open_all()
+	await wait(0.3)
+	var whole := 0.0
+	for f: float in hud.year._faces:
+		whole += f
+	check("the Season Clock starts with four even quarters", absf(whole - 1.0) < 0.001 and is_equal_approx(float(hud.year._faces[3]), 0.25))
+	sim.s.thaw = 1
+	sim.s.season = 3
+	sim._next_season()
+	await wait(0.3)
+	check("its winter wedge is set narrower when winter gives ground", float(hud.year.faces[3]) < 0.25 and is_equal_approx(float(hud.year.faces[0]), float(hud.year.faces[2])))
+	check("and narrows slowly, so the change can be watched", float(hud.year._faces[3]) > float(hud.year.faces[3]))
+	await wait(4.5)
+	check("until the face matches the Year", absf(float(hud.year._faces[3]) - float(hud.year.faces[3])) < 0.001)
+	var w := hud.year._wedge(3)
+	check("winter still ends where spring begins", absf(w.x + w.y - 1.0) < 0.001)
+	check("Bink's Lesson for a shorter winter is due", hud.lesson_by("short_winter").size() > 0 and sim.stat_of("winter_step") >= 1.0)
+	check("and the Season Clock can be ringed for it", not hud._resolve("year").has("gone"))
+
+
 func check_wayside_rules() -> void:
 	var sim := Sim.new(Game.balance)
 	# These rules are tried on an orchard jumped forward by hand: its turn in the line of
