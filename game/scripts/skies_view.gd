@@ -189,14 +189,10 @@ func advance(dt: float) -> void:
 		shift = hud.get_viewport().get_visible_rect().size.x - hud.panel.get_global_rect().position.x - 12.0
 	_label.offset_right = -24.0 - shift
 	_label.offset_left = _label.offset_right - 536.0
-	var parts: Array = sk.golden_parts()
-	if sk.golden():
-		_label.text = ", ".join(parts)
-		_label.add_theme_color_override("font_color", GOLD)
-	elif sky != "clear":
-		_label.text = ""   # shown on its own plate under the Chime Clock
-	else:
-		_label.text = ""
+	# Golden Hour and the weather each have a plate of their own under the Chime Clock. (The
+	# bare list of what made the Golden Hour, "autumn, a Tonic, Time Dilation", hung here for
+	# as long as it lasted and read as a notice that had stuck: Rob, 0.0.1.21.)
+	_label.text = ""
 	_advance_bar()
 
 

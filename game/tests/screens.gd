@@ -21,6 +21,7 @@ func _ready() -> void:
 	var sim: Sim = Game.sim
 	var hud: Hud = main.hud
 	sim.s.lessons_mode = "skip"
+	Hud.briefs = false
 	for l: Dictionary in Game.text.lessons:
 		if not l.id in sim.s.lessons:
 			sim.s.lessons.append(l.id)
@@ -701,6 +702,7 @@ func _way(dir: String, sim: Sim, hud: Hud) -> void:
 	if not "marrow" in sim.s.lessons:
 		sim.s.lessons.append("marrow")
 	sim.s.lessons_mode = "skip"
+	Hud.briefs = false
 	wy.v.lamps = 9 if alive else 3
 	if alive:
 		for h: Dictionary in wy.cfg.hollows:
