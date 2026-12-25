@@ -18,6 +18,15 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 - From 0.0.1.18 the installer is never seen: the game stays open under "Updating now" while the installer puts the new version beside it (`/VERYSILENT /UPDATE=2`), then closes for the swap and opens again. How the two speak is told at the top of game/scripts/updater.gd, so keep that file and installer/clockwork-orchard.iss in step. An installer must go on answering every `/UPDATE` number an earlier version sends: 0.0.1.15 to 0.0.1.17 close first and send `/SILENT /UPDATE=1`, which shows the installer's progress window.
 - For Steam, add the custom feature `steam` to its export preset. That build then never looks, since Steam does the updating.
 
+## Pre Release Beta 0.0.1.20
+
+- **A new thing gets its Lesson at once (Rob: "Windfall prompt was AFTER I collected the windfall basket", "I just got the music box lesson when I had 4 music boxes", "those items should have their lesson given ASAP before the player can find it for themselves"):** the Lessons for a first Music Box, the first windfall basket, a first Seed Packet, the first Jewels, the Pocket Tools, the first Pinboard clue, the Keepsake Shelf, the Gold Star and the Seed-Works are told the moment the thing arrives, ahead of the breath between Lessons (`"now": true` in text.json; `Hud._urgent` no longer leaves out a Lesson that brings its own thing out).
+  - The thing waits for the Lesson: a Music Box can't be wound from the Satchel, and the windfall basket under the tree is out of sight and can't be gathered, until Bink has told of it (`Hud.THING_LESSON`, `told_of`). The basket in the glasshouse was how a windfall could be gathered before its Lesson.
+  - **Branch Forks at Trunk Ring 25 (Rob: "did not get the lesson for the fork"):** the Lesson is in the same group and is told as the fork opens.
+  - A first-thing Lesson was held back by two rules meant for things that have gone away (`Hud._still_so`, `Hud._timely`), because its own thing is hidden until told. With "now" on them, the Windfall and Pocket Tools Lessons would never have come; both rules now leave such Lessons alone.
+  - New line (Rob), checked by the grammar thread, after "Here's a Graft for being brave.": "You'll use Grafts later on, {name}. I'll explain them when we get there."
+  - Tests: new checks at the end of `--only=sync`; `--play`.
+
 ## Pre Release Beta 0.0.1.19
 
 Windows file version 0.0.1.19. The first update that installs inside the game (from 0.0.1.18).

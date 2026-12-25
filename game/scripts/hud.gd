@@ -790,13 +790,15 @@ func _panel_satchel() -> void:
 	var boxes := 0
 	for tier: String in sim.bal.boxes:
 		boxes += int(sim.s.boxes.get(tier, 0))
-	if boxes >= 2:
+	# A Music Box is not wound before Bink has told of it (Rob, 0.0.1.19).
+	var boxes_told := told_of("boxes")
+	if boxes >= 2 and boxes_told:
 		var all := button("Open All  ·  %d Music Boxes" % boxes, open_all_boxes)
 		all.tooltip_text = "Winds every Music Box in the Satchel at once."
 		panel_body.add_child(all)
 		targets["open_all"] = all
 	for tier: String in sim.bal.boxes:
-		var n := int(sim.s.boxes.get(tier, 0))
+		var n := int(sim.s.boxes.get(tier, 0)) if boxes_told else 0
 		if n > 0:
 			any = true
 			var wb := button("Wind", func() -> void: open_box(tier))
@@ -1406,7 +1408,10 @@ func _urgent(l: Dictionary) -> bool:
 	# (For the first breath after coming back, nothing at all jumps the line.)
 	if _back_from >= 0 and Time.get_ticks_msec() - _back_from < lesson_gap * _back_roll * 1000.0:
 		return false
-	return bool(l.get("now", false)) and not unlocks(l) and not _stale.has(l.id)
+	# (A first thing received is "now" too, even when its Lesson brings the thing out: Rob,
+	# 0.0.1.19, "those items should have their lesson given ASAP before the player can find
+	# it for themselves".)
+	return bool(l.get("now", false)) and not _stale.has(l.id)
 
 
 ## Starts the breath before the next taught Lesson: a different length each time.
@@ -1440,7 +1445,8 @@ func _timely(l: Dictionary) -> bool:
 			var menu := menu_of(at)
 			if menu != "" and String(MEDAL_LESSON.get(menu, l.id)) != String(l.id) and not introduced(menu):
 				return false
-		if bool(l.get("now", false)) and line.has("look") and String(line.look) != own and _resolve(String(line.look)).has("gone"):
+		# (A thing its own Lesson brings out, such as the harvest clocks, is hidden until then.)
+		if bool(l.get("now", false)) and not String(l.id) in THING_LESSON.values() and line.has("look") and String(line.look) != own and _resolve(String(line.look)).has("gone"):
 			return false
 		for st: Dictionary in line.get("do", []):
 			if _step_done(st, _due_base(l, st)):
@@ -1460,7 +1466,8 @@ func _still_so(l: Dictionary) -> bool:
 		return true
 	if sim.stat_of(String(l.stat)) < float(l.target):
 		return false
-	if bool(l.get("now", false)):
+	# (Not asked of a Lesson that brings its own menu or thing out: that is hidden until told.)
+	if bool(l.get("now", false)) and not unlocks(l):
 		for st: Dictionary in (l.lines[0] as Dictionary).get("do", []):
 			if not _step_done(st, _due_base(l, st)):
 				return not _resolve(String(st.at)).has("gone")
@@ -1906,6 +1913,8 @@ func close_modal() -> void:
 
 
 func open_box(tier: String) -> void:
+	if not told_of("boxes"):
+		return
 	var found := sim.wind_box(tier)
 	if found.is_empty():
 		return
@@ -2536,7 +2545,7 @@ const MEDAL_LESSON := {"almanac": "almanac", "board": "board", "movement": "jewe
 
 ## The Lesson that introduces a thing on the screen that is not a menu. It stays out of sight
 ## until Bink has told of it, like the menus above (Rob, 0.0.1.17: still not quite in step).
-const THING_LESSON := {"tools": "tools", "harvest": "windfall"}
+const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box"}
 
 
 ## Has Bink told of this thing yet (or is she telling of it now)? Always yes with Lessons skipped.

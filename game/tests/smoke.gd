@@ -750,6 +750,8 @@ func check_hillside(sim: Sim, hud: Hud) -> void:
 	# Finish the one being told, then let the others wait until the hillside has been checked.
 	await finish_guiding()
 	await clear_popups()
+	# (A talk still on screen would take the clicks below: hear it out first.)
+	await clear_popups()
 	var held := hold_lessons()
 	if hud.panel_open != "hillside":
 		await press(hud.medals["hillside"].b)
@@ -4529,7 +4531,7 @@ func check_report() -> void:
 
 ## Taught lines that name nothing on screen. Every other line of a taught Lesson needs a
 ## "look" or a "do", so a new line can't be written without saying what it points at.
-const PLAIN_LINES := ["refit:0", "star:0", "mites:1", "fork:1", "lean:2", "seedworks:0", "seedworks:1", "seedworks:3", "binding:2", "spyglass:1", "spyglass:3", "sightings:1"]
+const PLAIN_LINES := ["refit:0", "star:0", "mites:1", "fork:1", "fork:2", "lean:2", "seedworks:0", "seedworks:1", "seedworks:3", "binding:2", "spyglass:1", "spyglass:3", "sightings:1"]
 ## Targets that are only there while something is happening; the others must always resolve.
 const PASSING := ["hand", "frosted", "benchjob", "harvest", "moment", "spot", "bud", "fork", "year_card", "year_pick", "lean", "cradle", "bind", "card", "join", "schematic", "wind", "dial", "oil", "fit", "prune", "fruit", "sky", "tools", "tool"]
 const IN_MENU := {"tab": "almanac", "page": "town", "item": "satchel", "sill": "settings"}
@@ -4721,7 +4723,7 @@ func check_sync(sim: Sim, hud: Hud) -> void:
 	hud.refresh()
 	check("with Lessons skipped nothing waits for Bink", hud.medals.board.b.visible and hud.medals.movement.b.visible)
 	sim.s.lessons_mode = "teach"
-	check("a Lesson a menu waits on takes its turn, and the menu waits with it", Hud.unlocks(hud.lesson_by("board")) and not hud._urgent(hud.lesson_by("board")) and not hud._urgent(hud.lesson_by("jewel")) and not hud._urgent(hud.lesson_by("earned")))
+	check("a Lesson a menu waits on takes its turn, and the menu waits with it", Hud.unlocks(hud.lesson_by("board")) and not hud._urgent(hud.lesson_by("board")) and not hud._urgent(hud.lesson_by("workbench")))
 	# Each menu's Lesson can start while its medallion is hidden, and brings it out at once:
 	# otherwise the Lesson and the medallion wait for each other, or the Lesson passes itself over.
 	var told: Array = sim.s.lessons.duplicate()
@@ -4882,10 +4884,41 @@ func check_sync_things(sim: Sim, hud: Hud) -> void:
 	hud.harvest.refresh()
 	check("the Pocket Tools are out of sight until Bink tells of them", not main.skies_view._bar.visible)
 	check("and so are the harvest clocks", not hud.harvest.visible)
-	check("their Lessons take their turn, one new thing at a time", Hud.unlocks(talk("tools")) and Hud.unlocks(talk("windfall")) and not hud._urgent(talk("tools")) and not hud._urgent(talk("windfall")))
+	# A first thing received is told at once, before the Keeper finds it alone (Rob, 0.0.1.19).
+	for id: String in ["box", "windfall", "seeds", "jewel", "tools", "pinboard", "shelf", "star", "fork", "seedworks"]:
+		check("'%s' is told as soon as the thing arrives" % id, hud._urgent(talk(id)))
+	check("a menu that is only earned still takes its turn", Hud.unlocks(talk("board")) and not hud._urgent(talk("board")) and not hud._urgent(talk("workbench")))
+	# Nothing of it can be collected or used before that Lesson.
+	var had_boxes: Dictionary = sim.s.boxes.duplicate()
+	var box_told: bool = "box" in sim.s.lessons
+	sim.s.lessons.erase("box")
+	sim.s.boxes["tin"] = 2
+	var wound := int(sim.s.boxes_wound)
+	if hud.panel_open != "satchel":
+		hud.toggle_panel("satchel")
+	await wait(0.4)
+	check("a Music Box can't be wound before Bink tells of it", find("Wind", hud.panel_body) == null and not hud.targets.has("open_all"))
+	hud.open_box("tin")
+	check("not even by another way in", int(sim.s.boxes_wound) == wound and int(sim.s.boxes.tin) == 2)
+	sim.s.lessons.append("box")
+	hud._fill_panel()
+	await wait(0.2)
+	check("and can be once she has", find("Wind", hud.panel_body) != null)
+	hud.toggle_panel("")
+	sim.s.boxes = had_boxes
+	if not box_told:
+		sim.s.lessons.erase("box")
+	await clear_popups()
+	sim.orchard.o.windfall_ready = true
+	var baskets := int(sim.orchard.o.windfalls)
+	await wait(0.3)
+	check("the windfall basket under the tree is out of sight until its Lesson", main.orchard_view._basket == null or not main.orchard_view._basket.visible)
+	main.orchard_view.click("basket")
+	check("and can't be gathered", int(sim.orchard.o.windfalls) == baskets)
+	sim.orchard.o.windfall_ready = false
 	hud._queue.append(talk("windfall"))
 	hud.harvest.refresh()
-	check("the windfall clock stays out of sight while its Lesson waits in line", not hud.harvest.visible)
+	check("the windfall clock stays out of sight until its Lesson begins", not hud.harvest.visible)
 	hud._queue.clear()
 	sim.orchard.o.windfall_ready = true
 	check("the Windfall Lesson comes due with the first basket", sim.stat_of("windfall_known") >= 1.0)
@@ -4926,6 +4959,7 @@ func check_sync_things(sim: Sim, hud: Hud) -> void:
 	sim.s.season = season
 	sim.s.level = maxi(int(sim.s.level), 2)
 	check("a count that has been reached never waits", hud._still_so(talk("jewel")))
+	check("a first thing's Lesson is not held back because the thing is still hidden", hud._still_so(talk("windfall")) or sim.stat_of("windfall_known") < 1.0)
 	check("a story talk never waits on it", hud._still_so(talk("pruned")))
 	# The breath between Lessons is a different length each time, one to three times the shortest.
 	await clear_popups()
