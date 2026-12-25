@@ -774,17 +774,38 @@ func sway(dt: float) -> void:
 
 ## The plot the Thaw has not reached yet: hard white frost over the bed.
 func _freeze(p: Vector3) -> void:
-	var m := CylinderMesh.new()
-	m.top_radius = 1.24
-	m.bottom_radius = 1.32
-	m.height = 0.1
-	m.radial_segments = 28
-	var ice := _mat(Color(0.86, 0.93, 1.0), 0.35)
-	var n := MeshInstance3D.new()
-	n.mesh = m
-	n.material_override = ice
-	n.position = p + Vector3(0, 0.12, 0)
-	add_child(n)
+	# A crust of old snow over the bed, with ice standing up out of it.
+	var crust := SphereMesh.new()
+	crust.radius = 1.27
+	crust.height = 0.5
+	crust.radial_segments = 28
+	crust.rings = 8
+	var snow := MeshInstance3D.new()
+	snow.mesh = crust
+	snow.material_override = _mat(Color(0.93, 0.92, 0.90), 0.95)
+	snow.position = p + Vector3(0, 0.06, 0)
+	add_child(snow)
+	var spike := CylinderMesh.new()
+	spike.top_radius = 0.0
+	spike.bottom_radius = 0.12
+	spike.height = 1.0
+	spike.radial_segments = 5
+	spike.rings = 0
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = spike
+	mm.instance_count = 13
+	for i in mm.instance_count:
+		var a := float(i) * 2.4
+		var out := 0.28 + 0.8 * fposmod(float(i) * 0.618, 1.0)
+		var tall := lerpf(0.75, 0.3, out / 1.08) * (0.8 + 0.4 * fposmod(float(i) * 0.37, 1.0))
+		var lean := Basis(Vector3(sin(a), 0.0, -cos(a)), -0.42 * out)
+		var way := Vector3(cos(a), 0.0, sin(a))
+		mm.set_instance_transform(i, Transform3D(lean.scaled_local(Vector3(1.0, tall, 1.0)), p + way * out + Vector3(0, 0.16 + tall * 0.42, 0)))
+	var ice := MultiMeshInstance3D.new()
+	ice.multimesh = mm
+	ice.material_override = _mat(Color(0.52, 0.76, 0.92), 0.22)
+	add_child(ice)
 
 
 func show_plots(on: bool, free: Callable) -> void:

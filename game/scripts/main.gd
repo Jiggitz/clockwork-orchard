@@ -858,9 +858,9 @@ func _shoot() -> void:
 		world.bink.hold(a.has("sit"), int(a.get("spot", "0")))
 	if a.has("nohud"):
 		hud.visible = false
-	if a.has("look"):
-		# --look=x,y,z,dist[,yaw,pitch]: the camera looks at a point by the tree, from close by.
-		var lv: PackedStringArray = str(a.look).split(",")
+	if a.has("lookat"):
+		# --lookat=x,y,z,dist[,yaw,pitch]: the camera looks at a point by the tree, from close by.
+		var lv: PackedStringArray = str(a.lookat).split(",")
 		world.photo = true
 		world.photo_target = Vector3(float(lv[0]), float(lv[1]), float(lv[2]))
 		world.photo_dist = float(lv[3])
