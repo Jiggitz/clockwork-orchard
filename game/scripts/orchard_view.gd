@@ -236,7 +236,7 @@ func _advance_hillside(dt: float) -> void:
 	if _basket == null:
 		_basket = _make_basket()
 	# (Out of sight until Bink has told of the windfall, like its harvest clock.)
-	_basket.visible = bool(orc.o.windfall_ready) and not world.hill_view and hud.told_of("harvest")
+	_basket.visible = bool(orc.o.windfall_ready) and not world.hill_view and (not is_instance_valid(hud) or hud.told_of("harvest"))
 	if _basket.visible:
 		_basket.position.y = 1.02 + 0.03 * sin(_t * 2.5)
 

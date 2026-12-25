@@ -252,6 +252,10 @@ func _keep(sim: Sim, hud: Hud) -> void:
 	var hd := sim.hands
 	# A menu Bink has just told of is looked over for half a minute and then shut, as a
 	# player would: no talk begins while it is open.
+	# A menu is also shut when the notice says Bink is waiting (0.0.1.22: no passive Lesson
+	# begins while one is open).
+	if hud.panel_open != "" and hud._offer_noted and not hud.lesson.visible:
+		hud.toggle_panel("")
 	if hud._exploring != "" and hud.panel_open == hud._exploring and not hud.lesson.visible:
 		if looked_from < 0.0:
 			looked_from = float(sim.s.time)

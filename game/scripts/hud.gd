@@ -1304,6 +1304,8 @@ var _offer := ""                 ## the passive Lesson she is offering
 var _offer_from := -1000000      ## when she first offered it, in ticks
 var _offer_said := -1000000      ## when she last said so
 var _offer_line := ""            ## her words for this offer
+const NOTE_AGAIN := 2.0          ## the notice comes again after this many of her waits
+var _offer_noted_at := -1000000  ## when that notice was last given, in ticks
 var _offer_noted := false        ## the one notice for a Keeper who stayed in a menu has been given
 const MENU_BEAT := 1.5           ## seconds after a menu is shut before a talk may begin
 var _menu_shut := -1000000       ## when a menu was last seen open with no talk under way, in ticks
@@ -1436,11 +1438,15 @@ func _check_lessons() -> void:
 		if cand >= 0:
 			var l: Dictionary = _queue[cand]
 			if in_menu:
-				# (She has waited her two minutes and the menu is still open: one notice,
-				# so a Keeper who lives in a menu knows she is waiting.)
-				offered = _offer == String(l.id)
-				if offered and _offer_over() and not _offer_noted:
+				# Her wait is counted in a menu too. When it is over and the menu is still
+				# open she does not interrupt: a notice says she is waiting, and again now
+				# and then, so a Keeper who lives in Hollowmere's menu is not left behind.
+				if _offer != String(l.id):
+					_begin_offer(l)
+				offered = true
+				if offers_on() and _offer_over() and Time.get_ticks_msec() - _offer_noted_at > offer_wait() * NOTE_AGAIN * 1000.0:
 					_offer_noted = true
+					_offer_noted_at = Time.get_ticks_msec()
 					toast(String(txt.bink_chat.offer_note), SOFT)
 			else:
 				# A passive Lesson is offered first: "I have something to tell you!" The
@@ -1448,12 +1454,7 @@ func _check_lessons() -> void:
 				# a while (Rob, 0.0.1.21). One the Next Chime is waiting on is simply told.
 				if offers_on() and not _chime_needs(l):
 					if _offer != String(l.id):
-						_offer = String(l.id)
-						_offer_from = Time.get_ticks_msec()
-						_offer_noted = false
-						_offer_said = -1000000
-						var lines: Array = (txt.bink_chat.offer as Array).filter(func(o: String) -> bool: return o != _offer_line)
-						_offer_line = String(lines.pick_random())
+						_begin_offer(l)
 					offered = not _offer_over()
 				if not offered:
 					_offer = ""
@@ -1465,6 +1466,17 @@ func _check_lessons() -> void:
 		# Her bubble, and again every so often while she waits.
 		_offer_said = Time.get_ticks_msec()
 		_say_now(tx(_offer_line), 6.0)
+
+
+## Bink has a passive Lesson to tell: her wait to be asked begins, with new words for it.
+func _begin_offer(l: Dictionary) -> void:
+	_offer = String(l.id)
+	_offer_from = Time.get_ticks_msec()
+	_offer_noted = false
+	_offer_noted_at = -1000000
+	_offer_said = -1000000
+	var lines: Array = (txt.bink_chat.offer as Array).filter(func(o: String) -> bool: return o != _offer_line)
+	_offer_line = String(lines.pick_random())
 
 
 ## Is this talk about something happening this minute: a Gilded Gear in the air, the season

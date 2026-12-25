@@ -164,7 +164,7 @@ func _process(dt: float) -> void:
 ## Is the cradle up in the crown for the Keeper to see? Found, and with Lessons on not until
 ## Bink's Lesson about it begins (Rob, 0.0.1.21), so it never turns up unexplained.
 func shown() -> bool:
-	return sim != null and bool(sim.keeping.k.seed_found) and (hud == null or hud.told_of("seedworks"))
+	return sim != null and bool(sim.keeping.k.seed_found) and (not is_instance_valid(hud) or hud.told_of("seedworks"))
 
 
 ## Where the cradle's bowl is, and how big, for a click or Bink's ring.
