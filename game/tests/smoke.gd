@@ -1635,7 +1635,11 @@ func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	sim.skies.start_sky("rain", 60.0)
 	await wait(0.2)
 	await shot("5-rain")
-	sim.catch_fruit(false)
+	# (About half of it takes the Mark, so catch until one does.)
+	for i in 40:
+		sim.catch_fruit(false)
+		if "rain" in sim.town.t.fruit[-1].marks:
+			break
 	check("Fruit caught in the rain is Rain-kissed", sim.town.t.fruit.size() >= 2 and "rain" in sim.town.t.fruit[-1].marks)
 	sim.gain("fruit", sim.town.crate() * 3.0)
 	await read_pages()   # (that much Fruit rings a Chime with a page)
@@ -1735,6 +1739,26 @@ func check_0112(sim: Sim, world: World, hud: Hud) -> void:
 	hud.toggle_panel("")
 	await wait(2.5)
 	check("they come back with the tree", hv.gauge_near() and hv.dial.visible)
+	# An apple nobody catches bursts on the floor, and its Fruit is lost (no Fruit Catcher here).
+	if not sim.has_fx("auto_catch"):
+		var floor_was: float = world.floor_seconds
+		check("a fallen apple lies 5 seconds, or twice that by the Keeper's Bench", is_equal_approx(floor_was, 5.0 * sim.stat("gather")))
+		var seen := {"burst": 0, "caught": 0}
+		var on_burst := func(_g: bool, _at: Vector3) -> void: seen.burst += 1
+		var on_caught := func(_g: bool, _at: Vector3, _h: bool, _w: bool) -> void: seen.caught += 1
+		world.fruit_burst.connect(on_burst)
+		world.fruit_caught.connect(on_caught)
+		world.drop_fruit(false)
+		var lying: Dictionary = world.falling[-1]
+		lying.wiggle = 0.0
+		await wait(1.0)
+		var still_there: bool = lying in world.falling
+		# (Not the whole wait: its time on the floor is set to just short of the limit.)
+		lying.floor = floor_was - 0.5
+		await wait(4.0)
+		world.fruit_burst.disconnect(on_burst)
+		world.fruit_caught.disconnect(on_caught)
+		check("an apple left on the floor bursts and is lost (lay at first: %s, bursts %d, caught %d)" % [still_there, seen.burst, seen.caught], still_there and not lying in world.falling and seen.burst >= 1 and seen.caught == 0)
 	# Apples wiggle before they drop, and can be picked then.
 	world.drop_fruit(false)
 	await wait(0.2)
@@ -4402,6 +4426,47 @@ func check_pacing(_sim: Sim, world: World, hud: Hud) -> void:
 				words_ok = int(chm.target) == int(w[1])
 		check("the Chime '%s' completes at %d" % [chm.text, int(chm.target)], words_ok)
 	check("no two Chimes ask for the same thing", keys.size() == g.bal.chimes.size())
+	# 0.0.1.22: low Rings cost a tenth more for every Prune behind you; Rings past 20 do not.
+	var rg0 := Sim.new(Game.balance, {})
+	rg0.sign_ledger("Tester", "Other", "they", "true_seasons")
+	rg0.s.season = 1
+	var ring1: float = rg0.ring_cost("trunk").gears
+	rg0.s.rings.trunk = 25
+	var ring25: float = rg0.ring_cost("trunk").gears
+	rg0.s.rings.trunk = 18
+	var span: float = rg0.ring_cost("trunk", 4).gears
+	rg0.s.prunes = 3
+	check("after 3 Prunes only the Rings below 20 cost more", is_equal_approx(rg0.regrow_mul(), 1.3) and rg0.ring_cost("trunk", 4).gears > span and rg0.ring_cost("trunk", 4).gears < span * 1.3)
+	rg0.s.rings.trunk = 25
+	var same25: bool = rg0.ring_cost("trunk").gears == ring25
+	rg0.s.rings.trunk = 0
+	check("and a low Ring costs 30% more", same25 and absf(float(rg0.ring_cost("trunk").gears) - ring1 * 1.3) <= 2.0)
+	rg0.s.prunes = 40
+	check("the rise stops after 10 Prunes", is_equal_approx(rg0.regrow_mul(), 2.0))
+	# Tonics of one kind stack to three, and the time left is the middle of old and new.
+	rg0.s.items = {"sap_tonic": 4, "oil_tonic": 1, "minor_dilation": 2}
+	rg0.use_item("sap_tonic")
+	var fresh: float = rg0.s.boosts[0].left
+	rg0.s.boosts[0].left = 600.0
+	rg0.use_item("sap_tonic")
+	check("a second Tonic gives 200%% for the average of the two times (%d s)" % int(rg0.s.boosts[0].left), rg0.s.boosts.size() == 1 and is_equal_approx(rg0.s.boosts[0].mul, 3.0) and is_equal_approx(rg0.s.boosts[0].left, (600.0 + fresh) / 2.0))
+	rg0.use_item("sap_tonic")
+	rg0.use_item("sap_tonic")
+	check("three is the most that stack", is_equal_approx(rg0.s.boosts[0].mul, 4.0) and rg0.s.boosts[0].left <= fresh)
+	rg0.use_item("oil_tonic")
+	check("a Tonic of another kind keeps its own plate", rg0.s.boosts.size() == 2 and is_equal_approx(rg0.s.boosts[1].mul, 2.0))
+	rg0.use_item("minor_dilation")
+	rg0.use_item("minor_dilation")
+	check("a Dilation still only adds its time", is_equal_approx(rg0.s.boosts[2].mul, 2.0) and rg0.s.boosts[2].left > 1000.0)
+	# Half as many Marked and golden apples.
+	rg0.skies.k.sky = "rain"
+	rg0.s.thaw = 1
+	var marked := 0
+	for i in 2000:
+		if "rain" in rg0.skies.marks_now():
+			marked += 1
+	check("about half the Fruit caught in the rain is Rain-kissed (%d of 2000)" % marked, marked > 850 and marked < 1150)
+	check("golden apples come half as often", is_equal_approx(float(rg0.bal.falling_fruit.golden_chance), 0.04) and int(rg0.bal.falling_fruit.golden_guarantee) == 24)
 	check("a new orchard's Next Chime is the first", g.chime() == g.bal.chimes[0] and g.chime_progress() == 0.0)
 	g.s.tends = 50
 	g.s.rings.trunk = 8

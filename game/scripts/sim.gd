@@ -509,11 +509,23 @@ func ring_cost(b: String, n := 1) -> Dictionary:
 	if ring_is_free(b):
 		from += 1
 		n -= 1
-	var sum := pow(g, from) * (pow(g, n) - 1.0) / (g - 1.0)
+	# After each Prune the low Rings cost a little more, so a regrown tree doesn't leap
+	# straight back to Ring 20.
+	var low := clampi(int(bal.regrow.upto) - from, 0, n)
+	var sum := _ring_sum(g, from, low) * regrow_mul() + _ring_sum(g, from + low, n - low)
 	var c := {}
 	for y: String in d.cost:
 		c[y] = ceilf(float(d.cost[y]) * sum * stat("branch_cost") * _season_fx("branch_cost") * float(tp.cost))
 	return c
+
+
+static func _ring_sum(g: float, from: int, n: int) -> float:
+	return pow(g, from) * (pow(g, n) - 1.0) / (g - 1.0) if n > 0 else 0.0
+
+
+## How much more the low Rings cost for the Prunes behind you.
+func regrow_mul() -> float:
+	return 1.0 + float(bal.regrow.per_prune) * mini(int(s.prunes), int(bal.regrow.most))
 
 
 ## Bink's lesson gift: the Sap Tap's first Ring costs nothing, once.
@@ -1057,9 +1069,18 @@ func use_item(id: String) -> bool:
 	if d.has("boost"):
 		var left := float(d.boost.seconds) * stat("boost_len")
 		var merged := false
+		var stacks := id.ends_with("_tonic")
 		for b: Dictionary in s.boosts:
 			if b.name == d.name:
-				b.left += left
+				if stacks:
+					# Another Tonic of the same kind adds its strength, up to 'tonic_stack'
+					# of them, and the time left becomes the middle of old and new.
+					var n := mini(int(b.get("stack", 1)) + 1, int(bal.tonic_stack))
+					b.stack = n
+					b.mul = 1.0 + (float(d.boost.mul) - 1.0) * n
+					b.left = (float(b.left) + left) / 2.0
+				else:
+					b.left += left
 				merged = true
 		if not merged:
 			s.boosts.append({"name": d.name, "stat": d.boost.stat, "mul": float(d.boost.mul), "left": left})
