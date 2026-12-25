@@ -30,6 +30,12 @@ Windows file version 0.0.1.22. From Rob's 0.0.1.21 play notes. Each piece's note
 - **The Harvest Fair's page sends you to Bink's Satchel (Rob),** where the "Enter at the Fair" button is, not to the Market page.
 - **"Stay away from the glass at night." (Rob)** in the reply after the Night Visitor, and in docs/script/act-1.md.
 - **Another grammar pass:** every string new since the 0.0.1.14 pass was read. One fix: the bug report's "Thank you. Your report was sent."
+- **Schematics cost about 50% more (Rob):** every `cost` under `schematics` in balance.json, rounded to two figures.
+- **Permanent Prune bonuses cost about 2.5 times as much (Rob):** traits that cost 2 Grafts cost 5, and those that cost 3 cost 8.
+- **Low Rings cost more after each Prune (Rob: "jumping to ring 20 too fast"):** Rings below 20 cost 10% more for every Prune behind you, for up to 10 Prunes (balance.json `regrow`, `Sim.regrow_mul`). Rings from 20 up cost what they did.
+- **Half as many Marked and golden apples (Rob):** a Fruit caught under a sky takes its Mark half the time (`skies.mark_chance`), Gilded is half as likely, and a golden apple falls half as often (`falling_fruit.golden_chance` 0.04, guaranteed after 24).
+- **A fallen apple bursts (Rob):** left lying on the floor for 5 seconds it bursts and its Fruit is lost (`falling_fruit.floor_seconds`). Nothing gathers it. The Keeper's Bench used to gather missed Fruit; it now lets fallen Fruit lie twice as long.
+- **Tonics stack (Rob):** a second and a third Tonic of the same kind each add another 100%, up to three (`tonic_stack`), and the time left becomes the average of what was left and a fresh Tonic. Time Dilations still only add their time.
 
 ## Pre Release Beta 0.0.1.21
 

@@ -1739,18 +1739,24 @@ func check_0112(sim: Sim, world: World, hud: Hud) -> void:
 	check("they come back with the tree", hv.gauge_near() and hv.dial.visible)
 	# An apple nobody catches bursts on the floor, and its Fruit is lost (no Fruit Catcher here).
 	if not sim.has_fx("auto_catch"):
-		var lying: int = world.falling.size()
-		var fruit_then: float = sim.s.total.fruit
 		var floor_was: float = world.floor_seconds
-		world.drop_fruit(false)
-		world.falling[-1].wiggle = 0.0
-		world.floor_seconds = 0.6
 		check("a fallen apple lies 5 seconds, or twice that by the Keeper's Bench", is_equal_approx(floor_was, 5.0 * sim.stat("gather")))
+		var seen := {"burst": 0, "caught": 0}
+		var on_burst := func(_g: bool, _at: Vector3) -> void: seen.burst += 1
+		var on_caught := func(_g: bool, _at: Vector3, _h: bool, _w: bool) -> void: seen.caught += 1
+		world.fruit_burst.connect(on_burst)
+		world.fruit_caught.connect(on_caught)
+		world.drop_fruit(false)
+		var lying: Dictionary = world.falling[-1]
+		lying.wiggle = 0.0
 		await wait(1.0)
-		var still_there: bool = world.falling.size() == lying + 1
-		await wait(3.5)
-		world.floor_seconds = floor_was
-		check("an apple left on the floor bursts and is lost", still_there and world.falling.size() == lying and is_equal_approx(sim.s.total.fruit, fruit_then))
+		var still_there: bool = lying in world.falling
+		# (Not the whole wait: its time on the floor is set to just short of the limit.)
+		lying.floor = floor_was - 0.5
+		await wait(4.0)
+		world.fruit_burst.disconnect(on_burst)
+		world.fruit_caught.disconnect(on_caught)
+		check("an apple left on the floor bursts and is lost (lay at first: %s, bursts %d, caught %d)" % [still_there, seen.burst, seen.caught], still_there and not lying in world.falling and seen.burst >= 1 and seen.caught == 0)
 	# Apples wiggle before they drop, and can be picked then.
 	world.drop_fruit(false)
 	await wait(0.2)
