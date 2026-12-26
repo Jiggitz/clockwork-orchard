@@ -19,6 +19,13 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 - From 0.0.1.18 the installer is never seen: the game stays open under "Updating now" while the installer puts the new version beside it (`/VERYSILENT /UPDATE=2`), then closes for the swap and opens again. How the two speak is told at the top of game/scripts/updater.gd, so keep that file and installer/clockwork-orchard.iss in step. An installer must go on answering every `/UPDATE` number an earlier version sends: 0.0.1.15 to 0.0.1.17 close first and send `/SILENT /UPDATE=1`, which shows the installer's progress window.
 - For Steam, add the custom feature `steam` to its export preset. That build then never looks, since Steam does the updating.
 
+## Pre Release Beta 0.0.1.23
+
+Windows file version 0.0.1.23. One fix on top of 0.0.1.22, from Rob's playthrough.
+
+- **The brass gear under the oil bulb (Rob: "spinning counter clockwise on the wrong axis", "not attached to the tree either"):** it turned end over end and floated free. It is now fixed to the tree and spins flat on its own axle.
+- **Checked:** the full test run (494 checks) and the parts keeping, orchard, hands, 0112, fit and updates, all without a FAIL or SCRIPT ERROR; the emblem check for all three Leanings and at trunk 1, 8 and 30 rings.
+
 ## Pre Release Beta 0.0.1.22
 
 Windows file version 0.0.1.22. From Rob's 0.0.1.21 play notes. Each piece's notes are added here as it is merged.

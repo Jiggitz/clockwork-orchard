@@ -4,6 +4,7 @@ extends Node
 ##   gears    names every flat, turning part (a gear, a wheel) that does not turn about its own axle
 ##   catcher  the Fruit Catcher netting apples, as a sheet of frames
 ##   night    the Night Visitor's visit, as a sheet of frames
+##   emblem   the Leaning's emblem on the trunk, from the front, the side, above and behind: --trunk=rings --lean=
 ##   visit    the same visit at its real pace, to sit and watch: --times=, --lead= seconds before it
 
 
@@ -27,11 +28,45 @@ func _ready() -> void:
 			await _visit(main, world, sim)
 		"catcher":
 			await _catcher(main, world, sim)
+		"emblem":
+			await _emblem(main, world, sim)
 	get_tree().quit()
 
 
+## The Leaning's emblem (--lean=Industry|Seasons|Warmth) hangs on the trunk: is it held to the
+## tree, and does the Industry flywheel turn about its own axle?
+func _emblem(main: Node, world: World, sim: Sim) -> void:
+	var rings: Dictionary = sim.s.rings.duplicate()
+	rings.trunk = int(Game.args.get("trunk", "22"))
+	sim.s.rings = rings
+	world.tree.set_rings(rings, true)
+	sim.keeping.k.leaning = str(Game.args.get("lean", "Industry"))
+	RenderingServer.render_loop_enabled = false     # drawing is slow without a graphics card
+	await get_tree().create_timer(4.0).timeout
+	await _gears(world, false)
+	var kv: KeepingView = main.hud.keeping_view
+	var em: Node3D = kv._emblem
+	print("emblem at %s, trunk %.2f thick here, tree shown %.2f" % [em.global_position.snappedf(0.01), world.tree.trunk_rad(), world.tree.trunk_shown])
+	if DisplayServer.get_name() == "headless":
+		return
+	world.photo = true
+	world.photo_target = em.global_position
+	world.photo_dist = float(Game.args.get("dist", "2.2")) * em.scale.x / 1.9
+	var views := {"front": [0.47, 0.05], "side": [0.47 - PI / 2, 0.05], "above": [0.47, 1.2], "back": [0.47 + PI * 0.75, 0.1]}
+	for v: String in views:
+		world.photo_yaw = views[v][0]
+		world.photo_pitch = views[v][1]
+		for i in 2:
+			await get_tree().create_timer(0.4).timeout
+			RenderingServer.render_loop_enabled = true
+			for j in 4:
+				await get_tree().process_frame
+			await _shot("emblem-%s-%d" % [v, i])
+			RenderingServer.render_loop_enabled = false
+
+
 ## A flat part that turns should turn about the axis it is thinnest along.
-func _gears(world: World) -> void:
+func _gears(world: World, shots := true) -> void:
 	var was := {}
 	var all: Array = world.find_children("*", "MeshInstance3D", true, false)
 	for m: MeshInstance3D in all:
@@ -60,7 +95,7 @@ func _gears(world: World) -> void:
 			wrong += 1
 			print("WRONG AXIS  %s  at %s  axle %s  turns about %s  (%.2f)  size %s" % [world.get_path_to(m), m.global_position.snappedf(0.01), axle.snappedf(0.01), q.get_axis().snappedf(0.01), off, size.snappedf(0.01)])
 	print("%d flat parts turning, %d not about their own axle" % [turning, wrong])
-	if DisplayServer.get_name() != "headless":
+	if shots and DisplayServer.get_name() != "headless":
 		world.photo = true
 		world.photo_target = world.tree.trunk_gears[0].node.global_position
 		world.photo_dist = float(Game.args.get("dist", "4.5"))
