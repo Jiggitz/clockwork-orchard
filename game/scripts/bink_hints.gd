@@ -13,7 +13,7 @@ const STORY := 5    ## something to wonder about
 ## The Lesson that has to be told before each hint is given (hint id -> Lesson id).
 const TOLD_FIRST := {"moment": "town", "sighting": "town", "creature": "town", "meeting": "town", "day": "town", "kindle": "town", "mending": "town", "home": "town", "hollow": "town",
 	"pace_spyglass": "town", "pace_meeting": "town", "pace_moment": "town", "sapling": "sapling", "bind": "sapling", "pace_binding": "sapling", "cards": "workbench", "pace_card": "workbench", "story": "almanac",
-	"pages": "almanac", "story_new": "almanac", "pace_summer_page": "almanac", "keepsake": "almanac", "knot": "almanac", "jewels": "jewel", "schematic": "workbench", "pace_schematic": "workbench", "orders": "board", "fitting": "fitting", "prune": "prune", "pace_first_prune": "prune", "traits": "prune", "boxes": "box", "valve": "valve", "squeak": "squeak", "mites": "mites", "surge": "surge", "gilded": "gilded"}
+	"pages": "almanac", "story_new": "almanac", "pace_summer_page": "almanac", "keepsake": "almanac", "knot": "almanac", "jewels": "jewel", "schematic": "workbench", "pace_schematic": "workbench", "orders": "board", "fitting": "fitting", "prune": "prune", "pace_first_prune": "prune", "traits": "prune", "boxes": "box", "valve": "valve", "squeak": "squeak", "mites": "mites", "surge": "surge", "gilded": "gilded", "seed": "seedworks"}
 
 
 
@@ -122,6 +122,10 @@ static func due(sim: Sim) -> Array:
 	var orc := sim.orchard
 	if orc.planted() and (bool(orc.o.bud_ready) or (int(orc.o.tries) > 0 and orc.cuttings_total() >= 2)) and not bool(kp.k.bind_open):
 		add.call("sapling", UNDONE)
+	if orc.pot_ready():
+		add.call("plant", UNDONE)
+	if "attach" in sim.s.lessons and sim.grove.attach_ready():
+		add.call("attach", UNDONE)
 	if sim.orchard.forks_waiting() > 0:
 		add.call("forks", UNDONE)
 	if sim.story.fresh_count() > 0:
@@ -177,9 +181,12 @@ static func due(sim: Sim) -> Array:
 ## One hint for now, {id, text}, or {} when there is none to give. Something in the air
 ## always comes first; after that the nearer tiers come up more often.
 ## "last" is the hint given before, so she does not say the same thing twice running.
-static func pick(sim: Sim, lines: Dictionary, last := "") -> Dictionary:
+## "help_only": asked outright what needs doing, she leaves out what there is only to wonder about.
+static func pick(sim: Sim, lines: Dictionary, last := "", help_only := false) -> Dictionary:
 	var by_tier := {}
 	for d: Dictionary in due(sim):
+		if help_only and int(d.tier) == STORY:
+			continue
 		if lines.has(d.id) and d.id != last:
 			if not by_tier.has(d.tier):
 				by_tier[d.tier] = []

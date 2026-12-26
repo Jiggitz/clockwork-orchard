@@ -130,7 +130,8 @@ func advance(dt: float) -> void:
 		(k.glow as StandardMaterial3D).emission_energy_multiplier = (wait if s.id == "" else 0.0) + float(k.flash) * 3.0
 		if k.limb:
 			var g := float(s.grown)
-			var e := 1.0 - pow(1.0 - g, 2.2)
+			# From a bud to full size, slowly at first: it never pops in.
+			var e := smoothstep(0.0, 1.0, g)
 			(k.limb as Node3D).scale = Vector3.ONE * lerpf(0.04, 1.0, e) * lerpf(0.6, 1.0, tree.trunk_shown)
 			for m: ShaderMaterial in k.mats:
 				m.set_shader_parameter("phase", _phase * float(k.get("speed", 1.0)))
@@ -156,7 +157,7 @@ static func _col(a: Array) -> Color:
 	return Color(float(a[0]), float(a[1]), float(a[2]))
 
 
-func _leaf_mat(a: Color, b: Color, lit: float) -> ShaderMaterial:
+static func _leaf_mat(a: Color, b: Color, lit: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = ClockTree.LEAF
 	m.set_shader_parameter("col_a", a)
@@ -166,7 +167,7 @@ func _leaf_mat(a: Color, b: Color, lit: float) -> ShaderMaterial:
 	return m
 
 
-func _multi(mesh: Mesh, n: int, mat: Material, parent: Node3D, custom := false) -> MultiMesh:
+static func _multi(mesh: Mesh, n: int, mat: Material, parent: Node3D, custom := false) -> MultiMesh:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = custom
@@ -180,7 +181,7 @@ func _multi(mesh: Mesh, n: int, mat: Material, parent: Node3D, custom := false) 
 	return mm
 
 
-func _scion(st: SurfaceTool, from: Vector3, dir: Vector3, length: float, r: float, depth: int, most: int, gr: RandomNumberGenerator, tips: Array) -> void:
+static func _scion(st: SurfaceTool, from: Vector3, dir: Vector3, length: float, r: float, depth: int, most: int, gr: RandomNumberGenerator, tips: Array) -> void:
 	var bend := (dir + Vector3(gr.randf_range(-0.3, 0.3), gr.randf_range(0.15, 0.4), gr.randf_range(-0.3, 0.3))).normalized()
 	var mid := from + dir * length * 0.5
 	var end := mid + bend * length * 0.5
@@ -223,18 +224,22 @@ static func fruit_mesh(shape: String) -> Mesh:
 
 
 func _build(i: int, d: Dictionary) -> void:
-	var k: Dictionary = _knots[i]
-	var p: Dictionary = SPOTS[i]
+	_knots[i].merge(make_limb(_knots[i].pivot, d, _dir(i), float(SPOTS[i].len), i * 7, _leaf_mesh), true)
+
+
+## Builds a Stray's whole limb under `parent`, growing along `dir`. Gives back {"limb", "mats",
+## "mid", "fruit"}. The orchard's trees use it too (OrchardView).
+static func make_limb(parent: Node3D, d: Dictionary, dir: Vector3, length: float, salt: int, leaf_mesh: Mesh) -> Dictionary:
+	var k := {}
 	var gr := RandomNumberGenerator.new()
-	gr.seed = hash(String(d.id)) + i * 7
+	gr.seed = hash(String(d.id)) + salt
 	var limb := Node3D.new()
-	(k.pivot as Node3D).add_child(limb)
+	parent.add_child(limb)
 	k.limb = limb
-	var dir := _dir(i)
 	var bark := _col(d.bark) if d.has("bark") else Color(0.47, 0.33, 0.2)
 	var wood := Meshes.begin()
 	var tips: Array = []
-	_scion(wood, Vector3.ZERO, dir, float(p.len), 0.15, 0, 2, gr, tips)
+	_scion(wood, Vector3.ZERO, dir, length, 0.15, 0, 2, gr, tips)
 	if String(d.shape) == "none":
 		# Thorns all along the Magpie Thorn.
 		for t: Vector3 in tips:
@@ -264,7 +269,7 @@ func _build(i: int, d: Dictionary) -> void:
 	for g in groups.size():
 		var at: Array = groups[g]
 		var n := 30
-		var mm := _multi(_leaf_mesh, at.size() * n, mats[g], limb, true)
+		var mm := _multi(leaf_mesh, at.size() * n, mats[g], limb, true)
 		var c := 0
 		for t: Vector3 in at:
 			for j in n:
@@ -331,6 +336,7 @@ func _build(i: int, d: Dictionary) -> void:
 		sparks.mesh = q
 		sparks.position = k.mid
 		limb.add_child(sparks)
+	return k
 
 
 func pick(mouse: Vector2) -> String:

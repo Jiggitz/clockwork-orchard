@@ -10,6 +10,8 @@ extends SceneTree
 ## Lessons that rightly wait for the Keeper's next step.
 const WAITS := {
 	"bench": "a Schematic put on the Workbench",
+	"short_winter3": "a third Thaw Ring, which Act II brings",
+	"short_winter4": "a fourth Thaw Ring, which Act III brings",
 	"earned": "a Schematic that is earned by hand",
 	"healing": "the next Prune",
 	"refit": "the next Prune",
@@ -20,6 +22,8 @@ const WAITS := {
 	"returning": "a lamp lit on the road",
 	"kitchen": "the Bakehouse mended",
 	"strays_knot": "a Stray asking for its Knot",
+	"planting": "a fourth hybrid joined",
+	"attach": "a tree planted out on the hillside",
 }
 
 var fails := 0

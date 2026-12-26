@@ -20,10 +20,25 @@ var _going := false
 
 func _ready() -> void:
 	process_priority = -1000
+	main = get_parent()
 	await get_tree().create_timer(3.0).timeout
 	var sim: Sim = Game.sim
 	for y: String in Sim.YIELDS:
 		sim.s["yield"][y] = 1.0e15
+	# --view=town: Hollowmere, its roads and walkers. --view=night: the Night Visitor's visit.
+	match str(Game.args.get("view", "")):
+		"town":
+			sim.s.thaw = 3
+			main.world.set_thaw(420.0, true)
+			sim.pace.open_all()
+			main.hud.toggle_panel("town")
+			await get_tree().create_timer(5.0).timeout
+		"night":
+			sim.s.season = 3
+			main.world.set_season("winter", true)
+			sim.hands.h.visitor_done = true
+			await get_tree().create_timer(3.0).timeout
+			sim.hands._visitor_starts(true)
 	_last = Time.get_ticks_usec()
 	_going = true
 

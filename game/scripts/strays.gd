@@ -22,6 +22,7 @@ static func fresh() -> Dictionary:
 		"hoard": 0.0,       # Gears the Magpie Thorn is sitting on
 		"spin": 0,          # Clean Strikes on the Pinwheel Lime
 		"chimes": [], "chime_year": -1, "tunes": 0,
+		"new_year": -1,     # the clock Year the last new Stray sprouted in
 	}
 
 
@@ -52,14 +53,46 @@ func kind(id: String) -> Dictionary:
 func knots_due() -> int:
 	if int(sim.s.thaw) < int(cfg.need_thaw):
 		return 0
-	# Rob, 0.0.1.19: "I want strays to BEGIN appearing after the 5th prune."
 	if int(sim.s.prunes) < int(cfg.get("need_prunes", 0)):
 		return 0
 	var n := 0
 	for r: int in cfg.knots:
 		if int(sim.s.rings.trunk) >= r:
 			n += 1
-	return n
+	return mini(n, knots_most())
+
+
+## Rob, 0.0.1.22: Strays begin at the second Prune, and come "one stray per prune- per clock
+## year", so they are not overbearing early and there is a reason to keep pruning. Each Prune
+## from then on allows one more new Stray.
+func new_allowed() -> int:
+	return maxi(0, int(sim.s.prunes) - int(cfg.get("need_prunes", 0)) + 1)
+
+
+## May a Stray never seen before sprout now? One a Prune, and no more than one a clock Year.
+func can_new() -> bool:
+	return int(st.found) < new_allowed() and int(st.get("new_year", -1)) != int(sim.s.seasons_seen) / 4
+
+
+## From bud to full grown takes half a clock Year (Rob, 0.0.1.22: Strays "should start small
+## when they first begin growing, and grow slowly on their own, not just pop in").
+func grow_time() -> float:
+	return float(cfg.grow_years) * 4.0 * sim.season_len()
+
+
+## Grows one Stray's entry ({"grown": 0..1}) by dt. True the moment it comes of age.
+func grow(k: Dictionary, dt: float, speed := 1.0) -> bool:
+	if float(k.grown) >= 1.0:
+		return false
+	k.grown = minf(1.0, float(k.grown) + dt * speed / grow_time())
+	return float(k.grown) >= 1.0
+
+
+## A Knot opens only for a Stray that could fill it: every one in the Book, and the one new
+## Stray this Prune has earned.
+func knots_most() -> int:
+	# (st.found, not the Book's size: a kind first met in the orchard opens no Knot here.)
+	return int(st.found) + (1 if int(st.found) < new_allowed() else 0)
 
 
 func open() -> bool:
@@ -78,7 +111,16 @@ func grown(id: String) -> bool:
 	for k: Dictionary in st.knots:
 		if k.id == id and float(k.grown) >= 1.0:
 			return true
-	return false
+	return sim.grove != null and sim.grove.grown(id)
+
+
+## A Stray that grew in the orchard is written into the Book too. True if it is a new page.
+func note_found(id: String) -> bool:
+	if id in st.book:
+		return false
+	st.book.append(id)
+	st.ready.erase(id)
+	return true
 
 
 ## Strays in the Book that are not on the tree now, for an empty Knot.
@@ -179,10 +221,12 @@ func tick(dt: float) -> void:
 		var k: Dictionary = st.knots[i]
 		if k.id != "":
 			if float(k.grown) < 1.0:
-				k.grown = minf(1.0, float(k.grown) + dt / float(cfg.grow_seconds))
-				if float(k.grown) >= 1.0:
+				if grow(k, dt):
 					sim.recalc()
 					sim.event.emit("stray_grown", {"id": k.id, "name": kind(k.id).name, "knot": i})
+					# One that comes of age during autumn bears with the rest of that autumn.
+					if sim.season() == "autumn":
+						_bear(i)
 			continue
 		if bool(k.ask):
 			# The keeper has a while to choose. After that the tree chooses for itself.
@@ -192,7 +236,7 @@ func tick(dt: float) -> void:
 			if (sim.away or float(k.asked) < float(cfg.choose_wait)) and not spare().is_empty():
 				continue
 			k.ask = false
-		if not st.ready.is_empty():
+		if not st.ready.is_empty() and can_new():
 			_sprout(i, st.ready.pop_front())
 			continue
 		k.wait = float(k.wait) - dt
@@ -216,7 +260,7 @@ func tick(dt: float) -> void:
 func _wild() -> String:
 	var pool: Array = []
 	for d: Dictionary in cfg.kinds:
-		if bool(d.get("wild", false)) and not d.id in st.book:
+		if can_new() and bool(d.get("wild", false)) and not d.id in st.book:
 			pool.append(d.id)
 	if pool.is_empty():
 		pool = spare()
@@ -234,6 +278,7 @@ func _sprout(i: int, id: String) -> void:
 	if is_new:
 		st.book.append(id)
 		st.found = int(st.found) + 1
+		st.new_year = int(sim.s.seasons_seen) / 4
 	if String(d.sort) == "bitter":
 		st.bitter = int(st.bitter) + 1
 	sim.event.emit("stray", {"id": id, "name": d.name, "knot": i, "new": is_new, "first": is_new and int(st.found) == 1})
@@ -310,6 +355,8 @@ func fx() -> Dictionary:
 		var f: Dictionary = kind(k.id).get("fx", {})
 		for s: String in f:
 			out[s] = float(out.get(s, 1.0)) * float(f[s])
+	if sim.grove:
+		sim.grove.add_fx(out)
 	for s: String in out:
 		out[s] = clampf(float(out[s]), float(cfg.floor), float(cfg.cap))
 	return out
@@ -325,21 +372,31 @@ func rain_mul() -> float:
 	return float(cfg.rain_longer) if grown("rainglass_pear") else 1.0
 
 
-## Autumn: every full-grown Stray bears its fruit, into Bink's Satchel.
-func _bear() -> void:
+## Autumn: every full-grown Stray bears its fruit, into Bink's Satchel. `only` is one Knot.
+func _bear(only := -1) -> void:
+	var from: Array = []
+	for i in st.knots.size():
+		var k: Dictionary = st.knots[i]
+		if k.id != "" and float(k.grown) >= 1.0 and (only < 0 or i == only):
+			from.append([String(k.id), 0])
+	if only < 0 and sim.grove:
+		from.append_array(sim.grove.bearing())
+	bear_from(from)
+
+
+## Fruit from these Strays: each is [its kind, how many more than usual it bears].
+func bear_from(from: Array) -> void:
 	var got: Array = []
-	for k: Dictionary in st.knots:
-		if k.id == "" or float(k.grown) < 1.0:
-			continue
-		var id: String = k.id
+	for b: Array in from:
+		var id: String = b[0]
 		if id == "harlequin_apple":
 			# Its fruit comes as any kind the Book holds.
 			var pool: Array = st.book.filter(func(o: String) -> bool: return kind(o).has("fruit"))
-			for j in int(cfg.harlequin_bears):
+			for j in int(cfg.harlequin_bears) + int(b[1]):
 				if not pool.is_empty():
 					got.append(pool[(_roll() + j) % pool.size()])
 		elif kind(id).has("fruit"):
-			for j in int(cfg.bears):
+			for j in int(cfg.bears) + int(b[1]):
 				got.append(id)
 	var kept := 0
 	for id: String in got:

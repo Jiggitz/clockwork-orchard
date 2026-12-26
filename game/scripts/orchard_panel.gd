@@ -71,7 +71,9 @@ static func fill(hud: Hud) -> void:
 	hud.targets["join"] = join
 	if chosen.size() == 2:
 		var h := orc.hybrid_for(chosen[0], chosen[1])
-		if not h.is_empty() and h.id in orc.o.hybrids:
+		if not h.is_empty() and h.id in orc.o.hybrids and not orc.hybrid_free(h.id):
+			hud.panel_body.add_child(hud.para("Your %s is out in the orchard. Join this pair again and it takes afresh for the Brass Apple." % h.name, 420, 14, OrchardView.GREEN))
+		elif not h.is_empty() and h.id in orc.o.hybrids:
 			hud.panel_body.add_child(hud.para("You found %s with this pair already. Joining it again strengthens each cutting instead." % h.name, 420, 14))
 	var last: Dictionary = orc.o.last
 	if not last.is_empty():
@@ -82,7 +84,7 @@ static func fill(hud: Hud) -> void:
 	var sl := orc.slots()
 	hud.panel_body.add_child(hud.label("Tending slots  %d of %d" % [sl.size(), orc.slot_count()], 19, Hud.TEAL, true))
 	for d: Dictionary in sl:
-		hud._row(d.name, "Tended: it wants your hands." if d.id == "brass_apple" else "Tended: it always keeps its slot, and a Graft Bud swells every 15 minutes.")
+		hud._row(d.name, "Tended: this is the tree you wind and tend by hand." if d.id == "brass_apple" else "Tended: it always keeps its slot, and a Graft Bud swells every 15 minutes.")
 
 	# Plain pushes so far.
 	if not orc.o.plain.is_empty():

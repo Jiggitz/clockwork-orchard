@@ -20,6 +20,8 @@ var sim: Sim
 var _down := Vector2.ZERO
 var _dragging := false
 var _pressed := false
+var _panning := false    ## the right button is held: the view slides with the mouse
+var _pan_moved := 0.0
 var _tick := 0.0
 var _idle := 40.0
 
@@ -30,6 +32,7 @@ func _ready() -> void:
 	add_child(world)
 	# A caught apple pays its Fruit (and a golden one its Music Box).
 	world.fruit_caught.connect(_on_caught)
+	world.fruit_burst.connect(func(_golden: bool, _at: Vector3) -> void: Game.sfx.play("thud", 0.35, 1.6))
 	world.apply_options(Game.opts)
 	Game.opts.changed.connect(func(_tab: String) -> void:
 		world.apply_options(Game.opts)
@@ -38,7 +41,7 @@ func _ready() -> void:
 	add_child(menu)
 	menu.chosen.connect(_on_chosen)
 	_make_reports()
-	for k: String in ["perf", "loudness", "screens", "look", "dome", "memory"]:
+	for k: String in ["perf", "loudness", "screens", "look", "dome", "memory", "anim"]:
 		if Game.args.has(k) and ResourceLoader.exists("res://tests/%s.gd" % k):
 			Game.start({})
 			_stage()
@@ -216,6 +219,8 @@ func _enter() -> void:
 	keeping_view = KeepingView.new()
 	add_child(keeping_view)
 	keeping_view.setup(sim, world)
+	keeping_view.hud = hud
+	hud.keeping_view = keeping_view
 	strays_view = StraysView.new()
 	add_child(strays_view)
 	strays_view.setup(sim, world, hud)
@@ -484,6 +489,15 @@ func _unhandled_input(e: InputEvent) -> void:
 			MOUSE_BUTTON_WHEEL_DOWN:
 				if not hud.over_ui(e.position):
 					world.zoom_by(1.075)
+			MOUSE_BUTTON_RIGHT:
+				# Held and dragged, the right button slides the view; a plain click sends it home.
+				if e.pressed:
+					_panning = not hud.over_ui(e.position)
+					_pan_moved = 0.0
+				else:
+					if _panning and _pan_moved < 7.0:
+						world.pan_home()
+					_panning = false
 			MOUSE_BUTTON_LEFT:
 				if e.pressed:
 					_pressed = true
@@ -502,7 +516,11 @@ func _unhandled_input(e: InputEvent) -> void:
 						_click(e.position)
 					_pressed = false
 	elif e is InputEventMouseMotion:
-		if _pressed:
+		if _panning:
+			_pan_moved += (e.relative as Vector2).length()
+			if _pan_moved >= 7.0:
+				world.pan(e.relative)
+		elif _pressed:
 			if _dragging or e.position.distance_to(_down) > 7.0:
 				_dragging = true
 				if Game.opts.read("controls", "drag"):
@@ -565,6 +583,11 @@ func _pick(mouse: Vector2) -> String:
 			if d < near:
 				near = d
 				found = id
+	if keeping_view and keeping_view.shown() and not world.hill_view and not world.town_view:
+		var kc := keeping_view.cradle_pos()
+		if _hits(kc, keeping_view.cradle_radius(), mouse) < INF and cam_at.distance_to(kc) < near:
+			near = cam_at.distance_to(kc)
+			found = "k:cradle"
 	if world.bink.visible and world.bink.is_home():
 		var b := world.bink.hit_center()
 		if _hits(b, 0.24, mouse, 2.0) < INF and cam_at.distance_to(b) < near:
@@ -589,6 +612,8 @@ func _click(mouse: Vector2) -> void:
 		sim.hands.poke_bink()
 	elif hit != "":
 		sim.hands.not_bink()
+	if hit != "bink":
+		hud.bink_chat.shut()
 	if hit.begins_with("v:"):
 		valley_view.click(hit.trim_prefix("v:"))
 	elif hit.begins_with("w:"):
@@ -616,9 +641,18 @@ func _click(mouse: Vector2) -> void:
 			hud.select("trunk")
 	elif hit == "bink":
 		world.bink.play.recall()
-		var line := hud.bink_line(true)
-		hud.say(line, clampf(line.length() * 0.06, 4.0, 9.0))
 		Game.sfx.note(24, 0.2)
+		if hud.bink_chat.can_open():
+			# A few things to ask her (Rob, 0.0.1.21).
+			hud.bink_chat.toggle()
+		else:
+			var line := hud.bink_line(true)
+			hud.say(line, clampf(line.length() * 0.06, 4.0, 9.0))
+	elif hit == "k:cradle":
+		# The Seed-Works is mended in the Graft Sapling menu.
+		if hud.introduced("orchard") and hud.panel_open != "orchard":
+			hud.toggle_panel("orchard")
+		Game.sfx.note(19, 0.15)
 	elif hit == "hatch":
 		sim.click_hatch()
 		Game.sfx.play("thud", 0.8)
@@ -756,6 +790,27 @@ func _stage() -> void:
 				sim.strays.st.book.append(ids[i])
 		sim.strays.st.found = sim.strays.st.book.size()
 		sim.strays.st.fruit = {"lantern_plum": 2, "cinder_quince": 1}
+	if a.has("grove"):
+		# --grove=4:forge_heart:1,2:hearth_bark:0.4,6: trees on these plots, with a hybrid and its
+		# Stray's growth. --hybrids=12: how many hybrids have been found (4 without it).
+		var gv := sim.orchard
+		gv.o.planted = true
+		for h: Dictionary in gv.cfg.hybrids.slice(0, int(a.get("hybrids", 4))):
+			if not h.id in gv.o.hybrids:
+				gv.o.hybrids.append(h.id)
+		for one: String in str(a.grove).split(","):
+			var bits := one.split(":")
+			gv._add_tree(int(bits[0]), int(sim.s.prunes))
+			var gt: Dictionary = gv.o.trees.back()
+			gt.since = int(sim.s.seasons_seen) - 8
+			if bits.size() > 1:
+				gt.hybrid = bits[1]
+				if not bits[1] in gv.o.hybrids:
+					gv.o.hybrids.append(bits[1])
+			if bits.size() > 2:
+				gt.stray = {"id": sim.grove.kind_of(bits[1]), "grown": float(bits[2])}
+				sim.strays.note_found(gt.stray.id)
+				sim.strays.st.found = maxi(1, int(sim.strays.st.found))
 	if a.has("keeping"):
 		# --keeping=Industry,2[,heart]: a Leaning, how many seed-works parts are mended, the Heartseed.
 		var kv: PackedStringArray = str(a.keeping).split(",")
@@ -803,9 +858,9 @@ func _shoot() -> void:
 		world.bink.hold(a.has("sit"), int(a.get("spot", "0")))
 	if a.has("nohud"):
 		hud.visible = false
-	if a.has("look"):
-		# --look=x,y,z,dist[,yaw,pitch]: the camera looks at a point by the tree, from close by.
-		var lv: PackedStringArray = str(a.look).split(",")
+	if a.has("lookat"):
+		# --lookat=x,y,z,dist[,yaw,pitch]: the camera looks at a point by the tree, from close by.
+		var lv: PackedStringArray = str(a.lookat).split(",")
 		world.photo = true
 		world.photo_target = Vector3(float(lv[0]), float(lv[1]), float(lv[2]))
 		world.photo_dist = float(lv[3])

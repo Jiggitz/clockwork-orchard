@@ -37,18 +37,19 @@ static func _speaker(hud: Hud, l: Dictionary) -> String:
 
 
 ## A row with a button that pays `lines`: the button wakes when they can be paid.
-static func _pay_row(hud: Hud, heading: String, lines: Callable, verb: String, can: Callable, act: Callable) -> void:
+## `who` names whoever is asking: "The frogs need", "This lamp needs".
+static func _pay_row(hud: Hud, heading: String, who: String, lines: Callable, verb: String, can: Callable, act: Callable) -> void:
 	var b := hud.button(verb, func() -> void:
 		act.call()
 		hud._fill_panel())
-	var r := hud._row(heading, "It asks for %s." % _ask(hud, lines.call()), b)
+	var r := hud._row(heading, "%s %s." % [who, _ask(hud, lines.call())], b)
 	# The first thing to do on a page: Bink's ring moves to it once the page is open.
 	if not hud.targets.has("act_" + ValleyPanel.tab):
 		hud.targets["act_" + ValleyPanel.tab] = b
 	var text: Label = r.get_child(0).get_child(0).get_child(1)
 	hud._live.append(func() -> void:
 		b.disabled = not can.call()
-		text.text = "It asks for %s." % _ask(hud, lines.call()))
+		text.text = "%s %s." % [who, _ask(hud, lines.call())])
 
 
 # --- The Lamplit Road ---------------------------------------------------------------------
@@ -62,7 +63,7 @@ static func _road(hud: Hud) -> void:
 	if w.lamps() >= w.lamp_count():
 		hud.panel_body.add_child(hud.para(String(tr.done), 420, 15, Hud.CREAM))
 	elif not w.lamp_ask().is_empty():
-		_pay_row(hud, "The %s lamp" % tr.ordinals[w.lamps()], w.lamp_ask, "Light", w.can_light, func() -> void:
+		_pay_row(hud, "The %s lamp" % tr.ordinals[w.lamps()], "This lamp needs", w.lamp_ask, "Light", w.can_light, func() -> void:
 			if not w.light().is_empty():
 				Game.sfx.tune([0, 7, 12], 0.08, 0.3))
 		var g := w.next_gift()
@@ -164,7 +165,7 @@ static func _returning(hud: Hud) -> void:
 			if not w.home_ready(id):
 				hud.panel_body.add_child(hud.para(String(t.get("need", "")), 420, 15, Hud.SOFT))
 			elif not h.list.is_empty():
-				_pay_row(hud, String(t.make), w.home_list.bind(id), "Make", w.can_make.bind(id), func() -> void:
+				_pay_row(hud, String(t.make), String(t.get("needs", tr.needs)), w.home_list.bind(id), "Make", w.can_make.bind(id), func() -> void:
 					if w.make(id):
 						Game.sfx.tune([0, 5, 9], 0.07, 0.3))
 			hud.panel_body.add_child(hud.para("Once home for good: " + String(h.perk), 420, 15, Hud.SOFT))
@@ -176,14 +177,14 @@ static func _returning(hud: Hud) -> void:
 			if w.here(id) != was_here:
 				hud._fill_panel.call_deferred()
 				return
-			var s := String(t.here) + " " + String(tr.greet) if w.here(id) else String(t.settled if w.settled(id) else t.away)
+			var s := String(t.here) + " " + String(tr.greet_many if t.get("many", false) else tr.greet) if w.here(id) else String(t.settled if w.settled(id) else t.away)
 			if not w.settled(id):
 				s += " " + String(tr.visits) % [w.greets(id), settle]
 			state.text = s
 		show.call()
 		hud._live.append(show)
 		if not was_here:
-			_pay_row(hud, String(t.feed), w.feed_ask.bind(id), "Set out", w.can_feed.bind(id), func() -> void:
+			_pay_row(hud, String(t.feed), String(t.get("needs", tr.needs)), w.feed_ask.bind(id), "Set out", w.can_feed.bind(id), func() -> void:
 				if w.feed(id):
 					Game.sfx.note(12, 0.12))
 		hud.panel_body.add_child(hud.para(("" if w.settled(id) else "Once home for good: ") + String(h.perk), 420, 15, Hud.CREAM if w.settled(id) else Hud.SOFT))
@@ -244,7 +245,7 @@ static func _days(hud: Hud) -> void:
 				if not got.is_empty() and (got.get("done", false) or was_done != w.day_state().done):
 					hud._fill_panel())
 			var ask := w.day_ask()
-			hud._row(String(t.act), "It asks for %s." % _ask(hud, ask) if not ask.is_empty() else String(t.rope), b)
+			hud._row(String(t.act), "%s %s." % [String(t.get("needs", "It needs")), _ask(hud, ask)] if not ask.is_empty() else String(t.rope), b)
 			if not hud.targets.has("act_days"):
 				hud.targets["act_days"] = b
 		hud._live.append(func() -> void:

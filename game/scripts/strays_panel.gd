@@ -12,6 +12,9 @@ static func _sig(sy: Strays) -> String:
 	var s := "%d|%d|%s" % [sy.knots_due(), sy.st.book.size(), sy.sim.season()]
 	for k: Dictionary in sy.st.knots:
 		s += "|%s:%d:%s" % [k.id, int(float(k.grown) * 20.0), k.ask]
+	for i in sy.sim.orchard.o.trees.size():
+		var g := sy.sim.grove.stray(i)
+		s += "|%s:%d" % [g.get("id", ""), int(float(g.get("grown", 0.0)) * 20.0)]
 	return s
 
 
@@ -31,7 +34,9 @@ static func fill(hud: Hud) -> void:
 			if int(hud.sim.s.thaw) < int(cfg.need_thaw):
 				why = "The Knots stay shut until the first Thaw Ring."
 			elif int(hud.sim.s.prunes) < int(cfg.get("need_prunes", 0)):
-				why = "The Knots stay shut until the fifth Prune."
+				why = "The Knots stay shut until the second Prune."
+			elif i >= sy.knots_most():
+				why = "It opens after another Prune. Each Prune makes room for one new Stray."
 			hud._row(head, why).modulate = Color(1, 1, 1, 0.6)
 			continue
 		var k: Dictionary = sy.st.knots[i]
@@ -70,6 +75,13 @@ static func fill(hud: Hud) -> void:
 		row.self_modulate = (TINTS[d.sort] as Color).lerp(Color.WHITE, 0.3)
 		if not hud.targets.has("stray_cut"):
 			hud.targets["stray_cut"] = cut
+	var orc := hud.sim.orchard
+	if orc.o.trees.any(func(t: Dictionary) -> bool: return String(t.hybrid) != ""):
+		hud.panel_body.add_child(hud.label("Strays in the orchard", 19, Hud.TEAL, true))
+		hud.panel_body.add_child(hud.para(hud.txt.orchard_trees.book, 420, 15))
+		for i in orc.o.trees.size():
+			if String(orc.o.trees[i].hybrid) != "":
+				hud._row(orc.tree_name(i), HillsidePanel._stray_text(hud, i))
 	hud.panel_body.add_child(hud.label("Strays found, %d of %d" % [sy.st.book.size(), cfg.kinds.size()], 19, Hud.TEAL, true))
 	for d: Dictionary in cfg.kinds:
 		var id: String = d.id

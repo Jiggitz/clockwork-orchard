@@ -55,7 +55,7 @@ PART 1: ARRIVING AT THE ORCHARD
 [L0015] BINK (happy): {name}! That's it. That's a good name for a keeper.
 [L0016] BINK (neutral): Have you tended a clockwork tree before, {name}?
 [L0017] (YOUR REPLY 1) Teach me.
-[L0018] (  answer to reply 1) BINK (happy): Oh, good. I love this part. There's a little present for every lesson.
+[L0018] (  answer to reply 1) BINK (happy): Oh, good. I love this part. There's a little present for every Lesson.
 [L0019] (YOUR REPLY 2) I know my way around.
 [L0020] (  answer to reply 2) BINK (determined): Then you'll want your presents now. I wrapped them all, just in case.
 
@@ -75,7 +75,7 @@ PART 2: THE FIRST LESSONS
 --- Growing Rings ---
 [L0026] BINK (happy): Lovely. Now spend Gears to grow the Trunk. Each time you grow it, it gains a Ring.
 [L0027] (on-screen hint) Grow the Trunk: open its card, then press Grow
-[L0028] BINK (neutral): See the watch up in the corner? It was Ottilie's. Its hand sweeps round to your next Chime, and Chimes bring presents.
+[L0028] BINK (neutral): See the Chime Clock up in the corner? It was Ottilie's watch. Its hand sweeps round to your next Chime, and Chimes bring presents.
 
 --- The Sap Tap ---
 [L0029] BINK (neutral): There's a bud on the left of the fork. Click it and you can grow the Sap Tap, your first branch.
@@ -118,7 +118,7 @@ PART 2: THE FIRST LESSONS
 
 --- Picking Blossoms ---
 [L0050] BINK (happy): Blossoms open on the Bloom branch now and then. Pick the pink ones before the next ones crowd in.
-[L0051] (on-screen hint) Click a pink blossom when one opens
+[L0051] (on-screen hint) Click a pink Blossom when one opens
 
 --- The Commission Board ---
 [L0052] BINK (happy): Folk down in the valley have heard the tree ticking. They've started pinning requests to the Commission Board.
@@ -194,7 +194,7 @@ PART 3: THE FIRST YEAR
 [L0088] (on-screen hint) Open the Movement and click a wheel to set a Jewel
 
 --- Bink's Gold Star ---
-[L0089] BINK (happy): That's every lesson, {name}! I made you a Gold Star. It's only brass, but I polished it.
+[L0089] BINK (happy): That's every Lesson, {name}! I made you a Gold Star. It's only brass, but I polished it.
 
 --- The locked hatch (first time you click it) ---
 [L0090] BINK (worried): That? That's just a hatch. It's locked. It has always been locked.
@@ -370,7 +370,7 @@ PART 7: THE SECOND THAW RING: THE NIGHT VISITOR
 (  answer to reply 1) BINK (happy): Through you and the whole tree. I heard how loud you made it ring.
 (YOUR REPLY 2) Is there something you're not telling me, Bink?   [saves tp1_ask]
 (  answer to reply 2) BINK (worried): If there is, I'm not telling me either. There's frost where the answer should be.
-(YOUR REPLY 3) Stay off the glass at night. I'll deal with it.   [saves tp1_order; Overwind +1]
+(YOUR REPLY 3) Stay away from the glass at night. I'll deal with it.   [saves tp1_order; Overwind +1]
 (  answer to reply 3) BINK (sad): Yes, {name}. ...Ottilie used to say that. "I'll deal with it."
 
 --- Journal page: "Sketched from the frosted glass" ---

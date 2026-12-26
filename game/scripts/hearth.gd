@@ -293,7 +293,7 @@ func sell(id: String) -> int:
 
 
 func can_gift(who: String) -> bool:
-	return cfg.favorites.has(who) and float(v.gift_wait.get(who, 0.0)) <= 0.0
+	return cfg.favorites.has(who) and sim.met(who) and float(v.gift_wait.get(who, 0.0)) <= 0.0
 
 
 func is_favorite(who: String, id: String) -> bool:

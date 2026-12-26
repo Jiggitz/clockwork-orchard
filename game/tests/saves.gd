@@ -185,10 +185,10 @@ func _old_saves() -> void:
 		why = _wrong(sim)
 		check("%s plays on, sleeps a night and plays on %s" % [name, why], why == "" and float(sim.s.total.gears) > total0 and float(r.made.gears) >= 0.0)
 		if name.ends_with("-240") and int(old.thaw) >= 1:
-			# (Strays begin after the fifth Prune. Knots an older orchard already has are kept.)
+			# (Strays begin after the second Prune, one new Stray a Prune. Knots an older orchard already has are kept.)
 			var due: int = sim.strays.knots_due()
 			var has: int = sim.strays.st.knots.size()
-			check("%s: past the first Thaw Ring and the fifth Prune, its Knots open as the Trunk allows" % name, has == due if int(sim.s.prunes) >= int(sim.bal.strays.need_prunes) else due == 0)
+			check("%s: past the first Thaw Ring and the second Prune, its Knots open as the Trunk allows" % name, has == due if int(sim.s.prunes) >= int(sim.bal.strays.need_prunes) else due == 0)
 
 
 ## The hours a save from before 0.0.1.18 held: 4, 4 more a Barrel, then the wheels and the

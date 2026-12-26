@@ -39,6 +39,9 @@ var _town_yaw_goal := 0.0
 var _town_pitch_goal := 0.52
 var _town_dist_goal := 30.0
 var _town := 0.0
+var _pan := Vector3.ZERO             ## the keeper's own slide of the view (right button held)
+var _pan_goal := Vector3.ZERO
+var _pan_view := 0
 var _town_focus := Vector3.INF       ## where the Spyglass View looks: the square, or a place town_look() named
 var _town_focus_goal := Vector3.INF
 var _sweep := 0.0               ## seconds left of the look out over the valley as a Thaw Ring opens
@@ -60,7 +63,8 @@ var sun_col_now := Color.WHITE
 var sun_e_now := 1.0             ## the sun's strength after dusk, for SkiesView
 var _hill := 0.0
 var catcher: FruitCatcher        ## the Fruit Catcher's arm, once the schematic is drawn
-var gather_missed := false       ## the Keeper's Bench gathers missed Fruit
+var floor_seconds := 5.0         ## how long a fallen apple lies on the floor before it bursts
+signal fruit_burst(golden: bool, at: Vector3)
 var _dusk_shown := -1.0
 var falling: Array = []
 var look: Dictionary = {}
@@ -88,6 +92,10 @@ var _drift := 0.0
 var _petal_share := 1.0
 var rain_level := 2              ## the Rain setting, 0 to 2, for SkiesView, which owns the rain
 var close_up := Vector3.ZERO      ## screenshots: a camera offset from Bink, or zero
+var roof_look := Vector3.ZERO   ## a place on the roof to look up at for a moment: the Night Visitor arriving
+var _roof_k := 0.0
+var _roof_at := Vector3.ZERO
+var _roof_fov := 42.0
 var at_desk := false            ## look at the Ledger on Ottilie's workbench
 var _desk := 0.0
 var _yaw_v := 0.0
@@ -115,6 +123,7 @@ var room_quality := 2:
 			m.set_shader_parameter("detail", room_quality)
 		if glasshouse:
 			glasshouse.wall_detail(room_quality)
+var roads: Roads                 ## the cart roads round and out of the valley
 var _ground: ShaderMaterial
 var _woods: Array[ShaderMaterial] = []
 var _meadow: Array[MultiMeshInstance3D] = []    ## grass tufts, then wildflowers
@@ -859,6 +868,10 @@ func _build_valley() -> void:
 				st.add_index(k)
 	_ground = _valley_mat()
 	_mesh(st.commit(), _ground, Vector3.ZERO, false)
+	roads = Roads.new()
+	_ground.set_shader_parameter("roads", roads.mask)
+	_ground.set_shader_parameter("has_roads", true)
+	roads.bridges(self, _valley_mat(Color(0.47, 0.44, 0.40)))
 
 	# Woods: a few shapes of each kind of tree, so no two neighbours match.
 	# (They are shaped by a die of their own, so the valley's own die rolls as it always has.)
@@ -882,6 +895,10 @@ func _build_valley() -> void:
 		var s := _rng.randf_range(0.8, 1.6)
 		count += 1
 		spots[0 if d > 75.0 or _rng.randf() < 0.4 else 1][die.randi() % 3].append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU) * Basis.from_scale(Vector3(s, s * _rng.randf_range(0.9, 1.3), s)), p))
+	# No tree stands in a road. (Taken out after the dice are thrown, so the rest stay put.)
+	for kind in 2:
+		for k in 3:
+			spots[kind][k] = (spots[kind][k] as Array).filter(func(t: Transform3D) -> bool: return roads.near(t.origin.x, t.origin.z) > 2.6)
 	for kind in 2:
 		var mat := ShaderMaterial.new()
 		mat.shader = preload("res://shaders/woods.gdshader")
@@ -926,6 +943,11 @@ func _build_valley() -> void:
 		if ok:
 			p.y = height(p.x, p.z)
 			homes.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * _rng.randf_range(1.1, 1.5)), p))
+	# Stepping a cottage back from the river can set it down in the middle of town (one stood
+	# inside the Mill). Those are left out here, after the dice are thrown, so that every
+	# other cottage and all that is scattered after them stays where it was.
+	homes = homes.filter(func(h: Transform3D) -> bool:
+		return Vector2(h.origin.x + 13.0, h.origin.z + 42.0).length() > 22.0 and roads.near(h.origin.x, h.origin.z) > 4.5)
 	_scatter(walls.commit(), homes, _valley_mat(Color(0.82, 0.72, 0.56)))
 	_scatter(roofs.commit(), homes, _valley_mat(Color(0.50, 0.22, 0.13)))
 	_windows = StandardMaterial3D.new()
@@ -955,7 +977,7 @@ func _build_meadow() -> void:
 		var on_lane := false
 		for i in lane.size() - 1:
 			on_lane = on_lane or Geometry2D.get_closest_point_to_segment(q, lane[i], lane[i + 1]).distance_to(q) < 1.7
-		if on_lane:
+		if on_lane or roads.near(p.x, p.z) < 1.9:
 			continue
 		p.y = height(p.x, p.z) - 0.02
 		var s := die.randf_range(0.75, 1.35)
@@ -1205,7 +1227,7 @@ func catch_at(i: int, by_hand := true) -> void:
 func catcher_take(i: int) -> void:
 	var f: Dictionary = falling[i]
 	falling.remove_at(i)
-	catcher.take(f.node, f.golden)
+	catcher.take(f.node, f.golden, f.v)
 
 
 func _advance_fruit(dt: float) -> void:
@@ -1237,15 +1259,14 @@ func _advance_fruit(dt: float) -> void:
 		f.node.position = p
 		f.node.rotation.x += f.v.z * dt * 5.0
 		f.node.rotation.z -= f.v.x * dt * 5.0
-		if f.age > 10.0 and gather_missed:
-			# The Keeper's Bench: Bink gathers what you missed.
-			catch_at(i, false)
-			continue
-		if f.age > 10.0:
-			f.node.scale *= 1.0 - minf(1.0, dt * 4.0)
-			if f.age > 11.0:
-				f.node.queue_free()
-				falling.remove_at(i)
+		# An apple left lying on the floor bursts, and its Fruit is lost.
+		if p.y <= ground + 0.001:
+			f.floor = float(f.get("floor", 0.0)) + dt
+		if float(f.get("floor", 0.0)) > floor_seconds:
+			sparks(f.node.global_position, Color(1.0, 0.85, 0.4) if f.golden else Color(0.9, 0.3, 0.2))
+			fruit_burst.emit(f.golden, f.node.global_position)
+			f.node.queue_free()
+			falling.remove_at(i)
 
 
 # --- Seasons and camera --------------------------------------------------------------
@@ -1344,6 +1365,7 @@ func settle(s: Sim) -> void:
 	show_ring("")
 	at_desk = false
 	hill_view = false
+	roof_look = Vector3.ZERO
 	town_view = false
 	_sweep = 0.0
 	if not drifting and _drift <= 0.0:
@@ -1532,9 +1554,34 @@ func away() -> float:
 	return maxf(maxf(_hill, _desk), maxf(_town, _sweep_k))
 
 
+## Slides the view sideways and up or down (in the valley: over the ground), as far as the
+## place allows. rel is the mouse's move in pixels; the view follows the hand, as if the
+## scene were being dragged.
+func pan(rel: Vector2) -> void:
+	if drifting or photo:
+		return
+	var b := cam.global_basis
+	var outside := town_view or hill_view
+	var k := (town_dist if town_view else (hill_dist if hill_view else 9.0)) * 0.0016
+	var fwd := Vector3(-b.z.x, 0.0, -b.z.z).normalized()
+	_pan_goal += (-b.x * rel.x + (fwd if outside else Vector3.UP) * rel.y) * k
+	var flat := Vector2(_pan_goal.x, _pan_goal.z).limit_length(26.0 if outside else 3.2)
+	_pan_goal = Vector3(flat.x, 0.0 if outside else clampf(_pan_goal.y, -2.2, 4.0), flat.y)
+
+
+## Lets the view go back to where it belongs.
+func pan_home() -> void:
+	_pan_goal = Vector3.ZERO
+
+
+func panned() -> bool:
+	return _pan_goal != Vector3.ZERO
+
+
 ## Brings the view round the tree until a place on the glasshouse floor or wall is in sight,
 ## for something Bink is pointing at. It looks from the far side, a little off the trunk.
 func face(at: Vector3) -> void:
+	pan_home()
 	var across := atan2(-at.x, -at.z)
 	var a := across + 0.5
 	var b := across - 0.5
@@ -1557,6 +1604,12 @@ func face_done() -> void:
 ## Straight across the glasshouse from Hollowmere, as an angle for the camera.
 static func menu_side() -> float:
 	return atan2(13.0, 42.0)
+
+
+## The plain view of the room: not at the Ledger, out on the hill, in town, in a photograph
+## or behind the menu.
+func plain_view() -> bool:
+	return not (at_desk or hill_view or town_view or photo or drifting or _sweep > 0.0 or _drift > 0.0)
 
 
 func _advance_cam(dt: float) -> void:
@@ -1647,6 +1700,29 @@ func _advance_cam(dt: float) -> void:
 		var sk := smoothstep(0.0, 1.0, _sweep_k)
 		pos = pos.lerp(home * 20.0 + Vector3(0, 27.0, 0), sk)
 		target = target.lerp(square * Vector3(0.6, 1.0, 0.6), sk)
+	# The keeper's own pan (right button held): the whole view slides, and goes home when
+	# the view changes.
+	var view := 2 if town_view else (1 if hill_view else 0)
+	if view != _pan_view or drifting:
+		_pan_view = view
+		_pan_goal = Vector3.ZERO
+	_pan = _pan.lerp(_pan_goal, 1.0 - exp(-dt * 10.0))
+	pos += _pan
+	target += _pan
+	if view == 0 and _pan != Vector3.ZERO:
+		pos.y = maxf(pos.y, 0.5)
+	# A look up at the roof: the camera stays where it is, turns up to the place and draws it near.
+	if roof_look != Vector3.ZERO:
+		if _roof_k <= 0.0:
+			_roof_fov = cam.fov
+		_roof_at = roof_look
+	_roof_k = move_toward(_roof_k, 1.0 if roof_look != Vector3.ZERO else 0.0, dt / 0.9)
+	if _roof_k > 0.0:
+		var rk := smoothstep(0.0, 1.0, _roof_k)
+		target = target.lerp(_roof_at, rk)
+		# Near enough that what stands there fills near half the height of the view.
+		var near := rad_to_deg(2.0 * atan(3.4 / maxf(1.0, pos.distance_to(_roof_at))))
+		cam.fov = lerpf(_roof_fov, clampf(near, 6.0, _roof_fov), rk)
 	if photo:
 		target = photo_target
 		pos = target + Vector3(sin(photo_yaw) * cos(photo_pitch), sin(photo_pitch), cos(photo_yaw) * cos(photo_pitch)) * photo_dist

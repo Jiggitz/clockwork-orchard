@@ -189,14 +189,10 @@ func advance(dt: float) -> void:
 		shift = hud.get_viewport().get_visible_rect().size.x - hud.panel.get_global_rect().position.x - 12.0
 	_label.offset_right = -24.0 - shift
 	_label.offset_left = _label.offset_right - 536.0
-	var parts: Array = sk.golden_parts()
-	if sk.golden():
-		_label.text = ", ".join(parts)
-		_label.add_theme_color_override("font_color", GOLD)
-	elif sky != "clear":
-		_label.text = ""   # shown on its own plate under the Chime Clock
-	else:
-		_label.text = ""
+	# Golden Hour and the weather each have a plate of their own under the Chime Clock. (The
+	# bare list of what made the Golden Hour, "autumn, a Tonic, Time Dilation", hung here for
+	# as long as it lasted and read as a notice that had stuck: Rob, 0.0.1.21.)
+	_label.text = ""
 	_advance_bar()
 
 
@@ -319,7 +315,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			if got.has("box"):
 				bits.append("a Copper Music Box")
 			if got.get("demand", false):
-				bits.append("news that Marrow is baking (Fruit sells 1.5× this season)")
+				bits.append("news that Marrow is baking (Fruit sells for 1.5× as much this season)")
 			hud.say_when_home("I'm back! I brought %s." % (bits[0] if bits.size() == 1 else ", ".join(bits.slice(0, -1)) + " and " + str(bits[-1])), 6.0)
 		"trial":
 			hud.toast("Seasonal Trial: %s medal! (%s)" % [["", "Bronze", "Silver", "Gold"][int(d.tier)], d.text], GOLD)

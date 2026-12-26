@@ -25,6 +25,7 @@ var pace: StoryPace           ## the silent record that keeps the story in step 
 var keeping: Keeping           ## the Leaning, the Year Ahead, punch cards, Binding, the seed-works
 var valley: Valley             ## Mending Hollowmere, Stilled Moments, the Keepsake Shelf
 var story: StoryBook           ## the Almanac's Story chapter: hints found, and what has been read
+var grove: Grove               ## Strays on the orchard's planted trees
 var strays: Strays             ## limbs that sprout by themselves from Knots in the Trunk
 var _share := 1.0              ## how much of the tick rate holds while away
 
@@ -58,6 +59,7 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 	keeping = Keeping.new(self)
 	valley = Valley.new(self)
 	strays = Strays.new(self)
+	grove = Grove.new(self)
 	story = StoryBook.new(self)
 	for y in YIELDS:
 		net[y] = 0.0
@@ -80,6 +82,7 @@ func let_go() -> void:
 	keeping = null
 	valley = null
 	strays = null
+	grove = null
 	story = null
 	pace = null
 
@@ -92,7 +95,7 @@ func fresh_state() -> Dictionary:
 		"frost": {}, "ward": 0, "boosts": [], "items": {}, "boxes": {"tin": 0, "copper": 0},
 		"craft": 0.0, "level": 1, "jewels": 0, "skills": {}, "chime": 0, "chimes": [], "endless": 0,
 		"tends": 0, "oilings": 0, "boxes_got": 0, "boxes_wound": 0, "brushes": 0, "golden_miss": 0, "frost_max": 0.0,
-		"hatch_clicks": 0, "lessons": [], "pages": ["note"], "warmth": 0.0, "thaw": 0, "thaw_scale": 1.0,
+		"hatch_clicks": 0, "lessons": [], "pages": ["note"], "warmth": 0.0, "thaw": 0, "winter_step": 0, "thaw_scale": 1.0,
 		"season_oil": 0.0, "season_blossoms": 0.0, "favors": [], "saved_at": 0.0,
 		"roots": {}, "answers": {}, "read": {"note": 1},
 		"ledger": Ledger.blank(), "tempo": "true_seasons", "fresh_cut": false,
@@ -221,11 +224,36 @@ func season() -> String:
 	return bal.seasons[int(s.season)]
 
 
+## How far winter has been pushed back: one step for each Thaw Ring, taken up when a
+## new Year begins so that no season changes its length while it is running.
+func winter_step() -> int:
+	return clampi(int(s.get("winter_step", 0)), 0, bal.winter.steps.size() - 1)
+
+
+## The share of a plain season that a season takes at a step. What winter gives up is
+## shared out among the other three, so a Year keeps its length.
+func season_share(name: String, step := -1) -> float:
+	var w := float(bal.winter.steps[winter_step() if step < 0 else clampi(step, 0, bal.winter.steps.size() - 1)])
+	return w if name == "winter" else 1.0 + (1.0 - w) / 3.0
+
+
+## The part of the Season Clock's face each season takes this Year, in order.
+func season_faces(step := -1) -> Array:
+	var out: Array = []
+	for n: String in bal.seasons:
+		out.append(season_share(n, step) / 4.0)
+	return out
+
+
 func season_len(name := "") -> float:
 	if name == "":
 		name = season()
 	var extra := keeping.season_extra() if keeping and name == season() else 0.0
-	return float(bal.season_seconds) * stat("len_" + name) * (1.0 + _night_share() * (float(bal.night.longer) - 1.0)) + extra
+	var plain := float(bal.season_seconds) * season_share(name) * stat("len_" + name) * (1.0 + _night_share() * (float(bal.night.longer) - 1.0))
+	if name == "winter":
+		# However many things shorten it, the last frost never passes in a blink.
+		plain = maxf(plain, float(bal.winter.least_seconds))
+	return plain + extra
 
 
 ## The share of a plain season that was evening before the nights were drawn out.
@@ -236,7 +264,16 @@ func _night_share() -> float:
 ## How long this season's evening lasts, in seconds. The nights are 'longer' times what
 ## they were, and that time is added to the season, so the day keeps its length.
 func night_len() -> float:
-	return float(bal.season_seconds) * stat("len_" + season()) * _night_share() * float(bal.night.longer) * stat("dusk")
+	var n := float(bal.season_seconds) * season_share(season()) * stat("len_" + season()) * _night_share() * float(bal.night.longer) * stat("dusk")
+	if season() == "winter":
+		# A short winter still keeps a dusk long enough for what comes by night.
+		n = maxf(n, minf(float(bal.winter.least_dusk), season_len() * 0.6))
+	return n
+
+
+## How much quicker winter's troubles come as the winter itself grows short.
+func winter_haste() -> float:
+	return pow(1.0 / season_share("winter"), float(bal.winter.haste))
 
 
 func _season_fx(k: String) -> float:
@@ -323,6 +360,7 @@ func tick(dt: float) -> void:
 	keeping.tick(dt)
 	valley.tick(dt)
 	strays.tick(dt)
+	grove.tick(dt)
 	pace.tick(dt)
 	if not away:
 		_tick_frost(dt)
@@ -415,6 +453,8 @@ func _next_season() -> void:
 		s.peak[b] = maxf(float(s.peak.get(b, 0.0)), out_rate.get(b, 0.0))
 	s.season = (int(s.season) + 1) % 4
 	s.seasons_seen = int(s.seasons_seen) + 1
+	if season() == "spring":
+		_new_year_winter()
 	s.season_oil = 0.0
 	s.season_blossoms = 0.0
 	keeping.on_season()
@@ -423,6 +463,15 @@ func _next_season() -> void:
 		s.healing = false
 		event.emit("healed", {})
 	event.emit("season", {"season": season()})
+
+
+## At the turn of the Year, winter gives ground if a Thaw Ring has earned it.
+func _new_year_winter() -> void:
+	# One step a Year at most, so an orchard that is behind catches up a Year at a time.
+	var to := mini(clampi(int(s.thaw), 0, bal.winter.steps.size() - 1), winter_step() + 1)
+	if to > winter_step():
+		s.winter_step = to
+		event.emit("winter_step", {"step": to})
 
 
 func _tick_boosts(dt: float) -> void:
@@ -441,9 +490,10 @@ func _tick_frost(dt: float) -> void:
 			continue
 		if w and int(s.ward) <= 0 and not strays.holds_frost():
 			# Outer branches take turns: each starts a little later than the last.
-			if s.season_t > (8.0 + 14.0 * ((i + int(s.seasons_seen) / 4) % 3)) * float(bal.season_seconds) / 180.0:
+			# A shorter winter brings its frost sooner and sharper.
+			if s.season_t > (8.0 + 14.0 * ((i + int(s.seasons_seen) / 4) % 3)) * float(bal.season_seconds) / 180.0 * season_share("winter"):
 				var was := frozen(b)
-				s.frost[b] = minf(float(tp.frost_most), s.frost[b] + dt * stat("frost") * float(tp.frost) / float(bal.frost.seconds_to_freeze))
+				s.frost[b] = minf(float(tp.frost_most), s.frost[b] + dt * winter_haste() * stat("frost") * float(tp.frost) / float(bal.frost.seconds_to_freeze))
 				s.frost_max = maxf(s.frost_max, s.frost[b])
 				if frozen(b) and not was:
 					event.emit("frozen", {"branch": b})
@@ -509,11 +559,23 @@ func ring_cost(b: String, n := 1) -> Dictionary:
 	if ring_is_free(b):
 		from += 1
 		n -= 1
-	var sum := pow(g, from) * (pow(g, n) - 1.0) / (g - 1.0)
+	# After each Prune the low Rings cost a little more, so a regrown tree doesn't leap
+	# straight back to Ring 20.
+	var low := clampi(int(bal.regrow.upto) - from, 0, n)
+	var sum := _ring_sum(g, from, low) * regrow_mul() + _ring_sum(g, from + low, n - low)
 	var c := {}
 	for y: String in d.cost:
 		c[y] = ceilf(float(d.cost[y]) * sum * stat("branch_cost") * _season_fx("branch_cost") * float(tp.cost))
 	return c
+
+
+static func _ring_sum(g: float, from: int, n: int) -> float:
+	return pow(g, from) * (pow(g, n) - 1.0) / (g - 1.0) if n > 0 else 0.0
+
+
+## How much more the low Rings cost for the Prunes behind you.
+func regrow_mul() -> float:
+	return 1.0 + float(bal.regrow.per_prune) * mini(int(s.prunes), int(bal.regrow.most))
 
 
 ## Bink's lesson gift: the Sap Tap's first Ring costs nothing, once.
@@ -786,7 +848,7 @@ func click_hatch() -> void:
 
 # --- Pruning ---------------------------------------------------------------
 
-## Grafts this tree would bring now. Past the first eighty they come more slowly (the square
+## Grafts this tree would bring now. Past the first thirty (graft.soft_from) they come more slowly (the square
 ## root of the rest), so a late Prune pays about a hundred and not thousands.
 func grafts_pending() -> int:
 	var g := pow(s.made.fruit / float(bal.graft.fruit_per_graft), float(bal.graft.power))
@@ -1057,9 +1119,18 @@ func use_item(id: String) -> bool:
 	if d.has("boost"):
 		var left := float(d.boost.seconds) * stat("boost_len")
 		var merged := false
+		var stacks := id.ends_with("_tonic")
 		for b: Dictionary in s.boosts:
 			if b.name == d.name:
-				b.left += left
+				if stacks:
+					# Another Tonic of the same kind adds its strength, up to 'tonic_stack'
+					# of them, and the time left becomes the middle of old and new.
+					var n := mini(int(b.get("stack", 1)) + 1, int(bal.tonic_stack))
+					b.stack = n
+					b.mul = 1.0 + (float(d.boost.mul) - 1.0) * n
+					b.left = (float(b.left) + left) / 2.0
+				else:
+					b.left += left
 				merged = true
 		if not merged:
 			s.boosts.append({"name": d.name, "stat": d.boost.stat, "mul": float(d.boost.mul), "left": left})
@@ -1226,6 +1297,10 @@ func stat_of(k: String) -> float:
 		"fair_open": return 1.0 if town.fair_open() else 0.0
 		"forks_ready": return orchard.forks_waiting()
 		"hillside_ready": return 1.0 if orchard.hillside_open() and int(town.t.pennies) >= 20 else 0.0
+		"pot_ready": return 1.0 if orchard.pot_ready() else 0.0
+		"trees_out": return s.orchard.trees.size()
+		"trees_moved": return s.orchard.moves
+		"attach_ready": return 1.0 if grove.attach_ready() else 0.0
 		"dressed": return s.orchard.dressing.size()
 		"forks": return s.orchard.forks.size()
 		"jewels_set":
@@ -1381,7 +1456,7 @@ func favor_made(f: Dictionary) -> float:
 
 
 func favor_open(f: Dictionary) -> bool:
-	return int(s.thaw) >= int(f.need_thaw) and roots_tier(f.who) >= int(f.get("need_tier", 0)) and (not f.has("need_favor") or f.need_favor in s.favors)
+	return met(String(f.who)) and int(s.thaw) >= int(f.need_thaw) and roots_tier(f.who) >= int(f.get("need_tier", 0)) and (not f.has("need_favor") or f.need_favor in s.favors)
 
 
 # --- The Ledger and its Tempo ------------------------------------------------
@@ -1488,13 +1563,22 @@ func answer(talk: String, reply: Dictionary) -> void:
 	valley.hearth.answered(reply)
 
 
-## Roots only ever grow.
+## Has this person introduced themselves yet? Their first talk carries their own name
+## ("marrow"). Nothing of theirs is asked of the Keeper before it: no Favor, no gift, no
+## word about Roots (Rob, 0.0.1.21: "Make sure introductions happen before character quests
+## become available"). A new person needs only a first talk named after them.
+func met(who: String) -> bool:
+	return who == "bink" or who in s.lessons
+
+
+## Roots only ever grow. (What grows before a person is met is kept, and said nothing of.)
 func grow_roots(who: String, n: int) -> void:
 	if n <= 0:
 		return
 	var was := roots_tier(who)
 	s.roots[who] = int(s.roots.get(who, 0)) + roundi(n * float(tp.roots))
-	event.emit("roots", {"who": who, "tier": roots_tier(who), "new_tier": roots_tier(who) > was})
+	if met(who):
+		event.emit("roots", {"who": who, "tier": roots_tier(who), "new_tier": roots_tier(who) > was})
 
 
 ## 0 before Budding, then 1 for Budding, 2 for Rooted.

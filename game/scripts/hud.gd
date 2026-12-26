@@ -63,6 +63,7 @@ const TOAST_MAX := 3
 var _toast_wait: Array = []      ## toasts waiting for room: [text, colour]
 var watch_panel: PanelContainer
 var year_panel: PanelContainer
+var _faces_set := false          ## the Season Clock has been set to this game's Year
 var year_pick: Button            ## opens the three Years on offer, in winter
 var years_open := false          ## the Year Ahead's cards are the page that is open
 var veil: ColorRect
@@ -104,6 +105,8 @@ func setup(w: World) -> void:
 	_build_card()
 	_build_panel()
 	_build_bark()
+	bink_chat = BinkChat.make(self)
+	root.add_child(bink_chat)
 	_build_lesson()
 	_build_toasts()
 	_build_guide()
@@ -230,7 +233,7 @@ func _build_year() -> void:
 	season_key.tooltip_text = "Winds the calendar on to the next season."
 	v.add_child(season_key)
 	year_pick = button("The Year Ahead", func() -> void: KeepingPanel.open_years(self))
-	year_pick.tooltip_text = "Choose the Year that follows this winter."
+	year_pick.tooltip_text = "Choose the Year Ahead."
 	v.add_child(year_pick)
 	year = Dial.new()
 	year.mode = "year"
@@ -280,6 +283,8 @@ func _build_ribbon() -> void:
 
 const STRAY := Color(0.93, 0.62, 1.0)
 var strays_view: StraysView   ## set by main: where the Knots are, for Bink's guiding ring
+var keeping_view: KeepingView ## set by main: where the Seed-Works' cradle is
+var bink_chat: BinkChat       ## what can be asked of Bink when she is clicked
 
 
 func _build_medals() -> void:
@@ -446,7 +451,7 @@ func _rebuild_card() -> void:
 
 	_live_card.append(func() -> void:
 		var r := int(sim.s.rings[id])
-		rate.text = "Not grown yet" if r == 0 else "Ring %d · %s %s per tick" % [r, Sim.fmt(sim.out_rate[id]), txt.yield[d.makes]]
+		rate.text = "Not grown yet" if r == 0 else "Ring %d · %s %s per second" % [r, Sim.fmt(sim.out_rate[id]), txt.yield[d.makes]]
 		var wait: String = sim.starved[id]
 		note.add_theme_color_override("font_color", TEAL)
 		if sim.frozen(id):
@@ -575,7 +580,7 @@ func toggle_panel(id: String) -> void:
 	world.hill_view = id == "hillside"
 	world.town_view = id == "town"
 	if id != "hillside":
-		HillsidePanel.spot = -1
+		HillsidePanel.clear()
 	if id != "":
 		Game.sfx.play("wind", 0.5)
 		_fill_panel()
@@ -877,7 +882,7 @@ func _panel_prune() -> void:
 	panel_body.add_child(head)
 	panel_body.add_child(para("You lose your Yield, Rings and Fittings. You keep Grafts, Graft traits, Schematics, the Movement, the Satchel and the Thaw.", 420))
 	if sim.strays.open():
-		panel_body.add_child(para(PRUNE_STRAYS, 420))
+		panel_body.add_child(para(PRUNE_STRAYS + ("" if sim.orchard.o.trees.is_empty() else " Strays in the orchard are left alone."), 420))
 	var l := para("", 420, 17, CREAM)
 	panel_body.add_child(l)
 	var go := button("Prune the tree", func() -> void: _confirm_prune())
@@ -967,7 +972,7 @@ func _ask_lessons() -> void:
 
 
 func _show_presents() -> void:
-	var v := _open_modal("Every lesson, wrapped up", 460)
+	var v := _open_modal("Every Lesson, wrapped up", 460)
 	for l: Dictionary in sim.bal.lesson_rewards:
 		v.add_child(para(l.text, 460, 18, CREAM))
 	for d: Dictionary in sim.bal.trinkets:
@@ -1126,7 +1131,7 @@ func _ledger_tempo() -> void:
 
 
 func tempo_levers(d: Dictionary) -> String:
-	return "Yield ×%s · Costs ×%s · Frost ×%s · Craft ×%s · Roots ×%s · Keeps %d%% of the tick rate while you're away" % [d.out, d.cost, d.frost, d.craft, d.roots, roundi(float(d.offline) * 100.0)]
+	return "Yield ×%s · Costs ×%s · Frost ×%s · Craft ×%s · Roots ×%s · Keeps %d%% of its speed while you're away" % [d.out, d.cost, d.frost, d.craft, d.roots, roundi(float(d.offline) * 100.0)]
 
 
 func _ledger_sign() -> void:
@@ -1254,8 +1259,25 @@ func _come_due(l: Dictionary) -> void:
 		sim.hands.lesson_gift(l.id)
 	if sim.fits(l):
 		_queue.append(l)
+	elif l.has("brief") and briefs:
+		_queue.append(brief_of(l))
 	else:
 		sim.s.lessons.append(l.id)
+
+
+## With Lessons skipped, a Lesson that opens something new still gets a line or two from
+## Bink, with her ring: what it is and where to click (Rob, 0.0.1.21: the Seed-Works turned
+## up in a skipped run with no word about it). The lines are the Lesson's "brief".
+static var briefs := true   ## tests that skip Lessons to keep Bink quiet turn this off
+
+
+static func brief_of(l: Dictionary) -> Dictionary:
+	var b := l.duplicate()
+	b.lines = l.brief
+	b.brief = true
+	b.erase("teach")
+	b.erase("replies")
+	return b
 
 
 const LESSON_GAP_FROM := 1200.0  ## seconds played before the breath between taught Lessons is its full length
@@ -1275,6 +1297,18 @@ var _back_roll := 1.0            ## ...and the length of its first breath
 var _first_pass := true          ## no Lesson has come due yet in this sitting
 var _stale := {}                 ## Lessons whose moment came before this sitting: id -> true
 var _exploring := ""             ## the menu Bink told of last, until the Keeper has looked it over
+const OFFER_AGAIN := 30.0        ## seconds between Bink's reminders while she waits to be asked
+static var offer_wait_mul := 1.0 ## tests that time the queue set this to 0: passive Lessons are simply told
+var offering := false            ## Bink is waiting to be asked what she has to tell
+var _offer := ""                 ## the passive Lesson she is offering
+var _offer_from := -1000000      ## when she first offered it, in ticks
+var _offer_said := -1000000      ## when she last said so
+var _offer_line := ""            ## her words for this offer
+const NOTE_AGAIN := 2.0          ## the notice comes again after this many of her waits
+var _offer_noted_at := -1000000  ## when that notice was last given, in ticks
+var _offer_noted := false        ## the one notice for a Keeper who stayed in a menu has been given
+const MENU_BEAT := 1.5           ## seconds after a menu is shut before a talk may begin
+var _menu_shut := -1000000       ## when a menu was last seen open with no talk under way, in ticks
 const EXPLORE_GAPS := 3.0        ## a menu left open longer than this many shortest breaths holds nothing up
 var _explore_from := 0           ## when that Lesson ended, in ticks
 var _explored := false           ## ...and has opened it
@@ -1315,7 +1349,18 @@ func _check_lessons() -> void:
 			_talk_ended = Time.get_ticks_msec()
 		elif _explored or panel_open != "":
 			_exploring = ""
+	# A menu Bink has just told of holds everything else back while it is looked over.
 	var looking := _exploring != "" and panel_open == _exploring
+	# No passive Lesson begins while any menu is open (Rob, 0.0.1.21: "If the player is EVER
+	# in the Almanac, or one of the other bottom right menus, hold off on lessons until they
+	# finish the task and bring their attention back to the tree or elsewhere"). A talk
+	# already under way carries on, since it may be walking the Keeper through that menu, and
+	# an event (see _event) is told at once all the same. After the menu is shut there is a
+	# short beat before Bink speaks. (The longer breath between Lessons is not started over,
+	# so a Keeper who uses the menus often is not told late.)
+	if panel_open != "" and not lesson.visible:
+		_menu_shut = Time.get_ticks_msec()
+	var in_menu := (panel_open != "" or Time.get_ticks_msec() - _menu_shut < MENU_BEAT * 1000.0) and not lesson.visible
 	# The breath is a different length each time, and it is also kept after time away,
 	# however early in the game that is.
 	# The breath is counted from the end of the last talk (_end_talk), whatever kind of talk
@@ -1335,20 +1380,29 @@ func _check_lessons() -> void:
 	sim.pace.set("hold", looking or resting or lesson.visible)
 	# A first-ever event (a Gilded Gear, a squeak) waits for a moment when Bink is free to
 	# tell of it at once (Hands.busy), so its Lesson is never told after the thing is gone.
-	sim.hands.busy = String(sim.s.lessons_mode) == "teach" and (lesson.visible or veil.visible or looking or not world.bink.is_home())
-	if looking:
-		return
-	if not lesson.visible and not veil.visible and not _queue.is_empty():
+	# (Nor while a menu is open: the Keeper's eyes are elsewhere, and the first of anything
+	# should be seen.)
+	sim.hands.busy = String(sim.s.lessons_mode) == "teach" and (lesson.visible or veil.visible or in_menu or not world.bink.is_home())
+	var offered := false
+	if looking and not _queue.any(_event):
+		pass
+	elif not lesson.visible and not veil.visible and not _queue.is_empty():
 		# While Bink is out on an errand, her talks wait for her to come home.
 		# After the first ten minutes, taught Lessons come one at a time with a breath between
 		# them, so a Prune or a Thaw Ring does not bury the player in talk. Story talks never wait.
 		# First in line: a Lesson about something on screen now, or one a menu is waiting on.
 		var order: Array = []
 		for i in _queue.size():
-			if _urgent(_queue[i]):
+			if _event(_queue[i]):
 				order.append(i)
 		# Then a Lesson that brings out a menu or a thing the Keeper has earned (Pruning, the
 		# Workbench), before Lessons that only tell of something.
+		# (Vital before background, always: Rob, 0.0.1.21. What is happening now and the
+		# story's own talks, then what the Next Chime needs, then what brings out something
+		# new, then the rest.)
+		for i in _queue.size():
+			if not i in order and _urgent(_queue[i]):
+				order.append(i)
 		for i in _queue.size():
 			if not i in order and _chime_needs(_queue[i]):
 				order.append(i)
@@ -1358,6 +1412,7 @@ func _check_lessons() -> void:
 		for i in _queue.size():
 			if not i in order:
 				order.append(i)
+		var cand := -1
 		for i: int in order:
 			# Bink's greeting always comes first, whatever else is already so. (A Keeper who
 			# starts after midnight has the Night Owl Hallmark, and with it something for the
@@ -1365,16 +1420,132 @@ func _check_lessons() -> void:
 			if not String(_queue[i].id) in ["hello", "grow"] and not "grow" in sim.s.lessons and String(sim.s.lessons_mode) == "teach" and float(sim.s.time) < OPENING:
 				continue
 			# ("now": a Lesson about something already happening on screen, such as Rust Mites.)
-			if resting and bool(_queue[i].get("teach", false)) and not _urgent(_queue[i]) and not _chime_needs(_queue[i]):
+			if resting and (bool(_queue[i].get("teach", false)) or bool(_queue[i].get("brief", false))) and not _urgent(_queue[i]) and not _chime_needs(_queue[i]):
 				continue
 			# A Lesson waits while what it speaks of is not there to be seen or done.
 			if not _timely(_queue[i]) or not _still_so(_queue[i]):
 				continue
-			if world.bink.is_home() or not needs_bink(_queue[i]):
+			if not (world.bink.is_home() or not needs_bink(_queue[i])):
+				continue
+			# An event is told at once, whatever is open. Of the rest, the first in line is
+			# the one that waits for the Keeper to be back at the tree.
+			if _event(_queue[i]):
 				start_talk(_queue.pop_at(i))
+				cand = -2
 				break
+			if cand < 0:
+				cand = i
+		if cand >= 0:
+			var l: Dictionary = _queue[cand]
+			if in_menu:
+				# Her wait is counted in a menu too. When it is over and the menu is still
+				# open she does not interrupt: a notice says she is waiting, and again now
+				# and then, so a Keeper who lives in Hollowmere's menu is not left behind.
+				if _offer != String(l.id):
+					_begin_offer(l)
+				offered = true
+				if offers_on() and _offer_over() and Time.get_ticks_msec() - _offer_noted_at > offer_wait() * NOTE_AGAIN * 1000.0:
+					_offer_noted = true
+					_offer_noted_at = Time.get_ticks_msec()
+					toast(String(txt.bink_chat.offer_note), SOFT)
+			else:
+				# A passive Lesson is offered first: "I have something to tell you!" The
+				# Keeper clicks her to hear it, and if they don't she tells it herself after
+				# a while (Rob, 0.0.1.21). One the Next Chime is waiting on is simply told.
+				if offers_on() and not _chime_needs(l):
+					if _offer != String(l.id):
+						_begin_offer(l)
+					offered = not _offer_over()
+				if not offered:
+					_offer = ""
+					start_talk(_queue.pop_at(cand))
 	elif story_done() and not sim.s.demo_end and not lesson.visible and not veil.visible and _pages_waiting == 0:
 		show_demo_end()
+	offering = offered and not in_menu and not lesson.visible and world.bink.is_home()
+	if offering and Time.get_ticks_msec() - _offer_said > OFFER_AGAIN * 1000.0:
+		# Her bubble, and again every so often while she waits.
+		_offer_said = Time.get_ticks_msec()
+		_say_now(tx(_offer_line), 6.0)
+
+
+## Bink has a passive Lesson to tell: her wait to be asked begins, with new words for it.
+func _begin_offer(l: Dictionary) -> void:
+	_offer = String(l.id)
+	_offer_from = Time.get_ticks_msec()
+	_offer_noted = false
+	_offer_noted_at = -1000000
+	_offer_said = -1000000
+	var lines: Array = (txt.bink_chat.offer as Array).filter(func(o: String) -> bool: return o != _offer_line)
+	_offer_line = String(lines.pick_random())
+
+
+## Is this talk about something happening this minute: a Gilded Gear in the air, the season
+## turning, Marrow coming up the path? Then it is told right away, even over an open menu
+## (Rob, 0.0.1.21: "If it's an EVENT lesson, a falling gear, marrow coming, etc, then it
+## should be showed right away. If it's a passive lesson like hollowmere tasks, they should be
+## able to be held back"). A story talk is always an event. A taught Lesson is one when
+## text.json marks it "event", and not when it was already so before the orchard was opened.
+func _event(l: Dictionary) -> bool:
+	if not bool(l.get("teach", false)) and not bool(l.get("brief", false)):
+		return true
+	return bool(l.get("event", false)) and _urgent(l)
+
+
+## Does Bink offer passive Lessons, or simply tell them? She offers once she has told the
+## Keeper to click her (the end of "Growing Rings"), and always with Lessons skipped.
+func offers_on() -> bool:
+	return offer_wait_mul > 0.0 and (String(sim.s.lessons_mode) != "teach" or "grow" in sim.s.lessons)
+
+
+## How long she waits to be asked before she tells it herself: balance.json pace.tell_wait,
+## shorter early in a new orchard (like the breath) and when a crowd is waiting.
+func offer_wait() -> float:
+	var w := float(sim.bal.pace.get("tell_wait", 120.0)) * offer_wait_mul
+	if float(sim.s.time) <= LESSON_GAP_FROM and not _back:
+		w *= float(sim.bal.pace.get("tell_early", 0.4))
+	if waiting_count() > CROWD:
+		w *= float(sim.bal.pace.get("tell_crowd", 0.5))
+	return w
+
+
+func _offer_over() -> bool:
+	return Time.get_ticks_msec() - _offer_from >= offer_wait() * 1000.0
+
+
+## The passive Lesson Bink would tell next if asked: the one she is offering, or the first
+## that could be told now, breath or no breath. Empty when there is none.
+func next_to_tell() -> Dictionary:
+	if lesson.visible or veil.visible or not world.bink.is_home():
+		return {}
+	var best := {}
+	var rank := 99
+	for l: Dictionary in _queue:
+		if not String(l.id) in ["hello", "grow"] and not "grow" in sim.s.lessons and String(sim.s.lessons_mode) == "teach" and float(sim.s.time) < OPENING:
+			continue
+		if not _timely(l) or not _still_so(l):
+			continue
+		# Vital before background (Rob, 0.0.1.21): what is happening now, what the Next Chime
+		# needs, what brings out something new, and then the rest.
+		var r := 0 if _urgent(l) else (1 if _chime_needs(l) else (2 if unlocks(l) else 3))
+		if String(l.id) == _offer:
+			r = -1
+		if r < rank:
+			rank = r
+			best = l
+	return best
+
+
+## The Keeper asked Bink what she had to tell: she tells it now.
+func tell_next() -> bool:
+	var l := next_to_tell()
+	if l.is_empty():
+		return false
+	_queue.erase(l)
+	_offer = ""
+	offering = false
+	bark.visible = false
+	start_talk(l)
+	return true
 
 
 ## Has the Keeper already done everything this Lesson teaches? Then it needs no telling
@@ -1528,6 +1699,8 @@ static func menu_of(at: String) -> String:
 			return "workbench"
 		"dial":
 			return "movement"
+		"plot", "attach":
+			return "hillside"
 		"prune", "lean":
 			return "shears"
 		"join", "cradle", "bind":
@@ -2082,7 +2255,7 @@ func show_report(r: Dictionary) -> void:
 		t.add_child(para("%d season%s went by." % [r.seasons, "" if r.seasons == 1 else "s"], 320, 15))
 	if r.frost:
 		t.add_child(para("There's a little frost on the branches. I did what I could.", 320, 15))
-	t.add_child(para("Tempo: %s. Away from home it keeps %d%% of its tick rate." % [sim.tp.name, roundi(float(sim.tp.offline) * 100.0)], 320, 15))
+	t.add_child(para("Tempo: %s. While you're away it keeps %d%% of its speed." % [sim.tp.name, roundi(float(sim.tp.offline) * 100.0)], 320, 15))
 	v.add_child(button("Back to it", close_modal))
 
 
@@ -2119,6 +2292,9 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			_queue_page(d.id)
 		"season":
 			say(season_word(d.season, "bark"))
+		"winter_step":
+			year.flash = 1.0
+			toast("Winter has given ground on the Season Clock.", SOFT)
 		"frozen":
 			say("The %s has stopped! Quick, brush it." % sim.bal.branches[d.branch].name)
 		"leaned":
@@ -2126,7 +2302,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 		"streak_held":
 			toast("A slip, but the Wind Streak holds", KeepingPanel.TINTS["Industry"])
 		"season_held":
-			toast("You hold the %s a while longer" % d.season, KeepingPanel.TINTS["Seasons"])
+			toast("This %s runs a quarter longer" % d.season, KeepingPanel.TINTS["Seasons"])
 		"year_offer":
 			toast("Aldous's pages are open: choose the Year Ahead", KeepingPanel.GOLD)
 		"year_picked":
@@ -2138,7 +2314,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 		"card_ran":
 			toast("Punch Card: %s" % d.name, SOFT)
 		"seed_part":
-			toast("The Seed-Works: %s mended, %d of 4" % [d.name, d.n], KeepingPanel.GOLD)
+			toast("The Seed-Works: %s is mended, %d of 4" % [_lower_the(String(d.name)), d.n], KeepingPanel.GOLD)
 			if panel_open == "orchard":
 				_fill_panel()
 		"lean_rank":
@@ -2244,11 +2420,31 @@ func _on_event(kind: String, d: Dictionary) -> void:
 		"tree_grew":
 			toast("The Sapling has grown: the %s" % d.name, OrchardView.GREEN)
 			say("Look out past the glass! %s" % d.text, 7.0)
+		"planted_out":
+			sim.orchard.o.stage_seen = maxi(int(sim.orchard.o.get("stage_seen", 0)), sim.orchard.stage())
+			toast("Planted out: the %s, on %s" % [d.name, sim.orchard.terrace_def(int(d.plot)).name], OrchardView.GREEN)
+			Game.sfx.tune([0, 4, 7, 12], 0.12, 0.4)
+			if int(d.tree) == 0:
+				say(String(sim.orchard.stage_def().text), 7.0)
+		"moved_tree":
+			toast("The %s has moved to %s" % [d.name, sim.orchard.terrace_def(int(d.plot)).name], OrchardView.GREEN)
+			Game.sfx.tune([0, 7], 0.12, 0.35)
+		"attached":
+			toast("%s is attached to the %s" % [d.name, sim.orchard.tree_name(int(d.tree))], OrchardView.GREEN)
+			Game.sfx.tune([0, 7, 12], 0.12, 0.35)
+		"grove_stray":
+			toast("A Stray has budded on the %s: the %s" % [d.where, d.name], STRAY)
+			if panel_open == "hillside":
+				_fill_panel.call_deferred()
+		"grove_grown":
+			toast("The %s on the %s is fully grown." % [d.name, d.where], STRAY)
+			if panel_open == "hillside":
+				_fill_panel.call_deferred()
 		"grafted":
 			if d.kind == "hybrid":
 				toast(hybrid_note(d), OrchardView.BUD)
 			else:
-				toast("The join holds: %s a little stronger" % " and ".join(d.names), OrchardView.GREEN)
+				toast("The join holds: %s, each a little stronger" % " and ".join(d.names), OrchardView.GREEN)
 		"dressed", "decorated":
 			if panel_open == "hillside":
 				_fill_panel.call_deferred()
@@ -2317,6 +2513,11 @@ func advance(dt: float) -> void:
 	watch.b = sim.s.craft / sim.craft_needed()
 	year.season = int(sim.s.season)
 	year.a = sim.s.season_t / sim.season_len()
+	if _faces_set:
+		year.faces = sim.season_faces()
+	else:
+		_faces_set = true
+		year.set_faces(sim.season_faces())
 	for y: String in res:
 		# The words are only rebuilt when the whole number has changed.
 		var whole := floorf(sim.s["yield"][y])
@@ -2403,7 +2604,8 @@ func _clear_spot(want: Vector2, size: Vector2) -> Vector2:
 	spots.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(want) < b.distance_squared_to(want))
 	for at in spots:
 		if is_clear.call(at):
-			if _spot == Vector2.INF or not is_clear.call(_spot) or _spot.distance_to(want) > at.distance_to(want) + 60.0:
+			# (The spot kept from a shorter line may not hold a taller one whole.)
+			if _spot == Vector2.INF or _spot.x > room.x or _spot.y > room.y or not is_clear.call(_spot) or _spot.distance_to(want) > at.distance_to(want) + 60.0:
 				_spot = at
 			return _spot
 	# Nowhere is clear (a small window at a large UI scale): where it covers the least.
@@ -2558,7 +2760,7 @@ func refresh() -> void:
 	harvest.refresh()
 	_medal("workbench", sim.s.total.blossoms > 0.0, ready_n)
 	_medal("board", sim.hands.board_open(), Board.ready_count(sim))
-	_medal("town", sim.town.market_open() or sim.valley.view_open(), sim.valley.ready_count())
+	_medal("town", (sim.town.market_open() or sim.valley.view_open()) and (sim.met("marrow") or sim.pace.off), sim.valley.ready_count())
 	_medal("movement", int(sim.s.level) > 1, int(sim.s.jewels))
 	var boxes := 0
 	for t: String in sim.s.boxes:
@@ -2607,7 +2809,7 @@ const MEDAL_LESSON := {"almanac": "almanac", "board": "board", "movement": "jewe
 
 ## The Lesson that introduces a thing on the screen that is not a menu. It stays out of sight
 ## until Bink has told of it, like the menus above (Rob, 0.0.1.17: still not quite in step).
-const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box"}
+const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach"}
 
 
 ## Has Bink told of this thing yet (or is she telling of it now)? Always yes with Lessons skipped.
@@ -2922,6 +3124,17 @@ func _resolve(at: String) -> Dictionary:
 			if world.cam.is_position_behind(b_at):
 				return {}
 			return {"shape": {"c": world.cam.unproject_position(b_at), "r": maxf(30.0, _pixel_radius(b_at, 0.3) + 8.0)}}
+		"seedworks":
+			# The brass cradle in the crown of the Brass Apple.
+			if keeping_view == null or not keeping_view.shown():
+				return {"gone": true}
+			if world.town_view or world.hill_view:
+				toggle_panel("")
+				return {}
+			var cp := keeping_view.cradle_pos()
+			if world.cam.is_position_behind(cp):
+				return {}
+			return {"shape": {"c": world.cam.unproject_position(cp), "r": maxf(34.0, _pixel_radius(cp, keeping_view.cradle_radius()) + 8.0)}}
 		"hatch":
 			if world.town_view or world.hill_view or world.cam.is_position_behind(world.hatch_pos):
 				return {}
@@ -3063,6 +3276,24 @@ func _resolve(at: String) -> Dictionary:
 							return _ctl(targets["dress"]) if targets.has("dress") else {"shape": {"c": c, "r": 34.0}}
 						return {"shape": {"c": c, "r": maxf(30.0, _pixel_radius(hs.spots[i], 0.55) + 6.0)}}
 			return {}
+		"plot":
+			# The button once a plot is chosen, else a free plot in plain sight.
+			if not world.hill_view:
+				return _resolve("medal:hillside")
+			if targets.has("plant") and is_instance_valid(targets["plant"]):
+				return _ctl(targets["plant"])
+			var hp := world.hillside.plots
+			for i: int in [4, 3, 5, 1, 0, 2, 6, 8]:
+				if not sim.orchard.plot_free(i) or world.cam.is_position_behind(hp[i]):
+					continue
+				var c := world.cam.unproject_position(hp[i])
+				if get_viewport().get_visible_rect().grow(-40.0).has_point(c) and c.x < panel.position.x - 60.0:
+					return {"shape": {"c": c, "r": maxf(40.0, _pixel_radius(hp[i], 1.6))}}
+			return {}
+		"attach":
+			if not world.hill_view:
+				return _resolve("medal:hillside")
+			return _ctl(targets["attach"]) if targets.has("attach") and is_instance_valid(targets["attach"]) else {}
 		"harvest":
 			if not harvest or not harvest.visible:
 				return {"gone": true}

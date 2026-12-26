@@ -7,6 +7,7 @@ extends "res://tests/smoke.gd"
 ## --away=22 [--hours=8]: at minute 22 the orchard is closed and opened again 8 hours later, and
 ## the Lessons told in the ten minutes after that are counted.
 ## --hasty: the keeper buys everything the moment it can be paid for, ahead of Bink.
+## --ignore: the keeper never clicks Bink when she says she has something to tell.
 
 const LATE := 360.0          ## seconds of play a Lesson may wait after its turn before it is named (two of Rob's one to three minute breaths)
 const RING_WAIT := 90        ## frames a ring has to appear in
@@ -17,6 +18,8 @@ var moment := {}             ## Lesson id -> when its count was first reached, w
 var shown := {}              ## menu -> when its medallion first showed
 var last_chime := ""
 var hasty := false
+var ignores := false         ## --ignore: the keeper never clicks Bink when she has something to tell
+var asked_from := -1.0       ## when Bink began waiting to be asked
 var looked_from := -1.0      ## when the keeper began looking over a newly told menu
 var back_at := -1.0          ## when the orchard was opened again after a time away
 var since_back := 0
@@ -51,6 +54,8 @@ func _play() -> void:
 	var hud: Hud = main.hud
 	sim.rng.seed = 1
 	hud.lesson_gap /= speed      # it is counted in real seconds
+	Hud.offer_wait_mul = 1.0 / speed   # and so is how long Bink waits to be asked
+	ignores = Game.args.has("ignore")
 	Engine.time_scale = speed
 	sim.event.connect(_heard)
 	var end := float(Game.args.get("minutes", "90")) * 60.0
@@ -233,10 +238,24 @@ func _do(hud: Hud, id: String) -> void:
 
 ## An attentive keeper. Leaves alone every menu Bink has not told of.
 func _keep(sim: Sim, hud: Hud) -> void:
+	# When Bink says she has something to tell, the keeper clicks her after a little while
+	# (0.0.1.22). With --ignore they never do, and she tells it herself.
+	if hud.offering and not ignores:
+		if asked_from < 0.0:
+			asked_from = float(sim.s.time)
+		elif float(sim.s.time) - asked_from > 20.0:
+			asked_from = -1.0
+			hud.tell_next()
+	else:
+		asked_from = -1.0
 	_too_soon(hud, String(BinkHints.pick(sim, Game.text.get("bink_hints", {}), "").get("text", "")), "a hint")
 	var hd := sim.hands
 	# A menu Bink has just told of is looked over for half a minute and then shut, as a
 	# player would: no talk begins while it is open.
+	# A menu is also shut when the notice says Bink is waiting (0.0.1.22: no passive Lesson
+	# begins while one is open).
+	if hud.panel_open != "" and hud._offer_noted and not hud.lesson.visible:
+		hud.toggle_panel("")
 	if hud._exploring != "" and hud.panel_open == hud._exploring and not hud.lesson.visible:
 		if looked_from < 0.0:
 			looked_from = float(sim.s.time)

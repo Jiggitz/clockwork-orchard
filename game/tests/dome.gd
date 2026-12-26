@@ -73,6 +73,16 @@ func _spy(page: String) -> void:
 	world.town_dist = world._town_dist_goal
 
 
+## One of the townsfolk, held in mid-stride and seen from in front and a little to one side.
+func _walker(k: int) -> void:
+	var w: Dictionary = world.town._walkers[k]
+	w.speed = 0.0
+	w.t = 0.5
+	var mid: Vector2 = ((w.path[0] as Vector2) + (w.path[1] as Vector2)) * 0.5
+	var way: Vector2 = (w.path[1] as Vector2) - (w.path[0] as Vector2)
+	_photo(world.town.at(mid.x, mid.y) + Vector3(0, 0.95, 0), 2.6, atan2(way.x, way.y) + 0.5, 0.1)
+
+
 func _dusk(d: float) -> void:
 	world.dusk_goal = d
 	world.dusk = d
@@ -92,6 +102,7 @@ func _ready() -> void:
 	var sim: Sim = Game.sim
 	var hud: Hud = main.hud
 	sim.s.lessons_mode = "skip"
+	Hud.briefs = false
 	for l: Dictionary in Game.text.lessons:
 		if not l.id in sim.s.lessons:
 			sim.s.lessons.append(l.id)
@@ -191,6 +202,41 @@ func _ready() -> void:
 			_season("summer"); _dusk(0.0); _town(); _spy("days"),
 		"spy-market": func() -> void:
 			_season("summer"); _dusk(0.0); _town(); _spy("market"),
+		"mill-0": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); _photo(world.town.at(-12, 2) + Vector3(0, 3.0, 0), 13.0, 0.3, 0.35),
+		"mill-1": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); _photo(world.town.at(-12, 2) + Vector3(0, 3.0, 0), 13.0, 1.9, 0.35),
+		"mill-2": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); _photo(world.town.at(-12, 2) + Vector3(0, 3.0, 0), 13.0, 3.5, 0.35),
+		"mill-3": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); _photo(world.town.at(-12, 2) + Vector3(0, 3.0, 0), 13.0, 5.1, 0.35),
+		"walker-0": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); _walker(0),
+		"walker-1": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); _walker(1),
+		"walker-2": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); _walker(2),
+		"walker-3": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); _walker(3),
+		"walker-4": func() -> void:
+			_season("summer"); _dusk(0.8); _town(); _walker(4),
+		"roads": func() -> void:
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(-10.0, 0.0, -30.0), 120.0, 0.57, 0.75),
+		"roads-2": func() -> void:
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(-10.0, 0.0, -30.0), 120.0, 3.7, 0.55),
+		"bridge": func() -> void:
+			var c: Vector2 = world.roads.crossings[0].at
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(c.x, world.height(c.x, c.y) + 2.0, c.y), 16.0, float(Game.args.get("yaw", 1.0)), 0.3),
+		"bridge-2": func() -> void:
+			var c: Vector2 = world.roads.crossings[1].at
+			_season("autumn"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(c.x, world.height(c.x, c.y) + 2.0, c.y), 22.0, 4.0, 0.25),
+		"road-near": func() -> void:
+			var c: Vector2 = world.roads.lines[1][12]
+			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(c.x, world.height(c.x, c.y) + 1.0, c.y), 9.0, 2.0, 0.3),
+		"pan-in": func() -> void:
+			_season("summer"); _dusk(0.0); _inside(0.6, 0.25, 1.0); world.pan(Vector2(-1400, 600)); world._pan = world._pan_goal,
+		"pan-town": func() -> void:
+			_season("summer"); _dusk(0.0); _town(); _spy("market"); world.pan(Vector2(900, -500)); world._pan = world._pan_goal,
 		# The valley, thawed to the mountains.
 		"vale-wide": func() -> void:
 			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(0.0, 8.0, 0.0), 72.0, 0.57, 0.26),

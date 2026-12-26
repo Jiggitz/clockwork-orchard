@@ -10,6 +10,8 @@ const TEAL := Color(0.45, 0.95, 0.85)
 var sim: Sim
 var world: World
 var _seed: Node3D          ## the cradle and all that turns in it
+var _stem: MeshInstance3D  ## the stem under it, down to the top of the Trunk
+var hud: Hud               ## set by main: whether Bink has told of the Seed-Works yet
 var _rings: Array[Node3D] = []
 var _lamps: Array[MeshInstance3D] = []
 var _pip: MeshInstance3D
@@ -35,11 +37,19 @@ func setup(s: Sim, w: World) -> void:
 		var a := TAU * i / 3.0 + 0.5
 		var out := Vector3(cos(a), 0, sin(a))
 		Meshes.tube_into(st, [out * 0.03 + Vector3(0, -0.42, 0), out * 0.20 + Vector3(0, -0.22, 0), out * 0.27 + Vector3(0, -0.02, 0), out * 0.23 + Vector3(0, 0.12, 0)], 0.022, 8)
-	# A slim stem lifts it clear of the boughs.
-	Meshes.tube_into(st, [Vector3(0, -1.25, 0), Vector3(0.03, -0.8, 0.02), Vector3(0, -0.4, 0)], 0.035, 8)
 	Meshes.lathe_into(st, [Vector2(0.0, -0.46), Vector2(0.07, -0.44), Vector2(0.05, -0.38), Vector2(0.0, -0.36)], Transform3D.IDENTITY, 12)
 	Meshes.lathe_into(st, [Vector2(0.0, -0.13), Vector2(0.12, -0.12), Vector2(0.21, -0.06), Vector2(0.25, 0.02), Vector2(0.235, 0.03), Vector2(0.19, -0.035), Vector2(0.0, -0.09)], Transform3D.IDENTITY, 32)
 	_add(_seed, st.commit(), dark)
+	# A slim stem carries it, all the way down to the top of the Trunk however tall the
+	# crown has grown. (It was a fixed length and stopped short in the air on a tall tree.)
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.03
+	cyl.bottom_radius = 0.045
+	cyl.height = 1.0
+	cyl.radial_segments = 10
+	cyl.rings = 1
+	_stem = _add(world.tree, cyl, dark)
+	_stem.visible = false
 	# Two gimbal rings that turn about the seed, like an orrery.
 	for i in 2:
 		var ring := Node3D.new()
@@ -107,7 +117,8 @@ func _process(dt: float) -> void:
 	_t += dt
 	var kp := sim.keeping
 	var tree := world.tree
-	_seed.visible = bool(kp.k.seed_found)
+	_seed.visible = shown()
+	_stem.visible = _seed.visible
 	if _seed.visible:
 		var sz := lerpf(0.7, 1.25, tree.trunk_shown)
 		# It crowns the tree: just above the highest bough, on a stem that runs down into the leaves.
@@ -120,6 +131,11 @@ func _process(dt: float) -> void:
 		_top = lerpf(_top, top, minf(1.0, dt * 2.0)) if _top > 0.0 else top
 		_seed.position = Vector3(tree.fork.x, _top + 0.75 * sz, tree.fork.z)
 		_seed.scale = Vector3(sz, sz, sz) * 1.9
+		# The stem: from inside the top of the Trunk up into the foot of the cradle.
+		var foot := _seed.position.y - 0.40 * sz * 1.9
+		var root_y := minf(tree.fork.y - 0.25, foot - 0.1)
+		_stem.position = Vector3(tree.fork.x, (foot + root_y) * 0.5, tree.fork.z)
+		_stem.scale = Vector3(sz * 1.9, foot - root_y, sz * 1.9)
 		var n := float(kp.k.seed_parts.size())
 		for i in _rings.size():
 			_rings[i].rotation = Vector3(_t * (0.25 + 0.2 * i) * (0.3 + 0.25 * n), _t * 0.4 * (1.0 if i == 0 else -1.0) * (0.3 + 0.25 * n), 0.6 * i)
@@ -145,9 +161,24 @@ func _process(dt: float) -> void:
 			_spin.rotation.y = _t * 0.9
 
 
+## Is the cradle up in the crown for the Keeper to see? Found, and with Lessons on not until
+## Bink's Lesson about it begins (Rob, 0.0.1.21), so it never turns up unexplained.
+func shown() -> bool:
+	return sim != null and bool(sim.keeping.k.seed_found) and (not is_instance_valid(hud) or hud.told_of("seedworks"))
+
+
+## Where the cradle's bowl is, and how big, for a click or Bink's ring.
+func cradle_pos() -> Vector3:
+	return _seed.global_position + Vector3(0, 0.1 * _seed.scale.y, 0)
+
+
+func cradle_radius() -> float:
+	return 0.34 * _seed.scale.x
+
+
 ## The seed-works and the emblem hang on the tree, which outlives this view.
 func _exit_tree() -> void:
-	for n: Node3D in [_seed, _emblem]:
+	for n: Node3D in [_seed, _stem, _emblem]:
 		if is_instance_valid(n):
 			n.queue_free()
 

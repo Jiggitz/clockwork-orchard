@@ -88,6 +88,7 @@ func _dress(s: Sim) -> void:
 	s.orchard.o.planted = true
 	for h: Dictionary in s.orchard.cfg.hybrids:
 		s.orchard.o.hybrids.append(h.id)
+	s.orchard._add_tree(int(s.orchard.cfg.old_plot), 0)
 	s.s.lessons.append("marrow")
 	var v: Dictionary = s.valley.way.v
 	v.lamps = s.valley.way.lamp_count()
