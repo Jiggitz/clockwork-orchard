@@ -290,6 +290,24 @@
       ]
     },
     {
+      "id": "planting", "title": "Planting out", "who": "bink", "teach": true, "stat": "pot_ready", "target": 1,
+      "brief": [ { "mood": "happy", "text": "The Sapling has outgrown its pot, {name}. Open the Hillside and choose a plot to plant it in.", "look": "medal:hillside" } ],
+      "lines": [
+        { "mood": "happy", "text": "Look at the Sapling, {name}. Its roots are coming over the side of the pot! It's ready to go out on the hill.", "do": [ { "at": "medal:hillside", "until": "panel:hillside", "hint": "Open the Hillside" } ] },
+        { "mood": "neutral", "text": "Where it goes is up to you. The top terrace is sheltered, the middle one is sunny, and the lowest is well watered. Choose a ringed plot and plant the Sapling there.", "do": [ { "at": "plot", "stat": "trees_out", "more": 1, "hint": "Choose a plot and plant the Sapling" } ] },
+        { "mood": "happy", "text": "There! Aldous's hill has a tree on it again. You may move a tree once after every Prune, and I'll start a new sprig in the pot while there's room for more.", "look": "medal:hillside" }
+      ]
+    },
+    {
+      "id": "attach", "now": true, "title": "Strays in the orchard", "who": "bink", "teach": true, "stat": "attach_ready", "target": 1,
+      "brief": [ { "mood": "happy", "text": "A tree on the hillside can carry one of your hybrids, {name}, and grow a Stray of its own. Open the Hillside and attach one.", "look": "medal:hillside" } ],
+      "lines": [
+        { "mood": "neutral", "text": "That tree came from a sprig of the Brass Apple, so I have a theory. Give it one of your hybrids, and it might grow a Stray of its own.", "do": [ { "at": "medal:hillside", "until": "panel:hillside", "hint": "Open the Hillside" } ] },
+        { "mood": "neutral", "text": "A hybrid attached out here stays for good and stops helping the Brass Apple. If you want its help on the Brass Apple again, join the same pair at the Grafting Bench.", "do": [ { "at": "attach", "stat": "orchard:attached", "more": 1, "hint": "Attach a hybrid to the tree" } ] },
+        { "mood": "happy", "text": "Now we wait for a bud. It takes half a Year to grow, and the shears never touch it. Each Prune of the Brass Apple makes room for one more Stray out here.", "look": "medal:hillside" }
+      ]
+    },
+    {
       "id": "lean", "now": true, "title": "The Leaning", "who": "bink", "teach": true, "stat": "lean_open", "target": 1,
       "brief": [ { "mood": "happy", "text": "The tree has started to lean, {name}. Open the shears and choose its Leaning: Industry, Seasons or Warmth.", "look": "medal:shears" } ],
       "lines": [
@@ -443,6 +461,26 @@
   },
   "people": { "bink": "Bink", "marrow": "Marrow", "ottilie": "Ottilie Vane" },
   "lesson_known": ["You worked that out before I could explain it, {name}. Nicely done!", "I was about to show you that, {name}, and you've already done it!", "You're a step ahead of me, {name}. I'll save my breath for the next thing."],
+  "orchard_trees": {
+    "ready": "The Sapling is ready to leave its pot. Click a ringed plot, or its button below, to choose where it goes.",
+    "soon": "The Sapling is almost ready to leave its pot.",
+    "hybrids": "The Graft Sapling can be planted out here once you have found %d hybrids. You have found %d.",
+    "rooting": "A new sprig is rooting in the pot. It can be planted out after %s.",
+    "moving": "Click a ringed plot, or its button below, to choose a new place for the %s. Its hybrid and its Stray go with it.",
+    "move_tip": "A tree can be moved once after each Prune, for free.",
+    "frozen": "The ground here is still frozen hard. Nothing can be planted in it yet.",
+    "no_strays": "Once you have met your first Stray, you can attach a hybrid to a tree out here.",
+    "attach": "Choose a hybrid to attach. It stays on this tree for good, and grows a Stray here in place of helping the Brass Apple.",
+    "none_free": "Every hybrid you have found is bound to the Brass Apple or already out here.",
+    "grows": "Grows the %s.",
+    "grows_new": "Grows a Stray you have not met yet.",
+    "sure": "It stays here for good. To have it on the Brass Apple again, join the same pair at the Grafting Bench.",
+    "wait_turn": "Its Stray waits its turn. The orchard grows one new Stray at a time.",
+    "wait_prune": "Its Stray will bud after the next Prune.",
+    "wait_year": "Its Stray will bud when the new Year begins.",
+    "growing": "The %s is still growing: %d%%. It does nothing until it is fully grown.",
+    "book": "A hybrid attached to a tree on the hillside grows a Stray there. A Prune leaves them alone."
+  },
   "bink_idle": ["Tick, tick, tick. Nice.", "I can smell honey. Honey and warm apple. Nobody's cooking, are they? What a pity.", "I like it when the leaves do that.", "You're good at this, you know.", "Did you hear something under the floor? No. Me neither.", "If you listen very closely, the tree hums in B flat. Ottilie said A. Ottilie was wrong.", "My whiskers are brass. Did you know? Don't tell anyone. It's a whole thing.", "I counted the panes in the glasshouse. Three hundred and twelve. Then I lost count and started again.", "Sun on the glass. Warm floor. This is the best spot in the valley.", "I tried to catch my own tail once. It's wound on a spring. It caught me.", "Ottilie hummed when she worked. You don't. That's all right. I'll hum for both of us.", "The little gears are my favorite. They have to turn twice as fast just to keep up. I know the feeling.", "Do you ever think the tree is listening? I do. I'm careful what I say near the roots.", "If you hear scratching at night, that's me. Probably.", "Someone has to keep an eye on things. I keep two. They glow, so it's easier.", "I'm not napping. I'm conserving my mainspring.", {"text": "Look how much it's grown, {name}. It was all bare wire when you came.", "if": "rings:sap_tap>=10"}, {"text": "Blossoms make my nose itch. Glass pollen. It tinkles when I sneeze.", "if": "rings:bloom>=1"}, {"text": "The gray stepped back a little today. I saw it. It doesn't like the ticking.", "if": "thaw>=1"}, {"text": "The valley smells different now. Like rain that remembers being rain.", "if": "thaw>=2"}, {"text": "Marrow's bees fly in figure eights around the Trunk. He says it's a dance. I say it's showing off.", "if": "marrow"}, {"text": "Something walked on the roof again. I stayed very still. Cats are good at that. Clockwork cats are better.", "if": "hands:visitors>=1"}, {"text": "Three toes. Why does it always have to be three toes?", "if": "hands:visitors>=2"}, {"text": "The hatch was warm this morning. Hatches shouldn't be warm.", "if": "thaw>=1"}, "Ottilie used to wind my key every morning. Now I do it myself. It's harder to reach than you'd think.", {"text": "The little tree on the hill waves at me. I wave back. Don't laugh.", "if": "sapling"}, {"text": "Pruning day makes me sad and happy at once. Like the end of a good song.", "if": "prunes>=1"}, {"text": "Hollowmere has a bakery. I can't eat. I go and smell it anyway.", "if": "mended:bakehouse"}, {"text": "I used to sit here and wait for Ottilie to come back. Now I sit here and wait for you to look up. You always do.", "if": "seasons_seen>=4"}, {"text": "I counted the rings in the Stray's bark last night. Then I counted them again. I'm not going to tell you the number.", "if": "strays:found>=1"}, {"text": "The Strays don't tick. Everything else on this tree ticks. I keep listening anyway.", "if": "strays:found>=2"}, {"text": "Ottilie drew every bolt on this tree. So why does the Trunk have four Knots that she never drew?", "if": "strays:found>=1"}],
   "bink_chat": {
     "tell": "What did you want to tell me?",
@@ -516,6 +554,8 @@
     "cards": ["The card reader has an empty slot. Set a Punch Card in it at the Workbench, and that's one job you'll never need to think about again."],
     "knot": ["There's an open Knot in the Trunk, and it's waiting for you. Choose a Stray for it in the Stray Book."],
     "sapling": ["Something is ready at the Graft Sapling. Go and have a look."],
+    "plant": ["The Sapling has outgrown its pot, {name}. Open the Hillside and choose a plot for it."],
+    "attach": ["One of your orchard trees has no hybrid attached. Open the Hillside and attach one, and we'll see what comes of it."],
     "forks": ["One of the branches is ready to fork. Open its card and choose which way it grows."],
     "keepsake": ["There's a new keepsake on the shelf by the Workbench. Click it, and I'll tell you where it came from."],
     "story_new": ["I've filed something new in the Almanac, under Story. Come and read it with me."],

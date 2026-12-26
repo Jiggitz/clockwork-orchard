@@ -544,7 +544,7 @@ func bind_slots() -> int:
 func _first_binding() -> void:
 	k.bound = []
 	for id: String in sim.orchard.o.hybrids:
-		if k.bound.size() < bind_slots():
+		if k.bound.size() < bind_slots() and sim.orchard.hybrid_free(id):
 			k.bound.append(id)
 
 
@@ -558,7 +558,7 @@ func can_rebind() -> bool:
 
 
 func toggle_bound(id: String) -> bool:
-	if not can_rebind() or not id in sim.orchard.o.hybrids:
+	if not can_rebind() or not id in sim.orchard.o.hybrids or not sim.orchard.hybrid_free(id):
 		return false
 	if id in k.bound:
 		k.bound.erase(id)

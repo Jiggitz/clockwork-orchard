@@ -91,7 +91,8 @@ func grow(k: Dictionary, dt: float, speed := 1.0) -> bool:
 ## A Knot opens only for a Stray that could fill it: every one in the Book, and the one new
 ## Stray this Prune has earned.
 func knots_most() -> int:
-	return st.book.size() + (1 if int(st.found) < new_allowed() else 0)
+	# (st.found, not the Book's size: a kind first met in the orchard opens no Knot here.)
+	return int(st.found) + (1 if int(st.found) < new_allowed() else 0)
 
 
 func open() -> bool:
@@ -110,7 +111,16 @@ func grown(id: String) -> bool:
 	for k: Dictionary in st.knots:
 		if k.id == id and float(k.grown) >= 1.0:
 			return true
-	return false
+	return sim.grove != null and sim.grove.grown(id)
+
+
+## A Stray that grew in the orchard is written into the Book too. True if it is a new page.
+func note_found(id: String) -> bool:
+	if id in st.book:
+		return false
+	st.book.append(id)
+	st.ready.erase(id)
+	return true
 
 
 ## Strays in the Book that are not on the tree now, for an empty Knot.
@@ -345,6 +355,8 @@ func fx() -> Dictionary:
 		var f: Dictionary = kind(k.id).get("fx", {})
 		for s: String in f:
 			out[s] = float(out.get(s, 1.0)) * float(f[s])
+	if sim.grove:
+		sim.grove.add_fx(out)
 	for s: String in out:
 		out[s] = clampf(float(out[s]), float(cfg.floor), float(cfg.cap))
 	return out
@@ -360,22 +372,31 @@ func rain_mul() -> float:
 	return float(cfg.rain_longer) if grown("rainglass_pear") else 1.0
 
 
-## Autumn: every full-grown Stray bears its fruit, into Bink's Satchel.
+## Autumn: every full-grown Stray bears its fruit, into Bink's Satchel. `only` is one Knot.
 func _bear(only := -1) -> void:
-	var got: Array = []
+	var from: Array = []
 	for i in st.knots.size():
 		var k: Dictionary = st.knots[i]
-		if k.id == "" or float(k.grown) < 1.0 or (only >= 0 and i != only):
-			continue
-		var id: String = k.id
+		if k.id != "" and float(k.grown) >= 1.0 and (only < 0 or i == only):
+			from.append([String(k.id), 0])
+	if only < 0 and sim.grove:
+		from.append_array(sim.grove.bearing())
+	bear_from(from)
+
+
+## Fruit from these Strays: each is [its kind, how many more than usual it bears].
+func bear_from(from: Array) -> void:
+	var got: Array = []
+	for b: Array in from:
+		var id: String = b[0]
 		if id == "harlequin_apple":
 			# Its fruit comes as any kind the Book holds.
 			var pool: Array = st.book.filter(func(o: String) -> bool: return kind(o).has("fruit"))
-			for j in int(cfg.harlequin_bears):
+			for j in int(cfg.harlequin_bears) + int(b[1]):
 				if not pool.is_empty():
 					got.append(pool[(_roll() + j) % pool.size()])
 		elif kind(id).has("fruit"):
-			for j in int(cfg.bears):
+			for j in int(cfg.bears) + int(b[1]):
 				got.append(id)
 	var kept := 0
 	for id: String in got:

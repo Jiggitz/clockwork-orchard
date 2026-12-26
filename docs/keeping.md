@@ -14,7 +14,7 @@ under `keeping`). Panels: `keeping_panel.gd`. On the tree: `keeping_view.gd`.
 
 Each has a Bink's Lesson with a gift (`text.json`: lean, year, seedworks, cards, binding,
 heartseed). Checks: `--test --from_orchard --only=keeping`. Pictures:
-`--shot=out.png --keeping=Industry,2[,heart]`, with `--look=x,y,z,dist` for a close view.
+`--shot=out.png --keeping=Industry,2[,heart]`, with `--lookat=x,y,z,dist` for a close view.
 
 Still to come: the Cradle may later ask for the mended Mill (`sim.valley.mended("mill")`),
 and Act II begins where the Heartseed lesson ends.

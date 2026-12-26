@@ -92,6 +92,10 @@ var _drift := 0.0
 var _petal_share := 1.0
 var rain_level := 2              ## the Rain setting, 0 to 2, for SkiesView, which owns the rain
 var close_up := Vector3.ZERO      ## screenshots: a camera offset from Bink, or zero
+var roof_look := Vector3.ZERO   ## a place on the roof to look up at for a moment: the Night Visitor arriving
+var _roof_k := 0.0
+var _roof_at := Vector3.ZERO
+var _roof_fov := 42.0
 var at_desk := false            ## look at the Ledger on Ottilie's workbench
 var _desk := 0.0
 var _yaw_v := 0.0
@@ -1223,7 +1227,7 @@ func catch_at(i: int, by_hand := true) -> void:
 func catcher_take(i: int) -> void:
 	var f: Dictionary = falling[i]
 	falling.remove_at(i)
-	catcher.take(f.node, f.golden)
+	catcher.take(f.node, f.golden, f.v)
 
 
 func _advance_fruit(dt: float) -> void:
@@ -1361,6 +1365,7 @@ func settle(s: Sim) -> void:
 	show_ring("")
 	at_desk = false
 	hill_view = false
+	roof_look = Vector3.ZERO
 	town_view = false
 	_sweep = 0.0
 	if not drifting and _drift <= 0.0:
@@ -1601,6 +1606,12 @@ static func menu_side() -> float:
 	return atan2(13.0, 42.0)
 
 
+## The plain view of the room: not at the Ledger, out on the hill, in town, in a photograph
+## or behind the menu.
+func plain_view() -> bool:
+	return not (at_desk or hill_view or town_view or photo or drifting or _sweep > 0.0 or _drift > 0.0)
+
+
 func _advance_cam(dt: float) -> void:
 	_size = lerpf(_size, tree.size(), 1.0 - exp(-dt * 0.9))
 	# The camera turns only when the player turns it: no glide after a drag, no sway.
@@ -1700,6 +1711,18 @@ func _advance_cam(dt: float) -> void:
 	target += _pan
 	if view == 0 and _pan != Vector3.ZERO:
 		pos.y = maxf(pos.y, 0.5)
+	# A look up at the roof: the camera stays where it is, turns up to the place and draws it near.
+	if roof_look != Vector3.ZERO:
+		if _roof_k <= 0.0:
+			_roof_fov = cam.fov
+		_roof_at = roof_look
+	_roof_k = move_toward(_roof_k, 1.0 if roof_look != Vector3.ZERO else 0.0, dt / 0.9)
+	if _roof_k > 0.0:
+		var rk := smoothstep(0.0, 1.0, _roof_k)
+		target = target.lerp(_roof_at, rk)
+		# Near enough that what stands there fills near half the height of the view.
+		var near := rad_to_deg(2.0 * atan(3.4 / maxf(1.0, pos.distance_to(_roof_at))))
+		cam.fov = lerpf(_roof_fov, clampf(near, 6.0, _roof_fov), rk)
 	if photo:
 		target = photo_target
 		pos = target + Vector3(sin(photo_yaw) * cos(photo_pitch), sin(photo_pitch), cos(photo_yaw) * cos(photo_pitch)) * photo_dist
