@@ -59,12 +59,13 @@ func find(text: String, root: Node) -> Button:
 ## Clicks through one step of whatever is being said or shown.
 ## Hears out every talk that is waiting, as a player does: a Lesson that brings out a menu
 ## takes its turn now (0.0.1.18), and no talk begins while a newly told menu is still open.
-func hear_out(most := 120) -> int:
+func hear_out(most := 300) -> int:
 	var hud: Hud = main.hud
 	var n := 0
 	while (hud.lesson.visible or hud.veil.visible or not hud._queue.is_empty()) and n < most:
 		n += 1
-		if not hud.lesson.visible and hud._exploring != "" and hud.panel_open == hud._exploring:
+		# (No passive Lesson begins while a menu is open: shut it, as a player does when done.)
+		if not hud.lesson.visible and hud.panel_open != "":
 			hud.toggle_panel("")
 		await step()
 		await wait(0.1)
@@ -2662,17 +2663,19 @@ func _run() -> void:
 	for y: String in Sim.YIELDS:
 		sim.gain(y, 4000.0)
 	var guard := 0
-	while (hud.lesson.visible or hud.veil.visible or not hud._queue.is_empty()) and guard < 200:
+	while (hud.lesson.visible or hud.veil.visible or not hud._queue.is_empty()) and guard < 400:
 		guard += 1
-		if guard > 190:
+		if guard > 390:
 			print("      (stuck: %s, step %s, veil %s, more %s, panel %s)" % [hud._talk.get("id", ""), hud._step, hud.veil.visible, hud.lesson_more.visible, hud.panel_open])
 		# A menu Bink has just told of holds the next talk back while it is open: shut it,
 		# as a player does when they have looked it over.
-		if not hud.lesson.visible and hud._exploring != "" and hud.panel_open == hud._exploring:
+		# (0.0.1.22: any open menu holds a passive Lesson back, and there is a short beat
+		# after it is shut.)
+		if not hud.lesson.visible and hud.panel_open != "":
 			hud.toggle_panel("")
 		await step()
 		await wait(0.1)
-	check("all waiting lessons and pages clear (%d steps)" % guard, guard < 200)
+	check("all waiting lessons and pages clear (%d steps)" % guard, guard < 400)
 	# Talk to Marrow with the mouse, from his first words to his Favor.
 	hud.toggle_panel("")
 	sim.s.answers.erase("marrow")
