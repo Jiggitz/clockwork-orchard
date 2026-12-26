@@ -158,7 +158,7 @@ func _process(dt: float) -> void:
 		var sz := lerpf(1.0, 1.9, tree.trunk_shown)
 		_emblem.scale = Vector3(sz, sz, sz)
 		if _emblem_of == "Industry" and is_instance_valid(_spin):
-			_spin.rotation.y = _t * 0.9
+			_spin.rotation.z = -_t * 0.9      # clockwise from the front, about its own axle
 
 
 ## Is the cradle up in the crown for the Keeper to see? Found, and with Lessons on not until
@@ -183,6 +183,11 @@ func _exit_tree() -> void:
 			n.queue_free()
 
 
+## A curled bracket reaches out from the trunk, and the emblem hangs from its hook.
+func _hook(to_trunk: Vector3, brass: Material) -> void:
+	_add(_emblem, Meshes.tube([to_trunk * 0.34 + Vector3(0, 0.22, 0), to_trunk * 0.18 + Vector3(0, 0.34, 0), Vector3(0, 0.3, 0), Vector3(0, 0.2, 0)], 0.014, 6), brass)
+
+
 ## Industry: a small flywheel. Seasons: a wreath of four leaves, one for each season.
 ## Warmth: a little lit lantern.
 func _make_emblem(id: String) -> void:
@@ -197,18 +202,25 @@ func _make_emblem(id: String) -> void:
 	var side := Vector3(-ClockTree.FRONT.z, 0, ClockTree.FRONT.x)
 	_emblem.basis = ClockTree._facing(ClockTree.FRONT)
 	var brass := ClockTree.metal(ClockTree.BRASS, 0.24, 0.3)
-	# A curled bracket reaches out from the trunk, and the emblem hangs from its hook.
 	var to_trunk := -(_emblem.basis.inverse() * side)
-	_add(_emblem, Meshes.tube([to_trunk * 0.34 + Vector3(0, 0.22, 0), to_trunk * 0.18 + Vector3(0, 0.34, 0), Vector3(0, 0.3, 0), Vector3(0, 0.2, 0)], 0.014, 6), brass)
 	match id:
 		"Industry":
-			var hold := Node3D.new()
-			hold.rotation.x = PI / 2
-			hold.position.z = 0.03
-			_emblem.add_child(hold)
-			_spin = _add(hold, Meshes.gear(0.15, 12, 0.035, 6), ClockTree.metal(Color(0.95, 0.72, 0.36), 0.2, 0.2))
-			_add(_emblem, Meshes.lathe([Vector2(0.0, -0.02), Vector2(0.03, -0.02), Vector2(0.03, 0.07), Vector2(0.0, 0.08)], 12), brass).rotation.x = PI / 2
+			# The flywheel faces out like the tree's own gears and turns on an axle, held by an
+			# arm and a strut that run into the trunk, so it never hangs in the air (Rob, 0.0.1.22).
+			var z := -0.035
+			var at := -to_trunk * 0.12      # clear of the trunk's own gears
+			var root := to_trunk * 0.5
+			var st := Meshes.begin()
+			Meshes.tube_into(st, [root + Vector3(0, 0.0, z), at + to_trunk * 0.02 + Vector3(0, 0, z)], 0.024, 8)
+			Meshes.tube_into(st, [root + Vector3(0, -0.2, z), to_trunk * 0.3 + Vector3(0, -0.15, z), to_trunk * 0.1 + Vector3(0, -0.02, z)], 0.015, 6)
+			_add(_emblem, st.commit(), brass)
+			var axle := _add(_emblem, Meshes.lathe([Vector2(0.0, -0.07), Vector2(0.04, -0.07), Vector2(0.04, 0.0), Vector2(0.022, 0.0), Vector2(0.022, 0.075), Vector2(0.03, 0.075), Vector2(0.03, 0.09), Vector2(0.0, 0.095)], 12), brass)
+			axle.rotation.x = PI / 2
+			axle.position = at
+			_spin = _add(_emblem, Meshes.gear(0.15, 12, 0.035, 6), ClockTree.metal(Color(0.95, 0.72, 0.36), 0.2, 0.2))
+			_spin.position = at + Vector3(0, 0, 0.04)
 		"Seasons":
+			_hook(to_trunk, brass)
 			var hoop: Array = []
 			for j in 25:
 				var a := TAU * j / 24.0
@@ -226,6 +238,7 @@ func _make_emblem(id: String) -> void:
 				leaf.rotation.z = a - PI / 2
 				leaf.scale = Vector3(0.55, 0.55, 0.55)
 		"Warmth":
+			_hook(to_trunk, brass)
 			var st := Meshes.begin()
 			Meshes.lathe_into(st, [Vector2(0.0, 0.14), Vector2(0.03, 0.13), Vector2(0.075, 0.09), Vector2(0.08, 0.08)], Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.08)), 6)
 			Meshes.lathe_into(st, [Vector2(0.08, -0.08), Vector2(0.075, -0.09), Vector2(0.0, -0.10)], Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.08)), 6)
