@@ -23,7 +23,7 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 
 Windows file version 0.0.1.23. One fix on top of 0.0.1.22, from Rob's playthrough.
 
-- **The brass gear under the oil bulb (Rob: "spinning counter clockwise on the wrong axis"):** it turned end over end, and now spins flat on its own axle.
+- **The brass gear under the oil bulb (Rob: "spinning counter clockwise on the wrong axis", "not attached to the tree either"):** it turned end over end and floated free. It is now fixed to the tree and spins flat on its own axle.
 
 ## Pre Release Beta 0.0.1.22
 
