@@ -59,12 +59,13 @@ func find(text: String, root: Node) -> Button:
 ## Clicks through one step of whatever is being said or shown.
 ## Hears out every talk that is waiting, as a player does: a Lesson that brings out a menu
 ## takes its turn now (0.0.1.18), and no talk begins while a newly told menu is still open.
-func hear_out(most := 120) -> int:
+func hear_out(most := 300) -> int:
 	var hud: Hud = main.hud
 	var n := 0
 	while (hud.lesson.visible or hud.veil.visible or not hud._queue.is_empty()) and n < most:
 		n += 1
-		if not hud.lesson.visible and hud._exploring != "" and hud.panel_open == hud._exploring:
+		# (No passive Lesson begins while a menu is open: shut it, as a player does when done.)
+		if not hud.lesson.visible and hud.panel_open != "":
 			hud.toggle_panel("")
 		await step()
 		await wait(0.1)
@@ -1846,6 +1847,9 @@ func _ready() -> void:
 	# Parts that skip Lessons do it to keep Bink quiet: her short word for a skipped Lesson
 	# (0.0.1.22) has a check of its own.
 	Hud.briefs = false
+	# Parts that time the Lesson queue have Bink simply tell a passive Lesson; her offer
+	# ("I have something to tell you!") has checks of its own.
+	Hud.offer_wait_mul = 0.0
 	shots = Game.args.get("test", "1")
 	if shots == "1":
 		shots = ""
@@ -2666,17 +2670,19 @@ func _run() -> void:
 	for y: String in Sim.YIELDS:
 		sim.gain(y, 4000.0)
 	var guard := 0
-	while (hud.lesson.visible or hud.veil.visible or not hud._queue.is_empty()) and guard < 200:
+	while (hud.lesson.visible or hud.veil.visible or not hud._queue.is_empty()) and guard < 400:
 		guard += 1
-		if guard > 190:
+		if guard > 390:
 			print("      (stuck: %s, step %s, veil %s, more %s, panel %s)" % [hud._talk.get("id", ""), hud._step, hud.veil.visible, hud.lesson_more.visible, hud.panel_open])
 		# A menu Bink has just told of holds the next talk back while it is open: shut it,
 		# as a player does when they have looked it over.
-		if not hud.lesson.visible and hud._exploring != "" and hud.panel_open == hud._exploring:
+		# (0.0.1.22: any open menu holds a passive Lesson back, and there is a short beat
+		# after it is shut.)
+		if not hud.lesson.visible and hud.panel_open != "":
 			hud.toggle_panel("")
 		await step()
 		await wait(0.1)
-	check("all waiting lessons and pages clear (%d steps)" % guard, guard < 200)
+	check("all waiting lessons and pages clear (%d steps)" % guard, guard < 400)
 	# Talk to Marrow with the mouse, from his first words to his Favor.
 	hud.toggle_panel("")
 	sim.s.answers.erase("marrow")
@@ -5403,6 +5409,7 @@ func check_sync(sim: Sim, hud: Hud) -> void:
 	check("with Lessons skipped her hints don't wait", "jewels" in ids.call())
 	await check_sync_things(sim, hud)
 	await check_0122(sim, hud)
+	await check_offers(sim, hud)
 
 
 ## Rob's 0.0.1.17 notes: the Spyglass Lesson came before Hollowmere was open, and the
@@ -5609,7 +5616,7 @@ func check_sync_things(sim: Sim, hud: Hud) -> void:
 	await wait(1.2)
 	check("no Lesson begins while that menu is open", hud.panel_open == "almanac" and not hud.lesson.visible and hud._queue.size() == 1)
 	hud.toggle_panel("")
-	await wait(1.2)
+	await wait(Hud.MENU_BEAT + 1.0)   # a short beat after the menu is shut, and then the breath
 	check("once it is shut the next Lesson comes", hud.lesson.visible and hud._talk.id == "windowsill" and hud._exploring == "")
 	hud._end_talk()
 	hud._talk = talk("almanac")
@@ -5618,14 +5625,18 @@ func check_sync_things(sim: Sim, hud: Hud) -> void:
 	hud._queue = [talk("windowsill")]
 	sim.s.lessons.erase("windowsill")
 	await wait(3.2)
-	check("a menu left open for a long while stops holding Bink back", hud.lesson.visible and hud._talk.id == "windowsill")
-	hud._end_talk()
+	# (Until 0.0.1.21 a menu left open for a long while stopped holding Bink back. Rob,
+	# 0.0.1.21: no passive Lesson while the Keeper is "EVER" in a menu.)
+	check("a menu left open for a long while still holds a passive Lesson back", not hud.lesson.visible and hud._queue.size() == 1 and hud._exploring == "")
 	hud.toggle_panel("")
+	await wait(Hud.MENU_BEAT + 1.0)
+	check("and it comes when the menu is shut", hud.lesson.visible and hud._talk.id == "windowsill")
+	hud._end_talk()
 	hud._talk = talk("almanac")
 	hud._end_talk()
 	hud._queue = [talk("windowsill")]
 	sim.s.lessons.erase("windowsill")
-	await wait(1.2)
+	await wait(Hud.MENU_BEAT + 1.0)
 	check("a menu left unopened holds nothing up", hud.lesson.visible and hud._talk.id == "windowsill")
 	hud._end_talk()
 	hud._exploring = ""
@@ -5875,6 +5886,160 @@ func check_0122(sim: Sim, hud: Hud) -> void:
 	sim.s.thaw = thaw
 	sim.s.pages = pages_were
 	sim.s.read = read_were
+	release_lessons(quiet)
+	hud.refresh()
+
+
+## Rob, 0.0.1.21: an event is told at once, even over a menu; a passive Lesson never starts
+## in a menu, is offered by Bink ("I have something to tell you!") and heard by clicking her,
+## and she tells it herself if she is ignored. Vital always comes before background.
+func check_offers(sim: Sim, hud: Hud) -> void:
+	if hud.lesson.visible:
+		hud._end_talk()
+	await clear_popups()
+	var quiet := hold_lessons()
+	var told: Array = sim.s.lessons.duplicate()
+	var mode := String(sim.s.lessons_mode)
+	var gap := hud.lesson_gap
+	var time := float(sim.s.time)
+	var world: World = main.world
+	var chat := hud.bink_chat
+	var talk := func(id: String) -> Dictionary: return hud.lesson_by(id)
+	var words: Dictionary = Game.text.bink_chat
+	# How the Lessons are sorted.
+	var odd: Array = []
+	for l: Dictionary in Game.text.lessons:
+		if l.get("event", false) and not (l.get("now", false) and l.get("teach", false)):
+			odd.append(l.id)
+	check("every Lesson marked as an event is a taught Lesson about something happening now %s" % [odd], odd.is_empty())
+	sim.s.lessons_mode = "teach"
+	for id: String in ["grow", "jewel", "almanac"]:
+		if not id in sim.s.lessons:
+			sim.s.lessons.append(id)
+	hud._stale.clear()
+	hud._back_from = -1
+	for id: String in ["gilded", "mites", "season", "box", "seeds", "fork", "windfall", "days"]:
+		check("'%s' is an event" % id, hud._event(talk.call(id)))
+	for id: String in ["road", "hollows", "returning", "mending", "kitchen", "seedworks", "lean", "cards", "binding", "town", "almanac", "workbench", "prune", "windowsill", "sap"]:
+		check("'%s' is passive" % id, not hud._event(talk.call(id)))
+	check("a story talk is always an event (Marrow coming up the path)", hud._event(talk.call("marrow")) and hud._event(talk.call("tp1")))
+	hud._stale["mites"] = true
+	check("an event that was already so before the orchard was opened can wait like the rest", not hud._event(talk.call("mites")))
+	hud._stale.clear()
+	check("how long she waits to be asked is in the balance file", float(sim.bal.pace.tell_wait) == 120.0 and sim.bal.pace.has("tell_early") and sim.bal.pace.has("tell_crowd"))
+	check("she has six ways to say it, Rob's among them", (words.offer as Array).size() >= 5 and "I have something to tell you!" in words.offer)
+	# A passive Lesson is offered, and heard by clicking her.
+	sim.s.time = maxf(time, Hud.LESSON_GAP_FROM + 1.0)
+	sim.s.prunes = maxi(int(sim.s.prunes), 2)
+	hud.lesson_gap = 0.0
+	hud.toggle_panel("")
+	hud.select("")
+	sim.town.t.errand = {}
+	world.bink.come_home_now()
+	hud._exploring = ""
+	hud._menu_shut = -1000000
+	hud.bark.visible = false
+	Hud.offer_wait_mul = 1.0
+	check("(she waits two minutes to be asked, or one when a crowd is waiting: %.0f s)" % hud.offer_wait(), is_equal_approx(hud.offer_wait(), 120.0) or is_equal_approx(hud.offer_wait(), 60.0))
+	sim.s.time = 30.0
+	check("early in a new orchard she waits less", hud.offer_wait() < 60.0)
+	sim.s.time = maxf(time, Hud.LESSON_GAP_FROM + 1.0)
+	sim.s.lessons.erase("windowsill")
+	hud._queue = [talk.call("windowsill")]
+	await wait(0.6)
+	check("a passive Lesson does not begin by itself", not hud.lesson.visible and hud._queue.size() == 1)
+	check("Bink says she has something to tell", hud.offering and hud.bark.visible and (words.offer as Array).any(func(o: String) -> bool: return hud.bark_l.text == hud.tx(o)))
+	check("and her card offers it first", chat.asks()[0] == "tell")
+	await click(world.cam.unproject_position(world.bink.hit_center()))
+	check("(the card opens)", chat.visible and chat.buttons.has("tell"))
+	await press(chat.buttons["tell"])
+	await wait(0.3)
+	check("asked, she tells it", hud.lesson.visible and hud._talk.id == "windowsill" and not hud.offering and not chat.visible)
+	hud._end_talk()
+	check("with nothing waiting, the card does not offer it", chat.asks()[0] == "advice")
+	# Ignored, she tells it herself.
+	Hud.offer_wait_mul = 0.02   # 2.4 seconds, or 1.2 with a crowd waiting
+	sim.s.lessons.erase("windowsill")
+	hud._queue = [talk.call("windowsill")]
+	await wait(0.5)
+	check("(she offers)", hud.offering and not hud.lesson.visible)
+	await wait(2.4)
+	check("ignored long enough, she tells it herself", hud.lesson.visible and hud._talk.id == "windowsill")
+	hud._end_talk()
+	# Never in a menu: she waits, gives one notice, and tells it when the menu is shut.
+	sim.s.lessons.erase("windowsill")
+	hud._queue = [talk.call("windowsill")]
+	await wait(0.4)
+	hud.toggle_panel("almanac")
+	await wait(2.6)
+	check("a passive Lesson never begins while a menu is open, however long she has waited", hud.panel_open == "almanac" and not hud.lesson.visible and hud._queue.size() == 1)
+	check("her bubble keeps out of the way, and one notice says she is waiting", not hud.offering and hud._offer_noted)
+	hud.toggle_panel("")
+	await wait(Hud.MENU_BEAT + 0.8)
+	check("it comes once the menu is shut", hud.lesson.visible and hud._talk.id == "windowsill")
+	hud._end_talk()
+	# Menus opened back to back: nothing slips out between them.
+	sim.s.lessons.erase("windowsill")
+	hud._queue = [talk.call("windowsill")]
+	hud.toggle_panel("almanac")
+	await wait(0.6)
+	hud.toggle_panel("satchel")
+	await wait(0.6)
+	hud.toggle_panel("")
+	await wait(0.4)
+	hud.toggle_panel("almanac")
+	await wait(1.6)
+	check("between menus opened one after another nothing begins", not hud.lesson.visible and hud._queue.size() == 1)
+	# An event is told at once, even over the open menu.
+	sim.s.seasons_seen = maxi(int(sim.s.seasons_seen), 1)
+	sim.s.lessons.erase("season")
+	hud._queue = [talk.call("windowsill"), talk.call("season")]
+	await wait(0.5)
+	check("an event is told at once, over an open menu and ahead of the passive Lesson", hud.lesson.visible and hud._talk.id == "season" and hud.panel_open == "almanac")
+	hud._end_talk()
+	hud.toggle_panel("")
+	Hud.offer_wait_mul = 1.0
+	hud._menu_shut = -1000000
+	await wait(0.5)
+	check("and afterward the passive one is offered again", hud.offering and not hud.lesson.visible and hud._queue.size() == 1)
+	# Several waiting: what brings out something new is offered before what only tells.
+	sim.s.lessons.erase("tools")
+	hud._queue = [talk.call("windowsill"), talk.call("tools")]
+	hud._offer = ""
+	check("with several waiting she tells the vital one first %s" % [hud.next_to_tell().get("id", "")], hud.next_to_tell().get("id", "") == "tools")
+	hud._queue = [talk.call("windowsill")]
+	# Her words change from one offer to the next.
+	var same := false
+	var last := ""
+	for i in 12:
+		hud._offer = ""
+		hud._check_lessons()
+		same = same or hud._offer_line == last
+		last = hud._offer_line
+	check("she never says it the same way twice running", not same and last != "")
+	# While she is out on an errand there is nothing to offer.
+	sim.town.t.errand = {"id": "market", "left": 600.0}
+	await wait(1.0)
+	if not world.bink.is_home():
+		check("while Bink is out she offers nothing, and nothing begins", not hud.offering and hud.next_to_tell().is_empty() and not hud.lesson.visible)
+	sim.town.t.errand = {}
+	await wait(0.2)
+	world.bink.come_home_now()
+	# Before she has told the Keeper to click her, she simply tells.
+	sim.s.lessons.erase("grow")
+	check("before \"Growing Rings\" is heard she does not ask to be clicked", not hud.offers_on())
+	sim.s.lessons.append("grow")
+	sim.s.lessons_mode = "skip"
+	check("with Lessons skipped her short words are offered the same way", hud.offers_on() and not hud._event(Hud.brief_of(talk.call("road"))))
+	hud._queue.clear()
+	hud._offer = ""
+	hud.offering = false
+	hud.bark.visible = false
+	Hud.offer_wait_mul = 0.0
+	hud.lesson_gap = gap
+	sim.s.time = time
+	sim.s.lessons = told
+	sim.s.lessons_mode = mode
 	release_lessons(quiet)
 	hud.refresh()
 

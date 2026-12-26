@@ -52,7 +52,11 @@ func shut() -> void:
 
 ## What can be asked now. Nothing is offered ahead of the Lesson that tells of it.
 func asks() -> Array:
-	var out := ["advice"]
+	var out: Array = []
+	# What she has been waiting to tell comes first.
+	if not hud.next_to_tell().is_empty():
+		out.append("tell")
+	out.append("advice")
 	if rumors_open():
 		out.append("rumors")
 	if errands_open():
@@ -99,6 +103,9 @@ func _label_of(id: String) -> String:
 ## One of the card's lines was clicked.
 func choose(id: String) -> void:
 	match id:
+		"tell":
+			shut()
+			hud.tell_next()
 		"advice":
 			_answer(advice())
 		"rumors":
