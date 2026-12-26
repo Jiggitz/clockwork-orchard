@@ -280,6 +280,11 @@ func _ready() -> void:
 		w.set_season("summer", true)
 	if only in ["", "notices"]:
 		await _notices(tag)
+	if only == "new22":
+		await _new22(tag, sim, hud, w)
+		print("LOOK-DONE fails=", fails)
+		get_tree().quit()
+		return
 	if only == "visitor":
 		sim.s.season = 3
 		sim.s.season_t = sim.season_len() * 0.4
@@ -420,3 +425,104 @@ func _ready() -> void:
 		await _shot("%s-menu-main" % tag)
 	print("LOOK-DONE fails=", fails)
 	get_tree().quit()
+
+
+## What 0.0.1.22 brought: a Lesson on offer, the cradle's stem, the short winter's wedge, and
+## planting and attaching.
+func _new22(tag: String, sim: Sim, hud: Hud, w: World) -> void:
+	var rest := func(t: float) -> void:
+		var left := t
+		while left > 0.0:
+			await get_tree().process_frame
+			left -= get_process_delta_time()
+			if hud.veil.visible:
+				hud.close_modal()
+	sim.pace.open_all()
+	sim.s.time = 9000.0
+	sim.s.lessons_mode = "teach"
+	sim.s.prunes = 2
+	hud._stale.clear()
+	await rest.call(30.0)      # the notices from filling the orchard clear away
+	# A passive Lesson waiting.
+	Hud.offer_wait_mul = 1.0
+	hud.lesson_gap = 0.0
+	w.bink.come_home_now()
+	hud._exploring = ""
+	sim.s.lessons.erase("windowsill")
+	hud._queue = [(Game.text.lessons as Array).filter(func(l: Dictionary) -> bool: return l.id == "windowsill")[0]]
+	await rest.call(1.5)
+	await _shot("%s-offer-bubble" % tag)
+	hud.bink_chat.toggle()
+	await rest.call(1.0)
+	await _shot("%s-offer-card" % tag)
+	hud.bink_chat.choose("tell")
+	await rest.call(1.0)
+	await _shot("%s-offer-told" % tag)
+	if hud.lesson.visible:
+		hud._end_talk()
+	else:
+		fails += 1
+		print("FAIL  the offered Lesson was not told")
+	hud._queue.clear()
+	Hud.offer_wait_mul = 0.0
+	# The cradle, on trees of three heights.
+	sim.keeping.k.seed_found = true
+	await rest.call(2.0)
+	await _shot("%s-cradle" % tag)
+	sim.s.rings = {"trunk": 40, "sap_tap": 30, "refinery": 25, "bloom": 20}
+	sim.recalc()
+	await rest.call(3.0)
+	w.photo = true
+	w.photo_target = Vector3(0, 7.0, 0)
+	w.photo_dist = 9.0
+	w.photo_yaw = 0.4
+	w.photo_pitch = 0.05
+	hud.root.visible = false
+	await rest.call(1.0)
+	await _shot("%s-cradle-tall" % tag)
+	w.photo = false
+	hud.root.visible = true
+	# The Season Clock as winter shrinks.
+	sim.s.season = 3
+	sim.s.season_t = 5.0
+	w.set_season("winter", true)
+	for step in sim.bal.winter.steps.size():
+		sim.s.winter_step = step
+		await rest.call(1.0)
+		await _shot("%s-winter-%d" % [tag, step])
+	sim.s.season = 1
+	w.set_season("summer", true)
+	# Planting, then attaching.
+	var ids: Array = sim.orchard.cfg.hybrids.map(func(h: Dictionary) -> String: return h.id)
+	sim.s.prunes = 5
+	sim.orchard.o.hybrids = ids.slice(0, 5)
+	hud.toggle_panel("orchard")
+	await rest.call(2.0)
+	await _shot("%s-plant-menu" % tag)
+	sim.orchard.plant_out(6)
+	await rest.call(2.0)
+	await _shot("%s-planted-menu" % tag)
+	for id: String in sim.orchard.attachable():
+		if sim.orchard.can_attach(0, id):
+			print("attach ", id, " ", sim.orchard.attach(0, id))
+			break
+	hud.panel_scroll.scroll_vertical = 100000
+	await rest.call(1.5)
+	await _shot("%s-attached-menu" % tag)
+	hud.toggle_panel("hillside")
+	await rest.call(5.0)
+	await _shot("%s-attached-hillside" % tag)
+	print("tree on screen at ", w.cam.unproject_position(main.orchard_view.tree_pos(0)), " of ", w.cam.get_viewport().get_visible_rect().size)
+	w.photo = true
+	w.photo_target = main.orchard_view.tree_pos(0) + Vector3(0, 1.2, 0)
+	w.photo_dist = 6.0
+	w.photo_pitch = 0.2
+	hud.root.visible = false
+	await rest.call(1.0)
+	await _shot("%s-planted-tree" % tag)
+	w.photo = false
+	hud.root.visible = true
+	hud.toggle_panel("town")
+	await rest.call(5.0)
+	await _shot("%s-town" % tag)
+	hud.toggle_panel("")
