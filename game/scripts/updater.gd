@@ -42,8 +42,10 @@ var _done := 0.0                    ## its share of the work, from 0 to 1
 
 ## Only the installed Windows game looks for updates: not the editor, the checks or a Steam
 ## build (Steam updates its own games; give its export preset the custom feature "steam").
+## Nor does the Act I demo made from the full game's project (feature "demo"): the newest
+## release is the full game, and a demo must never turn itself into that.
 static func wanted() -> bool:
-	return OS.has_feature("windows") and OS.has_feature("template") and not OS.has_feature("steam") \
+	return OS.has_feature("windows") and OS.has_feature("template") and not OS.has_feature("steam") and not OS.has_feature("demo") \
 		and DisplayServer.get_name() != "headless" and Game.args.is_empty()
 
 

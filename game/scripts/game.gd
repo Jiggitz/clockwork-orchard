@@ -12,8 +12,8 @@ const DEV_CODES := {"2026storyonly": "Story check: the story, beat by beat, with
 ## number changes from build to build, and it lives in one place: project.godot,
 ## application/config/version. export_presets.cfg carries the same number for Windows.
 const CHANNEL := "Pre Release Beta"
+const TRACKS_BY_ACT := false   ## see track_open
 static var BUILD: String = "%s %s" % [CHANNEL, ProjectSettings.get_setting("application/config/version", "0")]
-const DEMO := true                         ## every music track is open in the demo
 const OLD_FOLDER := "ClockworkOrchard"     ## where versions before the main menu saved
 
 signal saved
@@ -47,8 +47,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var p := a.trim_prefix("--").split("=", true, 1)
 		args[p[0]] = p[1] if p.size() > 1 else "1"
-	balance = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
-	text = JSON.parse_string(FileAccess.get_file_as_string("res://data/text.json"))
+	balance = Data.balance()
+	text = Data.text()
 	if args.has("home"):
 		home = str(args.home).trim_suffix("/") + "/"
 	elif _checking():
@@ -226,6 +226,53 @@ func backups(n: int) -> Array:
 		if not s.is_empty():
 			out.append({"i": i, "state": s})
 	return out
+
+
+# --- Turning Points ---------------------------------------------------------------------
+# The orchard as it stood just before each Turning Point's choice, kept beside the save.
+# Only the newest two stay: after an ending the Keeper may wind back to either of the last
+# two Turning Points, and an earlier road needs a new game (Rob, 20 December 2026).
+
+const SNAPS_KEPT := 2
+
+
+func snap_dir(n: int) -> String:
+	return slot_dir(n) + "/turning"
+
+
+func snap_path(n: int, tp: int) -> String:
+	return "%s/tp%02d.json" % [snap_dir(n), tp]
+
+
+## Keeps the open orchard as the snapshot of Turning Point `tp`. A second visit to the same
+## Turning Point (a replay) leaves the first snapshot as it is.
+func snap(tp: int) -> bool:
+	if not playing or slot <= 0 or FileAccess.file_exists(snap_path(slot, tp)):
+		return false
+	sim.s.saved_at = Time.get_unix_time_from_system()
+	sim.s.build = BUILD
+	if not _write(snap_path(slot, tp), sim.s):
+		return false
+	var have := snap_list(slot)
+	for old: int in have.slice(0, maxi(0, have.size() - SNAPS_KEPT)):
+		DirAccess.remove_absolute(_abs(snap_path(slot, old)))
+	return true
+
+
+## The Turning Points this playthrough can wind back to, oldest first.
+func snap_list(n: int) -> Array:
+	var out: Array = []
+	if DirAccess.dir_exists_absolute(_abs(snap_dir(n))):
+		for f: String in DirAccess.get_files_at(_abs(snap_dir(n))):
+			if f.begins_with("tp") and f.ends_with(".json"):
+				out.append(f.trim_prefix("tp").trim_suffix(".json").to_int())
+	out.sort()
+	return out
+
+
+## The orchard as it stood before that Turning Point, or {} if it is not kept.
+func snap_load(n: int, tp: int) -> Dictionary:
+	return _read_save(snap_path(n, tp))
 
 
 func read_slot(n: int) -> Dictionary:
@@ -430,10 +477,17 @@ func save_folder() -> String:
 
 # --- Music ---------------------------------------------------------------------------------
 
+## The full game, or the Act I demo (scripts/data.gd)?
+func full() -> bool:
+	return Data.full()
+
+
 ## A track opens when its act is reached. In the demo every one is open.
 func track_open(id: String) -> bool:
 	var t := Sfx.track(id)
-	return not t.is_empty() and (DEMO or int(t.act) <= (sim.act() if playing else 1))
+	# Every track stays open, as in the Act I betas: the testers who move to 0.1.2.01 keep the
+	# music they chose. Flip TRACKS_BY_ACT to open each act's track as the story reaches it.
+	return not t.is_empty() and (not TRACKS_BY_ACT or not full() or int(t.act) <= (sim.act() if playing else 1))
 
 
 ## Follow the story: the main menu plays Winding Up, an orchard plays its act's track.
