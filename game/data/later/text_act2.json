@@ -435,7 +435,12 @@
     "when": [
       "planted:willow>=1",
       "lesson:page_luck",
-      "lesson:pond"
+      "lesson:pond",
+      "lesson:saplines",
+      "lesson:koi",
+      "lesson:roots",
+      "tree:willow:wrenched>=1",
+      "tree:willow:prunes>=1"
     ],
     "title": "To be continued",
     "text": [

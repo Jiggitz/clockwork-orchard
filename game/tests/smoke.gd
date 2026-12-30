@@ -3684,6 +3684,13 @@ func check_act2_story(sim: Sim, hud: Hud) -> void:
 			sim.s.lessons.append(id)
 	sim.s.season_t = sim.dusk_at() + 1.0
 	sim.tick(0.1)
+	check("the ending waits for the rest of the update: sap lines, koi, root frost, Wrench and a Willow Prune", not sim.story.end_told() and sim.s.story.ends.is_empty())
+	for id: String in ["saplines", "koi", "roots"]:
+		if not id in sim.s.lessons:
+			sim.s.lessons.append(id)
+	sim.trees.st("willow").prunes = 1
+	sim.trees.st("willow").job.wrenched = 1
+	sim.tick(0.1)
 	check("the ending is due", sim.story.end_told())
 	hud.lesson.visible = false
 	check("the closing message is shown once", hud.show_later_end() and find_text(hud.veil, "The story continues in the next update.") and not hud.show_later_end())
@@ -4949,6 +4956,28 @@ func check_act2_balance() -> void:
 	a.s.seasons_seen = 11
 	hd._tick_roots(1.0)
 	check("and the one after that is the roots' again", not hd.roots.is_empty())
+	# A first root frost that waits for Bink does not lose its winter to the surge.
+	var w := Sim.new(act2_balance(), {})
+	w.sign_ledger("Tester", "Other", "they", "true_seasons")
+	w.pace.open_all()
+	for limb: String in Sim.LIMBS:
+		w.s.rings[limb] = 5
+	w.s.act = 2
+	w.s.prunes = 1
+	w.s.thaw = 1
+	w.s.season = 3
+	w.s.seasons_seen = 3
+	w.s.season_t = float(w.hands.cfg.surge_at) + 10.0
+	w.hands.busy = true
+	w.hands._tick_roots(1.0)
+	w.hands._tick_surge(1.0)
+	check("while Bink is busy the first root frost waits, and the surge stands aside for it", w.hands.roots.is_empty() and w.hands.surge.is_empty() and w.hands.roots_turn())
+	w.hands.busy = false
+	w.hands._tick_roots(1.0)
+	check("and it climbs as soon as she is free, in the same winter", not w.hands.roots.is_empty() and int(w.hands.h.roots_seen) == 1)
+	# Rain is owed to a new pond, so the koi are not left to luck.
+	var owed: Array = bal.skies.get("owed", [])
+	check("the first rain on the Willow's pond is owed (skies.owed)", owed.size() == 1 and owed[0].sky == "rain" and owed[0].when == "tree:willow:rings:withes" and owed[0].until == "tree:willow:rain_seen")
 	# Scene 2.2 waits for the Willow: two things it must have, three it should.
 	var tw: Dictionary = a.pace.beat("twins")
 	var names: Array = bal.pace.points.map(func(d: Dictionary) -> String: return d.id)

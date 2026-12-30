@@ -263,8 +263,8 @@ func _tick_surge(dt: float) -> void:
 		return
 	if sim.s.season_t < float(cfg.surge_at) * sim.season_share("winter") or not visitor.is_empty():
 		return
-	if int(h.roots_year) == year():
-		return   # one trouble a winter: the frost came up through the roots this Year
+	if int(h.roots_year) == year() or roots_turn():
+		return   # one trouble a winter: this one belongs to the frost from the roots
 	if busy and int(h.surges_seen) == 0:
 		return   # the first one waits until Bink can tell of it
 	h.surge_year = year()
@@ -333,6 +333,14 @@ func _tick_roots(dt: float) -> void:
 	h.roots_seen = int(h.roots_seen) + 1
 	roots = {"t": 0.0, "hit": 0}
 	sim.event.emit("root_frost", {})
+
+
+## Is this winter the roots' turn? The surge then stands aside for the whole of it, so a
+## frost that waits for Bink to be free is not lost to a surge a moment later.
+func roots_turn() -> bool:
+	if not cfg.has("root_frost") or int(h.surge_year) == year() or _root_limbs().is_empty():
+		return false
+	return roots_open() and (int(h.roots_year) < 0 or year() - int(h.roots_year) >= 2)
 
 
 ## How far up the tree the frost at the roots has climbed, 0 to 1.

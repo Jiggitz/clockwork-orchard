@@ -123,6 +123,9 @@
   },
   "skies": {
     "_note": "Player Progression: the Pipe Wrench, a Pocket Tool that comes with the sap lines (Willow.wrench), and with it the third slot.",
+    "owed": [
+      { "_note": "Game Pacing: the first season to begin after the Withes' first Ring brings rain for certain, half a season of it, so the koi are met in the Willow's first quarter hour and not left to luck.", "sky": "rain", "when": "tree:willow:rings:withes", "until": "tree:willow:rain_seen", "len": 0.5 }
+    ],
     "tools": [
       {
         "id": "wrench",

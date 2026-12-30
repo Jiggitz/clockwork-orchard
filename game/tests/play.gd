@@ -320,6 +320,8 @@ func _keep_act2(sim: Sim, hud: Hud) -> void:
 				job.wrench()
 			for i in job.koi().size():
 				job.catch_koi(0)
+	if act2 and not sim.hands.roots.is_empty() and not hud.lesson.visible:
+		sim.hands.quench_roots()
 	for id: String in sim.s.pages:
 		sim.s.read[id] = 1
 	if String(sim.s.get("later_end", "")) != "" and act2_end < 0.0:
@@ -433,7 +435,8 @@ func _keep(sim: Sim, hud: Hud) -> void:
 	elif sim.starved.bloom == "oil":
 		order = ["refinery", "sap_tap", "trunk"]
 	for b: String in order:
-		if sim.bud_open(b) and (hasty or int(sim.s.rings[b]) > 0):
+		# (In Act II every branch has been told of: after a Prune they are all regrown.)
+		if sim.bud_open(b) and (hasty or act2 or int(sim.s.rings[b]) > 0):
 			sim.grow(b)
 	if hud.introduced("orchard") and sim.orchard.planted():
 		sim.orchard.pick_bud()
