@@ -49,6 +49,8 @@ static func fill(hud: Hud) -> void:
 		hud.panel_body.add_child(hud.para(TownPanel.EARN, 420, 15, Hud.SOFT))
 
 	_trees(hud)
+	# The Willow has its own part of this page once the first Heartseed is ripe (Act II).
+	WillowPanel.section(hud)
 
 	# The chosen spot.
 	if spot >= 0:

@@ -2486,6 +2486,15 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			toast("A Stray has sprouted from the Trunk: the %s" % d.name if d.new else "The %s sprouts from its Knot again" % d.name, STRAY)
 		"stray_grown":
 			toast("The %s is fully grown." % d.name, STRAY)
+		# The Willow's pond (Act II; its words are with the later acts' text).
+		"koi_rise", "koi", "sluice", "sap_lines", "tree_planted", "tree_pruned":
+			if txt.has("willow"):
+				if kind == "koi_rise" and int(d.n) == 1:
+					toast(txt.willow.note_koi, TEAL)
+				elif kind == "koi":
+					toast(txt.willow.note_caught % [Sim.fmt(float(d.water)), int(d.craft)], TEAL)
+				if panel_open == "hillside":
+					_fill_panel()
 		"stray_fruit":
 			toast("The Strays have borne fruit. It is in Bink's Satchel.", STRAY)
 			if panel_open == "satchel":

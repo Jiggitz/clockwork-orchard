@@ -10,7 +10,9 @@ class_name Trees
 
 ## The hand jobs, by the "id" of a kind's "job" block: the script that plays each one. A
 ## job's script extends TreeJob (scripts/tree_job.gd) and adds its own line here.
-const JOBS := {}
+const JOBS := {
+	"sluices": "res://scripts/willow.gd",   # the Copper Willow's pond (Player Progression)
+}
 
 var sim: Sim
 var out_rate: Dictionary = {}   ## "<kind>:<branch>" -> what it really makes a second
