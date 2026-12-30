@@ -24,11 +24,6 @@ func _ready() -> void:
 	await get_tree().create_timer(1.0).timeout
 	_drain()
 	var sfx: Sfx = Game.sfx
-	sfx.play_track("original")
-	await get_tree().create_timer(Sfx.FADE + 0.2).timeout
-	_drain()
-	_phase = "Original Theme"
-	await _listen(24.0)
 	for t: Dictionary in Sfx.TRACKS:
 		if t.file == "":
 			continue

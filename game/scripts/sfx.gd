@@ -14,14 +14,14 @@ const FADE := 2.0
 ## (a bell, a Ring, a run of notes) still sits under the music with room to spare,
 ## even with every slider on full. tests/loudness.gd checks that it does.
 const EFFECT_GAIN := 0.4
-## One track per act, and the first music the game had. Files are in audio/music.
+## One track per act. Files are in audio/music. Each opens when its act is reached
+## (Game.track_open); the first music the game had, made note by note, is gone (Rob, 0.1.2.01).
 const TRACKS: Array[Dictionary] = [
 	{"id": "winding_up", "name": "Winding Up", "act": 1, "file": "res://audio/music/act1-winding-up.ogg", "mood": "A lilting music-box waltz", "bpm": 100},
 	{"id": "the_thaw", "name": "The Thaw", "act": 2, "file": "res://audio/music/act2-the-thaw.ogg", "mood": "Bright and bouncy", "bpm": 108},
 	{"id": "deep_roots", "name": "Deep Roots", "act": 3, "file": "res://audio/music/act3-deep-roots.ogg", "mood": "A wistful waltz", "bpm": 84},
 	{"id": "beneath", "name": "Beneath", "act": 4, "file": "res://audio/music/act4-beneath.ogg", "mood": "Low and mysterious", "bpm": 88},
 	{"id": "heartwood", "name": "Heartwood", "act": 5, "file": "res://audio/music/act5-heartwood.ogg", "mood": "Tender, with falling snow", "bpm": 76},
-	{"id": "original", "name": "Original Theme", "act": 1, "file": "", "mood": "The first music box, made note by note"},
 ]
 
 var season := "spring"
@@ -30,8 +30,6 @@ var now_playing := ""
 var _music: Array[AudioStreamPlayer] = []
 var _side := 0
 var _fades: Dictionary = {}
-var _orig := 0.0                ## how loud the Original Theme is, 0 to 1
-var _orig_goal := 0.0
 
 var _pool: Array[AudioStreamPlayer] = []
 var _i := 0
@@ -40,9 +38,6 @@ var _i := 0
 var _voices: Array[AudioStreamPlayer] = []
 var _v := 0
 var _clips: Dictionary = {}
-var _next := 2.0
-var _step := 0
-var _last := 3
 
 
 func _ready() -> void:
@@ -147,7 +142,6 @@ func play_track(id: String) -> void:
 	if t.is_empty() or id == now_playing:
 		return
 	now_playing = id
-	_orig_goal = 1.0 if id == "original" else 0.0
 	var old := _music[_side]
 	if old.playing:
 		_fade(old, 0.0)
@@ -226,24 +220,3 @@ func tune(semis: Array, gap := 0.13, gain := 0.5) -> void:
 	for s: int in semis:
 		note(s, gain)
 		await get_tree().create_timer(gap).timeout
-
-
-func _process(dt: float) -> void:
-	_orig = move_toward(_orig, _orig_goal, dt / FADE)
-	if _orig <= 0.0:
-		return
-	_next -= dt
-	if _next > 0.0:
-		return
-	# A wandering melody with a low note under each bar.
-	var sc: Array = SCALES[season]
-	_last = clampi(_last + [-2, -1, -1, 1, 1, 2].pick_random(), 0, sc.size() - 1)
-	var slow := 1.5 if season == "winter" else 1.0
-	# Four voices at most, each note peaking under 0.66 x 0.26, so even all four
-	# together stay under -3 dBFS.
-	if _step % 8 == 0:
-		note(sc[[0, 3, 2, 3][(_step / 8) % 4]] - 12, 0.26 * _orig, "Music")
-	if randf() < 0.72:
-		note(sc[_last], randf_range(0.12, 0.26) * _orig, "Music")
-	_step += 1
-	_next = 0.48 * slow * (1.0 if randf() < 0.85 else 2.0)

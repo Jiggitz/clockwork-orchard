@@ -25,7 +25,7 @@ BINK (neutral): Six weeks, though. In autumn. That's a lot of luck, isn't it?
 > BINK (happy): That's what he said. Nearly word for word.
 >
 > B. "Bink. Was it luck?"
-> BINK (worried): I wasn't built yet. I only know she never used that word again.
+> BINK (worried): She hadn't raised me yet. I only know she never used that word again.
 >
 > C. "Luck is as good an answer as any. Let's get back to work."
 > BINK (neutral): Back to work. The willow wants winding.

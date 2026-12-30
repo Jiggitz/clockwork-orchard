@@ -872,6 +872,8 @@ func _panel_prune() -> void:
 		var g := label("", 18, TEAL, true)
 		panel_body.add_child(g)
 		_live.append(func() -> void: g.text = "%d Graft%s to spend" % [sim.s.grafts, "" if sim.s.grafts == 1 else "s"])
+		if sim.s.offer.any(func(id: String) -> bool: return int(sim.trait_by(id).get("shelf", 1)) > 1):
+			panel_body.add_child(para(String(txt.second_shelf), 420, 15, SOFT))
 		for id: String in sim.s.offer:
 			var t := sim.trait_by(id)
 			var b := button("%d Grafts" % sim.trait_cost(t), func() -> void: sim.take_trait(id))
@@ -1461,6 +1463,9 @@ func _check_lessons() -> void:
 					start_talk(_queue.pop_at(cand))
 	elif not Game.full() and story_done() and not sim.s.demo_end and not lesson.visible and not veil.visible and _pages_waiting == 0:
 		show_demo_end()
+	elif sim.story.end_told() and has_method("show_later_end") and not lesson.visible and not veil.visible and _pages_waiting == 0:
+		# The update's closing message (the groundwork shows it once per update number).
+		call("show_later_end")
 	offering = offered and not in_menu and not lesson.visible and world.bink.is_home()
 	if offering and Time.get_ticks_msec() - _offer_said > OFFER_AGAIN * 1000.0:
 		# Her bubble, and again every so often while she waits.
@@ -1699,7 +1704,7 @@ static func menu_of(at: String) -> String:
 			return "workbench"
 		"dial":
 			return "movement"
-		"plot", "attach":
+		"plot", "attach", "treeplot":
 			return "hillside"
 		"prune", "lean":
 			return "shears"
@@ -3335,6 +3340,16 @@ func _resolve(at: String) -> Dictionary:
 				if get_viewport().get_visible_rect().grow(-40.0).has_point(c) and c.x < panel.position.x - 60.0:
 					return {"shape": {"c": c, "r": maxf(40.0, _pixel_radius(hp[i], 1.6))}}
 			return {}
+		"treeplot":
+			# The plot a tree kind is planted on (the Copper Willow's), frozen or not.
+			if not world.hill_view:
+				return _resolve("medal:hillside")
+			if targets.has("plant_" + p[1]) and is_instance_valid(targets["plant_" + p[1]]):
+				return _ctl(targets["plant_" + p[1]])
+			var kp := int(sim.trees.kind(p[1]).get("plot", -1))
+			if kp < 0 or kp >= world.hillside.plots.size() or world.cam.is_position_behind(world.hillside.plots[kp]):
+				return {}
+			return {"shape": {"c": world.cam.unproject_position(world.hillside.plots[kp]), "r": maxf(40.0, _pixel_radius(world.hillside.plots[kp], 1.6))}}
 		"attach":
 			if not world.hill_view:
 				return _resolve("medal:hillside")

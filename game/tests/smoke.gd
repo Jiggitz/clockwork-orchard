@@ -89,6 +89,31 @@ func step() -> void:
 
 
 ## For --only: set up what each part of the run expects, then run just that part.
+## Each act opens its own music and plays it on entering the act; the Keeper may still choose
+## from what is open (Rob, 0.1.2.01).
+func check_music(sim: Sim) -> void:
+	Game.opts.change("audio", "act_reached", 1)
+	Game.opts.change("audio", "music_track", "winding_up")
+	sim.s.act = 1
+	await wait(0.3)
+	check("in Act I only Winding Up is open", Game.track_open("winding_up") and not Game.track_open("the_thaw") and Game.sfx.now_playing == "winding_up")
+	sim.s.act = 2
+	Game._follow_act()
+	await wait(0.3)
+	check("entering Act II opens The Thaw and plays it, over the Keeper's old choice", Game.track_open("the_thaw") and not Game.track_open("deep_roots") and Game.opts.read("audio", "music_track") == "story" and Game.sfx.now_playing == "the_thaw" and Game.opts.read("audio", "act_reached") == 2)
+	Game.opts.change("audio", "music_track", "winding_up")
+	await wait(0.3)
+	check("an opened track can still be chosen by hand", Game.sfx.now_playing == "winding_up")
+	Game._follow_act()
+	await wait(0.2)
+	check("and the choice is left alone until the next act", Game.opts.read("audio", "music_track") == "winding_up" and Game.sfx.now_playing == "winding_up")
+	sim.s.act = 1
+	Game.music()
+	check("a younger orchard keeps what another has opened", Game.track_open("the_thaw") and Game.acts_open() == 2)
+	Game.opts.change("audio", "music_track", "story")
+	Game.opts.change("audio", "act_reached", 1)
+
+
 func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 	# A part jumps a fresh orchard straight to what it needs, so every feature is let open
 	# at once (see the note in the full run). --only=sync and --play keep the turn-taking.
@@ -126,6 +151,8 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 				sim.gain(y, 4000.0)
 			await wait(2.0)
 			await check_0112(sim, world, hud)
+		"music":
+			await check_music(sim)
 		"keeping":
 			await check_keeping(sim, hud)
 		"tutor":
@@ -138,6 +165,8 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			check_wayside_rules()
 		"pinboard":
 			check_pinboard_rules()
+		"act2story":
+			await check_act2_story(sim, hud)
 		"winter":
 			check_winter_rules()
 			await check_winter_clock(sim, hud)
@@ -171,8 +200,10 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			await check_movement(sim, hud.panel_body.find_child("Movement", true, false))
 		"sync":
 			await check_sync(sim, hud)
+		"act2":
+			check_act2_balance()
 		_:
-			check("--only knows the part '%s' (away, orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, planting, sill, pacing, updates, report, sync, rings)" % part, false)
+			check("--only knows the part '%s' (away, orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, planting, sill, pacing, updates, report, sync, rings, act2)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -2299,7 +2330,7 @@ func scramble() -> void:
 		for k: String in Settings.DEFAULTS[t]:
 			var id := t + "." + k
 			var v: Variant = Settings.DEFAULTS[t][k]
-			if id == "video.monitor" or id == "graphics.custom":
+			if id == "video.monitor" or id == "graphics.custom" or id == "audio.act_reached":   # kept by the game, not set by the Keeper
 				continue
 			if Settings.CHOICES.has(id):
 				v = Settings.CHOICES[id].filter(func(o: Array) -> bool: return o[1] != v)[-1 if id == "graphics.preset" else 0][1]
@@ -2318,7 +2349,7 @@ func check_scrambled(when: String) -> void:
 	var same: Array = []
 	for t: String in Settings.TABS:
 		for k: String in Settings.DEFAULTS[t]:
-			if o[t][k] == Settings.DEFAULTS[t][k] and k != "monitor":
+			if o[t][k] == Settings.DEFAULTS[t][k] and not k in ["monitor", "act_reached"]:
 				same.append(t + "." + k)
 	check("%s: every setting keeps its change %s" % [when, same], same.is_empty())
 	var ok := true
@@ -2368,17 +2399,31 @@ func check_settings() -> void:
 	await click(s.get_global_rect().position + s.size * Vector2(0.25, 0.5))
 	check("a slider moves by mouse (%d)" % Game.opts.read("audio", "music"), absi(Game.opts.read("audio", "music") - 25) <= 5)
 	var tracks: Node = menu.root.find_child("music_track", true, false)
-	check("every track is listed, and open", tracks.get_child_count() == 7 and tracks.get_children().all(func(b: Button) -> bool: return not b.disabled))
-	await press(tracks.find_child("original", false, false))
+	# Each act opens its own music (Rob, 0.1.2.01); the old Original Theme is gone.
+	check("one track an act is listed, and only Act I's is open at first", tracks.get_child_count() == 6 and tracks.find_child("original", false, false) == null and tracks.get_children().all(func(b: Button) -> bool: return b.disabled != (b.name in ["story", "winding_up"])))
+	Game.opts.change("audio", "act_reached", 5)
+	await press(menu.root.find_child("Tab_graphics", true, false))
+	await press(menu.root.find_child("Tab_audio", true, false))
+	await wait(0.1)
+	tracks = menu.root.find_child("music_track", true, false)
+	check("with every act reached they are all open", tracks.get_children().all(func(b: Button) -> bool: return not b.disabled))
+	await press(tracks.find_child("the_thaw", false, false))
 	await wait(1.0)
-	check("a chosen track plays at once", Game.opts.read("audio", "music_track") == "original" and Game.sfx.now_playing == "original")
+	check("a chosen track plays at once", Game.opts.read("audio", "music_track") == "the_thaw" and Game.sfx.now_playing == "the_thaw")
 	await press(tracks.find_child("heartwood", false, false))
 	await wait(0.3)
-	check("and crossfades from the last", Game.sfx.now_playing == "heartwood" and Game.sfx._music[Game.sfx._side].playing and (Game.sfx._music[Game.sfx._side].stream as AudioStreamOggVorbis).loop and Game.sfx._orig < 1.0 and Game.sfx._orig > 0.0)
+	check("and crossfades from the last", Game.sfx.now_playing == "heartwood" and Game.sfx._music[Game.sfx._side].playing and (Game.sfx._music[Game.sfx._side].stream as AudioStreamOggVorbis).loop)
+	Game.opts.all.audio.act_reached = 1
+	Game.music()
+	check("a chosen track that is locked again gives way to the act's own", Game.sfx.now_playing == "winding_up")
+	Game.opts.all.audio.act_reached = 5
 	await press(tracks.find_child("story", false, false))
 	await wait(0.1)
 	check("Follow the story goes back to Winding Up", Game.sfx.now_playing == "winding_up")
 	await press(in_menu("Restore defaults"))
+	check("Restore defaults locks no music an act has opened", Game.opts.read("audio", "act_reached") == 5)
+	Game.opts.change("audio", "act_reached", 1)
+	s = menu.root.find_child("music", true, false)
 	check("Restore defaults puts this tab back", Game.opts.read("audio", "music") == 80 and s.value == 80.0)
 	await press(menu.root.find_child("Tab_graphics", true, false))
 	await wait(0.1)
@@ -3507,6 +3552,47 @@ func check_winter_clock(sim: Sim, hud: Hud) -> void:
 	check("winter still ends where spring begins", absf(w.x + w.y - 1.0) < 0.001)
 	check("Bink's Lesson for a shorter winter is due", hud.lesson_by("short_winter").size() > 0 and sim.stat_of("winter_step") >= 1.0)
 	check("and the Season Clock can be ringed for it", not hud._resolve("year").has("gone"))
+
+
+## Scene 2.1 on the screen (run with --from_act2): Bink's talk rings the Willow's plot, the
+## page drops at the planting, and the update's closing message follows her last talk.
+func check_act2_story(sim: Sim, hud: Hud) -> void:
+	if not Game.full() or sim.trees.kind("willow").is_empty():
+		check("Act II's story is only in the full game", hud.lesson_by("heartseed_ripe").is_empty())
+		return
+	sim.pace.open_all()
+	var ripe := hud.lesson_by("heartseed_ripe")
+	check("Bink's first talk of Act II is a Lesson the Hud knows, and it is due", not ripe.is_empty() and sim.stat_of(String(ripe.stat)) >= float(ripe.target) and sim.pace.talk_ready("heartseed_ripe"))
+	# From the glasshouse the ring goes to the Hillside's button; on the hill, to the plot.
+	check("the Willow's plot is ringed by way of the Hillside", hud._resolve("treeplot:willow") == hud._resolve("medal:hillside") and Hud.menu_of("treeplot:willow") == "hillside")
+	hud.toggle_panel("hillside")
+	await wait(2.5)
+	var ring: Dictionary = hud._resolve("treeplot:willow")
+	check("on the hill its plot can be ringed while it is still frozen", world_hill(hud) and not ring.has("gone") and sim.orchard.plot_frozen(int(sim.trees.kind("willow").plot)))
+	hud.toggle_panel("hillside")
+	await wait(1.0)
+	sim.s.lessons.append("heartseed_ripe")
+	var pages: int = sim.s.pages.size()
+	check("planting drops the page \"Luck\"", sim.trees.plant("willow") and sim.s.pages.size() == pages + 1 and "luck" in sim.s.pages)
+	await wait(0.5)
+	hud.close_modal()
+	AlmanacPanel.open(hud, "story")
+	await wait(0.3)
+	check("the Story tab shows Bink's new question", find_text(hud.panel_body, "Was it only luck that kept the frost off the hill that autumn?"))
+	hud.toggle_panel("almanac")
+	for id: String in ["page_luck", "pond", "cart_on_path"]:
+		if not id in sim.s.lessons:
+			sim.s.lessons.append(id)
+	sim.s.season_t = sim.dusk_at() + 1.0
+	sim.tick(0.1)
+	check("the ending is due", sim.story.end_told())
+	hud.lesson.visible = false
+	check("the closing message is shown once", hud.show_later_end() and find_text(hud.veil, "The story continues in the next update.") and not hud.show_later_end())
+	hud.close_modal()
+
+
+func world_hill(hud: Hud) -> bool:
+	return hud.world.hill_view
 
 
 func check_wayside_rules() -> void:
@@ -4661,6 +4747,146 @@ func check_strays_page(sim: Sim, hud: Hud) -> void:
 
 
 # --- Pacing (--only=pacing): the Workbench, healing Prunes, refits, Favors, seasons -----------
+
+## Act II numbers that are Game Pacing's: the second shelf of Graft traits and the frost
+## from the roots. Rules only, on an orchard of its own with the Act II numbers laid over.
+func act2_balance() -> Dictionary:
+	# The full game's numbers (scripts/data.gd lays the later acts over Act I's).
+	var bal: Dictionary = Data.balance()
+	# (A plain stat stands in for "the Willow is planted", so these checks need no Heartseed.)
+	bal.trait_shelves[0].need = "prunes"
+	bal.hands.root_frost.need = "prunes"
+	return bal
+
+
+func check_act2_balance() -> void:
+	var bal := act2_balance()
+	var a := Sim.new(bal, {})
+	a.sign_ledger("Tester", "Other", "they", "true_seasons")
+	a.pace.open_all()
+	var second: Array = bal.traits.filter(func(t: Dictionary) -> bool: return int(t.get("shelf", 1)) == 2)
+	var styles := {}
+	var known := true
+	for t: Dictionary in second:
+		styles[t.style] = int(styles.get(t.style, 0)) + 1
+		for k: String in t.fx:
+			known = known and k in ["torque", "tend", "sap", "oil", "gears", "blossoms", "fruit", "len_autumn", "dusk", "evening", "len_winter", "winter_out", "frost", "warmth"]
+	check("the second shelf holds 12 Graft traits, four of each style, for 15 to 60 Grafts %s" % [styles], second.size() == 12 and styles.size() == 3 and styles.values().all(func(n: int) -> bool: return n == 4) and second.all(func(t: Dictionary) -> bool: return int(t.cost) >= 15 and int(t.cost) <= 60))
+	check("and each changes something the game already counts", known)
+	a.s.prunes = 1
+	a.rng.seed = 7
+	var only_first := true
+	for i in 40:
+		for id: String in a._roll_offer(4):
+			only_first = only_first and int(a.trait_by(id).get("shelf", 1)) == 1
+	check("in Act I a Prune offers the first shelf only", a.trait_shelves() == 1 and only_first)
+	a.s.act = 2
+	var saw_second := false
+	for i in 40:
+		for id: String in a._roll_offer(4):
+			saw_second = saw_second or int(a.trait_by(id).get("shelf", 1)) == 2
+	check("in Act II, with the Willow planted, the second shelf is offered too", a.trait_shelves() == 2 and saw_second)
+	a.s.prunes = 0
+	check("and not before the Willow is planted", a.trait_shelves() == 1)
+	a.s.prunes = 1
+	a.s.offer = ["master_gearing"]
+	a.s.grafts = 59
+	var gears0: float = a.stat("gears")
+	var too_few: bool = not a.take_trait("master_gearing")
+	a.s.grafts = 60
+	check("Master Gearing costs 60 Grafts and doubles the Gears", too_few and a.take_trait("master_gearing") and int(a.s.grafts) == 0 and is_equal_approx(a.stat("gears"), gears0 * 2.0))
+	# The frost from the roots.
+	var hd: Hands = a.hands
+	var rf: Dictionary = bal.hands.root_frost
+	for b: String in Sim.LIMBS:
+		a.s.rings[b] = 5
+	a.s.thaw = 1
+	a.s.season = 3
+	a.s.seasons_seen = 3
+	a.s.season_t = float(rf.at) * a.season_share("winter") + 1.0
+	a.s.act = 1
+	hd._tick_roots(1.0)
+	check("no frost comes from the roots in Act I", hd.roots.is_empty())
+	a.s.act = 2
+	hd._tick_roots(1.0)
+	check("in an Act II winter frost starts to climb from the roots", not hd.roots.is_empty() and int(hd.h.roots_seen) == 1)
+	hd._tick_surge(200.0)
+	a.s.season_t = float(hd.cfg.surge_at) + 10.0
+	hd._tick_surge(1.0)
+	check("and no surge gathers that winter", hd.surge.is_empty())
+	a.s["yield"].oil = 0.0
+	for i in int(float(rf.rise_seconds) * 0.5):
+		hd._tick_roots(1.0)
+	var frosted: float = a.s.frost.sap_tap
+	check("each branch it reaches is frosted (Sap Tap %.2f, Bloom %.2f)" % [frosted, float(a.s.frost.bloom)], frosted > 0.0 and is_zero_approx(float(a.s.frost.bloom)))
+	check("it can't be answered without the Oil", not hd.quench_roots() and not hd.roots.is_empty())
+	var cost: Dictionary = hd.roots_cost()
+	a.s["yield"].oil = float(cost.oil) + 5.0
+	var craft0: float = a.s.craft
+	check("Oil poured at the roots sends it back down, and its frost with it", cost.has("oil") and hd.quench_roots() and hd.roots.is_empty() and is_equal_approx(a.s["yield"].oil, 5.0) and float(a.s.frost.sap_tap) < frosted and a.s.craft > craft0 and int(hd.h.roots_quenched) == 1)
+	hd._tick_roots(1.0)
+	check("it comes once a winter at most", hd.roots.is_empty())
+	a.s["yield"].water = float(rf.water_least)
+	hd.roots = {"t": 0.0, "hit": 0}
+	check("with Water from the Willow in hand, Water is poured instead", hd.roots_cost().has("water") and hd.quench_roots() and is_zero_approx(a.s["yield"].water))
+	a.s["yield"].erase("water")
+	# Left alone it climbs to the top, frosts every branch and is over.
+	hd.h.roots_year = -1
+	hd.h.surge_year = -1
+	a.s.frost = {"sap_tap": 0.0, "refinery": 0.0, "bloom": 0.0}
+	a.s.season_t = float(rf.at) * a.season_share("winter") + 1.0
+	hd._tick_roots(1.0)
+	for i in int(rf.rise_seconds) + 2:
+		hd._tick_roots(1.0)
+	check("left alone it reaches the top and frosts every branch", hd.roots.is_empty() and float(a.s.frost.bloom) > 0.0 and float(a.s.frost.refinery) > 0.0)
+	# The next winter is the surge's turn, and the one after is the roots' again.
+	a.s.seasons_seen = 7
+	a.s.season_t = float(hd.cfg.surge_at) + 10.0
+	hd._tick_roots(1.0)
+	var no_roots: bool = hd.roots.is_empty()
+	hd._tick_surge(1.0)
+	check("the winter after is the surge's turn", no_roots and not hd.surge.is_empty())
+	hd.surge = {}
+	a.s.seasons_seen = 11
+	hd._tick_roots(1.0)
+	check("and the one after that is the roots' again", not hd.roots.is_empty())
+	# Scene 2.2 waits for the Willow: two things it must have, three it should.
+	var tw: Dictionary = a.pace.beat("twins")
+	var names: Array = bal.pace.points.map(func(d: Dictionary) -> String: return d.id)
+	check("the twins' arrival has its hidden list (2 must, 3 should), every point defined", tw.must.size() == 2 and tw.should.size() == 3 and (tw.must + tw.should).all(func(id: String) -> bool: return id in names))
+	check("each thing still to do adds 4 minutes, 20 at most", is_equal_approx(float(bal.pace.slow), 240.0) and is_equal_approx(float(bal.pace.slow_most), 1200.0))
+	# (Stand-ins for the Willow's own stats, which are another thread's piece.)
+	var b := Sim.new(bal, {})
+	b.sign_ledger("Tester", "Other", "they", "true_seasons")
+	for d: Dictionary in b.bal.pace.points:
+		if d.id in ["willow_planted", "willow_prune", "water_sent", "wrench_used"]:
+			d.stat = {"willow_planted": "prunes", "willow_prune": "tends", "water_sent": "thaw", "wrench_used": "hatch_clicks"}[d.id]
+	b.s.act = 2
+	check("without the Willow planted the scene is held back for good", not b.pace.ready("twins") and b.pace.missing(tw, "must").size() == 2)
+	b.s.prunes = 1
+	b.s.lessons.append("pond")
+	check("with the Willow in and its pond Lesson heard it waits 12 minutes for the three things left", not b.pace.ready("twins") and b.pace.missing(tw, "must").is_empty() and is_equal_approx(b.pace.wait(tw), 720.0))
+	b.s.tends = 1
+	b.s.thaw = 1
+	check("each one done takes 4 minutes off", is_equal_approx(b.pace.wait(tw), 240.0))
+	b.s.hatch_clicks = 1
+	check("and with all of it done the scene comes when it is due", is_zero_approx(b.pace.wait(tw)) and b.pace.ready("twins"))
+	# The Willow's numbers: a first Prune fits before hour 8.
+	var wk: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/later/balance_act2.json")).trees.kinds[0]
+	var spent := 0.0
+	for br: Dictionary in wk.branches:
+		var n := 12 if br.id == "bole" else 8
+		spent += float(br.cost.gears) * (pow(float(br.growth), n) - 1.0) / (float(br.growth) - 1.0)
+	check("the Willow's first Prune (Bole at Ring 12, Withes at 8) costs %s Gears, under an hour of hour-6 income" % Sim.fmt(spent), wk.id == "willow" and int(wk.prune.least_rings) == 12 and spent < 100000.0 * 3600.0)
+	# The demo carries no Act II numbers and must not trip on that.
+	Data.as_demo = true
+	var demo := Sim.new(Data.balance(), {})
+	Data.as_demo = false
+	demo.sign_ledger("Tester", "Other", "they", "true_seasons")
+	demo.s.act = 2
+	demo.hands._tick_roots(1.0)
+	check("without the Act II numbers nothing of this happens", demo.trait_shelves() == 1 and demo.hands.roots.is_empty() and not demo.hands.roots_open())
+
 
 func check_pacing(_sim: Sim, world: World, hud: Hud) -> void:
 	# The rules, on orchards of their own.
