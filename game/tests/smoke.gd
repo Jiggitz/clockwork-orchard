@@ -3517,9 +3517,16 @@ func check_act2_story(sim: Sim, hud: Hud) -> void:
 	sim.pace.open_all()
 	var ripe := hud.lesson_by("heartseed_ripe")
 	check("Bink's first talk of Act II is a Lesson the Hud knows, and it is due", not ripe.is_empty() and sim.stat_of(String(ripe.stat)) >= float(ripe.target) and sim.pace.talk_ready("heartseed_ripe"))
-	check("the Willow's plot can be ringed while it is still frozen", not hud._resolve("treeplot:willow").has("gone"))
+	# From the glasshouse the ring goes to the Hillside's button; on the hill, to the plot.
+	check("the Willow's plot is ringed by way of the Hillside", hud._resolve("treeplot:willow") == hud._resolve("medal:hillside") and Hud.menu_of("treeplot:willow") == "hillside")
+	hud.toggle_panel("hillside")
+	await wait(2.5)
+	var ring: Dictionary = hud._resolve("treeplot:willow")
+	check("on the hill its plot can be ringed while it is still frozen", world_hill(hud) and not ring.has("gone") and sim.orchard.plot_frozen(int(sim.trees.kind("willow").plot)))
+	hud.toggle_panel("hillside")
+	await wait(1.0)
 	sim.s.lessons.append("heartseed_ripe")
-	var pages := sim.s.pages.size()
+	var pages: int = sim.s.pages.size()
 	check("planting drops the page \"Luck\"", sim.trees.plant("willow") and sim.s.pages.size() == pages + 1 and "luck" in sim.s.pages)
 	await wait(0.5)
 	hud.close_modal()
@@ -3536,6 +3543,10 @@ func check_act2_story(sim: Sim, hud: Hud) -> void:
 	hud.lesson.visible = false
 	check("the closing message is shown once", hud.show_later_end() and find_text(hud.veil, "The story continues in the next update.") and not hud.show_later_end())
 	hud.close_modal()
+
+
+func world_hill(hud: Hud) -> bool:
+	return hud.world.hill_view
 
 
 func check_wayside_rules() -> void:
