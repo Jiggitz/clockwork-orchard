@@ -245,6 +245,107 @@
           ]
         }
       ]
+    },
+    {
+      "id": "heartseed_ripe",
+      "act": 2,
+      "now": true,
+      "title": "The first Heartseed",
+      "who": "bink",
+      "stat": "heartseed",
+      "target": 1,
+      "first": "heartseed",
+      "lines": [
+        {
+          "mood": "happy",
+          "text": "{name}! The Heartseed is ripe. Listen to it. It has a tick of its own now."
+        },
+        {
+          "mood": "neutral",
+          "text": "I said that I didn't know where it belonged. I do now. Look at the hillside. There is one plot that was always frozen hard. The Thaw has only just reached it, and nothing has ever grown there.",
+          "look": "treeplot:willow"
+        },
+        {
+          "mood": "determined",
+          "text": "Everything we've planted on the hill grew from the Brass Apple. This won't. It's a kind of tree that was never here before. Let's not keep it waiting.",
+          "look": "treeplot:willow"
+        }
+      ]
+    },
+    {
+      "id": "page_luck",
+      "act": 2,
+      "now": true,
+      "title": "Luck",
+      "who": "bink",
+      "stat": "page_found:luck",
+      "target": 1,
+      "warm_ask": true,
+      "lines": [
+        {
+          "mood": "happy",
+          "text": "She was happy when she wrote that one. I can tell by the loops on the letters."
+        },
+        {
+          "mood": "neutral",
+          "text": "Six weeks, though. In autumn. That's a lot of luck, isn't it?"
+        }
+      ],
+      "replies": [
+        {
+          "flag": "luck_kind",
+          "tone": "kind",
+          "warm": true,
+          "text": "Sometimes you get a kind year.",
+          "answer": [
+            {
+              "mood": "happy",
+              "text": "That's what he said. Nearly word for word."
+            }
+          ]
+        },
+        {
+          "flag": "luck_ask",
+          "tone": "honest",
+          "text": "Bink. Was it luck?",
+          "answer": [
+            {
+              "mood": "worried",
+              "text": "She hadn't raised me yet. I only know she never used that word again."
+            }
+          ]
+        },
+        {
+          "flag": "luck_work",
+          "tone": "firm",
+          "text": "Luck is as good an answer as any. Let's get back to work.",
+          "answer": [
+            {
+              "mood": "neutral",
+              "text": "Back to work. The willow wants winding."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cart_on_path",
+      "act": 2,
+      "now": true,
+      "title": "Thunder",
+      "who": "bink",
+      "stat": "story_end:0.1.2.01",
+      "target": 1,
+      "lines": [
+        {
+          "mood": "worried",
+          "text": "Did you hear that, {name}? That was thunder. It came from out past the hills, where the gray still is."
+        },
+        {
+          "mood": "neutral",
+          "text": "And look down the path. Somebody is coming up, and they've brought a handcart."
+        }
+      ]
     }
   ],
   "bink_hints": {
@@ -270,5 +371,68 @@
     "short": "The frost at the roots needs %s poured on it, and you don't have that much yet.",
     "top": "The frost from the roots reached the top of the tree.",
     "back": "The frost sinks back!"
+  },
+  "pages": {
+    "luck": {
+      "mood": "happy",
+      "title": "Luck",
+      "body": "Six weeks without a frost on the hill, and the graft has held.\n\nAldous calls it luck. He kissed the top of my head and called it luck."
+    }
+  },
+  "later_end": {
+    "id": "0.1.2.01",
+    "talk": "cart_on_path",
+    "when": [
+      "planted:willow>=1",
+      "lesson:page_luck",
+      "lesson:pond"
+    ],
+    "title": "To be continued",
+    "text": [
+      "Thunder over the hills, and a handcart on the path.",
+      "The story continues in the next update.",
+      "Until then, the orchard is yours. Keep it growing."
+    ],
+    "button": "Keep playing"
+  },
+  "story": {
+    "drops": {
+      "tree_planted:willow": "luck"
+    },
+    "recap_more": [
+      {
+        "when": "page:luck",
+        "text": "The Heartseed ripened, and we planted it on the one plot of the hillside that had always been frozen hard. A Copper Willow came up, a kind of tree that was never here before. A page fell out of the husk. Ottilie was happy when she wrote it."
+      }
+    ],
+    "hints_more": {
+      "aldous": [
+        {
+          "ref": "page:luck:1",
+          "hint": "A page is folded inside the first Heartseed's husk.",
+          "after": "heartseed>=1"
+        }
+      ]
+    },
+    "questions": [
+      {
+        "id": "luck",
+        "ask": "Was it only luck that kept the frost off the hill that autumn?",
+        "hints": [
+          {
+            "ref": "page:luck:0",
+            "hint": "A page is folded inside the first Heartseed's husk."
+          },
+          {
+            "ref": "lesson:page_luck:1",
+            "hint": "Listen to what Bink says after she reads the page."
+          },
+          {
+            "ref": "reply:page_luck:1",
+            "hint": "Ask Bink straight out whether it was luck."
+          }
+        ]
+      }
+    ]
   }
 }

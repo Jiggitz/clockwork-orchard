@@ -1,7 +1,7 @@
 {
   "_note": "Act II numbers, laid over balance.json by the full game only (scripts/data.gd). The demo's export leaves this folder out. Contract: docs/act2-interfaces.md. The Willow's costs, bases, growth and Prune are Game Pacing's, sized against hours 6 to 8 (about 100,000 to 150,000 Gears and 3,000 Oil a second at hour 6): a first Prune (a branch at Ring 12: the Bole alone is about 149 million Gears, and with the Withes at Ring 8 about 308 million, some 40 minutes of the orchard's Gears) fits before scene 2.2.",
   "pace": {
-    "_note": "Player Progression: the Willow's own turns in the line of unlocks (StoryPace). Game Pacing's frost from the roots ('roots') takes its turn after 'saplines', and comes with its Lesson. Scene 2.2 (the twins arrive in the first storm) waits for the Willow. A 'must' point holds it back for good; each 'should' point missing adds pace.slow (4 minutes), up to pace.slow_most (20). Story Progression asks sim.pace.ready(\"twins\") when the storm is due. The beat is over at Turning Point 2 ('done'); when scene 2.2 is built (0.1.2.02) it should name the scene's talks instead. While a point is missing Bink says its line (text_act2.json bink_hints pace_<point>).",
+    "_note": "Player Progression: the Willow's own turns in the line of unlocks (StoryPace). Game Pacing's frost from the roots ('roots') takes its turn after 'saplines', and comes with its Lesson. Scene 2.2 (the twins arrive in the first storm) waits for the Willow. A 'must' point holds it back for good; each 'should' point missing adds pace.slow (4 minutes), up to pace.slow_most (20). Story Progression asks sim.pace.ready(\"twins\") when the storm is due. The beat is over at Turning Point 2 ('done'); when scene 2.2 is built (0.1.2.02) it should name the scene's talks instead. While a point is missing Bink says its line (text_act2.json bink_hints pace_<point>). The beat that opens Act II (balance.json pace.beats, merged by id) is restated here whole (an item with the same id replaces the first) with Bink's first talk of the act, which it holds until its 'must' points are met.",
     "unlocks": [
       {
         "id": "willow",
@@ -88,6 +88,29 @@
           "willow_prune",
           "water_sent",
           "wrench_used"
+        ]
+      },
+      {
+        "id": "act2",
+        "act": 2,
+        "opens_act": 2,
+        "after": "visitor",
+        "must": [
+          "visitor_talk",
+          "brass_bees",
+          "heartseed"
+        ],
+        "should": [
+          "meeting",
+          "moment",
+          "lamp",
+          "year",
+          "card",
+          "binding",
+          "keepsakes"
+        ],
+        "talks": [
+          "heartseed_ripe"
         ]
       }
     ]

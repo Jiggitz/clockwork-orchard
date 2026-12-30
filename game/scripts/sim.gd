@@ -378,6 +378,7 @@ func tick(dt: float) -> void:
 	orchard.tick(dt)
 	keeping.tick(dt)
 	valley.tick(dt)
+	story.tick()
 	strays.tick(dt)
 	grove.tick(dt)
 	trees.tick(dt)
@@ -1292,6 +1293,8 @@ func stat_of(k: String) -> float:
 		return float(s.rings.get(k.trim_prefix("regrown:"), 0)) if int(s.prunes) > 0 else 0.0
 	if k.begins_with("meeting:"):
 		return valley.hearth.stat(k)
+	if k.begins_with("page_found:") or k.begins_with("story_end:"):
+		return story.stat(k)
 	if k.begins_with("planted:") or k.begins_with("tree:"):
 		return trees.stat(k)
 	if k.begins_with("tp:"):
