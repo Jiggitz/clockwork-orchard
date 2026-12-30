@@ -89,6 +89,58 @@ func step() -> void:
 
 
 ## For --only: set up what each part of the run expects, then run just that part.
+## The Willow's pond in the Orchard view (run with --from_act2 --planted): at every text size
+## the two sluices and each koi are inside the picture, clear of the menu, and a click lands.
+func check_pond_view(sim: Sim, world: World, hud: Hud) -> void:
+	var pond = sim.trees.job("willow")
+	check("the Willow is planted and has its pond", sim.trees.planted("willow") and pond != null)
+	if pond == null:
+		return
+	sim.s.lessons_mode = "skip"
+	var tree: CopperWillow = world.hillside.willow
+	for ui: int in [100, 125, 150]:
+		Game.opts.change("video", "ui_scale", ui)
+		await wait(0.5)
+		if hud.panel_open != "hillside":
+			hud.toggle_panel("hillside")
+		await wait(3.0)
+		var view := get_viewport().get_visible_rect().grow(-20.0)
+		var menu_rect := hud.panel.get_global_rect()
+		var spots := {"head sluice": tree.sluice_at(0), "tail sluice": tree.sluice_at(1), "pond": tree.pond_at()}
+		for i in tree.koi_count():
+			spots["koi %d" % i] = tree.koi_at(i)
+		var off: Array = []
+		var hidden: Array = []
+		for k: String in spots:
+			var at := world.cam.unproject_position(spots[k])
+			if world.cam.is_position_behind(spots[k]) or not view.has_point(at):
+				off.append("%s %s" % [k, at.round()])
+			elif menu_rect.grow(8.0).has_point(at):
+				hidden.append("%s %s" % [k, at.round()])
+		print("      text size %d%%: picture %s, Hillside menu %s, head %s tail %s pond %s" % [ui, view.size.round(), menu_rect, world.cam.unproject_position(spots["head sluice"]).round(), world.cam.unproject_position(spots["tail sluice"]).round(), world.cam.unproject_position(spots["pond"]).round()])
+		check("at %d%% the sluices and koi are inside the picture %s" % [ui, off], world.hill_view and off.is_empty())
+		check("at %d%% none of them is under the Hillside menu %s" % [ui, hidden], hidden.is_empty())
+		var low := view.size.y - 20.0
+		var lowest := 0.0
+		for k: String in spots:
+			lowest = maxf(lowest, world.cam.unproject_position(spots[k]).y)
+		check("at %d%% the lowest of them is %d px clear of the bottom edge" % [ui, int(low + 20.0 - lowest)], low + 20.0 - lowest >= 60.0)
+		for g: Array in [["head", 0], ["tail", 1]]:
+			var was: bool = pond.sluice_open(g[0])
+			var at := world.cam.unproject_position(tree.sluice_at(g[1]))
+			check("at %d%% the mouse over the %s sluice finds it" % [ui, g[0]], main.willow_view.pick(at) == g[0])
+			var seen: String = main._pick(at)
+			if hud.lesson.visible:
+				hud._end_talk()
+			if hud.veil.visible:
+				hud.close_modal()
+				await wait(0.3)
+			await click(at)
+			await wait(0.3)
+			check("at %d%% a click turns the %s sluice (the game sees '%s' there)" % [ui, g[0], seen], pond.sluice_open(g[0]) != was)
+	Game.opts.change("video", "ui_scale", 100)
+
+
 ## Each act opens its own music and plays it on entering the act; the Keeper may still choose
 ## from what is open (Rob, 0.1.2.01).
 func check_music(sim: Sim) -> void:
@@ -153,6 +205,8 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			await check_0112(sim, world, hud)
 		"music":
 			await check_music(sim)
+		"pondview":
+			await check_pond_view(sim, world, hud)
 		"keeping":
 			await check_keeping(sim, hud)
 		"tutor":
