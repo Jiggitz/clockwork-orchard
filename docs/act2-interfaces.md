@@ -226,9 +226,15 @@ story's words; the lines and the crate's stencil stay in `text_act2.json`.
   `weary`, Bell `eager` then `talk`; 2.3 Bell `akimbo`, Bram `hang`; 2.4 `lean`, `pry`, `crouch`.
 - `body.look_at_point(p)` turns the head (and a little of the chest) to a point until
   `look_ahead()`. `head_pos()` and `hand_pos("l"|"r")` are for bubbles and props.
+- `body.hold("l"|"r", point)` closes a hand on a point in the world; call it each frame the
+  hand should stay there. Use it with `haul` (`cart.grip_at(1.0)` for the left hand,
+  `cart.grip_at(-1.0)` for the right) and with `lean` (`cart.crate_rim_at(side, along)`).
+  Arms are short: the point must lie within about a quarter of the twin's height of the
+  shoulder. `weary` puts the hands on the thighs by itself.
 - `TwinCart.new()` (`scripts/twin_cart.gd`) is their handcart, front at +Z: `puller_at()` is
-  where the hauler stands, `roll(distance)` turns the wheels, `tarp` and `lid` run 0 to 1, and
-  `set_label(text)` puts the stencil on the crate.
+  where the hauler stands, `roll(distance)` turns the wheels, `tarp` and `lid` run 0 to 1 (the tarpaulin
+  is thrown back over the tail board and gathers on the ground behind, so leave half a unit
+  clear there), and `set_label(text)` puts the stencil on the crate.
 - To see any of it: `godot --path game --rendering-driver opengl3 -s tests/twins.gd --
   --who=bram --do=cart --out=x.png` (also `sheet`, `walk`, any act, `cart2`, `cart3`), and
   `--do=all` headless checks the joints and that the boots stay on the ground.

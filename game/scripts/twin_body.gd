@@ -10,6 +10,7 @@ extends Node3D
 ##   bell.act = "eager"            # one of ACTS, blended in over about a third of a second
 ##   bell.walk(dt, 1.2)            # call each frame while she walks: metres a second
 ##   bell.look_at_point(p)         # her head (and a little of her chest) turns to it
+##   bram.hold("l", cart.grip_at(1.0))   # each frame a hand should close on something
 ##   bell.advance(dt)              # once a frame, last
 ## The node's own position and facing are the caller's: +Z is the way the twin faces.
 
@@ -50,6 +51,16 @@ var _looking := 0.0
 var _look_want := 0.0
 var _lively := 1.0
 var _fore_dir := [Vector3.DOWN, Vector3.DOWN]   ## the way each forearm runs at rest
+var _arm_len := [0.13, 0.13]
+var _fore_len := [0.12, 0.12]
+var _arm_dir := [Vector3.DOWN, Vector3.DOWN]
+var _grip := [Vector3.ZERO, Vector3.ZERO]       ## where each palm should be, in the world
+var _grip_want := [0.0, 0.0]
+var _gripping := [0.0, 0.0]
+var _arms_down := ARMS_DOWN
+var _fore_in := 0.0                              ## forearms sculpted flaring out come in by this
+var _palm_more := [0.0, 0.0]                     ## extra turn of each palm (the sculpts differ)
+const PALM := 0.04         ## wrist to the middle of the palm
 
 
 ## Bell or Bram, or null in the demo, where their models are not shipped.
@@ -81,7 +92,16 @@ func _build(model: PackedScene) -> void:
 		_now[n] = Quaternion.IDENTITY
 	_hips_at = _sk.get_bone_rest(_bone["hips"]).origin
 	for i in 2:
-		_fore_dir[i] = _sk.get_bone_rest(_bone["hand_" + ["l", "r"][i]]).origin.normalized()
+		var hand_at := _sk.get_bone_rest(_bone["hand_" + ["l", "r"][i]]).origin
+		var fore_at := _sk.get_bone_rest(_bone["fore_" + ["l", "r"][i]]).origin
+		_fore_dir[i] = hand_at.normalized()
+		_fore_len[i] = hand_at.length()
+		_arm_dir[i] = fore_at.normalized()
+		_arm_len[i] = fore_at.length()
+	# Both were sculpted with the arms held wide and the forearms flaring out.
+	_arms_down = 0.34 if who == "bell" else 0.33
+	_fore_in = 0.3 if who == "bell" else 0.2
+	_palm_more = [0.0, 0.4] if who == "bell" else [0.0, 0.0]
 	_lively = 1.0 if who == "bell" else 0.55     # she is quick, he is steady
 	advance(0.0)
 
@@ -103,6 +123,14 @@ func look_at_point(p: Vector3) -> void:
 
 func look_ahead() -> void:
 	_look_want = 0.0
+
+
+## Close a hand ("l" or "r") on a point in the world, such as TwinCart.grip_at(): the arm
+## reaches so the palm lies on it. Call it each frame the hand should stay there.
+func hold(side: String, p: Vector3) -> void:
+	var i := 0 if side == "l" else 1
+	_grip[i] = p
+	_grip_want[i] = 1.0
 
 
 func head_pos() -> Vector3:
@@ -171,8 +199,8 @@ func _pose_of(a: String) -> Dictionary:
 			head = Vector3(-0.08, 0, 0)
 			arm[0] = [0.5, 0.06, 0.0, -0.18, 0.0, 1.2]
 			arm[1] = [0.5, 0.06, 0.0, -0.18, 0.0, 1.2]
-			hand[0] = Vector3(0.3, 0, 0)
-			hand[1] = Vector3(0.3, 0, 0)
+			hand[0] = Vector3(-0.9, 0, 0)       # the fingers hook down over the bar
+			hand[1] = Vector3(-0.9, 0, 0)
 		"akimbo":
 			arm[0] = [0.3, 0.5, 0.0, -0.25, 1.75, 1.3]
 			arm[1] = [0.3, 0.5, 0.0, -0.25, 1.75, 1.3]
@@ -218,10 +246,10 @@ func _pose_of(a: String) -> Dictionary:
 		var busy := 1.0 if a == "haul" else 0.0
 		var asw: float = lerpf(arm[i][0], sin(ph) * 0.36, m * (1.0 - busy))
 		var elbow: float = lerpf(arm[i][3], -0.28 - maxf(0.0, sin(ph)) * 0.4, m * (1.0 - busy))
-		var at := -s * (ARMS_DOWN - float(arm[i][1]))
+		var at := -s * (_arms_down - float(arm[i][1]))
 		p["arm" + names[i]] = _up(asw, at, s * float(arm[i][2]))
-		var inb: float = float(arm[i][4]) * (1.0 - m * (1.0 - busy))
-		var palm: float = lerpf(float(arm[i][5]), 1.0, m * (1.0 - busy))
+		var inb: float = float(arm[i][4]) * (1.0 - m * (1.0 - busy)) + _fore_in * (1.0 - clampf(float(arm[i][4]), 0.0, 1.0))
+		var palm: float = lerpf(float(arm[i][5]), 1.5, m * (1.0 - busy)) + float(_palm_more[i])
 		p["fore" + names[i]] = Quaternion(Vector3.BACK, -s * inb) * _low(elbow, at) * Quaternion(_fore_dir[i], s * palm * 0.6)
 		hand[i] = Vector3(hand[i])
 		p["hand" + names[i]] = Quaternion.from_euler(hand[i]) * Quaternion(_fore_dir[i], s * palm * 0.4)
@@ -262,3 +290,49 @@ func advance(dt: float) -> void:
 	for n: String in BONES:
 		_sk.set_bone_pose_rotation(_bone[n], _now[n])
 	_sk.set_bone_pose_position(_bone["hips"], _hips_at + Vector3(0, _lift - _drop, 0))
+	_reach(k)
+
+
+## Bends each arm so its palm lies where it should: on the thighs when worn out, or on
+## whatever hold() named. The elbow goes out and back, as a braced or hauling arm does.
+func _reach(k: float) -> void:
+	var names := ["_l", "_r"]
+	var to_sk := _sk.global_transform.affine_inverse()
+	for i in 2:
+		var s := 1.0 if i == 0 else -1.0
+		var want: float = _grip_want[i]
+		var target: Vector3 = to_sk * (_grip[i] as Vector3)
+		var pole := Vector3(s * 0.25, 0.35, -1.0)
+		if want <= 0.0 and act == "weary" and moving < 0.05:
+			# The front of the thigh, a third of the way down it.
+			var hip := _sk.get_bone_global_pose(_bone["leg" + names[i]])
+			var knee := _sk.get_bone_global_pose(_bone["shin" + names[i]]).origin
+			var along := (knee - hip.origin).normalized()
+			var front := (Vector3.BACK - along * along.dot(Vector3.BACK)).normalized()
+			target = hip.origin + along * THIGH * 0.42 + front * 0.052 + Vector3(s * 0.004, 0, 0)
+			pole = Vector3(s * 1.0, 0.1, -0.5)
+			want = 1.0
+		_grip_want[i] = 0.0
+		_gripping[i] = lerpf(_gripping[i], want, k * 0.6)
+		var w: float = _gripping[i]
+		if w < 0.01:
+			continue
+		var a: float = _arm_len[i]
+		var b: float = _fore_len[i]
+		var sh := _sk.get_bone_global_pose(_bone["arm" + names[i]]).origin
+		var to := target - sh
+		# The wrist stops short of the point by the palm's length, along the arm's line.
+		var d := clampf(to.length() - PALM * 0.6, absf(a - b) + 0.01, a + b - 0.002)
+		var dir := to.normalized()
+		var side_v := (pole - dir * pole.dot(dir)).normalized()
+		var ca := clampf((a * a + d * d - b * b) / (2.0 * a * d), -1.0, 1.0)
+		var elbow := sh + dir * a * ca + side_v * a * sqrt(1.0 - ca * ca)
+		var wrist := sh + dir * d
+		var up_q := _sk.get_bone_global_pose(_bone["chest"]).basis.get_rotation_quaternion()
+		var arm_g := Quaternion(_arm_dir[i] as Vector3, (elbow - sh).normalized())
+		var fore_g := Quaternion(_fore_dir[i] as Vector3, (wrist - elbow).normalized())
+		var palm := Quaternion(_fore_dir[i] as Vector3, s * 0.9)
+		var arm_q := (_now["arm" + names[i]] as Quaternion).slerp(up_q.inverse() * arm_g, w)
+		var fore_q := (_now["fore" + names[i]] as Quaternion).slerp(arm_g.inverse() * fore_g * palm, w)
+		_sk.set_bone_pose_rotation(_bone["arm" + names[i]], arm_q)
+		_sk.set_bone_pose_rotation(_bone["fore" + names[i]], fore_q)

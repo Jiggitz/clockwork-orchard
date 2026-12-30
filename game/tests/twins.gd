@@ -107,10 +107,10 @@ func _go() -> void:
 		if act == "cart":
 			act = "haul"
 		else:
-			cart.tarp = 1.0
+			cart.tarp = float(arg.get("tarp", "1.0"))
 			cart.lid = 1.0 if act == "cart3" else 0.0
-			b.position = Vector3(0.52, 0, -1.36)
-			bell.position = Vector3(-0.52, 0, -1.36)
+			b.position = Vector3(0.5, 0, -1.36)
+			bell.position = Vector3(-0.47, 0, -1.36)
 			cam.look_at_from_position(Vector3(sin(a), 0.35, cos(a)) * float(arg.dist) + Vector3(0, 0.4, -1.0), Vector3(0, 0.4, -1.0))
 			b.rotation.y = -PI / 2
 			bell.rotation.y = PI / 2
@@ -134,12 +134,21 @@ func _go() -> void:
 	while shot < n:
 		if act in ["walk", "haul"]:
 			b.walk(1.0 / 60.0, 1.1)
+		if cart and act == "lean":
+			b.hold("l", cart.crate_rim_at(1.0, -0.1))
+			b.hold("r", cart.crate_rim_at(1.0, 0.1))
+		if cart and act == "haul":
+			b.hold("l", cart.grip_at(1.0))
+			b.hold("r", cart.grip_at(-1.0))
 		b.advance(1.0 / 60.0)
 		if cart:
 			var o: TwinBody = vp.get_node("other")
 			if act == "haul":
 				o.walk(1.0 / 60.0, 1.1)
 				cart.roll(1.1 / 60.0)
+			if o.act == "lean":      # her hands rest on the crate's rim
+				o.hold("l", cart.crate_rim_at(-1.0, 0.1))
+				o.hold("r", cart.crate_rim_at(-1.0, -0.1))
 			o.advance(1.0 / 60.0)
 		t += 1.0 / 60.0
 		if t >= next:
