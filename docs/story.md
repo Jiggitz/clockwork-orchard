@@ -20,7 +20,7 @@ The full script is in `docs/script/` (Acts I to V and every ending). Where this 
 
 ## Version 0.9: holes closed on December 22, 2026
 
-Rob approved twelve fixes for holes between this story and the game as built. The rules are listed in `docs/script/README.md` under "World rules", and they win over anything older in this note. In short: the Stillness came about two years ago and Ottilie went down the night before the apprentice arrived; the Stillness stops things at once but takes people slowly, and a warm lamp holds it off; Hesk walks the ice and lives on the far bank; the Warden reaches the roof by a shaft from the Cellars; the grafted tree is the hill's second tree and the Heartwood door has five leaves; the Strays are four leaked winters; the drawer opens in Act I and the Regulator's plate is under its false bottom; Marrow's own bees are brass and the returning swarm is wild. The prologue below is written in `docs/script/act-1.md` and is planned for a later beta.
+Rob approved twelve fixes for holes between this story and the game as built. The rules are listed in `docs/script/README.md` under "World rules", and they win over anything older in this note. In short: the Stillness came about two years ago and Ottilie went down the night before the apprentice arrived; the Stillness stops things at once but takes people slowly, and a warm lamp holds it off; Hesk walks the ice and lives on the far bank; the Warden reaches the roof by a shaft from the Cellars; the grafted tree is the hill's second tree and the Heartwood door has five leaves; the Strays are four leaked winters; the drawer opens in Act I and the Regulator's plate is under its false bottom; Marrow's own bees are brass and the returning swarm is wild. The prologue below is written in `docs/script/act-1.md` and is part of the new game intro.
 
 ## Premise
 
@@ -30,9 +30,11 @@ The valley of Hollowmere used to be the greenest place in the world. Then came *
 
 You are that apprentice. You arrive to find the tree barely ticking, the furnace cold, and the note: *"Keep it growing. Whatever happens, keep it growing. One tree holds the frost back; an orchard could push it home. I'll explain when I can."* The bottom of the note is torn away.
 
-### Prologue: the last night (30 seconds, before the Ledger)
+### Prologue: the last night (before the Ledger)
 
-A short text-and-image opening, skippable, that starts the game on a question instead of a tutorial. Ottilie writes the note by lamplight while Bink watches. Frost creeps up the workshop window and stops in the shape of a long, three-toed print. A tall shadow crosses the glass. Ottilie tears the bottom off the note, a strip of card she punches with a row of holes. She feeds it into the lock on the hatch, which clanks open, then pulls it back out, folds it behind the gears in Bink's collar window, and whispers: *"If anything asks you for this, you don't have it."* She climbs down, and the hatch locks shut above her. Cut to morning, and the player's arrival.
+*As built (30 December 2026): this is the second half of the new game intro, made in the game's own world, after the summer, the last tick, the gray and the people walking out (new-game.md, section 0). The strip is torn and hidden, but it is not shown opening the hatch, so that Act III can reveal it.*
+
+A skippable opening that starts the game on a question instead of a tutorial. Ottilie writes the note by lamplight while Bink watches. Frost creeps up the workshop window and stops in the shape of a long, three-toed print. A tall shadow crosses the glass. Ottilie tears the bottom off the note, a strip of card she punches with a row of holes. She feeds it into the lock on the hatch, which clanks open, then pulls it back out, folds it behind the gears in Bink's collar window, and whispers: *"If anything asks you for this, you don't have it."* She climbs down, and the hatch locks shut above her. Cut to morning, and the player's arrival.
 
 The player now knows three things the villagers don't: Ottilie went down the hatch on purpose, something tall walks in the frost, and Bink is hiding a piece of the note. Each one pays off later.
 

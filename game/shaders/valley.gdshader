@@ -10,6 +10,7 @@ uniform bool is_tree = false;   // a plain painted thing standing in the valley 
 uniform int detail = 2;         // 0 plain ground, 1 rock, heath and snow caps, 2 those and the grain of the meadows
 uniform sampler2D roads : filter_linear, repeat_disable, hint_default_white;   // how far to the nearest cart road (Roads.mask)
 uniform bool has_roads = false;
+uniform float ice = 0.0;        // 1 in the new game intro: the river is locked where the gray lies
 uniform int water = 2;          // 0 flat water, 1 depth, foam and shore, 2 those and running ripples
 #include "valley.gdshaderinc"
 
@@ -98,7 +99,7 @@ void fragment() {
 			water_c += vec3(0.75, 0.86, 0.86) * smoothstep(0.74, 0.92, r1 * 0.55 + r2 * 0.30 + r3 * 0.15) * 0.40 * run;
 			float foam = smoothstep(2.5, 3.1, bank) * smoothstep(0.45, 0.8, noise(vec2(wp.x * 5.0, wp.z * 2.2 - flow * 1.1)));
 			water_c = mix(water_c, vec3(0.90, 0.95, 0.95), foam * 0.30 * run);
-			water_c = mix(water_c, vec3(0.70, 0.80, 0.90) * (0.85 + 0.3 * r2), snow * 0.75);   // ice
+			water_c = mix(water_c, vec3(0.70, 0.80, 0.90) * (0.85 + 0.3 * r2), max(snow * 0.75, ice * 0.8 * still_at(wp.xz)));   // ice
 			// A wet, pebbled shore just above the water.
 			float shore = smoothstep(4.6, 3.5, bank) * (1.0 - river) * step(wp.y, 0.4);
 			c = mix(c, mix(vec3(0.30, 0.25, 0.17), vec3(0.55, 0.50, 0.42), smoothstep(0.35, 0.75, noise(wp.xz * 15.0))), shore * 0.7);

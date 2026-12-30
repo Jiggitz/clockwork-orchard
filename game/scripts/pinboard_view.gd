@@ -237,17 +237,14 @@ func _deep(x: float, z: float) -> Vector3:
 	return _ground(p.x, p.y)
 
 
-func _build_sightings() -> void:
-	var town: Hollowmere = world.town
-	var c := Hollowmere.center()
-	# The ferry, frozen in at the landing below the town: a jetty, a flat boat and a lantern on a pole.
-	var fz := c.z + 17.0
-	var fx := world._river_x(fz) + 2.2
-	var fp := _ground(fx + 2.0, fz)
-	fp.y = maxf(fp.y, world.height(fx - 1.0, fz)) + 0.1
-	var ferry := Node3D.new()
-	ferry.position = fp
-	add_child(ferry)
+## Where the ferry lies. The new game intro shows it there too.
+static func ferry_at(w: World) -> Vector3:
+	var fz := Hollowmere.center().z + 17.0
+	var fx := w._river_x(fz) + 2.2
+	return Vector3(fx + 2.0, maxf(w.height(fx + 2.0, fz), w.height(fx - 1.0, fz)) + 0.1, fz)
+
+
+static func ferry_mesh() -> SurfaceTool:
 	var st := Meshes.begin()
 	Hollowmere._box(st, WOOD * 0.9, Vector3(4.2, 0.12, 1.3), Transform3D.IDENTITY, Vector3(-0.6, 0.1, 0))
 	for px: float in [-2.4, -0.6, 1.2]:
@@ -264,7 +261,17 @@ func _build_sightings() -> void:
 		Hollowmere._tube(st, WOOD * 0.7, [Vector3(-3.9 + 0.95 * sx, 0.8, -1.4), Vector3(-3.9 + 0.95 * sx, 0.8, 0.5)], 0.03, 4)
 	Hollowmere._box(st, Color(0.2, 0.16, 0.14), Vector3(0.4, 0.6, 0.04), Transform3D.IDENTITY, Vector3(-3.9, 0.6, 0.69))
 	Hollowmere._tube(st, WOOD * 0.6, [Vector3(-3.9, 0.2, -1.2), Vector3(-3.9, 2.3, -1.2), Vector3(-3.5, 2.4, -1.2)], 0.05, 5)
-	_put(st, town._mat(0.85), ferry)
+	return st
+
+
+func _build_sightings() -> void:
+	var town: Hollowmere = world.town
+	var c := Hollowmere.center()
+	# The ferry, frozen in at the landing below the town: a jetty, a flat boat and a lantern on a pole.
+	var ferry := Node3D.new()
+	ferry.position = ferry_at(world)
+	add_child(ferry)
+	_put(ferry_mesh(), town._mat(0.85), ferry)
 	var fl := _lantern(ferry, Vector3(-3.5, 2.15, -1.2))
 	_sight("ferry", fl, ferry.to_global(Vector3(-3.5, 2.15, -1.2)), 1.6)
 	# A lantern carried along the far bank, where there is nothing but reeds.

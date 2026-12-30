@@ -28,6 +28,7 @@ var heart: OmniLight3D
 var core_mat: StandardMaterial3D
 var ring: MeshInstance3D
 var hatch_pos := Vector3(3.2, 0.1, 4.6)
+var hatch_lid: Node3D           ## its lid, turning about the hinge on the far edge
 var hillside: Hillside           ## the terraced plots below the glasshouse (0.0.1.07)
 var hill_view := false          ## the Orchard view: the camera out over the hillside
 var town: Hollowmere             ## the town in the valley (0.0.1.13)
@@ -98,6 +99,12 @@ var roof_look := Vector3.ZERO   ## a place on the roof to look up at for a momen
 var _roof_k := 0.0
 var _roof_at := Vector3.ZERO
 var _roof_fov := 42.0
+## The new game intro (scripts/intro.gd) has the camera, the hour and the valley in hand.
+var intro := false
+var intro_at := Vector3.ZERO    ## where its camera stands, what it looks at, and how wide
+var intro_look := Vector3.ZERO
+var intro_fov := 42.0
+var intro_flow := 1.0           ## how fast the river runs: 0 locks it
 var at_desk := false            ## look at the Ledger on Ottilie's workbench
 var _desk := 0.0
 var _yaw_v := 0.0
@@ -624,11 +631,18 @@ func _build_props() -> void:
 	for i in 12:
 		var a := TAU * i / 12.0
 		Meshes.lathe_into(hb, [Vector2(0.05, 0.08), Vector2(0.035, 0.12), Vector2(0, 0.13)], Transform3D(Basis.IDENTITY, Vector3(cos(a), 0, sin(a)) * 1.15), 8)
+	var mark := Meshes.begin()
 	for s: float in [-1.0, 1.0]:
-		Meshes.box_into(hb, Vector3(0.09, 0.03, 0.78), Transform3D(Basis(Vector3.UP, 0.36 * s), Vector3(0.14 * s, 0.065, 0.0)))
-	Meshes.lathe_into(hb, [Vector2(0.64, 0.055), Vector2(0.67, 0.075), Vector2(0.7, 0.055)], Transform3D.IDENTITY, 48)
+		Meshes.box_into(mark, Vector3(0.09, 0.03, 0.78), Transform3D(Basis(Vector3.UP, 0.36 * s), Vector3(0.14 * s, 0.065, 0.0)))
+	Meshes.lathe_into(mark, [Vector2(0.64, 0.055), Vector2(0.67, 0.075), Vector2(0.7, 0.055)], Transform3D.IDENTITY, 48)
 	_mesh(hb.commit(), _brass, hatch_pos - Vector3(0, 0.1, 0))
-	_mesh(Meshes.lathe([Vector2(1.04, 0.05), Vector2(0.0, 0.05)], 40), _dark, hatch_pos - Vector3(0, 0.1, 0))
+	# The lid swings on a hinge at its far edge. It has only ever been seen to move in the intro.
+	hatch_lid = Node3D.new()
+	hatch_lid.position = hatch_pos + Vector3(0, -0.05, -1.04)
+	add_child(hatch_lid)
+	for part: MeshInstance3D in [_mesh(mark.commit(), _brass), _mesh(Meshes.lathe([Vector2(1.04, 0.05), Vector2(0.0, 0.05)], 40), _dark)]:
+		part.reparent(hatch_lid, false)
+		part.position = Vector3(0, -0.05, 1.04)
 	_hatch_light = OmniLight3D.new()
 	_hatch_light.light_color = Color(1.0, 0.6, 0.25)
 	_hatch_light.omni_range = 2.6
@@ -1444,7 +1458,9 @@ func _dusked(l: Dictionary) -> Dictionary:
 
 func advance(dt: float) -> void:
 	_t += dt
-	if drifting:
+	if intro:
+		pass    # the hour is the intro's to set
+	elif drifting:
 		# Sunset at first sight, lantern-lit evening on the far side, and round again.
 		orbit = wrapf(orbit + dt * TAU / ORBIT_SECONDS, 0.0, TAU)
 		dusk = 0.58 - 0.24 * cos(orbit - ORBIT_FROM)
@@ -1471,8 +1487,8 @@ func advance(dt: float) -> void:
 	else:
 		_thaw = move_toward(_thaw, _thaw_goal, dt * maxf(0.4, absf(_thaw_goal - _thaw) * 0.5))
 	town.set_look(_thaw, look.get("snow", 0.0), _dusked(look).get("lamp", 1.0) if not look.is_empty() else 1.0)
-	town.advance(dt, _town > 0.01 or photo or _sweep > 0.0 or drifting)
-	_flow += dt * (1.0 - look.get("snow", 0.0) * 0.7)
+	town.advance(dt, _town > 0.01 or photo or _sweep > 0.0 or drifting or intro)
+	_flow += dt * intro_flow * (1.0 - look.get("snow", 0.0) * 0.7)
 	if hillside:
 		hillside.garden.set_thaw(_thaw)
 	for m in _valley:
@@ -1617,6 +1633,12 @@ func plain_view() -> bool:
 
 
 func _advance_cam(dt: float) -> void:
+	if intro:
+		_drift = 0.0
+		cam.h_offset = 0.0
+		cam.fov = intro_fov
+		cam.look_at_from_position(intro_at, intro_look)
+		return
 	_size = lerpf(_size, tree.size(), 1.0 - exp(-dt * 0.9))
 	# The camera turns only when the player turns it: no glide after a drag, no sway.
 	_yaw_v = 0.0
