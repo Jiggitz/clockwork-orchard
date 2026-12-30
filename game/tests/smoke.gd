@@ -1905,8 +1905,8 @@ func check_main_menu() -> void:
 	var presets := ConfigFile.new()
 	presets.load("res://export_presets.cfg")
 	var win := ".".join(Array(ver.split(".")).map(func(p: String) -> String: return str(int(p))))
-	check("the build name comes from project.godot (%s), and Windows says the same" % ver, Game.BUILD == Game.CHANNEL + " " + ver and str(presets.get_value("preset.0.options", "application/file_version", "")) == win)
-	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.0.1.23" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
+	check("the build name comes from project.godot (%s), and Windows says the same" % ver, Game.BUILD == Game.CHANNEL + " " + ver and str(presets.get_value("preset.0.options", "application/file_version", "")) == win and str(presets.get_value("preset.1.options", "application/file_version", "")) == win)
+	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.1.2.01" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
 	var bink: BinkBody = main.world.bink
 	check("music at 80 is as loud as 30 used to be, and silent at 0", is_equal_approx(Game.slider_gain("Music", 80), 0.30) and Game.slider_gain("Music", 0) == 0.0 and is_equal_approx(Game.slider_gain("Effects", 80), 0.8))
 	check("Bink is a whole cat: bones (%d), coat, two eyes and collar gears" % bink._bones.size(), bink._bones.size() >= 25 and bink._coat.get_shader_parameter("coat") != null and bink._lids.size() == 2 and bink._gears.size() == 3)
@@ -2090,14 +2090,21 @@ func check_dev() -> void:
 	sim.s.lessons_mode = "skip"
 	if hud.lesson.visible:
 		hud._end_talk()
+	# The full game (0.1.2.01) goes on into Act II, so the thank-you is the demo's alone.
+	for i in 20:
+		await step()
+		await wait(0.05)
+	check("the full game has no end-of-demo message: the story goes on", Game.full() and not sim.s.demo_end and not hud.veil.visible)
+	Data.as_demo = true
 	var tries := 0
 	while not sim.s.demo_end and tries < 100:
 		tries += 1
 		await step()
 		await wait(0.05)
-	check("the end-of-demo message comes by itself", sim.s.demo_end and hud.veil.visible and find_text(hud.modal, "Congratulations!"))
+	check("in the demo the end-of-demo message comes by itself", not Game.full() and sim.s.demo_end and hud.veil.visible and find_text(hud.modal, "Congratulations!"))
 	await press(find("Keep playing", hud.modal))
 	await wait(0.6)
+	Data.as_demo = false
 	check("and only once, with the orchard still running", not hud.veil.visible and hud.story_done())
 	check("every story beat plays with no gameplay (%s)" % [played], all_played)
 	main._to_menu()
@@ -2358,7 +2365,7 @@ func check_settings() -> void:
 	await click(s.get_global_rect().position + s.size * Vector2(0.25, 0.5))
 	check("a slider moves by mouse (%d)" % Game.opts.read("audio", "music"), absi(Game.opts.read("audio", "music") - 25) <= 5)
 	var tracks: Node = menu.root.find_child("music_track", true, false)
-	check("every track is listed, and open in the demo", tracks.get_child_count() == 7 and tracks.get_children().all(func(b: Button) -> bool: return not b.disabled))
+	check("every track is listed, and open", tracks.get_child_count() == 7 and tracks.get_children().all(func(b: Button) -> bool: return not b.disabled))
 	await press(tracks.find_child("original", false, false))
 	await wait(1.0)
 	check("a chosen track plays at once", Game.opts.read("audio", "music_track") == "original" and Game.sfx.now_playing == "original")
@@ -2589,6 +2596,10 @@ func _run() -> void:
 	# hour; its full length is checked in check_tutor.
 	hud.lesson_gap = 2.0
 	await arrive()
+	# --from_act2 [--planted]: the orchard as Act I leaves it, the Heartseed ripe (tests/act2_start.gd).
+	if Game.args.has("from_act2"):
+		load("res://tests/act2_start.gd").apply(sim, Game.text, Game.args.has("planted"))
+		world.tree.set_rings(sim.s.rings, true)
 	# Skip ahead (Rob, 0.0.1.12): --only=<section> jumps a fresh orchard straight to one part
 	# of the run, with what that part needs set up, then stops. A minute instead of half an hour.
 	if Game.args.has("only"):
@@ -4918,6 +4929,11 @@ func check_updates() -> void:
 	for bad: Array in [["no installer yet", {"release": {"assets": []}}], ["an old installer under a new number", {"asset": {"name": "Clockwork.Orchard.Beta.0.0.1.15.Setup.exe"}}],
 			["no checksum", {"asset": {"digest": null}}], ["a file from elsewhere", {"asset": {"browser_download_url": "https://example.com/Setup.exe"}}], ["a tag that is no number", {"release": {"tag_name": "demo"}}]]:
 		check("passed over: " + bad[0], pick.call([_release("0.0.1.17", bad[1]), _release("0.0.1.16")]) == "0.0.1.16")
+	# Act II (0.1.2.01): the testers' 0.0.1.x game takes it as an ordinary update, and a
+	# release tagged for the demo is never one.
+	var from_demo := func(list: Variant) -> String: return Updater.newest(list, "0.0.1.24").get("version", "")
+	check("a 0.0.1.x game is offered 0.1.2.01", from_demo.call([_release("0.0.1.24"), _release("0.1.2.01"), _release("0.0.1.23")]) == "0.1.2.01")
+	check("a release tagged demo- is passed over", from_demo.call([_release("0.1.2.01", {"release": {"tag_name": "demo-0.1.2.01"}})]) == "")
 	check("an answer that makes no sense is no update", pick.call({"message": "rate limited"}) == "" and pick.call(null) == "" and pick.call([1, "x", {}]) == "")
 	check("notes lose GitHub's marks", Updater.plain("## New\r\n- **Bink** naps\n* `More`") == "New\n• Bink naps\n• More")
 

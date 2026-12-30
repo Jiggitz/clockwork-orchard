@@ -44,7 +44,7 @@ static func words() -> Dictionary:
 	if not Game.text.is_empty():
 		return Game.text
 	if _words.is_empty():
-		_words = JSON.parse_string(FileAccess.get_file_as_string("res://data/text.json"))
+		_words = Data.text()
 	return _words
 
 

@@ -1,11 +1,13 @@
 {
+  "_note": "Act II words, laid over text.json by the full game only (scripts/data.gd). The demo's export leaves this folder out. A list whose items have an 'id' (lessons) merges by id. Contract: docs/act2-interfaces.md.",
+  "yield": { "water": "Water" },
   "lessons": [
     {
       "id": "heartseed_ripe", "now": true, "title": "The first Heartseed", "who": "bink", "stat": "heartseed", "target": 1, "first": "heartseed",
       "lines": [
         { "mood": "happy", "text": "{name}! The Heartseed is ripe. Listen to it. It has a tick of its own now." },
-        { "mood": "neutral", "text": "I said that I didn't know where it belonged. I do now. Look at the hillside. There is one plot that was always frozen hard. The Thaw has only just reached it, and nothing has ever grown there.", "look": "plot:8" },
-        { "mood": "determined", "text": "Everything we've planted on the hill grew from the Brass Apple. This won't. It's a kind of tree that was never here before. Let's not keep it waiting.", "look": "plot:8" }
+        { "mood": "neutral", "text": "I said that I didn't know where it belonged. I do now. Look at the hillside. There is one plot that was always frozen hard. The Thaw has only just reached it, and nothing has ever grown there.", "look": "treeplot:willow" },
+        { "mood": "determined", "text": "Everything we've planted on the hill grew from the Brass Apple. This won't. It's a kind of tree that was never here before. Let's not keep it waiting.", "look": "treeplot:willow" }
       ]
     },
     {
