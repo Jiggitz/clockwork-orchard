@@ -6163,7 +6163,7 @@ func check_willow(sim: Sim, world: World, _hud: Hud) -> void:
 	check("Water runs up the line in beads (%d), and stops when none is sent" % beads, beads == tree._beads.size() and tree._beads.all(func(b: Dictionary) -> bool: return not (b.node as Node3D).visible))
 	check("the line climbs from the pump to the top terrace's sap line", (tree._path[-1] as Vector3).y > (tree._path[0] as Vector3).y + 2.0 and absf(Vector2((tree._path[-1] as Vector3).x, (tree._path[-1] as Vector3).z).length() - (World.HILL_ROWS[0] + 2.3)) < 0.1)
 	# Koi come and go by the job's word.
-	sim.event.emit("koi_rise", {"slot": 2})
+	sim.event.emit("koi_rise", {"slot": 2, "n": 2})
 	await wait(1.4)
 	check("a koi called up rises to the surface", tree.koi_up(2) and float(tree._koi[2].rise) >= 1.0 and tree.koi_at(2).y > tree._water.global_position.y - 0.05)
 	world.hill_view = true
@@ -6177,6 +6177,14 @@ func check_willow(sim: Sim, world: World, _hud: Hud) -> void:
 	check("caught, it goes back under", not tree.koi_up(2) and float(tree._koi[2].rise) <= 0.0)
 	world.hill_view = false
 	view.hold = false
+	# The pond's own rules (the job) drive the look once nothing holds it.
+	var job: Variant = sim.trees.job("willow")
+	if job != null:
+		var was: bool = job.sluice_open("head")
+		job.js().head = not was
+		await wait(1.2)
+		check("the inlet plate follows the pond's own sluice, and the water its level", is_equal_approx(tree.sluice_in, 0.0 if was else 1.0) and is_equal_approx(tree.water, float(job.level())))
+		job.js().head = was
 	# The ending: thunder and a handcart.
 	sim.event.emit("story_end", {"id": "0.1.2.01"})
 	await wait(0.1)
