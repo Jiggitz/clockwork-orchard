@@ -1,5 +1,5 @@
 class_name Trees
-## The orchard's other kinds of tree (the Copper Willow in Act II, the Glass Cherry and the
+## The orchard's other kinds of tree (the Willow in Act II, the Glass Cherry and the
 ## Iron Oak after it). A kind is described in data, balance "trees".kinds, and is built from
 ## the same parts as the Brass Apple: branches with Rings, Prunes and Grafts of its own. What
 ## is its own is one hand job and one gift, each played by a TreeJob (see the end of this

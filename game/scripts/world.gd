@@ -28,6 +28,7 @@ var heart: OmniLight3D
 var core_mat: StandardMaterial3D
 var ring: MeshInstance3D
 var hatch_pos := Vector3(3.2, 0.1, 4.6)
+var storm_cart: StormCart        ## the tinkers' handcart and the storm it comes in (0.1.2.01's ending)
 var hillside: Hillside           ## the terraced plots below the glasshouse (0.0.1.07)
 var hill_view := false          ## the Orchard view: the camera out over the hillside
 var town: Hollowmere             ## the town in the valley (0.0.1.13)
@@ -203,6 +204,9 @@ func _ready() -> void:
 	hillside = Hillside.new()
 	add_child(hillside)
 	hillside.build(self)
+	storm_cart = StormCart.new()
+	add_child(storm_cart)
+	storm_cart.build(self)
 	town = Hollowmere.new()
 	add_child(town)
 	town.build(self)
@@ -1486,6 +1490,7 @@ func advance(dt: float) -> void:
 	_advance_fruit(dt)
 	catcher.advance(dt)
 	hillside.advance(dt)
+	storm_cart.advance(dt, hillside._lamp)
 	hillside.sway(dt)
 	_advance_cam(dt)
 	bink.advance(dt, cam.global_position)

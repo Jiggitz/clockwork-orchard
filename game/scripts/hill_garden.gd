@@ -82,6 +82,12 @@ func _open(p: Vector3, margin := 0.0) -> bool:
 	return d > 18.2 and d < World.HILL_ROWS[2] + 2.6
 
 
+## The Willow's pond and its works: nothing grows there. Asked after the dice are
+## thrown, so the rest of the hillside's dressing stays where it always was.
+func _pond(p: Vector3, margin := 0.0) -> bool:
+	return world.hillside.willow != null and world.hillside.willow.clears(p, margin)
+
+
 func _scatter(count: int, margin := 0.0) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	var tries := 0
@@ -139,7 +145,9 @@ func _build_grass() -> void:
 	var xfs: Array = []
 	for p in _scatter(5200):
 		var s := _rng.randf_range(0.7, 1.35)
-		xfs.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.8, 1.25), s)), p))
+		var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.8, 1.25), s)), p)
+		if not _pond(p):
+			xfs.append(xf)
 	_multi(mesh, xfs, _grass_mat)
 
 
@@ -208,7 +216,9 @@ func _build_flowers() -> void:
 				var p := c[0] + Vector3(_rng.randfn(0.0, 0.55), 0, _rng.randfn(0.0, 0.55))
 				if _open(p):
 					var s := _rng.randf_range(0.75, 1.25)
-					xfs.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s), _ground(p)))
+					var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s), _ground(p))
+					if not _pond(p):
+						xfs.append(xf)
 		_multi(_flower_mesh(int(k[1]), float(k[2])), xfs, m)
 
 
@@ -260,7 +270,12 @@ func _build_shrubs() -> void:
 		# Clipped box balls along the back of each terrace, between the plots.
 		for a: float in [-0.405, -0.135, 0.135, 0.405]:
 			var p := _ground(polar(row - 1.75, World.HILL_A + a))
-			_clump(self, p, 0.42, [box1, box2], 6)
+			# (Built all the same where the Willow's pond lies, and put away, so the
+			# dice fall as they always did for everything after it.)
+			var keep := Node3D.new()
+			add_child(keep)
+			_clump(keep, p, 0.42, [box1, box2], 6)
+			keep.visible = not _pond(p, 0.4)
 		# A flowering bush at each end of the walk.
 		for e: float in [-1.0, 1.0]:
 			var p := _ground(polar(row + 0.2, World.HILL_A + e * 0.395))

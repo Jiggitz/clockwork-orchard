@@ -65,6 +65,17 @@ On the build PC, besides the usual checks:
    `game/data/later/markers.txt` is inside the demo's files. Do not publish a demo for 0.1.2.01:
    Rob exports the finished demo for Steam later.
 
+The Copper Willow's look (the landscape thread):
+
+- **The tree** (`scripts/copper_willow.gd`, class `CopperWillow`, `world.hillside.willow`): a leaning copper trunk, boughs that arch over and let down chains of green-patina leaves (`shaders/willow.gdshader` swings each chain from UV2), brass collars and catkins. Three sizes: Young, Weeping (15 Rings in all), Great (40). It waits unseen on the frozen plot and rises over about three seconds when planted; `Hillside.set_frozen` puts the plot's ice away.
+- **The pond** beside it: a dry-stone rim with a copper coping, clear water (`shaders/pond.gdshader`: ripples, rain rings, the glow of five lamps on its floor), copper lily pads with brass buds, a gauge staff whose green enamel band is the good level. Grass, flowers and one box shrub keep off it (`CopperWillow.clears`, asked after the hillside's dice are thrown so nothing else moves).
+- **The works** at the pond's far end: a standpipe and copper flume with the inlet sluice, a brass wheel with copper paddles that turns as fast as the inlet is open, gears to a pump, and a copper line from the pump up over the walls to the top terrace's sap line, with blue beads of Water going up it. The outlet sluice is a notch in the rim that pours into a drain by the walk.
+- **Koi:** five clockwork koi wait under the pads; `koi_rise(i)` brings one up with its back out of the water (it leaps now and then), `koi_dive(i)` sends it under with a splash.
+- **The look takes orders, it makes no rules:** `stage`, `water`, `band`, `sluice_in`, `sluice_out`, `flow`, `rain`, `frost`; picking with `sluice_under` and `koi_under`; places with `crown()`, `pond_at()`, `sluice_at(i)`, `koi_at(i)`. `scripts/willow_view.gd` (`WillowView`, `main.willow_view`) copies the orchard into it each frame (sim.trees, and the Willow job's `level()`, `band()`, `sluice_open()`, `keep()`, `lines_on()`, `koi_at()`), and sends clicks in the Orchard view back (`turn("head"|"tail")`, `catch_slot`). Without the job (until Player Progression's piece is merged) the pond stands half full.
+- **Detail setting:** `CopperWillow.quality` 0 to 2 sets how full the chains are (half, three quarters, all). Not yet a row on the Graphics page.
+- **The ending** (`scripts/storm_cart.gd`, `world.storm_cart`): on `sim.event("story_end", {"id": "0.1.2.01"})` the twins' handcart (`TwinCart`, the 3D Animations thread's, unchanged) stands at the foot of the hillside stair, a forked bolt flickers twice far out over the hills, the whole valley is lit for most of a second, and thunder follows after 1.3 seconds (`Sfx.thunder`, made the first time it is wanted). After a load the cart is put back without the storm when `"0.1.2.01"` is in `sim.s.story.ends`.
+- **Tests:** `--test --only=willow` (23 checks). Pictures: `--dome=dir --only=willow,willow-night,willow-young,willow-mid,willow-hill,pond,pond-night,wheel,wheel-2,outlet,koi,willow-line,cart,cart-2,storm`.
+
 ## Pre Release Beta 0.0.1.23
 
 Windows file version 0.0.1.23. One fix on top of 0.0.1.22, from Rob's playthrough.

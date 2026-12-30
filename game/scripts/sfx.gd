@@ -204,6 +204,42 @@ func play(clip: String, gain := 1.0, pitch := 1.0, bus := "Effects") -> void:
 	p.play()
 
 
+## Thunder a long way off: a dull crack, then a roll that takes its time dying away.
+## Made the first time it is wanted.
+func thunder(gain := 1.0) -> void:
+	if not _clips.has("thunder"):
+		var rate := 11025
+		var n := rate * 6
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 1707
+		var data := PackedByteArray()
+		data.resize(n * 2)
+		var a := 0.0
+		var b := 0.0
+		var c := 0.0
+		for i in n:
+			var t := float(i) / rate
+			var white := rng.randf_range(-1.0, 1.0)
+			a += (white - a) * 0.05          # the roll: noise with the top taken off, twice
+			b += (a - b) * 0.06
+			c += (white - c) * 0.3           # the crack keeps a little more edge
+			var roll := 0.0
+			for k: Array in [[0.05, 1.0, 1.1], [0.9, 0.75, 1.3], [1.9, 0.6, 1.5], [3.1, 0.38, 1.6]]:
+				var u := t - float(k[0])
+				if u > 0.0:
+					roll += float(k[1]) * minf(1.0, u / 0.12) * exp(-u / float(k[2]))
+			var crack := exp(-t / 0.09) * 0.5 * minf(1.0, t / 0.004)
+			var v := b * 9.0 * roll * (0.8 + 0.2 * sin(t * 7.0)) + c * crack
+			v *= minf(1.0, (6.0 - t) / 1.2)
+			data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 30000.0))
+		var w := AudioStreamWAV.new()
+		w.format = AudioStreamWAV.FORMAT_16_BITS
+		w.mix_rate = rate
+		w.data = data
+		_clips["thunder"] = w
+	play("thunder", gain * 1.6, 1.0, "Ambience")
+
+
 func note(semi: int, gain := 0.5, bus := "Effects") -> void:
 	if bus != "Music":
 		play("note", gain, pow(2.0, semi / 12.0), bus)
