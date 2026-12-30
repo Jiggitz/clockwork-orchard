@@ -10,6 +10,9 @@ extends SceneTree
 ## Lessons that rightly wait for the Keeper's next step.
 const WAITS := {
 	"bench": "a Schematic put on the Workbench",
+	"heartseed_ripe": "the first Heartseed ripe and Act I's story told",
+	"page_luck": "the Copper Willow planted",
+	"cart_on_path": "the Willow planted and its pond Lesson heard",
 	"short_winter3": "a third Thaw Ring, which Act II brings",
 	"short_winter4": "a fourth Thaw Ring, which Act III brings",
 	"earned": "a Schematic that is earned by hand",

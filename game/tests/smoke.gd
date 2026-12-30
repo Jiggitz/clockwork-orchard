@@ -138,6 +138,8 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			check_wayside_rules()
 		"pinboard":
 			check_pinboard_rules()
+		"act2story":
+			await check_act2_story(sim, hud)
 		"winter":
 			check_winter_rules()
 			await check_winter_clock(sim, hud)
@@ -3500,6 +3502,36 @@ func check_winter_clock(sim: Sim, hud: Hud) -> void:
 	check("winter still ends where spring begins", absf(w.x + w.y - 1.0) < 0.001)
 	check("Bink's Lesson for a shorter winter is due", hud.lesson_by("short_winter").size() > 0 and sim.stat_of("winter_step") >= 1.0)
 	check("and the Season Clock can be ringed for it", not hud._resolve("year").has("gone"))
+
+
+## Scene 2.1 on the screen (run with --from_act2): Bink's talk rings the Willow's plot, the
+## page drops at the planting, and the update's closing message follows her last talk.
+func check_act2_story(sim: Sim, hud: Hud) -> void:
+	if not Game.full() or sim.trees.kind("willow").is_empty():
+		check("Act II's story is only in the full game", hud.lesson_by("heartseed_ripe").is_empty())
+		return
+	sim.pace.open_all()
+	var ripe := hud.lesson_by("heartseed_ripe")
+	check("Bink's first talk of Act II is a Lesson the Hud knows, and it is due", not ripe.is_empty() and sim.stat_of(String(ripe.stat)) >= float(ripe.target) and sim.pace.talk_ready("heartseed_ripe"))
+	check("the Willow's plot can be ringed while it is still frozen", not hud._resolve("treeplot:willow").has("gone"))
+	sim.s.lessons.append("heartseed_ripe")
+	var pages := sim.s.pages.size()
+	check("planting drops the page \"Luck\"", sim.trees.plant("willow") and sim.s.pages.size() == pages + 1 and "luck" in sim.s.pages)
+	await wait(0.5)
+	hud.close_modal()
+	AlmanacPanel.open(hud, "story")
+	await wait(0.3)
+	check("the Story tab shows Bink's new question", find_text(hud.panel_body, "Was it only luck that kept the frost off the hill that autumn?"))
+	hud.toggle_panel("almanac")
+	for id: String in ["page_luck", "pond", "cart_on_path"]:
+		if not id in sim.s.lessons:
+			sim.s.lessons.append(id)
+	sim.s.season_t = sim.dusk_at() + 1.0
+	sim.tick(0.1)
+	check("the ending is due", sim.story.end_told())
+	hud.lesson.visible = false
+	check("the closing message is shown once", hud.show_later_end() and find_text(hud.veil, "The story continues in the next update.") and not hud.show_later_end())
+	hud.close_modal()
 
 
 func check_wayside_rules() -> void:

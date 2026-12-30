@@ -3,7 +3,7 @@
   "yield": { "water": "Water" },
   "lessons": [
     {
-      "id": "heartseed_ripe", "now": true, "title": "The first Heartseed", "who": "bink", "stat": "heartseed", "target": 1, "first": "heartseed",
+      "id": "heartseed_ripe", "act": 2, "now": true, "title": "The first Heartseed", "who": "bink", "stat": "heartseed", "target": 1, "first": "heartseed",
       "lines": [
         { "mood": "happy", "text": "{name}! The Heartseed is ripe. Listen to it. It has a tick of its own now." },
         { "mood": "neutral", "text": "I said that I didn't know where it belonged. I do now. Look at the hillside. There is one plot that was always frozen hard. The Thaw has only just reached it, and nothing has ever grown there.", "look": "treeplot:willow" },
@@ -11,7 +11,7 @@
       ]
     },
     {
-      "id": "page_luck", "now": true, "title": "Luck", "who": "bink", "stat": "page_found:luck", "target": 1, "warm_ask": true,
+      "id": "page_luck", "act": 2, "now": true, "title": "Luck", "who": "bink", "stat": "page_found:luck", "target": 1, "warm_ask": true,
       "lines": [
         { "mood": "happy", "text": "She was happy when she wrote that one. I can tell by the loops on the letters." },
         { "mood": "neutral", "text": "Six weeks, though. In autumn. That's a lot of luck, isn't it?" }
@@ -26,7 +26,7 @@
       ]
     },
     {
-      "id": "cart_on_path", "now": true, "title": "Thunder", "who": "bink", "stat": "story_end:0.1.2.01", "target": 1,
+      "id": "cart_on_path", "act": 2, "now": true, "title": "Thunder", "who": "bink", "stat": "story_end:0.1.2.01", "target": 1,
       "lines": [
         { "mood": "worried", "text": "Did you hear that, {name}? That was thunder. It came from out past the hills, where the gray still is." },
         { "mood": "neutral", "text": "And look down the path. Somebody is coming up, and they've brought a handcart." }

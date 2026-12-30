@@ -15,5 +15,11 @@
         "look": "willow" }
     ]
   },
+  "pace": {
+    "_note": "The beat that opens Act II (balance.json pace.beats, merged by id) is restated here whole (an item with the same id replaces the first) with Bink's first talk of the act, which it holds until its 'must' points are met.",
+    "beats": [
+      {"id": "act2", "act": 2, "opens_act": 2, "after": "visitor", "must": ["visitor_talk", "brass_bees", "heartseed"], "should": ["meeting", "moment", "lamp", "year", "card", "binding", "keepsakes"], "talks": ["heartseed_ripe"]}
+    ]
+  },
   "feed_share": { "water": 0.5 }
 }
