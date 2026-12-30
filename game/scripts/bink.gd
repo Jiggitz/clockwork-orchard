@@ -455,6 +455,17 @@ func _spot(a: float) -> Vector3:
 	return Vector3(cos(a) * SPOT_R, SPOT_Y, sin(a) * SPOT_R)
 
 
+## How far right on the screen she can stand: the rightmost of her spots on the planter that
+## the camera sees. The menu's medallions keep clear of it (Hud._fit_docks).
+func rightmost(cam: Camera3D) -> float:
+	var x := -INF
+	for a: float in SPOTS:
+		var p := _spot(a) - Vector3(0, STAND, 0)
+		if not cam.is_position_behind(p):
+			x = maxf(x, cam.unproject_position(p).x)
+	return x
+
+
 ## Her node goes where her body has gone.
 func _follow() -> void:
 	position = motion.pos - Vector3(0, STAND, 0)

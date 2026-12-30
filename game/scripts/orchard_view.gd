@@ -534,6 +534,10 @@ func _advance_forks(dt: float) -> void:
 		var k := r * (0.6 + 0.4 * ease(float(f.grow), 0.4))
 		n.scale = Vector3(k, k, k)
 		var em: Node3D = n.get_child(1)
+		if n.has_meta("wheel"):
+			# A gear emblem is held on an arm from the collar and turns on its own axle.
+			(n.get_meta("wheel") as Node3D).rotation.z = -_t * 0.8
+			continue
 		em.rotation.y = _t * 0.8
 		em.position = Vector3(1.3, 0.6 + 0.06 * sin(_t * 2.0), 0.3)
 		em.scale = Vector3.ONE * 1.5
@@ -572,8 +576,7 @@ func _fork_node(b: String, side: String) -> Node3D:
 		"drop":
 			_em(em, Meshes.lathe([Vector2(0, -0.3), Vector2(0.18, -0.2), Vector2(0.2, -0.05), Vector2(0.08, 0.15), Vector2(0, 0.32)], 18), glow)
 		"gear":
-			var g := _em(em, Meshes.gear(0.28, 10, 0.08), brass)
-			g.rotation.x = PI / 2
+			n.set_meta("wheel", _em(_fork_arm(n, em, brass, b), Meshes.gear(0.28, 10, 0.08, 5), brass))
 		"flask":
 			_em(em, Meshes.lathe([Vector2(0, -0.28), Vector2(0.22, -0.24), Vector2(0.24, -0.05), Vector2(0.08, 0.1), Vector2(0.07, 0.3), Vector2(0, 0.31)], 18), glow)
 		"can":
@@ -596,12 +599,30 @@ func _fork_node(b: String, side: String) -> Node3D:
 				c.outer_radius = 0.21
 				_em(em, c, glow).position.y = -0.18 + i * 0.12
 		"anchor":
-			var g := _em(em, Meshes.gear(0.22, 14, 0.06), brass)
-			g.rotation.x = PI / 2
+			n.set_meta("wheel", _em(_fork_arm(n, em, brass, b), Meshes.gear(0.22, 14, 0.06, 5), brass))
 			var bar := BoxMesh.new()
 			bar.size = Vector3(0.5, 0.06, 0.06)
 			_em(em, bar, glow).position.y = 0.3
 	return n
+
+
+## A gear emblem faces out like the tree's own gears, on an axle at the end of a brass arm
+## that runs from the collar, so it neither lies on its side nor hangs in the air. Returns
+## the emblem itself, for the gear to go on.
+func _fork_arm(n: Node3D, em: Node3D, brass: Material, b: String) -> Node3D:
+	var face := ClockTree._facing(ClockTree.FRONT)
+	# Up and to the right of a branch's gear; below the mainspring, whose own gears sit above it.
+	var at := Vector3(1.6, -0.8, 0.1) if b == "trunk" else Vector3(1.55, 0.95, 0.1)
+	em.basis = face.scaled(Vector3.ONE * 1.5)
+	em.position = face * at
+	var out := Vector3(at.x, at.y, 0).normalized()
+	var st := Meshes.begin()
+	Meshes.tube_into(st, [out * 1.06 + Vector3(0, 0, -0.02), Vector3(at.x, at.y, -0.02)], 0.045, 8)
+	var arm := _em(n, st.commit(), brass)
+	arm.basis = face
+	var axle := _em(em, Meshes.lathe([Vector2(0.0, -0.1), Vector2(0.06, -0.1), Vector2(0.06, -0.05), Vector2(0.035, -0.05), Vector2(0.035, 0.06), Vector2(0.05, 0.06), Vector2(0.05, 0.08), Vector2(0.0, 0.085)], 12), brass)
+	axle.rotation.x = PI / 2
+	return em
 
 
 func _em(parent: Node3D, mesh: Mesh, mat: Material) -> MeshInstance3D:

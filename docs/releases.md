@@ -76,6 +76,12 @@ The Copper Willow's look (the landscape thread):
 - **The ending** (`scripts/storm_cart.gd`, `world.storm_cart`): on `sim.event("story_end", {"id": "0.1.2.01"})` the twins' handcart (`TwinCart`, the 3D Animations thread's, unchanged) stands at the foot of the hillside stair, a forked bolt flickers twice far out over the hills, the whole valley is lit for most of a second, and thunder follows after 1.3 seconds (`Sfx.thunder`, made the first time it is wanted). After a load the cart is put back without the storm when `"0.1.2.01"` is in `sim.s.story.ends`.
 - **Tests:** `--test --only=willow` (23 checks). Pictures: `--dome=dir --only=willow,willow-night,willow-young,willow-mid,willow-hill,pond,pond-night,wheel,wheel-2,outlet,koi,willow-line,cart,cart-2,storm`.
 
+## Pre Release Beta 0.0.1.24
+
+Each piece's notes are added here as it is merged.
+
+- **Another full text pass (Rob):** every line new since the 0.0.1.22 pass was read as the player sees it (orchard planting, Bink's "something to tell you" lines, the Knot lines), and every other line was swept again for the error kinds in Rob's notes. Six small fixes: the Cradle and the Mending Lists say what they "need", not what they "ask for"; "Workbench" has its capital in Bink's greeting, two Story hints and Aldous's Pendulum; the Leaning page says "3× as many Grafts". A second pass then read every line in the game one by one, tooltips, buttons, pop-ups and settings included. Six more fixes: falling Fruit is caught "before it bursts" (it no longer rolls away) in the autumn Lesson, the Fruit Catcher and Bink's autumn request; two of Bink's hints say "farther" for distance; A Long Summer says "25% less time".
+
 ## Pre Release Beta 0.0.1.23
 
 Windows file version 0.0.1.23. One fix on top of 0.0.1.22, from Rob's playthrough.
