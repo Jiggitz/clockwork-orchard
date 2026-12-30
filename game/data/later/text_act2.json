@@ -1,6 +1,13 @@
 {
   "_note": "Act II words, laid over text.json by the full game only (scripts/data.gd). The demo's export leaves this folder out. A list whose items have an 'id' (lessons) merges by id. Contract: docs/act2-interfaces.md.",
   "yield": { "water": "Water" },
+  "bink_hints": {
+    "pace_willow_planted": ["The first Heartseed is ripe, {name}, and it hasn't been planted. Open the Hillside and plant it in the frozen plot. I'd like the Copper Willow standing before the weather turns."],
+    "pace_pond_heard": ["I haven't told you about the Willow's pond yet, {name}. Grow the Withes' first Ring, and I'll show you the sluices."],
+    "pace_willow_prune": ["The Copper Willow has never been Pruned. Grow one of its branches to Ring 12, then open the Hillside and Prune it."],
+    "pace_water_sent": ["None of the Willow's Water has gone up the sap lines yet. Open the lines from the Hillside, and every tree's Sap will come faster."],
+    "pace_wrench_used": ["You haven't tried the Pipe Wrench yet, {name}. It's with your Pocket Tools. Give the joints on the sap lines a turn and see what happens."]
+  },
   "second_shelf": "The second shelf has opened. Its traits cost more Grafts and give more back.",
   "root_frost": {
     "rise": "Frost is climbing from the roots! Click the foot of the Trunk to pour %s on it.",

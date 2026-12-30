@@ -32,16 +32,20 @@
     { "id": "furnace_core",     "shelf": 2, "style": "Warmth",   "name": "Furnace Core",      "cost": 60, "fx": { "warmth": 1.5, "blossoms": 1.25 },     "text": "+50% Warmth and +25% Blossoms." }
   ],
   "pace": {
-    "_note": "Scene 2.2 (the twins arrive in the first storm) waits for the Willow. A 'must' point holds it back for good; each 'should' point missing adds pace.slow (4 minutes), up to pace.slow_most (20). Story Progression asks sim.pace.ready(\"twins\") when the storm is due.",
+    "_note": "Scene 2.2 (the twins arrive in the first storm) waits for the Willow. A 'must' point holds it back for good; each 'should' point missing adds pace.slow (4 minutes), up to pace.slow_most (20). Story Progression asks sim.pace.ready(\"twins\") when the storm is due. The beat is over at Turning Point 2 ('done'); when scene 2.2 is built (0.1.2.02) it should name the scene's talks instead. While a point is missing Bink says its line (text_act2.json bink_hints pace_<point>).",
+    "unlocks": [
+      { "id": "roots", "lessons": ["roots"] }
+    ],
     "points": [
       { "id": "willow_planted", "act": 2, "stat": "planted:willow" },
       { "id": "pond_heard",     "act": 2, "heard": "pond" },
       { "id": "willow_prune",   "act": 2, "stat": "tree:willow:prunes" },
       { "id": "water_sent",     "act": 2, "stat": "tree:willow:sent" },
-      { "id": "wrench_used",    "act": 2, "stat": "tree:willow:wrenched" }
+      { "id": "wrench_used",    "act": 2, "stat": "tree:willow:wrenched" },
+      { "id": "twins_done",     "act": 2, "stat": "tp:2" }
     ],
     "beats": [
-      { "id": "twins", "act": 2, "talks": ["twins"], "must": ["willow_planted", "pond_heard"], "should": ["willow_prune", "water_sent", "wrench_used"] }
+      { "id": "twins", "act": 2, "done": "twins_done", "must": ["willow_planted", "pond_heard"], "should": ["willow_prune", "water_sent", "wrench_used"] }
     ]
   },
   "hands": {

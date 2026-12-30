@@ -292,7 +292,11 @@ func roots_open() -> bool:
 	if not cfg.has("root_frost"):
 		return false   # the demo carries no Act II numbers
 	var need := String(cfg.root_frost.get("need", ""))
-	return sim.act() >= int(cfg.root_frost.act) and (need == "" or sim.stat_of(need) >= 1.0)
+	if sim.act() < int(cfg.root_frost.act) or (need != "" and sim.stat_of(need) < 1.0):
+		return false
+	# It takes its place in the line of new things: nothing climbs before the Willow's own
+	# Lessons have had their turn.
+	return sim.pace.may_open("roots")
 
 
 ## In Act II the Stillness also comes up through the roots: at most once a winter, and

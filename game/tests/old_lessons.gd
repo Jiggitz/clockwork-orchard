@@ -13,6 +13,7 @@ const WAITS := {
 	"short_winter3": "a third Thaw Ring, which Act II brings",
 	"short_winter4": "a fourth Thaw Ring, which Act III brings",
 	"earned": "a Schematic that is earned by hand",
+	"roots": "the Copper Willow planted, and frost climbing from the roots in a winter",
 	"healing": "the next Prune",
 	"refit": "the next Prune",
 	"binding": "two parts of the Seed-Works mended",
