@@ -89,6 +89,31 @@ func step() -> void:
 
 
 ## For --only: set up what each part of the run expects, then run just that part.
+## Each act opens its own music and plays it on entering the act; the Keeper may still choose
+## from what is open (Rob, 0.1.2.01).
+func check_music(sim: Sim) -> void:
+	Game.opts.change("audio", "act_reached", 1)
+	Game.opts.change("audio", "music_track", "winding_up")
+	sim.s.act = 1
+	await wait(0.3)
+	check("in Act I only Winding Up is open", Game.track_open("winding_up") and not Game.track_open("the_thaw") and Game.sfx.now_playing == "winding_up")
+	sim.s.act = 2
+	Game._follow_act()
+	await wait(0.3)
+	check("entering Act II opens The Thaw and plays it, over the Keeper's old choice", Game.track_open("the_thaw") and not Game.track_open("deep_roots") and Game.opts.read("audio", "music_track") == "story" and Game.sfx.now_playing == "the_thaw" and Game.opts.read("audio", "act_reached") == 2)
+	Game.opts.change("audio", "music_track", "winding_up")
+	await wait(0.3)
+	check("an opened track can still be chosen by hand", Game.sfx.now_playing == "winding_up")
+	Game._follow_act()
+	await wait(0.2)
+	check("and the choice is left alone until the next act", Game.opts.read("audio", "music_track") == "winding_up" and Game.sfx.now_playing == "winding_up")
+	sim.s.act = 1
+	Game.music()
+	check("a younger orchard keeps what another has opened", Game.track_open("the_thaw") and Game.acts_open() == 2)
+	Game.opts.change("audio", "music_track", "story")
+	Game.opts.change("audio", "act_reached", 1)
+
+
 func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 	# A part jumps a fresh orchard straight to what it needs, so every feature is let open
 	# at once (see the note in the full run). --only=sync and --play keep the turn-taking.
@@ -126,6 +151,8 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 				sim.gain(y, 4000.0)
 			await wait(2.0)
 			await check_0112(sim, world, hud)
+		"music":
+			await check_music(sim)
 		"keeping":
 			await check_keeping(sim, hud)
 		"tutor":
@@ -2368,17 +2395,31 @@ func check_settings() -> void:
 	await click(s.get_global_rect().position + s.size * Vector2(0.25, 0.5))
 	check("a slider moves by mouse (%d)" % Game.opts.read("audio", "music"), absi(Game.opts.read("audio", "music") - 25) <= 5)
 	var tracks: Node = menu.root.find_child("music_track", true, false)
-	check("every track is listed, and open", tracks.get_child_count() == 7 and tracks.get_children().all(func(b: Button) -> bool: return not b.disabled))
-	await press(tracks.find_child("original", false, false))
+	# Each act opens its own music (Rob, 0.1.2.01); the old Original Theme is gone.
+	check("one track an act is listed, and only Act I's is open at first", tracks.get_child_count() == 6 and tracks.find_child("original", false, false) == null and tracks.get_children().all(func(b: Button) -> bool: return b.disabled != (b.name in ["story", "winding_up"])))
+	Game.opts.change("audio", "act_reached", 5)
+	await press(menu.root.find_child("Tab_graphics", true, false))
+	await press(menu.root.find_child("Tab_audio", true, false))
+	await wait(0.1)
+	tracks = menu.root.find_child("music_track", true, false)
+	check("with every act reached they are all open", tracks.get_children().all(func(b: Button) -> bool: return not b.disabled))
+	await press(tracks.find_child("the_thaw", false, false))
 	await wait(1.0)
-	check("a chosen track plays at once", Game.opts.read("audio", "music_track") == "original" and Game.sfx.now_playing == "original")
+	check("a chosen track plays at once", Game.opts.read("audio", "music_track") == "the_thaw" and Game.sfx.now_playing == "the_thaw")
 	await press(tracks.find_child("heartwood", false, false))
 	await wait(0.3)
-	check("and crossfades from the last", Game.sfx.now_playing == "heartwood" and Game.sfx._music[Game.sfx._side].playing and (Game.sfx._music[Game.sfx._side].stream as AudioStreamOggVorbis).loop and Game.sfx._orig < 1.0 and Game.sfx._orig > 0.0)
+	check("and crossfades from the last", Game.sfx.now_playing == "heartwood" and Game.sfx._music[Game.sfx._side].playing and (Game.sfx._music[Game.sfx._side].stream as AudioStreamOggVorbis).loop)
+	Game.opts.all.audio.act_reached = 1
+	Game.music()
+	check("a chosen track that is locked again gives way to the act's own", Game.sfx.now_playing == "winding_up")
+	Game.opts.all.audio.act_reached = 5
 	await press(tracks.find_child("story", false, false))
 	await wait(0.1)
 	check("Follow the story goes back to Winding Up", Game.sfx.now_playing == "winding_up")
 	await press(in_menu("Restore defaults"))
+	check("Restore defaults locks no music an act has opened", Game.opts.read("audio", "act_reached") == 5)
+	Game.opts.change("audio", "act_reached", 1)
+	s = menu.root.find_child("music", true, false)
 	check("Restore defaults puts this tab back", Game.opts.read("audio", "music") == 80 and s.value == 80.0)
 	await press(menu.root.find_child("Tab_graphics", true, false))
 	await wait(0.1)
