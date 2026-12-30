@@ -1,14 +1,41 @@
 # Clockwork Orchard
 
-Wind the tree. Wake the valley. Find out who stopped the clock.
-The valley of Hollowmere has been frozen in gray for years. At its heart stands a single clockwork tree, and you are its new Keeper. Wind its mainspring, grow its brass branches, and bring the seasons back one turn at a time.
-A living machine to tend. Every branch produces something the next one needs. Wind gears by hand, land Clean Strikes to build your Wind Streak, catch falling apples, and graft new hybrids at the bench. The orchard keeps working while you're away, but it rewards a Keeper who stays.
-A real orchard, fully 3D. One sapling becomes a hillside of trees, each with its own gift. Lantern light, falling petals, summer fireflies and winter snow turn with the seasons.
-A mystery that keeps winding tighter. Someone is counting marks on a barrel lid. A brass heron watches the glasshouse at night. A torn page reads, "Don't trust the one with the key." Five acts of secrets, betrayals and discoveries lie under the roots.
-Your choices matter. Thirteen Turning Points decide which of several endings you earn.
-Friends, and maybe more. Befriend the villagers of Hollowmere, earn their Favors, and follow a romance if your heart leads you there.
-Bink. Your guide is a talking clockwork cat who teaches, runs errands, chases cogs and naps by the lantern.
-Play your way. Choose your Tempo, from story-only Casual to Hard. Mouse only. About 50 hours of story, with a postgame that runs far longer.
+A frozen valley. A missing clockmaker. A brass tree that must never stop ticking. Grow a mechanical orchard, thaw a town stopped in time and choose who to believe in this story-driven steampunk idle RPG. Six endings. One of them only looks happy.
+
+## About this game
+
+**The clocks in Hollowmere all stopped on the same night.**
+
+That was the night the gray came. The valley calls it the Stillness: a frost that doesn't melt, creeping over the river, the town and anyone who lets their lamp go out. Only one thing still moves. On the hill above town, inside a glasshouse, a tree made of brass is ticking.
+
+Clockwork Orchard is a heavily story-driven steampunk idle RPG set in the frozen valley of Hollowmere. You arrive as apprentice to the clockmaker Ottilie Vane and find her gone. She has left you her orchard, her talking clockwork cat, and a note that ends in a torn edge.
+
+Can you uncover the mystery behind the Stillness? Can you trust those closest to you? With six endings, your choices shape the world around you.
+
+### Wind it. Grow it. Keep it growing.
+
+Every Gear the tree drops pushes the frost back a little further. Wind the mainspring by hand, time your strikes to the music, and grow one tree into a whole orchard of brass, copper and glass. Graft your own hybrids, prune for power, and come back to a harvest after time away.
+
+### A town worth thawing.
+
+Hollowmere wakes one street at a time. Mend its buildings, do favors for its people and learn what each of them isn't telling you. Some of them will become friends. Three of them could become more.
+
+### Someone is lying to you.
+
+There are three-toed prints in the frost on the glasshouse roof. There is lamp oil going missing. There is a voice in the pipes that sounds like someone you know. Every answer you find raises a worse question.
+
+### Your choices are remembered.
+
+What you say, who you protect and what you keep secret all decide how the story ends. No choice locks you out of the game, but the valley will not forget what kind of keeper you were.
+
+### Idle when you want, hands-on when you don't.
+
+Play actively for bigger rewards or let the orchard run while you're away. Four difficulty settings range from a gentle story mode to a hard winter.
+
+*Ottilie's note said to keep it growing. It didn't say what happens if you do.*
+
+---
+
 Currently in Pre Release Beta. Windows only.
 
 ## Status
