@@ -132,11 +132,16 @@ const MEADOW_TUFTS := 30000
 ## The valley's own quality levels, each 0 (plain, cheapest), 1 or 2 (everything). Each can
 ## be changed at any time while the game runs.
 ## Trees: 0 flat colour, 1 dappled leaf and needle, 2 dappled and swaying in the wind.
+## The Copper Willow hangs half, three quarters or all of its leaf chains to match.
 var trees_quality := 2:
 	set(to):
 		trees_quality = clampi(to, 0, 2)
 		for m in _woods:
 			m.set_shader_parameter("detail", trees_quality)
+		# The Copper Willow's leaf chains follow the same row: half, three quarters, all of them.
+		CopperWillow.quality = trees_quality
+		if hillside != null and hillside.willow != null:
+			hillside.willow._show()
 ## Grass and wildflowers: 0 none, 1 half as thick and only close by, 2 thick, out to the far fields.
 var grass_quality := 2:
 	set(to):

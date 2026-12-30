@@ -178,7 +178,7 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"strays":
 			check_strays_rules()
 			await check_strays_page(sim, hud)
-		"willow":
+		"willowpage":
 			# The Copper Willow's page and Lessons (run with --from_act2).
 			await load("res://tests/willow_page.gd").new().run(self, sim, hud)
 		"planting":
@@ -205,7 +205,7 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"act2":
 			check_act2_balance()
 		_:
-			check("--only knows the part '%s' (away, orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, planting, sill, pacing, updates, report, sync, rings, act2)" % part, false)
+			check("--only knows the part '%s' (away, orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, planting, sill, pacing, updates, report, sync, rings, act2, act2story, willow, willowpage, music, settings)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -2127,10 +2127,13 @@ func check_dev() -> void:
 	if hud.lesson.visible:
 		hud._end_talk()
 	# The full game (0.1.2.01) goes on into Act II, so the thank-you is the demo's alone.
-	for i in 20:
-		await step()
-		await wait(0.05)
-	check("the full game has no end-of-demo message: the story goes on", Game.full() and not sim.s.demo_end and not hud.veil.visible)
+	# Run with --demo, this is the demo already and there is no full game to look at.
+	var was_demo: bool = Data.as_demo
+	if Game.full():
+		for i in 20:
+			await step()
+			await wait(0.05)
+		check("the full game has no end-of-demo message: the story goes on", not sim.s.demo_end and not hud.veil.visible)
 	Data.as_demo = true
 	var tries := 0
 	while not sim.s.demo_end and tries < 100:
@@ -2140,7 +2143,7 @@ func check_dev() -> void:
 	check("in the demo the end-of-demo message comes by itself", not Game.full() and sim.s.demo_end and hud.veil.visible and find_text(hud.modal, "Congratulations!"))
 	await press(find("Keep playing", hud.modal))
 	await wait(0.6)
-	Data.as_demo = false
+	Data.as_demo = was_demo
 	check("and only once, with the orchard still running", not hud.veil.visible and hud.story_done())
 	check("every story beat plays with no gameplay (%s)" % [played], all_played)
 	main._to_menu()
