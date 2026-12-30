@@ -20,6 +20,7 @@ static func section(hud: Hud) -> void:
 				if sim.trees.plant(KIND):
 					hud._fill_panel())
 			hud.targets["willow_plant"] = b
+			hud.targets["plant_willow"] = b   # the story's ring ("treeplot:willow") lands here
 			hud._row(w.plant, w.seed, b)
 		return
 	var pond: Willow = sim.trees.job(KIND)
