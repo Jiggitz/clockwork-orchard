@@ -147,6 +147,9 @@ func _build_screen() -> void:
 
 
 ## A thing that belongs to some shots and not others.
+var _lid_boards: Node3D      ## the underside of the hatch lid, hung on the world's own lid
+
+
 func _prop(n: Node3D) -> Node3D:
 	n.visible = false
 	_shown.append(n)
@@ -561,6 +564,7 @@ func _build_room() -> void:
 	boards.position = Vector3(0, -0.012, 1.04)
 	world.hatch_lid.add_child(boards)
 	_prop(boards)
+	_lid_boards = boards
 	add_child(_shaft)
 	_prop(_shaft)
 	_fill = OmniLight3D.new()
@@ -714,6 +718,13 @@ func put_back() -> void:
 	world.dusk = 0.0
 	world.hatch_lid.rotation.x = 0.0
 	world._floor.set_shader_parameter("hole", Vector3.ZERO)
+	# The lid's underside hangs on the world's own lid, not on this node, so it would outlive
+	# the intro and gather there, one more each time a new game is begun.
+	if is_instance_valid(_lid_boards):
+		_shown.erase(_lid_boards)
+		_lid_boards.get_parent().remove_child(_lid_boards)
+		_lid_boards.queue_free()
+	_lid_boards = null
 	world.bink.visible = true
 	world.tree.visible = true
 	world.heart.visible = true
@@ -1274,7 +1285,7 @@ const SHUTS := 3.3
 
 func _begin_hatch() -> void:
 	_night()
-	_show([_ottilie, _cat_stand, _lamp, _flame, _shaft, world.hatch_lid.get_child(world.hatch_lid.get_child_count() - 1)])
+	_show([_ottilie, _cat_stand, _lamp, _flame, _shaft, _lid_boards])
 	var h := world.hatch_pos
 	world._floor.set_shader_parameter("hole", Vector3(h.x, h.z, WELL))
 	_put_cat(Vector3(h.x + 1.75, 0.0, h.z + 0.5), atan2(-1.75, -0.5))

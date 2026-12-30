@@ -165,8 +165,6 @@ func play_track(id: String) -> void:
 ## The music stops dead, as a clock does. play_track() starts it again.
 func hush() -> void:
 	now_playing = ""
-	_orig_goal = 0.0
-	_orig = 0.0
 	for p in _music:
 		if _fades.has(p) and (_fades[p] as Tween).is_valid():
 			(_fades[p] as Tween).kill()
