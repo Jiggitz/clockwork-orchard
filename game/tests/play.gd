@@ -3,7 +3,7 @@ extends "res://tests/smoke.gd"
 ## screen as it goes: what she points at has a ring, what she asks for can be done by clicking in
 ## that ring, and no Lesson waits long once its moment has come. An automatic keeper does the
 ## rest of the play (tests/bot.gd has the same keeper without a screen).
-## Run: godot --headless --path game -- --play [--minutes=90] [--speed=12] [--hasty] [--away=22]
+## Run: godot --headless --path game -- --play [--minutes=90] [--speed=12] [--hasty] [--away=22] [--shots=dir]
 ## --away=22 [--hours=8]: at minute 22 the orchard is closed and opened again 8 hours later, and
 ## the Lessons told in the ten minutes after that are counted.
 ## --hasty: the keeper buys everything the moment it can be paid for, ahead of Bink.
@@ -69,6 +69,14 @@ func _play() -> void:
 			end = maxf(end, float(sim.s.time) + 600.0)
 		await get_tree().process_frame
 		_watch(sim, hud)
+		if back_at >= 0.0 and Game.args.has("shots"):
+			# --shots=dir (needs a real renderer): pictures of the first minutes back.
+			if hud.veil.visible:
+				await _shot("report")
+			elif hud.lesson.visible:
+				await _shot("lesson-" + String(hud._talk.id))
+			elif hud.offering and hud.bark.visible:
+				await _shot("offer-%d" % int(float(sim.s.time) - back_at))
 		if hud.veil.visible:
 			var b := find("", hud.modal)
 			if b:
@@ -98,6 +106,9 @@ func _go_away(hours: float, speed: float) -> void:
 	note("CLOSED for %.0f hours" % hours)
 	var st: Dictionary = JSON.parse_string(JSON.stringify(Game.sim.s))
 	st.saved_at = Time.get_unix_time_from_system() - hours * 3600.0
+	if Game.args.has("dump"):
+		# --dump=file: the orchard as it was left, to open again elsewhere (a rendered look at coming back).
+		FileAccess.open(str(Game.args.dump), FileAccess.WRITE).store_string(JSON.stringify(st))
 	main._to_menu()
 	await _frames(6)
 	Game.start(st, 1)
@@ -110,6 +121,22 @@ func _go_away(hours: float, speed: float) -> void:
 	moment.clear()
 	back_at = float(Game.sim.s.time)
 	note("BACK AGAIN")
+
+
+var _shots := {}
+
+## One picture of each moment, by name; no more than a dozen.
+func _shot(n: String) -> void:
+	if _shots.has(n) or _shots.size() >= 12:
+		return
+	_shots[n] = true
+	var ts := Engine.time_scale
+	Engine.time_scale = 1.0
+	await get_tree().create_timer(0.4).timeout
+	await RenderingServer.frame_post_draw
+	DirAccess.make_dir_recursive_absolute(str(Game.args.shots))
+	get_viewport().get_texture().get_image().save_png("%s/%02d-%s.png" % [str(Game.args.shots), _shots.size(), n])
+	Engine.time_scale = ts
 
 
 func _frames(n: int) -> void:
