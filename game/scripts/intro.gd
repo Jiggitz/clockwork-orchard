@@ -564,10 +564,15 @@ func _begin(i: int) -> void:
 	world.hatch_lid.rotation.x = 0.0
 	world.intro_flow = 1.0
 	world.intro_fov = 42.0
+	Game.sfx.wind.volume_db = -9.0
 	_who.text = ""
 	_cap.text = String(Game.text.intro.get(SHOTS[i][0], ""))
 	if SHOTS[i][0] == "secret":
 		_who.text = String(Game.text.intro.speaker)
+	# Smoke waits where it was while nobody looks at it: once the gray has come it is gone.
+	for sm: Array in world.town._smokes:
+		(sm[0] as GPUParticles3D).visible = i < 4
+		(sm[0] as GPUParticles3D).transparency = 0.0
 	call("_begin_" + SHOTS[i][0])
 	_step(0.0)
 
@@ -631,6 +636,7 @@ func put_back() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_voice.stop()
 	world.intro = false
+	Game.sfx.wind.volume_db = -9.0
 	world.intro_flow = 1.0
 	world.cam.fov = 42.0
 	world.cam.h_offset = 0.0
@@ -642,6 +648,9 @@ func put_back() -> void:
 	world._sky.set_shader_parameter("stars", 0.0)
 	_ice(0.0)
 	world.town._hands.visible = true
+	for sm: Array in world.town._smokes:
+		(sm[0] as GPUParticles3D).visible = true
+		(sm[0] as GPUParticles3D).transparency = 0.0
 	for m: ShaderMaterial in _own_town_mats():
 		world.town._mats.erase(m)
 	Game.music()
@@ -761,7 +770,12 @@ func _begin_valley() -> void:
 	_tree_here(false)
 	_show([_ferry])
 	_set_clock(14.0)
-	_stage("summer", 0.30, World.MENU_THAW)
+	# The greenest place in the world: early summer, the sun low and gold.
+	_stage("summer", 0.14, World.MENU_THAW)
+	world.look.merge({"grass": Color(0.22, 0.54, 0.13), "field": Color(0.42, 0.63, 0.18), "far": Color(0.32, 0.58, 0.34), "top": Color(0.16, 0.46, 0.90), "mid": Color(1.0, 0.86, 0.58),
+		"sun": Color(1.0, 0.82, 0.52), "sun_e": 2.7, "fog": Color(0.96, 0.86, 0.62), "fog_d": 0.0012}, true)
+	world.goal = world.look.duplicate()
+	world._apply_look()
 
 
 func _step_valley(_at: float, k: float, _dt: float) -> void:
@@ -812,6 +826,8 @@ func _begin_tick() -> void:
 func _step_tick(t: float, _k: float, _dt: float) -> void:
 	_no_birds()
 	var tower: Vector3 = world.town._hands.position + Vector3(0, 10.45, 0)
+	# With the last tick even the wind drops. It comes back with the gray.
+	Game.sfx.wind.volume_db = lerpf(-9.0, -45.0, smoothstep(STOPS, STOPS + 0.25, t))
 	if t < 3.4:
 		# The minute hand draws back, falls one minute on, and never moves again.
 		var left := 1.0 + 0.10 * smoothstep(1.35, 1.7, t)
@@ -857,6 +873,7 @@ func _begin_gray() -> void:
 
 
 func _step_gray(_at: float, k: float, _dt: float) -> void:
+	Game.sfx.wind.volume_db = lerpf(-45.0, -9.0, smoothstep(0.0, 0.35, k))
 	world.intro_flow = 0.0
 	# In over the hills, then slower through the town, and up to the foot of the glasshouse.
 	var r := lerpf(175.0, 74.0, smoothstep(0.0, 0.36, k)) if k < 0.36 else lerpf(74.0, 13.0, pow((k - 0.36) / 0.64, 0.9))
@@ -871,6 +888,10 @@ func _step_gray(_at: float, k: float, _dt: float) -> void:
 			out += 1
 	if out > 0:
 		world.town.wayside._lit = 0
+	# The smoke over each chimney thins away as the gray goes by.
+	for sm: Array in world.town._smokes:
+		var far := Vector2(sm[1].x, sm[1].z).length()
+		(sm[0] as GPUParticles3D).transparency = smoothstep(far + 8.0, far - 4.0, r)
 	_no_shelter()
 	_no_birds()
 	var e := _ease(k)
@@ -1238,7 +1259,7 @@ func _make_sounds() -> void:
 
 
 func _sound(clip: String, gain: float, pitch := 1.0) -> void:
-	Game.sfx.play("intro_" + clip, gain, pitch)
+	Game.sfx.play("intro_" + clip, gain / Sfx.EFFECT_GAIN * 0.8, pitch)
 
 
 func _make_sound(clip: String) -> AudioStreamWAV:

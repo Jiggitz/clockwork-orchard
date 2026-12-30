@@ -60,10 +60,20 @@ func _movie() -> void:
 	get_viewport().disable_3d = Game.args.has("soundonly")     # quick: the pictures can then be made in parts
 	for i in 3:
 		await get_tree().process_frame
+	if Game.args.has("nogpu"):
+		# On a computer with no graphics card: a third of the time a frame, for slightly softer edges.
+		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
+		get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+		get_viewport().scaling_3d_scale = 0.85
+		main.world.env.ssao_enabled = false
+		main.world.grass_quality = 1
 	var ids: Array = Intro.SHOTS.map(func(s: Array) -> String: return s[0])
 	var part: PackedStringArray = str(Game.args.movie).split("-")
 	var it := _open()
 	if part[0] != "valley":
+		for i in 30:      # the light of the sky takes a moment to settle
+			it._begin(ids.find(part[0]))
+			await get_tree().process_frame
 		it._begin(ids.find(part[0]))
 	print("FILM from ", Engine.get_frames_drawn())
 	while main.intro == it and it.shot <= ids.find(part[1]) and not it.done:
