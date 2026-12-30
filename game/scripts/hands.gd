@@ -311,10 +311,10 @@ func _tick_roots(dt: float) -> void:
 			roots.hit = int(roots.hit) + 1
 			if int(sim.s.ward) <= 0:
 				sim.s.frost[b] = minf(float(sim.tp.frost_most), float(sim.s.frost[b]) + float(rf.frost) * float(sim.tp.frost))
-			sim.event.emit("roots_climb", {"branch": b})
+			sim.event.emit("root_frost_climb", {"branch": b})
 		if float(roots.t) >= float(rf.rise_seconds):
 			roots = {}
-			sim.event.emit("roots_hit", {})
+			sim.event.emit("root_frost_hit", {})
 		return
 	if sim.season() != "winter" or int(h.surge_year) == year() or not roots_open():
 		return
@@ -328,7 +328,7 @@ func _tick_roots(dt: float) -> void:
 	h.roots_year = year()
 	h.roots_seen = int(h.roots_seen) + 1
 	roots = {"t": 0.0, "hit": 0}
-	sim.event.emit("roots", {})
+	sim.event.emit("root_frost", {})
 
 
 ## How far up the tree the frost at the roots has climbed, 0 to 1.
@@ -340,7 +340,9 @@ func roots_height() -> float:
 func roots_cost() -> Dictionary:
 	var rf: Dictionary = cfg.root_frost
 	if sim.s["yield"].has("water"):
-		var water := {"water": ceilf(float(rf.water))}
+		var from: Array = rf.water_from
+		var made := float(sim.trees.out(from[0], from[1])) if sim.get("trees") != null else 0.0
+		var water := {"water": ceilf(maxf(float(rf.water_least), made * float(rf.water_ticks)))}
 		if sim.can_pay(water):
 			return water
 	return {"oil": ceilf(maxf(float(rf.oil_least), sim.potential("refinery") * float(rf.oil_ticks)))}
@@ -362,7 +364,7 @@ func quench_roots() -> bool:
 	roots = {}
 	h.roots_quenched = int(h.roots_quenched) + 1
 	sim.add_craft(float(cfg.root_frost.craft))
-	sim.event.emit("roots_quenched", {"with": cost.keys()[0]})
+	sim.event.emit("root_frost_quenched", {"with": cost.keys()[0]})
 	return true
 
 

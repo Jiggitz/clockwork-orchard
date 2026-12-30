@@ -15,7 +15,31 @@
     { "id": "warm_sap",         "shelf": 2, "style": "Warmth",   "name": "Warm Sap",          "cost": 40, "fx": { "sap": 1.4, "winter_out": 1.15 },      "text": "+40% Sap, and winter slows your branches less." },
     { "id": "furnace_core",     "shelf": 2, "style": "Warmth",   "name": "Furnace Core",      "cost": 60, "fx": { "warmth": 1.5, "blossoms": 1.25 },     "text": "+50% Warmth and +25% Blossoms." }
   ],
+  "pace": {
+    "_note": "Scene 2.2 (the twins arrive in the first storm) waits for the Willow. A 'must' point holds it back for good; each 'should' point missing adds pace.slow (4 minutes), up to pace.slow_most (20). Story Progression asks sim.pace.ready(\"twins\") when the storm is due.",
+    "points": [
+      { "id": "willow_planted", "act": 2, "stat": "planted:willow" },
+      { "id": "pond_heard",     "act": 2, "heard": "pond" },
+      { "id": "willow_prune",   "act": 2, "stat": "tree:willow:prunes" },
+      { "id": "water_sent",     "act": 2, "stat": "tree:willow:sent" },
+      { "id": "wrench_used",    "act": 2, "stat": "tree:willow:wrenched" }
+    ],
+    "beats": [
+      { "id": "twins", "act": 2, "talks": ["twins"], "must": ["willow_planted", "pond_heard"], "should": ["willow_prune", "water_sent", "wrench_used"] }
+    ]
+  },
+  "trees": {
+    "_note": "Game Pacing's numbers for the Copper Willow, sized against hours 6 to 8 (about 100,000 to 150,000 Gears a second and 3,000 Oil a second at hour 6). The Bole reaches about Ring 15 and the Withes about Ring 8 by hour 8, and a first Prune (20 Rings in all) fits before scene 2.2.",
+    "kinds": [
+      { "id": "willow",
+        "branches": [
+          { "id": "bole",   "makes": "gears", "uses": {}, "base": 6.0, "cost": { "gears": 2000000 }, "growth": 1.3, "start": 1 },
+          { "id": "withes", "makes": "water", "uses": { "gears": 200 }, "base": 0.5, "cost": { "gears": 6000000, "oil": 60000 }, "growth": 1.33, "start": 0 }
+        ],
+        "prune": { "least_rings": 20, "grafts_per": 0.5 } }
+    ]
+  },
   "hands": {
-    "root_frost": { "_note": "Act II: once a winter frost climbs from the roots, 'at' seconds into a plain winter, taking 'rise_seconds' to reach the top and laying 'frost' on each branch it reaches. Answered with 'water' Water, or Oil worth 'oil_ticks' seconds of the Refinery. 'need' names a stat that must be 1 first.", "act": 2, "need": "planted:willow", "at": 40, "rise_seconds": 75, "frost": 0.5, "water": 60, "oil_ticks": 120, "oil_least": 400, "craft": 20 }
+    "root_frost": { "_note": "Act II: once a winter frost climbs from the roots, 'at' seconds into a plain winter, taking 'rise_seconds' to reach the top and laying 'frost' on each branch it reaches. Answered with Water worth 'water_ticks' seconds of what the 'water_from' tree branch makes, or Oil worth 'oil_ticks' seconds of the Refinery. 'need' names a stat that must be 1 first.", "act": 2, "need": "planted:willow", "at": 40, "rise_seconds": 75, "frost": 0.5, "water_ticks": 120, "water_least": 200, "water_from": ["willow", "withes"], "oil_ticks": 120, "oil_least": 400, "craft": 20 }
   }
 }

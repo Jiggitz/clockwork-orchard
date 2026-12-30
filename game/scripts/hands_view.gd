@@ -310,7 +310,7 @@ func _wake() -> void:
 	if not hd.surge.is_empty():
 		_on_event("surge", {"branch": hd.surge.branch})
 	if not hd.roots.is_empty():
-		_on_event("roots", {})
+		_on_event("root_frost", {})
 	if not hd.visitor.is_empty():
 		_open_night(hd.visitor.big)
 
@@ -694,10 +694,10 @@ func _on_event(kind: String, d: Dictionary) -> void:
 		"surge":
 			hud.say("The cold is gathering on the %s! Click it to drive it back." % sim.bal.branches[d.branch].name, 5.0)
 			Game.sfx.play("thud", 0.5, 0.5)
-		"roots":
+		"root_frost":
 			hud.say(String(hud.txt.root_frost.rise) % hud.cost_text(sim.hands.roots_cost()), 6.0)
 			Game.sfx.play("thud", 0.5, 0.4)
-		"roots_hit":
+		"root_frost_hit":
 			hud.toast(String(hud.txt.root_frost.top), UiKit.WARN)
 		"surge_hit":
 			hud.toast("The Stillness surged into the %s" % sim.bal.branches[d.branch].name, UiKit.WARN)

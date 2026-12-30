@@ -4659,6 +4659,9 @@ func act2_balance() -> Dictionary:
 	# (The Willow is another thread's piece: here a plain stat stands in for "planted".)
 	bal.trait_shelves[0].need = "prunes"
 	bal.hands.root_frost.need = "prunes"
+	for k: String in ["points", "beats"]:
+		for d: Dictionary in later.pace[k]:
+			bal.pace[k].append(d.duplicate(true))
 	return bal
 
 
@@ -4729,7 +4732,7 @@ func check_act2_balance() -> void:
 	check("Oil poured at the roots sends it back down, and its frost with it", cost.has("oil") and hd.quench_roots() and hd.roots.is_empty() and is_equal_approx(a.s["yield"].oil, 5.0) and float(a.s.frost.sap_tap) < frosted and a.s.craft > craft0 and int(hd.h.roots_quenched) == 1)
 	hd._tick_roots(1.0)
 	check("it comes once a winter at most", hd.roots.is_empty())
-	a.s["yield"].water = float(rf.water)
+	a.s["yield"].water = float(rf.water_least)
 	hd.roots = {"t": 0.0, "hit": 0}
 	check("with Water from the Willow in hand, Water is poured instead", hd.roots_cost().has("water") and hd.quench_roots() and is_zero_approx(a.s["yield"].water))
 	a.s["yield"].erase("water")
@@ -4753,6 +4756,34 @@ func check_act2_balance() -> void:
 	a.s.seasons_seen = 11
 	hd._tick_roots(1.0)
 	check("and the one after that is the roots' again", not hd.roots.is_empty())
+	# Scene 2.2 waits for the Willow: two things it must have, three it should.
+	var tw: Dictionary = a.pace.beat("twins")
+	var names: Array = bal.pace.points.map(func(d: Dictionary) -> String: return d.id)
+	check("the twins' arrival has its hidden list (2 must, 3 should), every point defined", tw.must.size() == 2 and tw.should.size() == 3 and (tw.must + tw.should).all(func(id: String) -> bool: return id in names))
+	check("each thing still to do adds 4 minutes, 20 at most", is_equal_approx(float(bal.pace.slow), 240.0) and is_equal_approx(float(bal.pace.slow_most), 1200.0))
+	# (Stand-ins for the Willow's own stats, which are another thread's piece.)
+	var b := Sim.new(bal, {})
+	b.sign_ledger("Tester", "Other", "they", "true_seasons")
+	for d: Dictionary in b.bal.pace.points:
+		if d.id in ["willow_planted", "willow_prune", "water_sent", "wrench_used"]:
+			d.stat = {"willow_planted": "prunes", "willow_prune": "tends", "water_sent": "thaw", "wrench_used": "hatch_clicks"}[d.id]
+	b.s.act = 2
+	check("without the Willow planted the scene is held back for good", not b.pace.ready("twins") and b.pace.missing(tw, "must").size() == 2)
+	b.s.prunes = 1
+	b.s.lessons.append("pond")
+	check("with the Willow in and its pond Lesson heard it waits 12 minutes for the three things left", not b.pace.ready("twins") and b.pace.missing(tw, "must").is_empty() and is_equal_approx(b.pace.wait(tw), 720.0))
+	b.s.tends = 1
+	b.s.thaw = 1
+	check("each one done takes 4 minutes off", is_equal_approx(b.pace.wait(tw), 240.0))
+	b.s.hatch_clicks = 1
+	check("and with all of it done the scene comes when it is due", is_zero_approx(b.pace.wait(tw)) and b.pace.ready("twins"))
+	# The Willow's numbers: a first Prune fits before hour 8.
+	var wk: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/later/balance_act2.json")).trees.kinds[0]
+	var spent := 0.0
+	for br: Dictionary in wk.branches:
+		var n := 12 if br.id == "bole" else 8
+		spent += float(br.cost.gears) * (pow(float(br.growth), n) - 1.0) / (float(br.growth) - 1.0)
+	check("the Willow's first 20 Rings cost %s Gears, under an hour of hour-6 income" % Sim.fmt(spent), wk.id == "willow" and int(wk.prune.least_rings) == 20 and spent < 100000.0 * 3600.0)
 	# The demo carries no Act II numbers and must not trip on that.
 	var demo := Sim.new(Game.balance, {})
 	demo.sign_ledger("Tester", "Other", "they", "true_seasons")
