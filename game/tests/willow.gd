@@ -85,6 +85,7 @@ func _initialize() -> void:
 	var mul := func() -> float: return sim.stat("sap") / sap0
 	check("opening them is counted", pond.set_lines(true) and pond.lines_on() and sim.stat_of("tree:willow:lines_set") == 1.0)
 	check("the Sap stat itself is moved by it", is_equal_approx(mul.call(), 1.0 + float(gift.sap)))
+	check("and Oil too, by its own smaller share", float(gift.oil) > 0.0 and is_equal_approx(sim.trees.mul("oil"), 1.0 + float(gift.oil)) and is_equal_approx(sim.trees.mul("gears"), 1.0))
 	check("every tree's Sap comes faster, by the gift's share", is_equal_approx(sim.trees.mul("sap"), 1.0 + float(gift.sap)))
 	var held: float = sim.s["yield"].water
 	var made := 0.0
@@ -108,10 +109,13 @@ func _initialize() -> void:
 
 	# --- Koi ---
 	var koi: Dictionary = cfg.koi
-	sk.k.sky = "clear"
-	sk.k.sky_left = 0.0
-	pond.js().rain_seen = 0
-	sim.tick(float(koi.stay) + 1.0)
+	pond.js().koi = []
+	for i in int(float(koi.every) * 2.0):
+		# (Held clear: the turn of a season may roll a sky of its own.)
+		sk.k.sky = "clear"
+		sk.k.sky_left = 0.0
+		pond.js().rain_seen = 0
+		sim.tick(1.0)
 	check("no koi rise in clear weather", pond.koi().is_empty() and sim.stat_of("tree:willow:rain_seen") == 0.0)
 	sk.start_sky("rain", 600.0)
 	var rose := 0

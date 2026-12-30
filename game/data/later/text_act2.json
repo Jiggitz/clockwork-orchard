@@ -8,13 +8,13 @@
     "head": "The Copper Willow",
     "seed": "The first Heartseed is ripe, and the frozen plot on the hill is waiting for it.",
     "plant": "Plant the Heartseed",
-    "about": "The Copper Willow hangs its branches into a pond. It grows Rings and is Pruned like the Brass Apple, once a Year, and it keeps the valley's seasons.",
+    "about": "The Copper Willow hangs its branches into a pond. It grows Rings like the Brass Apple, it can be Pruned once a Year, and it keeps the valley's seasons.",
     "ring": "Ring %d · %s %s per second",
     "bare": "Not grown yet",
     "grow": "Grow",
     "needs": "Slowest link: needs more %s",
     "prune_head": "Prune the Willow",
-    "prune_ready": "A Prune takes its Rings back to the start and pays %d Willow Grafts.",
+    "prune_ready": "A Prune takes its Rings back to the start. Willow Grafts paid: %d.",
     "prune_wait_rings": "It can be Pruned once a branch reaches Ring %d.",
     "prune_wait_year": "It has been Pruned this Year. It can be Pruned again next Year.",
     "prune": "Prune",
@@ -37,9 +37,9 @@
     "open": "Open it",
     "shut": "Shut it",
     "lines_head": "The sap lines",
-    "lines": "Copper pipes carry half of the Willow's Water uphill, and every tree's Sap comes faster for it. The better the pond is kept, the more they help.",
-    "lines_on": "The lines are running: Sap comes %d%% faster. Water sent uphill so far: %s.",
-    "lines_off": "The lines are shut. All the Water stays in the store.",
+    "lines": "Copper pipes carry half of the Willow's Water uphill, and every tree's Sap and Oil come faster for it. The better the pond is kept, the more they help.",
+    "lines_on": "The lines are running: Sap comes %d%% faster and Oil %d%% faster. Water sent uphill so far: %s.",
+    "lines_off": "The lines are shut. The Willow keeps all its Water.",
     "lines_wrench": "The joints stay tight for %s more.",
     "run": "Open the lines",
     "stop": "Shut the lines",
@@ -154,7 +154,7 @@
       "brief": [
         {
           "mood": "happy",
-          "text": "The sap lines are ready on the Hillside page, {name}. Open them and every tree's Sap comes faster. There's a Pipe Wrench with your Pocket Tools too, and a third slot to carry it in.",
+          "text": "The sap lines are ready on the Hillside page, {name}. Open them and every tree's Sap and Oil come faster. There's a Pipe Wrench with your Pocket Tools too, and a third slot to carry it in.",
           "look": "medal:hillside"
         }
       ],
@@ -172,7 +172,7 @@
         },
         {
           "mood": "neutral",
-          "text": "Open the lines and half of the Willow's Water runs uphill to the other trees. Every tree's Sap comes faster for it, and the better you keep the pond, the more it helps.",
+          "text": "Open the lines and half of the Willow's Water runs uphill to the other trees. Every tree's Sap and Oil come faster for it, and the better you keep the pond, the more it helps.",
           "do": [
             {
               "at": "in:hillside:sap_lines",

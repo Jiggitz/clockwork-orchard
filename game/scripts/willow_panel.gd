@@ -117,7 +117,7 @@ static func _lines(hud: Hud, w: Dictionary, pond: Willow) -> void:
 	hud._live.append(func() -> void:
 		var text: String = w.lines_off
 		if pond.lines_on():
-			text = w.lines_on % [roundi((pond.sap_mul() - 1.0) * 100.0), Sim.fmt(float(pond.js().sent))]
+			text = w.lines_on % [roundi((pond.lift("sap") - 1.0) * 100.0), roundi((pond.lift("oil") - 1.0) * 100.0), Sim.fmt(float(pond.js().sent))]
 			if pond.wrench_left() > 0.0:
 				text += " " + w.lines_wrench % Sim.clock(pond.wrench_left())
 		note.text = text)
@@ -135,4 +135,4 @@ static func _koi(hud: Hud, w: Dictionary, pond: Willow) -> void:
 		pond.catch_koi(0)
 		hud._fill_panel())
 	hud.targets["koi_catch"] = b
-	hud._row(w.koi_head, w.koi_up % ceili(float(fish[0].left)), b)
+	hud._row(w.koi_head, w.koi_up % maxi(2, ceili(float(fish[0].left))), b)

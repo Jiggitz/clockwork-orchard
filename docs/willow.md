@@ -37,8 +37,9 @@ Planting itself asks `pace.may_open("willow")` as well as the ripe Heartseed.
 ## The sap lines and the Pipe Wrench
 
 - Opened by a button on the page. While open, `gift.share` of the Water made runs uphill
-  (counted in `tree:willow:sent`) and every tree's Sap is multiplied by
-  `1 + gift.sap × keep()`, so a well kept pond helps more.
+  (counted in `tree:willow:sent`) and every tree's Sap and Oil are multiplied by
+  `1 + gift.sap × keep()` and `1 + gift.oil × keep()` (any Yield the gift names), so a well
+  kept pond helps more.
 - The **Pipe Wrench** is a Pocket Tool (`skies.tools`, id `wrench`). It multiplies the lines'
   help by `gift.wrench_mul` for `gift.wrench_seconds`. A third pocket comes with it.
 

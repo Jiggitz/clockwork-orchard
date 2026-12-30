@@ -165,10 +165,15 @@ func wrench() -> bool:
 
 ## How much faster Sap comes, as a multiplier: the lines' share, by how well the pond is kept.
 func sap_mul() -> float:
-	if not lines_on():
-		return 1.0
+	return lift("sap")
+
+
+## The same for any Yield the gift names with a share of its own ("sap", "oil").
+func lift(what: String) -> float:
 	var g := gift()
-	var n := float(g.sap) * keep()
+	if not lines_on() or not (g.get(what, 0.0) is float or g.get(what, 0.0) is int):
+		return 1.0
+	var n := float(g.get(what, 0.0)) * keep()
 	if wrench_left() > 0.0:
 		n *= float(g.wrench_mul)
 	return 1.0 + n
@@ -179,7 +184,12 @@ func fit() -> float:
 
 
 func fx() -> Dictionary:
-	return {"sap": sap_mul()} if lines_on() else {}
+	var all := {}
+	if lines_on():
+		for y: String in Sim.YIELDS:
+			if lift(y) != 1.0:
+				all[y] = lift(y)
+	return all
 
 
 # --- Koi -----------------------------------------------------------------------------------
