@@ -1,0 +1,19 @@
+{
+  "_note": "Act II numbers, laid over balance.json by the full game only (scripts/data.gd). The demo's export leaves this folder out. Contract: docs/act2-interfaces.md. Every number here is a placeholder until Game Pacing sets it.",
+  "trees": {
+    "_note": "Other kinds of tree (scripts/trees.gd). A kind's branches read like balance.json 'branches'. 'job' and 'gift' are played by the script named in Trees.JOBS for job.id and may carry any keys that script wants.",
+    "kinds": [
+      { "id": "willow", "name": "Copper Willow", "act": 2, "plot": 7, "strays": false, "rings_most": 60,
+        "branches": [
+          { "id": "bole",   "name": "Bole",   "makes": "gears", "uses": {},            "base": 40.0, "cost": { "gears": 250000 },              "growth": 1.3,  "start": 1 },
+          { "id": "withes", "name": "Withes", "makes": "water", "uses": { "gears": 40 }, "base": 0.5,  "cost": { "gears": 900000, "oil": 4000 }, "growth": 1.33, "start": 0 }
+        ],
+        "job":  { "id": "sluices", "clock": 3600, "band": [0.4, 0.6], "low": 0.4, "sluice_rate": 0.02,
+                  "koi": { "branch": "withes", "every": 45, "stay": 12, "most": 3, "seconds": 60, "least": 50, "craft": 8 } },
+        "gift": { "id": "water_lines", "branch": "withes", "share": 0.5, "sap": 0.25, "wrench_seconds": 60, "wrench_mul": 2 },
+        "prune": { "least_rings": 30, "grafts_per": 0.5 },
+        "look": "willow" }
+    ]
+  },
+  "feed_share": { "water": 0.5 }
+}

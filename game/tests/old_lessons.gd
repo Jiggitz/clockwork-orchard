@@ -37,8 +37,8 @@ func check(what: String, ok: bool) -> void:
 
 
 func _initialize() -> void:
-	bal = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
-	text = JSON.parse_string(FileAccess.get_file_as_string("res://data/text.json"))
+	bal = Data.balance()
+	text = Data.text()
 	var run := _run("res://tests/old_lessons/late-12.json", 14400)
 	var ids: Array = text.lessons.map(func(l: Dictionary) -> String: return l.id)
 	check("the old orchard had heard its own Lessons and none of the new ones", run.heard.size() == 43 and run.unheard.size() == ids.size() - 43)

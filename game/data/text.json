@@ -137,7 +137,7 @@
           { "mood": "worried", "text": "No. I don't think it was. Let's keep ticking, shall we?" }] },
         { "flag": "summer_honey", "tone": "teasing", "text": "I'd have asked for the honey.", "answer": [
           { "mood": "happy", "text": "Ha! So did I. It gums up the whiskers something awful." }] }] },
-    { "id": "tp1",       "who": "bink", "stat": "hands:visitors", "target": 1, "lines": [
+    { "id": "tp1",       "who": "bink", "tp": 1, "stat": "hands:visitors", "target": 1, "lines": [
       { "mood": "worried", "text": "It's gone. It was looking at me. Why was it looking at me?" }],
       "replies": [
         { "flag": "tp1_shield", "tone": "kind", "add": {"bink_trust": 1}, "text": "Whatever it wants, it goes through me first.", "answer": [
