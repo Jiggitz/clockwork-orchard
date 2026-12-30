@@ -9,6 +9,8 @@ const WARM := Color(1.0, 0.68, 0.34)
 
 var world: World
 var garden: HillGarden                 ## grass, flowers, shrubs, hives, old trees, butterflies (0.0.1.12)
+const WILLOW_PLOT := 8                ## where the Copper Willow stands (trees.kinds "plot")
+var willow: CopperWillow              ## the Copper Willow, its pond and sluices (stage 0 until planted)
 var plots: Array[Vector3] = []        ## nine plot centres
 var stakes: Array[Node3D] = []        ## each plot's label stake, taken up once a tree is planted there
 var plot_marks: Array[MeshInstance3D] = []   ## a ring round each plot, shown while the Keeper chooses one
@@ -20,6 +22,7 @@ var _dressed: Dictionary = {}         ## spot index -> {"kind", "node"}
 var _t := 0.0
 var _lamp := 1.0
 var _dusk := 0.0
+var _frost: Array[Node3D] = []
 var _rng := RandomNumberGenerator.new()
 var _wood: StandardMaterial3D
 var _iron: StandardMaterial3D
@@ -48,6 +51,10 @@ func build(w: World) -> void:
 	_build_walks()
 	_build_stair()
 	_build_sap_line()
+	# The Copper Willow (Act II) waits unseen on its plot until it is planted.
+	willow = CopperWillow.new()
+	add_child(willow)
+	willow.place(w, plots[WILLOW_PLOT], Vector3(plots[WILLOW_PLOT].x, 0.0, plots[WILLOW_PLOT].z))
 	garden = HillGarden.new()
 	add_child(garden)
 	garden.build(w, _wood, _iron, _brass)
@@ -601,6 +608,7 @@ func set_lamp(lamp: float, dusk: float) -> void:
 func advance(dt: float) -> void:
 	_t += dt
 	garden.advance(dt, _dusk)
+	willow.advance(dt, _lamp)
 	# Lanterns: quiet in bright day, glowing at dusk and in winter, each flickering in its own time.
 	var base := clampf(0.3 + 0.8 * _lamp, 0.4, 4.0)
 	_glass_mat.emission_energy_multiplier = 1.4 + 1.4 * _lamp
@@ -785,6 +793,7 @@ func _freeze(p: Vector3) -> void:
 	snow.material_override = _mat(Color(0.93, 0.92, 0.90), 0.95)
 	snow.position = p + Vector3(0, 0.06, 0)
 	add_child(snow)
+	_frost.append(snow)
 	var spike := CylinderMesh.new()
 	spike.top_radius = 0.0
 	spike.bottom_radius = 0.12
@@ -806,6 +815,13 @@ func _freeze(p: Vector3) -> void:
 	ice.multimesh = mm
 	ice.material_override = _mat(Color(0.52, 0.76, 0.92), 0.22)
 	add_child(ice)
+	_frost.append(ice)
+
+
+## The frozen plot's snow and ice, there or thawed away.
+func set_frozen(on: bool) -> void:
+	for n in _frost:
+		n.visible = on
 
 
 func show_plots(on: bool, free: Callable) -> void:
