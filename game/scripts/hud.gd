@@ -872,6 +872,8 @@ func _panel_prune() -> void:
 		var g := label("", 18, TEAL, true)
 		panel_body.add_child(g)
 		_live.append(func() -> void: g.text = "%d Graft%s to spend" % [sim.s.grafts, "" if sim.s.grafts == 1 else "s"])
+		if sim.s.offer.any(func(id: String) -> bool: return int(sim.trait_by(id).get("shelf", 1)) > 1):
+			panel_body.add_child(para(String(txt.second_shelf), 420, 15, SOFT))
 		for id: String in sim.s.offer:
 			var t := sim.trait_by(id)
 			var b := button("%d Grafts" % sim.trait_cost(t), func() -> void: sim.take_trait(id))

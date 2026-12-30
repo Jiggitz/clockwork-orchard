@@ -949,7 +949,7 @@ func _apply_start_rings() -> void:
 func _roll_offer(n: int) -> Array:
 	var left: Array = []
 	for t: Dictionary in bal.traits:
-		if not t.id in s.traits:
+		if not t.id in s.traits and int(t.get("shelf", 1)) <= trait_shelves():
 			left.append(t.id)
 	var pick: Array = []
 	# A leaning tree is always offered one of its own style, while any are left.
@@ -960,6 +960,16 @@ func _roll_offer(n: int) -> Array:
 	while pick.size() < n and not left.is_empty():
 		pick.append(left.pop_at(rng.randi() % left.size()))
 	return pick
+
+
+## How many shelves of Graft traits a Prune can offer from. A shelf past the first opens
+## when the stat that 'trait_shelves' names for it is so (the second: the Willow planted).
+func trait_shelves() -> int:
+	var n := 1
+	for sh: Dictionary in bal.get("trait_shelves", []):
+		if int(sh.shelf) == n + 1 and act() >= int(sh.get("act", 1)) and stat_of(String(sh.need)) >= 1.0:
+			n += 1
+	return n
 
 
 ## What a trait costs in Grafts: more for a style the tree does not lean toward.

@@ -198,8 +198,10 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			await check_movement(sim, hud.panel_body.find_child("Movement", true, false))
 		"sync":
 			await check_sync(sim, hud)
+		"act2":
+			check_act2_balance()
 		_:
-			check("--only knows the part '%s' (away, orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, planting, sill, pacing, updates, report, sync, rings)" % part, false)
+			check("--only knows the part '%s' (away, orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, planting, sill, pacing, updates, report, sync, rings, act2)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -4702,6 +4704,146 @@ func check_strays_page(sim: Sim, hud: Hud) -> void:
 
 
 # --- Pacing (--only=pacing): the Workbench, healing Prunes, refits, Favors, seasons -----------
+
+## Act II numbers that are Game Pacing's: the second shelf of Graft traits and the frost
+## from the roots. Rules only, on an orchard of its own with the Act II numbers laid over.
+func act2_balance() -> Dictionary:
+	# The full game's numbers (scripts/data.gd lays the later acts over Act I's).
+	var bal: Dictionary = Data.balance()
+	# (A plain stat stands in for "the Willow is planted", so these checks need no Heartseed.)
+	bal.trait_shelves[0].need = "prunes"
+	bal.hands.root_frost.need = "prunes"
+	return bal
+
+
+func check_act2_balance() -> void:
+	var bal := act2_balance()
+	var a := Sim.new(bal, {})
+	a.sign_ledger("Tester", "Other", "they", "true_seasons")
+	a.pace.open_all()
+	var second: Array = bal.traits.filter(func(t: Dictionary) -> bool: return int(t.get("shelf", 1)) == 2)
+	var styles := {}
+	var known := true
+	for t: Dictionary in second:
+		styles[t.style] = int(styles.get(t.style, 0)) + 1
+		for k: String in t.fx:
+			known = known and k in ["torque", "tend", "sap", "oil", "gears", "blossoms", "fruit", "len_autumn", "dusk", "evening", "len_winter", "winter_out", "frost", "warmth"]
+	check("the second shelf holds 12 Graft traits, four of each style, for 15 to 60 Grafts %s" % [styles], second.size() == 12 and styles.size() == 3 and styles.values().all(func(n: int) -> bool: return n == 4) and second.all(func(t: Dictionary) -> bool: return int(t.cost) >= 15 and int(t.cost) <= 60))
+	check("and each changes something the game already counts", known)
+	a.s.prunes = 1
+	a.rng.seed = 7
+	var only_first := true
+	for i in 40:
+		for id: String in a._roll_offer(4):
+			only_first = only_first and int(a.trait_by(id).get("shelf", 1)) == 1
+	check("in Act I a Prune offers the first shelf only", a.trait_shelves() == 1 and only_first)
+	a.s.act = 2
+	var saw_second := false
+	for i in 40:
+		for id: String in a._roll_offer(4):
+			saw_second = saw_second or int(a.trait_by(id).get("shelf", 1)) == 2
+	check("in Act II, with the Willow planted, the second shelf is offered too", a.trait_shelves() == 2 and saw_second)
+	a.s.prunes = 0
+	check("and not before the Willow is planted", a.trait_shelves() == 1)
+	a.s.prunes = 1
+	a.s.offer = ["master_gearing"]
+	a.s.grafts = 59
+	var gears0: float = a.stat("gears")
+	var too_few: bool = not a.take_trait("master_gearing")
+	a.s.grafts = 60
+	check("Master Gearing costs 60 Grafts and doubles the Gears", too_few and a.take_trait("master_gearing") and int(a.s.grafts) == 0 and is_equal_approx(a.stat("gears"), gears0 * 2.0))
+	# The frost from the roots.
+	var hd: Hands = a.hands
+	var rf: Dictionary = bal.hands.root_frost
+	for b: String in Sim.LIMBS:
+		a.s.rings[b] = 5
+	a.s.thaw = 1
+	a.s.season = 3
+	a.s.seasons_seen = 3
+	a.s.season_t = float(rf.at) * a.season_share("winter") + 1.0
+	a.s.act = 1
+	hd._tick_roots(1.0)
+	check("no frost comes from the roots in Act I", hd.roots.is_empty())
+	a.s.act = 2
+	hd._tick_roots(1.0)
+	check("in an Act II winter frost starts to climb from the roots", not hd.roots.is_empty() and int(hd.h.roots_seen) == 1)
+	hd._tick_surge(200.0)
+	a.s.season_t = float(hd.cfg.surge_at) + 10.0
+	hd._tick_surge(1.0)
+	check("and no surge gathers that winter", hd.surge.is_empty())
+	a.s["yield"].oil = 0.0
+	for i in int(float(rf.rise_seconds) * 0.5):
+		hd._tick_roots(1.0)
+	var frosted: float = a.s.frost.sap_tap
+	check("each branch it reaches is frosted (Sap Tap %.2f, Bloom %.2f)" % [frosted, float(a.s.frost.bloom)], frosted > 0.0 and is_zero_approx(float(a.s.frost.bloom)))
+	check("it can't be answered without the Oil", not hd.quench_roots() and not hd.roots.is_empty())
+	var cost: Dictionary = hd.roots_cost()
+	a.s["yield"].oil = float(cost.oil) + 5.0
+	var craft0: float = a.s.craft
+	check("Oil poured at the roots sends it back down, and its frost with it", cost.has("oil") and hd.quench_roots() and hd.roots.is_empty() and is_equal_approx(a.s["yield"].oil, 5.0) and float(a.s.frost.sap_tap) < frosted and a.s.craft > craft0 and int(hd.h.roots_quenched) == 1)
+	hd._tick_roots(1.0)
+	check("it comes once a winter at most", hd.roots.is_empty())
+	a.s["yield"].water = float(rf.water_least)
+	hd.roots = {"t": 0.0, "hit": 0}
+	check("with Water from the Willow in hand, Water is poured instead", hd.roots_cost().has("water") and hd.quench_roots() and is_zero_approx(a.s["yield"].water))
+	a.s["yield"].erase("water")
+	# Left alone it climbs to the top, frosts every branch and is over.
+	hd.h.roots_year = -1
+	hd.h.surge_year = -1
+	a.s.frost = {"sap_tap": 0.0, "refinery": 0.0, "bloom": 0.0}
+	a.s.season_t = float(rf.at) * a.season_share("winter") + 1.0
+	hd._tick_roots(1.0)
+	for i in int(rf.rise_seconds) + 2:
+		hd._tick_roots(1.0)
+	check("left alone it reaches the top and frosts every branch", hd.roots.is_empty() and float(a.s.frost.bloom) > 0.0 and float(a.s.frost.refinery) > 0.0)
+	# The next winter is the surge's turn, and the one after is the roots' again.
+	a.s.seasons_seen = 7
+	a.s.season_t = float(hd.cfg.surge_at) + 10.0
+	hd._tick_roots(1.0)
+	var no_roots: bool = hd.roots.is_empty()
+	hd._tick_surge(1.0)
+	check("the winter after is the surge's turn", no_roots and not hd.surge.is_empty())
+	hd.surge = {}
+	a.s.seasons_seen = 11
+	hd._tick_roots(1.0)
+	check("and the one after that is the roots' again", not hd.roots.is_empty())
+	# Scene 2.2 waits for the Willow: two things it must have, three it should.
+	var tw: Dictionary = a.pace.beat("twins")
+	var names: Array = bal.pace.points.map(func(d: Dictionary) -> String: return d.id)
+	check("the twins' arrival has its hidden list (2 must, 3 should), every point defined", tw.must.size() == 2 and tw.should.size() == 3 and (tw.must + tw.should).all(func(id: String) -> bool: return id in names))
+	check("each thing still to do adds 4 minutes, 20 at most", is_equal_approx(float(bal.pace.slow), 240.0) and is_equal_approx(float(bal.pace.slow_most), 1200.0))
+	# (Stand-ins for the Willow's own stats, which are another thread's piece.)
+	var b := Sim.new(bal, {})
+	b.sign_ledger("Tester", "Other", "they", "true_seasons")
+	for d: Dictionary in b.bal.pace.points:
+		if d.id in ["willow_planted", "willow_prune", "water_sent", "wrench_used"]:
+			d.stat = {"willow_planted": "prunes", "willow_prune": "tends", "water_sent": "thaw", "wrench_used": "hatch_clicks"}[d.id]
+	b.s.act = 2
+	check("without the Willow planted the scene is held back for good", not b.pace.ready("twins") and b.pace.missing(tw, "must").size() == 2)
+	b.s.prunes = 1
+	b.s.lessons.append("pond")
+	check("with the Willow in and its pond Lesson heard it waits 12 minutes for the three things left", not b.pace.ready("twins") and b.pace.missing(tw, "must").is_empty() and is_equal_approx(b.pace.wait(tw), 720.0))
+	b.s.tends = 1
+	b.s.thaw = 1
+	check("each one done takes 4 minutes off", is_equal_approx(b.pace.wait(tw), 240.0))
+	b.s.hatch_clicks = 1
+	check("and with all of it done the scene comes when it is due", is_zero_approx(b.pace.wait(tw)) and b.pace.ready("twins"))
+	# The Willow's numbers: a first Prune fits before hour 8.
+	var wk: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/later/balance_act2.json")).trees.kinds[0]
+	var spent := 0.0
+	for br: Dictionary in wk.branches:
+		var n := 12 if br.id == "bole" else 8
+		spent += float(br.cost.gears) * (pow(float(br.growth), n) - 1.0) / (float(br.growth) - 1.0)
+	check("the Willow's first Prune (Bole at Ring 12, Withes at 8) costs %s Gears, under an hour of hour-6 income" % Sim.fmt(spent), wk.id == "willow" and int(wk.prune.least_rings) == 12 and spent < 100000.0 * 3600.0)
+	# The demo carries no Act II numbers and must not trip on that.
+	Data.as_demo = true
+	var demo := Sim.new(Data.balance(), {})
+	Data.as_demo = false
+	demo.sign_ledger("Tester", "Other", "they", "true_seasons")
+	demo.s.act = 2
+	demo.hands._tick_roots(1.0)
+	check("without the Act II numbers nothing of this happens", demo.trait_shelves() == 1 and demo.hands.roots.is_empty() and not demo.hands.roots_open())
+
 
 func check_pacing(_sim: Sim, world: World, hud: Hud) -> void:
 	# The rules, on orchards of their own.

@@ -36,6 +36,7 @@ var _gilded_from := Vector3.ZERO
 var _mites: Array[MeshInstance3D] = []
 var _mite_off: Array[Vector3] = []
 var _surge: MeshInstance3D
+var _roots: MeshInstance3D      ## the frost climbing from the roots (Act II)
 var _t := 0.0
 var _owned: Array[Node] = []   ## nodes put in the world, freed with this view
 
@@ -133,6 +134,7 @@ func _build_props() -> void:
 		_mites.append(m)
 		_mite_off.append(Vector3.ZERO)
 	_surge = _prop(_sphere(0.6), _glow(Color(0.75, 0.8, 0.9), 0.6, 0.35))
+	_roots = _prop(_sphere(0.5), _glow(Color(0.70, 0.86, 1.0), 0.9, 0.30))
 
 
 ## The brass spout the Sap Tap's drop forms on: out from the gear's hub, round and down
@@ -279,6 +281,13 @@ func advance(dt: float) -> void:
 		var k: float = 1.0 - clampf(float(hd.surge.warn) / float(hd.cfg.surge_warn), 0.0, 1.0)
 		_surge.global_position = world.tree.gear_pos(hd.surge.branch)
 		_surge.scale = Vector3.ONE * (0.4 + 0.9 * k)
+	# The frost from the roots: a pale glow at the foot of the trunk that climbs the tree.
+	_roots.visible = not hd.roots.is_empty()
+	if _roots.visible:
+		var up := hd.roots_height()
+		var tall := maxf(0.3, (_roots_top().y - _roots_pos().y) * up)
+		_roots.global_position = _roots_pos() + Vector3(0, tall * 0.5, 0)
+		_roots.scale = Vector3(1.1 + 0.08 * sin(_t * 2.3), tall, 1.1 + 0.08 * sin(_t * 1.7 + 1.0))
 	_advance_gauge(dt)
 	# The dial and the Wind Streak are drawn flat over the tree, so they fade out as the
 	# camera sets off for the hillside and come back once it is nearly home.
@@ -300,6 +309,8 @@ func _wake() -> void:
 		_mite_off[i] = Vector3(randf_range(-0.15, 0.15), randf_range(0.05, 0.15), randf_range(-0.15, 0.15))
 	if not hd.surge.is_empty():
 		_on_event("surge", {"branch": hd.surge.branch})
+	if not hd.roots.is_empty():
+		_on_event("root_frost", {})
 	if not hd.visitor.is_empty():
 		_open_night(hd.visitor.big)
 
@@ -535,9 +546,27 @@ func guide_target(id: String) -> Dictionary:
 			if hd.surge.is_empty():
 				return {"gone": true}
 			return _limb(hd.surge.branch)
+		"roots":
+			if hd.roots.is_empty():
+				return {"gone": true}
+			at = _roots_pos() + Vector3(0, 0.3, 0)
+			r = 0.55
 	if world.cam.is_position_behind(at):
 		return {}
 	return {"shape": {"c": world.cam.unproject_position(at), "r": maxf(24.0, hud._pixel_radius(at, r) + 10.0)}}
+
+
+## The foot of the trunk, where the frost from the roots comes up, and how high it can climb.
+func _roots_pos() -> Vector3:
+	return world.tree.global_position + Vector3(0, 0.1, 0)
+
+
+func _roots_top() -> Vector3:
+	var top := world.tree.gear_pos("trunk")
+	for b: String in sim.LIMBS:
+		if int(sim.s.rings[b]) > 0 and world.tree.gear_pos(b).y > top.y:
+			top = world.tree.gear_pos(b)
+	return top
 
 
 func _limb(b: String) -> Dictionary:
@@ -557,6 +586,8 @@ func pick(mouse: Vector2) -> String:
 			return "mite:%d" % i
 	if not hd.surge.is_empty() and _near(world.tree.gear_pos(hd.surge.branch), 0.6, mouse):
 		return "surge"
+	if not hd.roots.is_empty() and _near(_roots_pos() + Vector3(0, 0.3, 0), 0.55, mouse):
+		return "roots"
 	if hd.drop >= 1.0 and _drop.visible and _near(_drop.global_position, 0.2 * maxf(1.0, _drop_size()), mouse, 16.0):
 		return "drop"
 	for i in hd.blooms_open:
@@ -591,6 +622,15 @@ func click(id: String) -> void:
 			world.sparks(at, Color(1.0, 0.85, 0.6))
 			Game.sfx.tune([0, 7, 12, 19], 0.08, 0.4)
 			hud.float_text(at, "Driven back!", GOLD)
+	elif id == "roots":
+		var at := _roots_pos() + Vector3(0, 0.4, 0)
+		var cost := hd.roots_cost()
+		if hd.quench_roots():
+			world.sparks(at, Color(0.75, 0.9, 1.0))
+			Game.sfx.tune([12, 7, 0], 0.08, 0.4)
+			hud.float_text(at, String(hud.txt.root_frost.back), GOLD)
+		else:
+			hud.say(String(hud.txt.root_frost.short) % hud.cost_text(cost), 5.0)
 	elif id == "drop":
 		var at := _drop.global_position
 		var n := hd.pump_tap()
@@ -654,6 +694,11 @@ func _on_event(kind: String, d: Dictionary) -> void:
 		"surge":
 			hud.say("The cold is gathering on the %s! Click it to drive it back." % sim.bal.branches[d.branch].name, 5.0)
 			Game.sfx.play("thud", 0.5, 0.5)
+		"root_frost":
+			hud.say(String(hud.txt.root_frost.rise) % hud.cost_text(sim.hands.roots_cost()), 6.0)
+			Game.sfx.play("thud", 0.5, 0.4)
+		"root_frost_hit":
+			hud.toast(String(hud.txt.root_frost.top), UiKit.WARN)
 		"surge_hit":
 			hud.toast("The Stillness surged into the %s" % sim.bal.branches[d.branch].name, UiKit.WARN)
 		"surge_repelled":

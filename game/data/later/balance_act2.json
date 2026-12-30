@@ -1,34 +1,351 @@
 {
-  "_note": "Act II numbers, laid over balance.json by the full game only (scripts/data.gd). The demo's export leaves this folder out. Contract: docs/act2-interfaces.md. Every number here is a placeholder until Game Pacing sets it.",
+  "_note": "Act II numbers, laid over balance.json by the full game only (scripts/data.gd). The demo's export leaves this folder out. Contract: docs/act2-interfaces.md. The Willow's costs, bases, growth and Prune are Game Pacing's, sized against hours 6 to 8 (about 100,000 to 150,000 Gears and 3,000 Oil a second at hour 6): a first Prune (a branch at Ring 12: the Bole alone is about 149 million Gears, and with the Withes at Ring 8 about 308 million, some 40 minutes of the orchard's Gears) fits before scene 2.2.",
   "pace": {
-    "_note": "Player Progression: the Willow's own turns in the line of unlocks (StoryPace). Game Pacing's frost from the roots ('roots') takes its turn after 'saplines', and comes with its Lesson.",
+    "_note": "Player Progression: the Willow's own turns in the line of unlocks (StoryPace). Game Pacing's frost from the roots ('roots') takes its turn after 'saplines', and comes with its Lesson. Scene 2.2 (the twins arrive in the first storm) waits for the Willow. A 'must' point holds it back for good; each 'should' point missing adds pace.slow (4 minutes), up to pace.slow_most (20). Story Progression asks sim.pace.ready(\"twins\") when the storm is due. The beat is over at Turning Point 2 ('done'); when scene 2.2 is built (0.1.2.02) it should name the scene's talks instead. While a point is missing Bink says its line (text_act2.json bink_hints pace_<point>).",
     "unlocks": [
-      { "id": "willow",   "lessons": ["willow"] },
-      { "id": "pond",     "lessons": ["pond"], "after": ["willow"] },
-      { "id": "saplines", "lessons": ["saplines"], "after": ["pond"] },
-      { "id": "koi",      "lessons": ["koi"], "after": ["pond"] }
+      {
+        "id": "willow",
+        "lessons": [
+          "willow"
+        ]
+      },
+      {
+        "id": "pond",
+        "lessons": [
+          "pond"
+        ],
+        "after": [
+          "willow"
+        ]
+      },
+      {
+        "id": "saplines",
+        "lessons": [
+          "saplines"
+        ],
+        "after": [
+          "pond"
+        ]
+      },
+      {
+        "id": "koi",
+        "lessons": [
+          "koi"
+        ],
+        "after": [
+          "pond"
+        ]
+      },
+      {
+        "id": "roots",
+        "lessons": [
+          "roots"
+        ]
+      }
+    ],
+    "points": [
+      {
+        "id": "willow_planted",
+        "act": 2,
+        "stat": "planted:willow"
+      },
+      {
+        "id": "pond_heard",
+        "act": 2,
+        "heard": "pond"
+      },
+      {
+        "id": "willow_prune",
+        "act": 2,
+        "stat": "tree:willow:prunes"
+      },
+      {
+        "id": "water_sent",
+        "act": 2,
+        "stat": "tree:willow:sent"
+      },
+      {
+        "id": "wrench_used",
+        "act": 2,
+        "stat": "tree:willow:wrenched"
+      },
+      {
+        "id": "twins_done",
+        "act": 2,
+        "stat": "tp:2"
+      }
+    ],
+    "beats": [
+      {
+        "id": "twins",
+        "act": 2,
+        "done": "twins_done",
+        "must": [
+          "willow_planted",
+          "pond_heard"
+        ],
+        "should": [
+          "willow_prune",
+          "water_sent",
+          "wrench_used"
+        ]
+      }
     ]
   },
   "skies": {
     "_note": "Player Progression: the Pipe Wrench, a Pocket Tool that comes with the sap lines (Willow.wrench), and with it the third slot.",
     "tools": [
-      { "id": "wrench", "name": "Pipe Wrench", "text": "Tighten every joint on the sap lines: for 60 seconds they help every tree's Sap and Oil twice as much. Then the Wrench rests for 5 minutes.", "cool": 300, "need": "saplines" }
+      {
+        "id": "wrench",
+        "name": "Pipe Wrench",
+        "text": "Tighten every joint on the sap lines: for 60 seconds they help every tree's Sap and Oil twice as much. Then the Wrench rests for 5 minutes.",
+        "cool": 300,
+        "need": "saplines"
+      }
     ]
   },
   "trees": {
     "_note": "Other kinds of tree (scripts/trees.gd). A kind's branches read like balance.json 'branches'. 'job' and 'gift' are played by the script named in Trees.JOBS for job.id and may carry any keys that script wants.",
     "kinds": [
-      { "id": "willow", "name": "Copper Willow", "act": 2, "plot": 7, "strays": false, "rings_most": 60,
+      {
+        "id": "willow",
+        "name": "Copper Willow",
+        "act": 2,
+        "plot": 7,
+        "strays": false,
+        "rings_most": 60,
         "branches": [
-          { "id": "bole",   "name": "Bole",   "makes": "gears", "uses": {},            "base": 40.0, "cost": { "gears": 250000 },              "growth": 1.3,  "start": 1 },
-          { "id": "withes", "name": "Withes", "makes": "water", "uses": { "gears": 40 }, "base": 0.5,  "cost": { "gears": 900000, "oil": 4000 }, "growth": 1.33, "start": 0 }
+          {
+            "id": "bole",
+            "name": "Bole",
+            "makes": "gears",
+            "uses": {},
+            "base": 6.0,
+            "cost": {
+              "gears": 2000000
+            },
+            "growth": 1.3,
+            "start": 1
+          },
+          {
+            "id": "withes",
+            "name": "Withes",
+            "makes": "water",
+            "uses": {
+              "gears": 200
+            },
+            "base": 0.5,
+            "cost": {
+              "gears": 6000000,
+              "oil": 60000
+            },
+            "growth": 1.33,
+            "start": 0
+          }
         ],
-        "job":  { "id": "sluices", "clock": 3600, "band": [0.4, 0.6], "low": 0.4, "sluice_rate": 0.02,
-                  "koi": { "branch": "withes", "every": 45, "stay": 12, "most": 3, "seconds": 60, "least": 50, "craft": 8 } },
-        "gift": { "id": "water_lines", "branch": "withes", "share": 0.5, "sap": 0.25, "oil": 0.15, "wrench_seconds": 60, "wrench_mul": 2 },
-        "prune": { "least_rings": 30, "grafts_per": 0.5 },
-        "look": "willow" }
+        "job": {
+          "id": "sluices",
+          "clock": 3600,
+          "band": [
+            0.4,
+            0.6
+          ],
+          "low": 0.4,
+          "sluice_rate": 0.02,
+          "koi": {
+            "branch": "withes",
+            "every": 45,
+            "stay": 12,
+            "most": 3,
+            "seconds": 60,
+            "least": 50,
+            "craft": 8
+          }
+        },
+        "gift": {
+          "id": "water_lines",
+          "branch": "withes",
+          "share": 0.5,
+          "sap": 0.25,
+          "oil": 0.15,
+          "wrench_seconds": 60,
+          "wrench_mul": 2
+        },
+        "prune": {
+          "least_rings": 12,
+          "grafts_per": 0.5
+        },
+        "look": "willow"
+      }
     ]
   },
-  "feed_share": { "water": 0.5 }
+  "feed_share": {
+    "water": 0.5
+  },
+  "trait_shelves": [
+    {
+      "shelf": 2,
+      "act": 2,
+      "need": "planted:willow"
+    }
+  ],
+  "traits": [
+    {
+      "id": "jeweled_bearings",
+      "shelf": 2,
+      "style": "Industry",
+      "name": "Jeweled Bearings",
+      "cost": 15,
+      "fx": {
+        "torque": 1.2
+      },
+      "text": "+20% Torque."
+    },
+    {
+      "id": "twin_escapement",
+      "shelf": 2,
+      "style": "Industry",
+      "name": "Twin Escapement",
+      "cost": 25,
+      "fx": {
+        "tend": 1.5
+      },
+      "text": "Winding the mainspring gives 50% more."
+    },
+    {
+      "id": "brass_capillaries",
+      "shelf": 2,
+      "style": "Industry",
+      "name": "Brass Capillaries",
+      "cost": 40,
+      "fx": {
+        "sap": 1.5,
+        "oil": 1.3
+      },
+      "text": "+50% Sap and +30% Oil."
+    },
+    {
+      "id": "master_gearing",
+      "shelf": 2,
+      "style": "Industry",
+      "name": "Master Gearing",
+      "cost": 60,
+      "fx": {
+        "gears": 2.0
+      },
+      "text": "The tree makes twice the Gears."
+    },
+    {
+      "id": "second_flush",
+      "shelf": 2,
+      "style": "Seasons",
+      "name": "Second Flush",
+      "cost": 15,
+      "fx": {
+        "blossoms": 1.3
+      },
+      "text": "+30% Blossoms."
+    },
+    {
+      "id": "gleaning_bough",
+      "shelf": 2,
+      "style": "Seasons",
+      "name": "Gleaning Bough",
+      "cost": 25,
+      "fx": {
+        "fruit": 1.3,
+        "len_autumn": 1.2
+      },
+      "text": "+30% Fruit, and autumn lasts 20% longer."
+    },
+    {
+      "id": "long_dusk",
+      "shelf": 2,
+      "style": "Seasons",
+      "name": "Long Dusk",
+      "cost": 40,
+      "fx": {
+        "dusk": 1.2,
+        "evening": 1.15
+      },
+      "text": "Evenings last 20% longer, and every branch works 15% harder while they do."
+    },
+    {
+      "id": "evergreen_heart",
+      "shelf": 2,
+      "style": "Seasons",
+      "name": "Evergreen Heart",
+      "cost": 60,
+      "fx": {
+        "len_winter": 0.7,
+        "winter_out": 1.3
+      },
+      "text": "Winter passes in 30% less time and slows your branches less."
+    },
+    {
+      "id": "hearth_roots",
+      "shelf": 2,
+      "style": "Warmth",
+      "name": "Hearth Roots",
+      "cost": 15,
+      "fx": {
+        "frost": 0.8
+      },
+      "text": "Frost creeps in 20% slower."
+    },
+    {
+      "id": "suntrap_glass",
+      "shelf": 2,
+      "style": "Warmth",
+      "name": "Sun-trap Glass",
+      "cost": 25,
+      "fx": {
+        "warmth": 1.3
+      },
+      "text": "+30% Warmth, so the Thaw spreads sooner."
+    },
+    {
+      "id": "warm_sap",
+      "shelf": 2,
+      "style": "Warmth",
+      "name": "Warm Sap",
+      "cost": 40,
+      "fx": {
+        "sap": 1.4,
+        "winter_out": 1.15
+      },
+      "text": "+40% Sap, and winter slows your branches less."
+    },
+    {
+      "id": "furnace_core",
+      "shelf": 2,
+      "style": "Warmth",
+      "name": "Furnace Core",
+      "cost": 60,
+      "fx": {
+        "warmth": 1.5,
+        "blossoms": 1.25
+      },
+      "text": "+50% Warmth and +25% Blossoms."
+    }
+  ],
+  "hands": {
+    "root_frost": {
+      "_note": "Act II: once a winter frost climbs from the roots, 'at' seconds into a plain winter, taking 'rise_seconds' to reach the top and laying 'frost' on each branch it reaches. Answered with Water worth 'water_ticks' seconds of what the 'water_from' tree branch makes, or Oil worth 'oil_ticks' seconds of the Refinery. 'need' names a stat that must be 1 first.",
+      "act": 2,
+      "need": "planted:willow",
+      "at": 40,
+      "rise_seconds": 75,
+      "frost": 0.5,
+      "water_ticks": 120,
+      "water_least": 200,
+      "water_from": [
+        "willow",
+        "withes"
+      ],
+      "oil_ticks": 120,
+      "oil_least": 400,
+      "craft": 20
+    }
+  }
 }
