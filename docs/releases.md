@@ -54,6 +54,17 @@ How the Copper Willow plays (Player Progression; `docs/willow.md`):
   nothing of the pond, the lines or the koi can be used before its Lesson's turn has come.
 - A Lesson can now ring anything on a menu page (`"in:<menu>:<key>"`, `Hud._resolve`).
 
+Checks of the whole update (all headless):
+
+- `-- --play --from_act2 --minutes=60 --speed=30` and the same with `--skip`: an automatic keeper
+  plays Act II from the prepared end of Act I, with Lessons taught and skipped, and fails if the
+  Willow is never planted, a story Lesson is never told, the ending never comes, or Act II does
+  not bring its music. On 30 December both reached the ending about 13 minutes in.
+- `-- --test --only=pondview --from_orchard --from_act2 --planted`: at text sizes 100%, 125% and
+  150% the pond's sluices and koi are inside the Orchard view, clear of the Hillside menu, and a
+  click turns each sluice.
+- `-- --test --only=music --from_orchard`: each act opens its own music track.
+
 On the build PC, besides the usual checks:
 
 1. `godot --headless --path game -s tests/act2.gd` (the gate, tree kinds, tallies, prepared save).
