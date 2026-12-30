@@ -29,6 +29,8 @@ Windows file version 0.0.1.24. From Rob's 0.0.1.22 play notes, and what was left
 - **Two Branch Fork emblems (PR 105):** the Sap Tap's gear and the Trunk's gear lay on their sides and hung in the air. Each now faces front, turns on its own axle and is held to the branch's collar by a brass arm (`OrchardView._fork_arm`). The other six emblems are unchanged.
 - **Another full text pass (Rob):** every line new since the 0.0.1.22 pass was read as the player sees it (orchard planting, Bink's "something to tell you" lines, the Knot lines), and every other line was swept again for the error kinds in Rob's notes. Six small fixes: the Cradle and the Mending Lists say what they "need", not what they "ask for"; "Workbench" has its capital in Bink's greeting, two Story hints and Aldous's Pendulum; the Leaning page says "3× as many Grafts". A second pass then read every line in the game one by one, tooltips, buttons, pop-ups and settings included. Six more fixes: falling Fruit is caught "before it bursts" (it no longer rolls away) in the autumn Lesson, the Fruit Catcher and Bink's autumn request; two of Bink's hints say "farther" for distance; A Long Summer says "25% less time".
 
+- **Checked before the intro was added:** PRs 102, 105 and 111 together: the full test run (494 checks), all 23 separate parts, pacing, saves and old orchards, and play-throughs plain, in a hurry and after time away. No FAIL and no SCRIPT ERROR. All of it ran without a screen.
+
 ## Pre Release Beta 0.0.1.23
 
 Windows file version 0.0.1.23. One fix on top of 0.0.1.22, from Rob's playthrough.
