@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back;
-// The Copper Willow's pond: clear dark water, slow ripples, the glow of the lamps on its
+// The Willow's pond: clear dark water, slow ripples, the glow of the lamps on its
 // floor, and rings where rain falls. UV runs 0..1 across the oval, middle at 0.5.
 
 uniform float phase = 0.0;

@@ -134,6 +134,8 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			await check_rings(sim, world, hud)
 		"valley":
 			await check_valley(sim, world, hud)
+		"willow":
+			await check_willow(sim, world, hud)
 		"wayside":
 			check_wayside_rules()
 		"pinboard":
@@ -6099,3 +6101,99 @@ func check_sync_0119(hud: Hud) -> void:
 	hud._talk = {"id": "t", "lines": [{"text": "b", "do": [{"at": "limb:trunk", "stat": "tends", "reach": 0}]}]}
 	check("and never a talk's first line", not hud._asks_for_done(hud._talk.lines[0]))
 	hud._talk = was
+
+
+# --- The Willow's look (--only=willow): the tree, its pond and works, the storm cart -------------
+
+func check_willow(sim: Sim, world: World, _hud: Hud) -> void:
+	var tree: CopperWillow = world.hillside.willow
+	var view: WillowView = main.willow_view
+	var cart: StormCart = world.storm_cart
+	var plot: Vector3 = world.hillside.plots[int(Game.balance.orchard.frozen_plot)]
+	await wait(0.3)
+	check("before it is planted nothing of the Willow shows, and its plot is frozen", tree.stage == 0 and not tree.visible and world.hillside._frost[0].visible and not cart.here)
+	check("it waits on the frozen plot", tree.global_position.distance_to(plot) < 0.01)
+	check("nothing grows where its pond will lie", tree.clears(tree.pond_at()) and not tree.clears(world.hillside.plots[0]))
+	check("the pond keeps off the gravel walk and off the next plots", not tree.clears(world.hillside.plots[6]) and not tree.clears(world.hillside.plots[8]))
+	if not Game.full():
+		check("(the demo has no Willow to plant)", sim.trees.kind("willow").is_empty())
+		return
+	load("res://tests/act2_start.gd").apply(sim, Game.text, true)
+	view._first = false
+	await wait(0.4)
+	check("planted, a Young Willow rises and the plot thaws", tree.stage == 1 and tree.visible and not world.hillside._frost[0].visible and tree._grow < 1.0)
+	await wait(3.6)
+	check("it grows to its full size in a few seconds", tree._grow >= 1.0 and tree._tree.scale.is_equal_approx(Vector3.ONE))
+	var rings: Dictionary = sim.trees.st("willow").rings
+	var first: String = rings.keys()[0]
+	rings[first] = WillowView.WEEPING
+	await wait(0.2)
+	check("with %d Rings it is a Weeping Willow" % WillowView.WEEPING, tree.stage == 2)
+	rings[first] = WillowView.GREAT
+	await wait(0.2)
+	check("with %d a Great Willow" % WillowView.GREAT, tree.stage == 3)
+	var leaves := 0
+	for c in tree._tree.get_children():
+		if c is MeshInstance3D and (c as MeshInstance3D).material_override == tree._leaf_mat:
+			leaves = (c as MeshInstance3D).mesh.get_faces().size() / 3
+	check("its chains carry thousands of leaves (%d faces)" % leaves, leaves > 6000)
+	# The pond answers what it is handed.
+	view.hold = true
+	tree.water = 1.0
+	tree.sluice_in = 1.0
+	tree.sluice_out = 0.0
+	await wait(2.5)
+	check("a full pond stands at the brim, under the rim", absf(tree._water.position.y - CopperWillow.WATER_HIGH) < 0.02 and CopperWillow.WATER_HIGH < CopperWillow.RIM_Y)
+	check("the inlet open: its plate is up, water falls on the wheel and the wheel turns", tree._pour_in.visible and (tree._gates[0].plate as Node3D).position.y > float(tree._gates[0].shut) + 0.08 and tree._wheel.rotation.x > 1.0)
+	check("the outlet shut: nothing spills", not tree._pour_out.visible)
+	tree.water = 0.0
+	tree.sluice_in = 0.0
+	tree.sluice_out = 1.0
+	var turned: float = tree._wheel.rotation.x
+	await wait(2.5)
+	check("a low pond stands low, the wheel stops and the outlet's plate is up", absf(tree._water.position.y - CopperWillow.WATER_LOW) < 0.02 and absf(tree._wheel.rotation.x - turned) < 0.2 and (tree._gates[1].plate as Node3D).position.y > float(tree._gates[1].shut) + 0.15)
+	tree.flow = 1.0
+	await wait(0.3)
+	var beads := tree._beads.filter(func(b: Dictionary) -> bool: return (b.node as Node3D).visible).size()
+	tree.flow = 0.0
+	await wait(0.2)
+	check("Water runs up the line in beads (%d), and stops when none is sent" % beads, beads == tree._beads.size() and tree._beads.all(func(b: Dictionary) -> bool: return not (b.node as Node3D).visible))
+	check("the line climbs from the pump to the top terrace's sap line", (tree._path[-1] as Vector3).y > (tree._path[0] as Vector3).y + 2.0 and absf(Vector2((tree._path[-1] as Vector3).x, (tree._path[-1] as Vector3).z).length() - (World.HILL_ROWS[0] + 2.3)) < 0.1)
+	# Koi come and go by the job's word.
+	sim.event.emit("koi_rise", {"slot": 2})
+	await wait(1.4)
+	check("a koi called up rises to the surface", tree.koi_up(2) and float(tree._koi[2].rise) >= 1.0 and tree.koi_at(2).y > tree._water.global_position.y - 0.05)
+	world.hill_view = true
+	await wait(2.6)
+	var on := world.cam.unproject_position(tree.koi_at(2))
+	check("and is under the mouse in the Orchard view", tree.koi_under(on, world.cam) == 2 and tree.koi_under(on + Vector2(300, 0), world.cam) == -1)
+	check("each sluice's handwheel can be found there too", tree.sluice_under(world.cam.unproject_position(tree.sluice_at(0)), world.cam) == 0 and tree.sluice_under(world.cam.unproject_position(tree.sluice_at(1)), world.cam) == 1)
+	check("the whole pond is in the picture", get_viewport().get_visible_rect().has_point(world.cam.unproject_position(tree.pond_at())))
+	sim.event.emit("koi", {"slot": 2, "water": 1.0, "craft": 1.0})
+	await wait(1.4)
+	check("caught, it goes back under", not tree.koi_up(2) and float(tree._koi[2].rise) <= 0.0)
+	world.hill_view = false
+	view.hold = false
+	# The ending: thunder and a handcart.
+	sim.event.emit("story_end", {"id": "0.1.2.01"})
+	await wait(0.1)
+	check("at the update's end the handcart stands at the foot of the stair and the sky flashes", cart.here and cart._cart.visible and cart._flash.visible and cart._flash.light_energy > 0.5)
+	await wait(1.6)
+	check("thunder follows", cart._thundered and Game.sfx._clips.has("thunder"))
+	await wait(6.0)
+	check("the storm passes and the cart stays", cart._storm < 0.0 and not cart._flash.visible and not cart._bolt.visible and cart.here)
+	check("the cart stands on the ground", absf(cart._cart.global_position.y - world.height(cart._cart.global_position.x, cart._cart.global_position.z)) < 0.05)
+	# A loaded game puts everything back without the show.
+	cart.leave()
+	var story: Dictionary = sim.s.get("story", {})
+	var ends: Array = story.get("ends", [])
+	if not "0.1.2.01" in ends:
+		ends.append("0.1.2.01")
+	story.ends = ends
+	sim.s.story = story
+	var again := WillowView.new()
+	main.add_child(again)
+	again.setup(sim, world, null)
+	again.advance(0.016)
+	check("after a load the cart is back on the path with no storm, and the tree stands grown", cart.here and cart._storm < 0.0 and tree.stage == 3 and tree._grow >= 1.0)
+	again.queue_free()

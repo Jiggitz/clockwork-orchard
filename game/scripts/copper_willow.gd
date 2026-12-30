@@ -1,6 +1,6 @@
 class_name CopperWillow
 extends Node3D
-## The Copper Willow on its hillside terrace (0.1.2.01): a leaning copper trunk, boughs that
+## The Willow on its hillside terrace (0.1.2.01): a leaning copper trunk, boughs that
 ## arch over and let down long chains of green-patina leaves, and beside it a stone-rimmed
 ## pond lit from below. A small brass wheel stands over the pond between two sluices: one
 ## lets water in down a copper flume, one lets it out over the rim. A pump on the wheel
@@ -10,7 +10,7 @@ extends Node3D
 ## This is the look only. What the tree makes, where the water stands and how the sluices
 ## are set are decided elsewhere and handed in: `stage`, `water`, `band`, `sluice_in`,
 ## `sluice_out`, `flow`, `rain`, and the koi by `koi_rise()` and `koi_dive()`.
-## Local axes: +X along the terrace toward the pond, +Z down the hill.
+## Local axes: +X along the terrace toward the pond, +Z up the hill.
 
 const BRASS := ClockTree.BRASS
 const COPPER := ClockTree.COPPER
@@ -28,15 +28,15 @@ const BOUGHS: Array[int] = [7, 10, 13]
 const REACH: Array[float] = [1.5, 2.1, 2.7]
 const CHAINS: Array[int] = [100, 190, 300]
 
-const POND := Vector3(3.5, 0.0, -0.15)    ## the pond's middle, from the foot of the tree
-const POND_A := 1.9                       ## its half length along the terrace
+const POND := Vector3(4.1, 0.0, 0.15)    ## the pond's middle, from the foot of the tree
+const POND_A := 1.6                       ## its half length along the terrace
 const POND_B := 0.95                      ## and half its width down the hill (the walk is close)
 const RIM_Y := 0.46                       ## the top of its stone rim
 const WATER_LOW := 0.15
 const WATER_HIGH := 0.41
 ## The wheel's axle, in the frame of the works at the pond's far end (-Z there points
 ## along the terrace, away from the tree).
-const WHEEL := Vector3(0.0, 0.95, -1.2)
+const WHEEL := Vector3(0.0, 0.95, -0.95)
 const KOI := 5
 
 ## How full the chains are: 0 half, 1 three quarters, 2 all (a Graphics setting can drive it).
@@ -97,10 +97,11 @@ var _stone: StandardMaterial3D
 
 
 ## Stands the tree on a plot: `at` is the plot's middle on the ground, `out` points down the
-## hill. The pond lies to the left of someone looking up the hill at it.
+## hill. The pond lies to the right of someone looking up the hill at it, which is the
+## Orchard view's side, so the tree does not stand in front of its own water.
 func place(world: World, at: Vector3, out: Vector3) -> void:
 	_world = world
-	var z := Vector3(out.x, 0.0, out.z).normalized()
+	var z := -Vector3(out.x, 0.0, out.z).normalized()
 	var x := Vector3.UP.cross(z)
 	global_transform = Transform3D(Basis(x, Vector3.UP, z), at)
 	_copper = ClockTree.metal(COPPER, 0.3, 0.5, 1.3)
@@ -112,6 +113,7 @@ func place(world: World, at: Vector3, out: Vector3) -> void:
 	_iron.metallic = 0.7
 	_stone = StandardMaterial3D.new()
 	_stone.vertex_color_use_as_albedo = true
+	_stone.vertex_color_is_srgb = true
 	_stone.roughness = 0.95
 	_leaf_mat = ShaderMaterial.new()
 	_leaf_mat.shader = LEAF_SHADER
@@ -128,6 +130,13 @@ func set_stage(to: int) -> void:
 	if stage != was and stage > 0:
 		_grow = 0.0 if was < stage else 1.0
 	_show()
+
+
+## Stands the tree at its full size at once (a loaded orchard, a picture).
+func settle() -> void:
+	_grow = 1.0
+	if _tree:
+		_tree.scale = Vector3.ONE
 
 
 func set_band(to: Vector2) -> void:
@@ -616,7 +625,7 @@ func _build_pond() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3391
 	# Where the outlet cuts the rim: on the downhill side, a little toward the tree.
-	var out_a := PI * 0.5 + 0.75
+	var out_a := PI * 1.5 - 0.75
 	var gap := Vector2(out_a - 0.075, out_a + 0.075)
 
 	# The rim: two courses of dry stone, a copper coping gone green on top.
@@ -628,14 +637,14 @@ func _build_pond() -> void:
 			var a := TAU * (i + 0.5 * course) / count + rng.randf_range(-0.03, 0.03)
 			if absf(wrapf(a - out_a, -PI, PI)) < 0.15:
 				continue
-			var g := rng.randf_range(0.30, 0.46)
+			var g := rng.randf_range(0.46, 0.66)
 			stone.set_color(Color(g * 1.04, g * 0.97, g * 0.86, 1.0))
 			var at := _oval(a, 0.27 + rng.randf_range(-0.02, 0.03)) + Vector3(0, 0.1 + 0.2 * course, 0)
 			var tan := (_oval(a + 0.01) - _oval(a - 0.01)).normalized()
 			var b := Basis(tan, Vector3.UP, tan.cross(Vector3.UP)) * Basis(Vector3.UP, rng.randf_range(-0.08, 0.08))
 			Meshes.box_into(stone, Vector3(rng.randf_range(0.36, 0.46), rng.randf_range(0.19, 0.23), rng.randf_range(0.34, 0.42)), Transform3D(b, at))
 	# The floor: dark, pebbled.
-	stone.set_color(Color(0.10, 0.17, 0.17, 1.0))
+	stone.set_color(Color(0.16, 0.27, 0.27, 1.0))
 	for i in 48:
 		var a0 := TAU * i / 48.0
 		var a1 := TAU * (i + 1) / 48.0
@@ -643,7 +652,7 @@ func _build_pond() -> void:
 	for i in 26:
 		var a := rng.randf() * TAU
 		var rr := sqrt(rng.randf()) * 0.9
-		var g := rng.randf_range(0.2, 0.34)
+		var g := rng.randf_range(0.3, 0.46)
 		stone.set_color(Color(g * 0.85, g, g * 0.95, 1.0))
 		Meshes.lathe_into(stone, [Vector2(0.08, 0.0), Vector2(0.06, 0.035), Vector2(0, 0.05)], Transform3D(Basis.from_scale(Vector3(rng.randf_range(0.7, 1.4), 1, rng.randf_range(0.7, 1.4))), Vector3(cos(a) * POND_A * rr, 0.03, sin(a) * POND_B * rr)), 6)
 	_commit(stone, _stone, _pond)
@@ -744,7 +753,7 @@ func _mesh_of(st: SurfaceTool, mat: Material, shadow := true) -> MeshInstance3D:
 func _build_gauge() -> void:
 	if _gauge:
 		_gauge.queue_free()
-	var at := _oval(PI * 0.5 - 0.5, -0.1)
+	var at := _oval(PI * 1.5 + 0.5, -0.1)
 	var st := Meshes.begin()
 	st.set_color(Color(0.80, 0.62, 0.30, 1.0))
 	Meshes.box_into(st, Vector3(0.05, 0.62, 0.05), Transform3D(Basis.IDENTITY, at + Vector3(0, 0.31, 0)))
@@ -758,6 +767,7 @@ func _build_gauge() -> void:
 	Meshes.box_into(st, Vector3(0.066, hi - lo, 0.066), Transform3D(Basis.IDENTITY, at + Vector3(0, (lo + hi) * 0.5, 0)))
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
 	mat.metallic = 0.7
 	mat.roughness = 0.35
 	_gauge = _mesh_of(st, mat)
@@ -813,7 +823,7 @@ func _build_wheel() -> void:
 	var green := Meshes.begin()
 	var c := WHEEL
 	var edge_z := -POND_A - 0.16
-	var ps := -1.0    # the pump's side of the wheel: up the hill
+	var ps := 1.0     # the pump's side of the wheel: up the hill
 	# Two posts on the rim and arms out over the water to carry the axle.
 	for sd: float in [-1.0, 1.0]:
 		var x := c.x + sd * 0.27
@@ -1001,7 +1011,7 @@ func _build_line() -> void:
 	_line.top_level = true
 	add_child(_line)
 	_line.global_transform = Transform3D.IDENTITY
-	var pump := _works.global_transform * Vector3(WHEEL.x - 0.62, RIM_Y + 0.62, -POND_A - 0.12)
+	var pump := _works.global_transform * Vector3(WHEEL.x + 0.62, RIM_Y + 0.62, -POND_A - 0.12)
 	var a := atan2(pump.z, pump.x)
 	var d := Vector2(pump.x, pump.z).length()
 	var top := World.HILL_ROWS[0] + 2.3

@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
-// The Copper Willow's hanging chains: patina leaves on thin copper lines. UV2.x is how far
+// The Willow's hanging chains: patina leaves on thin copper lines. UV2.x is how far
 // down its chain a point hangs (in meters), UV2.y the chain's own rhythm, so a whole chain
 // swings together and its end swings farthest. Vertex alpha under 0.75 marks a brass drop.
 

@@ -82,7 +82,7 @@ func _open(p: Vector3, margin := 0.0) -> bool:
 	return d > 18.2 and d < World.HILL_ROWS[2] + 2.6
 
 
-## The Copper Willow's pond and its works: nothing grows there. Asked after the dice are
+## The Willow's pond and its works: nothing grows there. Asked after the dice are
 ## thrown, so the rest of the hillside's dressing stays where it always was.
 func _pond(p: Vector3, margin := 0.0) -> bool:
 	return world.hillside.willow != null and world.hillside.willow.clears(p, margin)
@@ -270,7 +270,7 @@ func _build_shrubs() -> void:
 		# Clipped box balls along the back of each terrace, between the plots.
 		for a: float in [-0.405, -0.135, 0.135, 0.405]:
 			var p := _ground(polar(row - 1.75, World.HILL_A + a))
-			# (Built all the same where the Copper Willow's pond lies, and put away, so the
+			# (Built all the same where the Willow's pond lies, and put away, so the
 			# dice fall as they always did for everything after it.)
 			var keep := Node3D.new()
 			add_child(keep)

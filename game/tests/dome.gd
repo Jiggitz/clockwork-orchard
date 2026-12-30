@@ -83,16 +83,15 @@ func _walker(k: int) -> void:
 	_photo(world.town.at(mid.x, mid.y) + Vector3(0, 0.95, 0), 2.6, atan2(way.x, way.y) + 0.5, 0.1)
 
 
-## The Copper Willow planted and grown, with the pond half full; looked at from `dist` away.
+## The Willow planted and grown, with the pond half full; looked at from `dist` away.
 ## what: 0 the pond, 1 the whole tree, 2 the wheel, 3 the outlet, 4 the line, 5 the Orchard view.
 func _willow(stage: int, rain: float, what: int, dist: float, yaw: float, pitch: float) -> void:
 	var w: CopperWillow = world.hillside.willow
+	main.willow_view.hold = true
 	world.set_thaw(420.0, true)
 	world.hillside.set_frozen(false)
-	w._grow = 1.0
 	w.stage = stage
-	w._grow = 1.0
-	w._tree.scale = Vector3.ONE
+	w.settle()
 	w.water = float(Game.args.get("water", 0.6))
 	w._level = w.water
 	w.sluice_in = float(Game.args.get("in", 0.7))
@@ -302,6 +301,16 @@ func _ready() -> void:
 			_season("summer"); _dusk(0.0); _willow(3, 0.0, 4, 12.0, 0.9, 0.5),
 		"willow-hill": func() -> void:
 			_season("summer"); _dusk(0.0); _willow(3, 0.0, 5, 0, 0, 0),
+		"willow-hill-young": func() -> void:
+			_season("summer"); _dusk(0.0); _willow(1, 0.0, 5, 0.0, 0.0, 0.0),
+		"cart": func() -> void:
+			_season("autumn"); _dusk(0.55); world.set_thaw(420.0, true); world.storm_cart.arrive(false); _photo(world.storm_cart.cart_at(), 3.6, atan2(world.storm_cart.cart_at().x, world.storm_cart.cart_at().z) + 0.7, 0.22),
+		"cart-2": func() -> void:
+			_season("autumn"); _dusk(0.0); world.set_thaw(420.0, true); world.storm_cart.arrive(false); _photo(world.storm_cart.cart_at(), 3.2, atan2(world.storm_cart.cart_at().x, world.storm_cart.cart_at().z) + 2.6, 0.3),
+		"cart-hill": func() -> void:
+			_season("autumn"); _dusk(0.6); world.set_thaw(420.0, true); world.storm_cart.arrive(false); world.photo = false; world.hill_view = true; world._hill = 1.0,
+		"storm": func() -> void:
+			_season("autumn"); _dusk(0.7); world.set_thaw(420.0, true); world.storm_cart.arrive(true); world.storm_cart.hold_at = 0.03; world.photo = false; world.hill_view = true; world._hill = 1.0,
 		# The valley, thawed to the mountains.
 		"vale-wide": func() -> void:
 			_season("summer"); _dusk(0.0); world.set_thaw(420.0, true); _photo(Vector3(0.0, 8.0, 0.0), 72.0, 0.57, 0.26),

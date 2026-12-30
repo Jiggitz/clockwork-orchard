@@ -27,7 +27,7 @@ var valley: Valley             ## Mending Hollowmere, Stilled Moments, the Keeps
 var story: StoryBook           ## the Almanac's Story chapter: hints found, and what has been read
 var grove: Grove               ## Strays on the orchard's planted trees
 var strays: Strays             ## limbs that sprout by themselves from Knots in the Trunk
-var trees: Trees               ## the other kinds of tree: the Copper Willow and those after it
+var trees: Trees               ## the other kinds of tree: the Willow and those after it
 var tale: Tale                 ## the story's hidden numbers, Turning Points and the ending they lead to
 var _share := 1.0              ## how much of the tick rate holds while away
 

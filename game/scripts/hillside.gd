@@ -9,8 +9,7 @@ const WARM := Color(1.0, 0.68, 0.34)
 
 var world: World
 var garden: HillGarden                 ## grass, flowers, shrubs, hives, old trees, butterflies (0.0.1.12)
-const WILLOW_PLOT := 8                ## where the Copper Willow stands (trees.kinds "plot")
-var willow: CopperWillow              ## the Copper Willow, its pond and sluices (stage 0 until planted)
+var willow: CopperWillow              ## the Willow, its pond and sluices (stage 0 until planted)
 var plots: Array[Vector3] = []        ## nine plot centres
 var stakes: Array[Node3D] = []        ## each plot's label stake, taken up once a tree is planted there
 var plot_marks: Array[MeshInstance3D] = []   ## a ring round each plot, shown while the Keeper chooses one
@@ -51,10 +50,11 @@ func build(w: World) -> void:
 	_build_walks()
 	_build_stair()
 	_build_sap_line()
-	# The Copper Willow (Act II) waits unseen on its plot until it is planted.
+	# The Willow (Act II) waits unseen on its plot until it is planted.
 	willow = CopperWillow.new()
 	add_child(willow)
-	willow.place(w, plots[WILLOW_PLOT], Vector3(plots[WILLOW_PLOT].x, 0.0, plots[WILLOW_PLOT].z))
+	var wp := plots[int(Game.balance.orchard.frozen_plot)]    # the plot the Thaw reaches last
+	willow.place(w, wp, Vector3(wp.x, 0.0, wp.z))
 	garden = HillGarden.new()
 	add_child(garden)
 	garden.build(w, _wood, _iron, _brass)
