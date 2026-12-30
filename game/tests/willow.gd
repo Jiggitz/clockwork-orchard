@@ -109,14 +109,18 @@ func _initialize() -> void:
 
 	# --- Koi ---
 	var koi: Dictionary = cfg.koi
+	# (Held clear: no season brings a spell of its own while this is checked.)
+	var chances := [sk.cfg.spell_chance, sk.cfg.year_sky_chance]
+	sk.cfg.spell_chance = 0.0
+	sk.cfg.year_sky_chance = 0.0
+	sk.k.sky = "clear"
+	sk.k.sky_left = 0.0
 	pond.js().koi = []
-	for i in int(float(koi.every) * 2.0):
-		# (Held clear: the turn of a season may roll a sky of its own.)
-		sk.k.sky = "clear"
-		sk.k.sky_left = 0.0
-		pond.js().rain_seen = 0
-		sim.tick(1.0)
+	pond.js().rain_seen = 0
+	sim.tick(float(koi.every) * 2.0)
 	check("no koi rise in clear weather", pond.koi().is_empty() and sim.stat_of("tree:willow:rain_seen") == 0.0)
+	sk.cfg.spell_chance = chances[0]
+	sk.cfg.year_sky_chance = chances[1]
 	sk.start_sky("rain", 600.0)
 	var rose := 0
 	for i in int(float(koi.every) * 4.0):
