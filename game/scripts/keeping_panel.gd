@@ -28,7 +28,7 @@ static func lean_section(hud: Hud) -> void:
 		intro += "You may lean another way for free until %s." % free_until(kp.lean_turns_left())
 	else:
 		intro += "You may change it after the next Prune."
-	hud.panel_body.add_child(hud.para(intro + " Graft traits of the other two styles cost %d times as many Grafts." % int(kp.cfg.lean_other_cost), 420, 15))
+	hud.panel_body.add_child(hud.para(intro + " Graft traits of the other two styles cost %d× as many Grafts." % int(kp.cfg.lean_other_cost), 420, 15))
 	for d: Dictionary in kp.leanings():
 		var id: String = d.id
 		var mine := id == String(kp.k.leaning)

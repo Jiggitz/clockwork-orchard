@@ -103,7 +103,7 @@
     {"id": "frost_lamp", "name": "Frost Lamp", "set": 4, "build": 540, "cost": {"oil": 36000, "blossoms": 11000}, "fx": {"frost": 0.8}, "text": "A low lamp among the roots: frost creeps in 20% slower."},
     {"id": "pocket_orrery", "name": "Pocket Orrery", "set": 5, "build": 540, "cost": {"blossoms": 45000, "gears": 1600000}, "fx": {"boost_len": 1.25}, "text": "Tonics and Time Dilations last 25% longer."},
     {"id": "grafting_lamp", "name": "Grafting Lamp", "set": 4, "build": 540, "cost": {"oil": 27000, "blossoms": 16000}, "fx": {"bud_speed": 1.2}, "text": "A warm lamp over the Sapling: Graft Buds swell 20% faster."},
-    {"id": "aldous_pendulum", "name": "Aldous's Pendulum", "set": 6, "build": 600, "cost": {"blossoms": 90000, "oil": 72000, "gears": 3600000}, "fx": {"torque": 1.15}, "text": "Found behind the workbench, still swinging. It keeps time with something under the floor. +15% Torque."},
+    {"id": "aldous_pendulum", "name": "Aldous's Pendulum", "set": 6, "build": 600, "cost": {"blossoms": 90000, "oil": 72000, "gears": 3600000}, "fx": {"torque": 1.15}, "text": "Found behind the Workbench, still swinging. It keeps time with something under the floor. +15% Torque."},
     {"id": "lamp_clock", "name": "Lamp Clock", "set": 3, "build": 420, "cost": {"oil": 45000, "gears": 600000}, "fx": {"auto_lamps": 1}, "text": "A contraption that lights the lamps on the Lamplit Road every evening.", "need_lamps": 3}
   ],
   "traits": [

@@ -358,7 +358,7 @@
     },
     {
       "id": "seedworks", "now": true, "title": "The Seed-Works", "who": "bink", "teach": true, "stat": "seed_found", "target": 1,
-      "brief": [ { "mood": "neutral", "text": "There's an old brass cradle at the very top of the crown, {name}. Ottilie's notes call it the Seed-Works, and it needs mending.", "look": "seedworks" }, { "mood": "happy", "text": "Click the Cradle, or open the Graft Sapling menu, and give the Cradle what it asks for.", "look": "medal:orchard" } ],
+      "brief": [ { "mood": "neutral", "text": "There's an old brass cradle at the very top of the crown, {name}. Ottilie's notes call it the Seed-Works, and it needs mending.", "look": "seedworks" }, { "mood": "happy", "text": "Click the Cradle, or open the Graft Sapling menu, and give the Cradle what it needs.", "look": "medal:orchard" } ],
       "lines": [
         { "mood": "worried", "text": "After that visitor left, I climbed to the very top of the crown to be sure it was gone. There's something up there. It's brass, and old, and broken.", "look": "seedworks" },
         { "mood": "happy", "text": "It's a cradle for a seed! Ottilie's notes call it the Seed-Works. A seed grown there could carry the Thaw to places the tree can't reach.", "look": "seedworks" },
@@ -395,7 +395,7 @@
     { "id": "golden",    "now": true, "event": true, "title": "Golden Hour", "who": "bink", "teach": true, "stat": "skies:golden_seen", "target": 1, "lines": [
       { "mood": "happy", "text": "Golden Hour! It comes when any three of these overlap: autumn, a Tonic, a Time Dilation, the Tuning Fork, a Gilded boon or a storm. While they last, everything grows faster.", "look": "sky" }] },
     {"id": "spyglass", "title": "The Spyglass View", "who": "bink", "teach": true, "stat": "spyglass_ready", "target": 1, "lines": [{"mood": "happy", "text": "Something moved down in Hollowmere, {name}! It was only for a blink, but I saw it. Look through Ottilie's spyglass and tell me I'm not imagining things.", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "This is the Spyglass View. Drag to look around the town, and use the wheel to come closer. Everything down there stopped halfway through whatever it was doing."}, {"mood": "happy", "text": "Do you see that glint? The Thaw has reached a Stilled Moment. Click it and let it finish what it started.", "do": [{"at": "moment", "stat": "moments_returned", "more": 1, "hint": "Click the glinting Stilled Moment"}]}, {"mood": "happy", "text": "There it goes! Every Stilled Moment pays a burst of Yield and fills a page in Moments Returned. More of them will glint as the Thaw spreads."}]},
-    {"id": "mending", "now": true, "title": "Mending Hollowmere", "who": "bink", "teach": true, "stat": "mending_ready", "target": 1, "lines": [{"mood": "worried", "text": "The Thaw has reached the first buildings in town, and they're in a sorry state. Each one has a Mending List. Open Hollowmere and click a building that glints.", "look": "medal:town", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "A Mending List asks for Yield, Pennies and sometimes a Marked Fruit. Give one line at a time, whenever you can spare it. What you give stays given, even through a Prune.", "look": "page:mending"}, {"mood": "happy", "text": "The first thing you give puts up the scaffolding, and the last one mends the building for good. Every mended building helps the tree a little, forever.", "look": "page:mending"}]},
+    {"id": "mending", "now": true, "title": "Mending Hollowmere", "who": "bink", "teach": true, "stat": "mending_ready", "target": 1, "lines": [{"mood": "worried", "text": "The Thaw has reached the first buildings in town, and they're in a sorry state. Each one has a Mending List. Open Hollowmere and click a building that glints.", "look": "medal:town", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "neutral", "text": "A Mending List needs Yield, Pennies and sometimes a Marked Fruit. Give one line at a time, whenever you can spare it. What you give stays given, even through a Prune.", "look": "page:mending"}, {"mood": "happy", "text": "The first thing you give puts up the scaffolding, and the last one mends the building for good. Every mended building helps the tree a little, forever.", "look": "page:mending"}]},
     {"id": "shelf", "now": true, "title": "The Keepsake Shelf", "who": "bink", "teach": true, "stat": "keepsakes", "target": 2, "lines": [{"mood": "happy", "text": "I put up a shelf by the Workbench, {name}. Whenever you do something worth remembering, a keepsake turns up on it.", "look": "shelf"}, {"mood": "neutral", "text": "Click a keepsake and I'll tell you where it came from. The first look at each one is worth a little Craft.", "look": "shelf"}]},
     {"id": "road", "now": true, "title": "The Lamplit Road", "who": "bink", "teach": true, "stat": "road_ready", "target": 1, "brief": [ { "mood": "worried", "text": "The lamps along the lane to Hollowmere have gone dark, {name}. Fill them with Oil on the Road page.", "look": "page:road" } ],
       "lines": [{"mood": "neutral", "text": "Do you see the lamp posts along the lane, {name}? That's the Lamplit Road. It runs from our gate all the way down to the square, and every lamp on it has gone dark.", "look": "medal:town", "do": [{"at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere"}]}, {"mood": "happy", "text": "Open the Road page. Fill a lamp with Oil and it burns for good, and the Thaw gathers around it ahead of the Thaw Rings. That can set a Stilled Moment free early.", "look": "page:road"}, {"mood": "neutral", "text": "Every lamp costs more than the last, and every third one opens something. In the evening you can light the whole road by hand, and the tree makes a little more until dawn.", "look": "page:road"}]},
@@ -425,7 +425,7 @@
     "greet": { "id": "greet", "who": "bink", "lines": [
       { "mood": "happy", "text": "Oh! You came. I'm Bink. Ottilie raised me, and you must be her apprentice." },
       { "mood": "worried", "text": "She did tell me your name. I had it right here, and then... I didn't. There's frost in my memory." },
-      { "mood": "happy", "text": "Would you write it in the Apprentice's Ledger? It's on her workbench." }] },
+      { "mood": "happy", "text": "Would you write it in the Apprentice's Ledger? It's on her Workbench." }] },
     "again": { "id": "again", "who": "bink", "lines": [
       { "mood": "happy", "text": "There you are! I found the Apprentice's Ledger behind the Oil, and your page is blank." },
       { "mood": "neutral", "text": "Would you sign it? Then everybody will know what to call you." }] },
@@ -548,7 +548,7 @@
     "schematic": ["My Workbench is empty, and you can afford a Schematic. Pick one, and I'll start building."],
     "boxes": ["There's a Music Box in my Satchel that nobody has wound. Wind the key and see what's inside!", "My Satchel is rattling. You have [n] to wind."],
     "orders": ["A request on the Commission Board is finished. Hand it in for a Music Box."],
-    "mending": ["You have what one of Hollowmere's Mending Lists asks for. Open the Mending page and hand it over."],
+    "mending": ["You have what one of Hollowmere's Mending Lists needs. Open the Mending page and hand it over."],
     "lamp": ["You can afford to fill the next lamp on the Lamplit Road. Every lit lamp holds the Thaw a little further out."],
     "home": ["You could make a home for one of the valley's animals now. Open the Returning page in Hollowmere."],
     "cards": ["The card reader has an empty slot. Set a Punch Card in it at the Workbench, and that's one job you'll never need to think about again."],
@@ -1293,7 +1293,7 @@
           },
           {
             "ref": "curio:vise:0",
-            "hint": "Take a close look at the vise on the workbench."
+            "hint": "Take a close look at the vise on the Workbench."
           },
           {
             "ref": "curio:spyglass:3",
@@ -1555,7 +1555,7 @@
         "hints": [
           {
             "ref": "curio:vise:1",
-            "hint": "Take a close look at the vise on the workbench."
+            "hint": "Take a close look at the vise on the Workbench."
           },
           {
             "ref": "curio:spyglass:1",
