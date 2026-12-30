@@ -28,7 +28,7 @@ BINK (neutral): Six weeks, though. In autumn. That's a lot of luck, isn't it?
 > BINK (worried): She hadn't raised me yet. I only know she never used that word again.
 >
 > C. "Luck is as good an answer as any. Let's get back to work."
-> BINK (neutral): Back to work. The willow wants winding.
+> BINK (neutral): Back to work. The Willow wants winding.
 
 ## 2.2 The twins arrive
 
