@@ -2486,6 +2486,15 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			toast("A Stray has sprouted from the Trunk: the %s" % d.name if d.new else "The %s sprouts from its Knot again" % d.name, STRAY)
 		"stray_grown":
 			toast("The %s is fully grown." % d.name, STRAY)
+		# The Willow's pond (Act II; its words are with the later acts' text).
+		"koi_rise", "koi", "sluice", "sap_lines", "tree_planted", "tree_pruned":
+			if txt.has("willow"):
+				if kind == "koi_rise" and int(d.n) == 1:
+					toast(txt.willow.note_koi, TEAL)
+				elif kind == "koi":
+					toast(txt.willow.note_caught % [Sim.fmt(float(d.water)), int(d.craft)], TEAL)
+				if panel_open == "hillside":
+					_fill_panel()
 		"stray_fruit":
 			toast("The Strays have borne fruit. It is in Bink's Satchel.", STRAY)
 			if panel_open == "satchel":
@@ -3201,6 +3210,16 @@ func _resolve(at: String) -> Dictionary:
 			return {"shape": {"c": world.cam.unproject_position(sp), "r": maxf(30.0, _pixel_radius(sp, 0.5) + 8.0)}}
 		"medal":
 			return _ctl(medals[p[1]].b) if medals[p[1]].b.visible else {"gone": true}
+		"in":
+			# "in:<menu>:<key>": something a menu's page has named in `targets`: the menu's
+			# medallion while it is shut, then the thing itself.
+			if panel_open != p[1]:
+				return _resolve("medal:" + p[1])
+			if not targets.has(p[2]) or not is_instance_valid(targets[p[2]]):
+				return {"gone": true}
+			if panel_body.get_parent() is ScrollContainer:
+				(panel_body.get_parent() as ScrollContainer).ensure_control_visible(targets[p[2]])
+			return _ctl(targets[p[2]])
 		"year_pick":
 			return _ctl(year_pick) if year_pick.visible else {"gone": true}
 		"year_card":

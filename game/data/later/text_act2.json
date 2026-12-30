@@ -1,4 +1,221 @@
 {
   "_note": "Act II words, laid over text.json by the full game only (scripts/data.gd). The demo's export leaves this folder out. A list whose items have an 'id' (lessons) merges by id. Contract: docs/act2-interfaces.md.",
-  "yield": { "water": "Water" }
+  "yield": {
+    "water": "Water"
+  },
+  "willow": {
+    "_note": "Player Progression: every word of the Willow's part of the Hillside page (scripts/willow_panel.gd) and its notices.",
+    "head": "The Copper Willow",
+    "seed": "The first Heartseed is ripe, and the frozen plot on the hill is waiting for it.",
+    "plant": "Plant the Heartseed",
+    "about": "The Copper Willow hangs its branches into a pond. It grows Rings like the Brass Apple, it can be Pruned once a Year, and it keeps the valley's seasons.",
+    "ring": "Ring %d · %s %s per second",
+    "bare": "Not grown yet",
+    "grow": "Grow",
+    "needs": "Slowest link: needs more %s",
+    "prune_head": "Prune the Willow",
+    "prune_ready": "A Prune takes its Rings back to the start. Willow Grafts paid: %d.",
+    "prune_wait_rings": "It can be Pruned once a branch reaches Ring %d.",
+    "prune_wait_year": "It has been Pruned this Year. It can be Pruned again next Year.",
+    "prune": "Prune",
+    "grafts": "Willow Grafts: %d · Prunes: %d",
+    "pond_head": "The pond",
+    "pond_shut": "The sluices are rusted shut. Bink is working on them.",
+    "pond": "The Head Sluice lets water in and the Tail Sluice lets it out. Hold the water in the green band and the Willow makes all it can. With both sluices alike, the water only drifts.",
+    "level": "Water level: %d%% · the green band is %d%% to %d%%",
+    "state_in": "In the green band. The Willow is making all it can.",
+    "state_low": "Too low. The Willow is making %d%% of what it could.",
+    "state_high": "Too high. The Willow is making %d%% of what it could.",
+    "rising": "The water is rising.",
+    "falling": "The water is falling.",
+    "drift_up": "The water is drifting up slowly.",
+    "drift_down": "The water is drifting down slowly.",
+    "sluice_head": "Head Sluice",
+    "sluice_tail": "Tail Sluice",
+    "sluice_open": "It is open.",
+    "sluice_shut": "It is shut.",
+    "open": "Open it",
+    "shut": "Shut it",
+    "lines_head": "The sap lines",
+    "lines": "Copper pipes carry half of the Willow's Water uphill, and every tree's Sap and Oil come faster for it. The better the pond is kept, the more they help.",
+    "lines_on": "The lines are running: Sap comes %d%% faster and Oil %d%% faster. Water sent uphill so far: %s.",
+    "lines_off": "The lines are shut. The Willow keeps all its Water.",
+    "lines_wrench": "The joints stay tight for %s more.",
+    "run": "Open the lines",
+    "stop": "Shut the lines",
+    "koi_head": "Koi in the pond",
+    "koi_none": "Clockwork koi rise in the pond when it rains. Caught so far: %d.",
+    "koi_up": "A clockwork koi has risen! It dives again in %d seconds.",
+    "catch": "Catch it",
+    "note_koi": "Clockwork koi are rising in the Willow's pond.",
+    "note_caught": "You caught a koi: %s Water and %d Craft.",
+    "note_dry": "The Willow's pond has run low. Open the Head Sluice.",
+    "note_full": "The Willow's pond is brimming. Open the Tail Sluice."
+  },
+  "lessons": [
+    {
+      "id": "willow",
+      "act": 2,
+      "title": "The Copper Willow",
+      "who": "bink",
+      "teach": true,
+      "stat": "planted:willow",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "happy",
+          "text": "The Copper Willow has its own part of the Hillside page, {name}. Grow its Rings there, just as you do on the Brass Apple.",
+          "look": "medal:hillside"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "happy",
+          "text": "Look at it, {name}! A Copper Willow, right where the frozen plot was. Ottilie drew one once and never got to plant it. Open the Hillside and I'll show you around.",
+          "do": [
+            {
+              "at": "medal:hillside",
+              "until": "panel:hillside",
+              "hint": "Open the Hillside"
+            }
+          ]
+        },
+        {
+          "mood": "neutral",
+          "text": "It grows the way the Brass Apple does. The Bole makes Gears, and the Withes are the long branches that hang down into the pond. Grow the Withes when you can: they make Water, which is new.",
+          "look": "in:hillside:willow_grow"
+        },
+        {
+          "mood": "neutral",
+          "text": "The Willow keeps the same seasons as the rest of the valley, and it can be Pruned once a Year for Grafts of its own. I'll tell you about its pond once the Withes are in the water.",
+          "look": "in:hillside:willow_prune"
+        }
+      ]
+    },
+    {
+      "id": "pond",
+      "act": 2,
+      "title": "The pond and its sluices",
+      "who": "bink",
+      "teach": true,
+      "stat": "tree:willow:rings:withes",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "neutral",
+          "text": "The Willow's pond has two sluices on the Hillside page, {name}. Keep the water in the green band, and look in on it about once an hour.",
+          "look": "medal:hillside"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "happy",
+          "text": "The Withes are in the water, {name}, and I've freed the two sluices. Open the Hillside and have a look at the pond.",
+          "do": [
+            {
+              "at": "medal:hillside",
+              "until": "panel:hillside",
+              "hint": "Open the Hillside"
+            }
+          ]
+        },
+        {
+          "mood": "neutral",
+          "text": "The Head Sluice lets water in, and the Tail Sluice lets it out. Open the Head Sluice and watch the level climb.",
+          "do": [
+            {
+              "at": "in:hillside:sluice_head",
+              "stat": "tree:willow:gates_set",
+              "more": 1,
+              "hint": "Open the Head Sluice"
+            }
+          ]
+        },
+        {
+          "mood": "neutral",
+          "text": "The Willow makes the most Water while the level sits in the green band. Too high or too low, and it makes less. When the level is where you want it, set both sluices alike and it will hold.",
+          "look": "in:hillside:pond_level"
+        },
+        {
+          "mood": "happy",
+          "text": "It won't hold forever, though. The water drifts a little, so look in on the pond about once an hour. I'll shut both sluices behind you whenever you go away.",
+          "look": "in:hillside:sluice_tail"
+        }
+      ]
+    },
+    {
+      "id": "saplines",
+      "act": 2,
+      "title": "The sap lines",
+      "who": "bink",
+      "teach": true,
+      "stat": "tree:willow:made",
+      "target": 200,
+      "brief": [
+        {
+          "mood": "happy",
+          "text": "The sap lines are ready on the Hillside page, {name}. Open them and every tree's Sap and Oil come faster. There's a Pipe Wrench with your Pocket Tools too, and a third slot to carry it in.",
+          "look": "medal:hillside"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "happy",
+          "text": "I found Ottilie's copper pipes under the potting bench, {name}, and I've run them up the hill. They're the sap lines. Open the Hillside and I'll show you.",
+          "do": [
+            {
+              "at": "medal:hillside",
+              "until": "panel:hillside",
+              "hint": "Open the Hillside"
+            }
+          ]
+        },
+        {
+          "mood": "neutral",
+          "text": "Open the lines and half of the Willow's Water runs uphill to the other trees. Every tree's Sap and Oil come faster for it, and the better you keep the pond, the more it helps.",
+          "do": [
+            {
+              "at": "in:hillside:sap_lines",
+              "stat": "tree:willow:lines_set",
+              "more": 1,
+              "hint": "Open the sap lines"
+            }
+          ]
+        },
+        {
+          "mood": "happy",
+          "text": "There was a Pipe Wrench with the pipes, and I've sewn a third pocket into your coat for it, so you have a third slot for your Pocket Tools. Give the joints a turn and the lines help twice as much for a minute.",
+          "look": "tool:wrench"
+        }
+      ]
+    },
+    {
+      "id": "koi",
+      "act": 2,
+      "title": "Clockwork koi",
+      "who": "bink",
+      "teach": true,
+      "stat": "tree:willow:rain_seen",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "happy",
+          "text": "Clockwork koi rise in the Willow's pond when it rains, {name}. Catch one on the Hillside page for Water and Craft.",
+          "look": "medal:hillside"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "happy",
+          "text": "Did you see that, {name}? Something gold just turned over in the Willow's pond. There are clockwork koi down there, and the rain brings them up!",
+          "look": "medal:hillside"
+        },
+        {
+          "mood": "happy",
+          "text": "They only rise while it rains, and each one dives again in a few seconds. Catch one from the Hillside page and it pays you in Water and a little Craft.",
+          "look": "medal:hillside"
+        }
+      ]
+    }
+  ]
 }

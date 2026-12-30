@@ -39,9 +39,26 @@ Groundwork (what each piece of Act II builds on; `docs/act2-interfaces.md`):
   table. A snapshot of the orchard is kept at each Turning Point (the newest two).
 - **A prepared start of Act II** for tests (`tests/act2_start.gd`).
 
+How the Copper Willow plays (Player Progression; `docs/willow.md`):
+
+- **Planting.** With the first Heartseed ripe, the Hillside page offers "Plant the Heartseed".
+  The Willow then has its own part of that page: a row for each branch, its Prune, its pond.
+- **The pond** (`scripts/willow.gd`): a Head Sluice and a Tail Sluice, and a green band. In
+  the band the Willow makes all it can; dry or brimming it makes 40%. With both sluices alike
+  the water drifts out of the band in about an hour. Bink shuts both sluices while you are away.
+- **The sap lines:** half of the Willow's Water runs uphill and every tree's Sap comes up to
+  25% faster and its Oil up to 15% faster, by how well the pond is kept. The **Pipe Wrench**, a new Pocket Tool with a third
+  pocket to carry it, doubles that for a minute.
+- **Koi** rise in the pond when it rains. A catch pays Water and Craft.
+- **Four new Lessons from Bink** (`willow`, `pond`, `saplines`, `koi`), one new thing at a time:
+  nothing of the pond, the lines or the koi can be used before its Lesson's turn has come.
+- A Lesson can now ring anything on a menu page (`"in:<menu>:<key>"`, `Hud._resolve`).
+
 On the build PC, besides the usual checks:
 
 1. `godot --headless --path game -s tests/act2.gd` (the gate, tree kinds, tallies, prepared save).
+   Also `-s tests/willow.gd` (the pond's rules) and
+   `-- --test --from_orchard --from_act2 --only=willow` (its page and Lessons in the running game).
 2. Only when a demo is wanted: export "Windows Demo", then
    `godot --headless --path game -s tests/act2.gd -- --pck=build/demo/ClockworkOrchard.pck`
    (or the `.exe` if the pack is embedded). It fails if any marker phrase from
