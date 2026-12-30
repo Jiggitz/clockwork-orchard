@@ -36,8 +36,8 @@ func _initialize() -> void:
 ## hands_on: a keeper who also does the active play (docs/active-play.md), to show
 ## what it is worth next to the plain keeper above.
 func _run(seed_n: int, tempo := "true_seasons", hands_on := false) -> void:
-	var bal: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
-	var text: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/text.json"))
+	var bal: Dictionary = Data.balance()
+	var text: Dictionary = Data.text()
 	var sim = SimScript.new(bal)
 	sim.rng.seed = seed_n
 	sim.sign_ledger("Bot", "Other", "they", tempo)
@@ -206,7 +206,7 @@ func _spend(sim) -> void:
 
 
 func _check_save() -> void:
-	var bal: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
+	var bal: Dictionary = Data.balance()
 	var a = SimScript.new(bal)
 	a.begin_lessons("teach")
 	for i in 4000:

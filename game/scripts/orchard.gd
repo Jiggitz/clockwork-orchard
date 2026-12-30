@@ -127,11 +127,14 @@ func tree_at(plot: int) -> int:
 
 ## One plot is still frozen: it waits for the first Heartseed (script 2.1).
 func plot_frozen(plot: int) -> bool:
+	var kept: String = sim.trees.keeps_plot(plot) if sim.trees else ""
+	if kept != "":
+		return not sim.trees.planted(kept)
 	return plot == int(cfg.frozen_plot)
 
 
 func plot_free(plot: int) -> bool:
-	return plot >= 0 and plot < plot_count() and not plot_frozen(plot) and tree_at(plot) < 0
+	return plot >= 0 and plot < plot_count() and not plot_frozen(plot) and tree_at(plot) < 0 and (sim.trees == null or sim.trees.keeps_plot(plot) == "")
 
 
 ## Prunes the sprig in the pot still needs before it can be planted out.

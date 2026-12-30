@@ -19,6 +19,35 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 - From 0.0.1.18 the installer is never seen: the game stays open under "Updating now" while the installer puts the new version beside it (`/VERYSILENT /UPDATE=2`), then closes for the swap and opens again. How the two speak is told at the top of game/scripts/updater.gd, so keep that file and installer/clockwork-orchard.iss in step. An installer must go on answering every `/UPDATE` number an earlier version sends: 0.0.1.15 to 0.0.1.17 close first and send `/SILENT /UPDATE=1`, which shows the installer's progress window.
 - For Steam, add the custom feature `steam` to its export preset. That build then never looks, since Steam does the updating.
 
+## Pre Release Beta 0.1.2.01: The Copper Willow
+
+Windows file version 0.1.2.1. The first update of Act II, built on `claude/beta-0.1.2.01`. It
+goes to the play testers as an ordinary update: tag `0.1.2.01`, installer
+"Clockwork Orchard Beta 0.1.2.01 Setup.exe", same install folder and saves as 0.0.1.x.
+
+Groundwork (what each piece of Act II builds on; `docs/act2-interfaces.md`):
+
+- **One project, two exports.** Everything of Act II and later lives in `game/data/later/`,
+  `game/art/later/` and `game/audio/later/`. The "Windows" preset ships it all; the new
+  "Windows Demo" preset (feature `demo`, into `build/demo/`) leaves those folders out, stops at
+  the end of Act I with the end-of-demo message, and never looks for updates.
+- **Tree kinds in data** (`scripts/trees.gd`, `tree_job.gd`): the Copper Willow is described in
+  `balance_act2.json`; planting it from the first Heartseed opens Act II and thaws the plot Act I
+  left frozen. Its Water is a Yield like any other.
+- **The story's hidden numbers** (`scripts/tale.gd`): warm answers, the Ledger, Hesk, the Warden
+  and the Governor, the Turning Points answered, Bink's three Overwind warnings and the ending
+  table. A snapshot of the orchard is kept at each Turning Point (the newest two).
+- **A prepared start of Act II** for tests (`tests/act2_start.gd`).
+
+On the build PC, besides the usual checks:
+
+1. `godot --headless --path game -s tests/act2.gd` (the gate, tree kinds, tallies, prepared save).
+2. Only when a demo is wanted: export "Windows Demo", then
+   `godot --headless --path game -s tests/act2.gd -- --pck=build/demo/ClockworkOrchard.pck`
+   (or the `.exe` if the pack is embedded). It fails if any marker phrase from
+   `game/data/later/markers.txt` is inside the demo's files. Do not publish a demo for 0.1.2.01:
+   Rob exports the finished demo for Steam later.
+
 ## Pre Release Beta 0.0.1.23
 
 Windows file version 0.0.1.23. One fix on top of 0.0.1.22, from Rob's playthrough.
