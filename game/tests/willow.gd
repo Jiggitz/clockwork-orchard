@@ -157,6 +157,11 @@ func _initialize() -> void:
 	for i in 20:
 		wild.pace.tick(float(cfg_pace.unlock_gap))
 		wild.trees.can_plant("willow")
+	check("nor before Bink has told of the plot it belongs on (scene 2.1)", not wild.trees.can_plant("willow"))
+	wild.s.lessons.append("heartseed_ripe")
+	for i in 20:
+		wild.pace.tick(float(cfg_pace.unlock_gap))
+		wild.trees.can_plant("willow")
 	check("and can once it has", wild.trees.can_plant("willow") and wild.trees.plant("willow"))
 	var raw = wild.trees.job("willow")
 	check("until Bink has told of the pond its sluices are rusted shut", not raw.pond_open() and not raw.turn("head") and int(raw.js().gates_set) == 0)

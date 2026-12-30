@@ -87,6 +87,9 @@ static func apply(sim, text: Dictionary, planted := false) -> void:
 			k.seed_parts.append(id)
 	k.heartseed = true
 	if planted:
+		# Bink's scene 2.1 has been heard: the planting waits for it (pace.unlocks "willow").
+		if not "heartseed_ripe" in s.lessons:
+			s.lessons.append("heartseed_ripe")
 		for kind: Dictionary in sim.trees.kinds():
 			if int(kind.get("act", 9)) == 2:
 				sim.trees.plant(String(kind.id))
