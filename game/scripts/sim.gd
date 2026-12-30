@@ -359,6 +359,7 @@ func tick(dt: float) -> void:
 	orchard.tick(dt)
 	keeping.tick(dt)
 	valley.tick(dt)
+	story.tick()
 	strays.tick(dt)
 	grove.tick(dt)
 	pace.tick(dt)
@@ -1262,6 +1263,8 @@ func stat_of(k: String) -> float:
 		return float(s.rings.get(k.trim_prefix("regrown:"), 0)) if int(s.prunes) > 0 else 0.0
 	if k.begins_with("meeting:"):
 		return valley.hearth.stat(k)
+	if k.begins_with("page_found:") or k.begins_with("story_end:"):
+		return story.stat(k)
 	match k:
 		"afford_oil": return 1.0 if oiled_left() <= 0.0 and can_pay({"oil": oiling_cost()}) else 0.0
 		"afford_schematic":

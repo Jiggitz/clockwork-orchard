@@ -1461,6 +1461,9 @@ func _check_lessons() -> void:
 					start_talk(_queue.pop_at(cand))
 	elif story_done() and not sim.s.demo_end and not lesson.visible and not veil.visible and _pages_waiting == 0:
 		show_demo_end()
+	elif sim.story.end_told() and has_method("show_later_end") and not lesson.visible and not veil.visible and _pages_waiting == 0:
+		# The update's closing message (the groundwork shows it once per update number).
+		call("show_later_end")
 	offering = offered and not in_menu and not lesson.visible and world.bink.is_home()
 	if offering and Time.get_ticks_msec() - _offer_said > OFFER_AGAIN * 1000.0:
 		# Her bubble, and again every so often while she waits.

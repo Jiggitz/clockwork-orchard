@@ -29,10 +29,11 @@ func _init(owner: Sim) -> void:
 	for k: String in f:
 		if not st.has(k):
 			st[k] = f[k]
+	sim.event.connect(_on_event)
 
 
 static func fresh() -> Dictionary:
-	return {"seen": {}, "answers_seen": []}
+	return {"seen": {}, "answers_seen": [], "ends": []}
 
 
 static var _words := {}
@@ -51,8 +52,19 @@ func cfg() -> Dictionary:
 	return words().get("story", {})
 
 
+## A later act adds hints to the questions already asked ("hints_more", by question id)
+## without restating them, so its words stay out of the demo's files.
 func questions() -> Array:
-	return cfg().get("questions", [])
+	var more: Dictionary = cfg().get("hints_more", {})
+	if more.is_empty():
+		return cfg().get("questions", [])
+	var out: Array = []
+	for q: Dictionary in cfg().get("questions", []):
+		if more.has(q.id):
+			q = q.duplicate()
+			q.hints = q.hints + more[q.id]
+		out.append(q)
+	return out
 
 
 # --- What the curios have said ------------------------------------------------------------
@@ -298,7 +310,7 @@ func look(q: Dictionary) -> void:
 ## Bink's account of what has happened, oldest first.
 func recap() -> Array:
 	var out: Array = []
-	for r: Dictionary in cfg().get("recap", []):
+	for r: Dictionary in cfg().get("recap", []) + cfg().get("recap_more", []):
 		if met(r.get("when", "")):
 			out.append(String(r.text))
 	return out
@@ -308,4 +320,35 @@ func stat(k: String) -> float:
 	match k:
 		"story_hints": return hints_found()
 		"story_new": return fresh_count()
+	if k.begins_with("page_found:"):
+		return 1.0 if k.trim_prefix("page_found:") in sim.s.pages else 0.0
+	if k.begins_with("story_end:"):
+		return 1.0 if k.trim_prefix("story_end:") in st.ends else 0.0
 	return 0.0
+
+
+# --- What a later act hangs on the story ----------------------------------------------------
+
+## Pages that fall out of a moment: "drops" in the story's words maps "<event>:<id>" to a page.
+func _on_event(kind: String, d: Dictionary) -> void:
+	var page := String(cfg().get("drops", {}).get("%s:%s" % [kind, String(d.get("id", ""))], ""))
+	if page != "" and words().get("pages", {}).has(page):
+		sim.find_page(page)
+
+
+## The update's last beat (text "later_end"): once everything in its "when" has happened,
+## it comes at the next dusk. It is kept, so the talk that tells it stays due.
+func tick() -> void:
+	var e: Dictionary = words().get("later_end", {})
+	if e.is_empty() or String(e.get("id", "")) in st.ends:
+		return
+	if sim.away or not sim.evening() or not met(e.get("when", [])):
+		return
+	st.ends.append(String(e.id))
+	sim.event.emit("story_end", {"id": String(e.id)})
+
+
+## Whether the closing message of this update is due: its last talk has been heard.
+func end_told() -> bool:
+	var e: Dictionary = words().get("later_end", {})
+	return not e.is_empty() and String(e.get("id", "")) in st.ends and String(e.get("talk", "")) in sim.s.lessons
