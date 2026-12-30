@@ -1679,5 +1679,18 @@
         ]
       }
     ]
+  },
+  "intro": {
+    "skip": "Skip",
+    "speaker": "Ottilie",
+    "valley": "The valley of Hollowmere was the greenest place in the world.",
+    "square": "Every summer there was long and golden, and nobody asked how.",
+    "tick": "Then one night, every clock in the valley stopped on the same minute.",
+    "gray": "The gray came that night. It was not snow, and it did not melt.",
+    "leaving": "Most people felt it in their boots, and they walked out over the hills.",
+    "light": "One woman did not run. She built a tree that could hold the gray back.",
+    "note": "On her last night in the glasshouse, she wrote a note to her apprentice.",
+    "secret": "If anything asks you for this, you don't have it.",
+    "morning": "The next morning, you arrive."
   }
 }

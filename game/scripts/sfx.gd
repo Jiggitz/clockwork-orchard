@@ -166,6 +166,17 @@ func play_track(id: String) -> void:
 	_fade(p, 1.0)
 
 
+## The music stops dead, as a clock does. play_track() starts it again.
+func hush() -> void:
+	now_playing = ""
+	_orig_goal = 0.0
+	_orig = 0.0
+	for p in _music:
+		if _fades.has(p) and (_fades[p] as Tween).is_valid():
+			(_fades[p] as Tween).kill()
+		p.stop()
+
+
 func _fade(p: AudioStreamPlayer, to: float) -> void:
 	if _fades.has(p) and (_fades[p] as Tween).is_valid():
 		(_fades[p] as Tween).kill()
