@@ -1,0 +1,21 @@
+{
+  "_note": "Act II numbers, merged over balance.json in the full game only (docs/act2-interfaces.md).",
+  "trait_shelves": [ { "shelf": 2, "act": 2, "need": "planted:willow" } ],
+  "traits": [
+    { "id": "jeweled_bearings", "shelf": 2, "style": "Industry", "name": "Jeweled Bearings",  "cost": 15, "fx": { "torque": 1.2 },                       "text": "+20% Torque." },
+    { "id": "twin_escapement",  "shelf": 2, "style": "Industry", "name": "Twin Escapement",   "cost": 25, "fx": { "tend": 1.5 },                         "text": "Winding the mainspring gives 50% more." },
+    { "id": "brass_capillaries","shelf": 2, "style": "Industry", "name": "Brass Capillaries", "cost": 40, "fx": { "sap": 1.5, "oil": 1.3 },              "text": "+50% Sap and +30% Oil." },
+    { "id": "master_gearing",   "shelf": 2, "style": "Industry", "name": "Master Gearing",    "cost": 60, "fx": { "gears": 2.0 },                        "text": "The tree makes twice the Gears." },
+    { "id": "second_flush",     "shelf": 2, "style": "Seasons",  "name": "Second Flush",      "cost": 15, "fx": { "blossoms": 1.3 },                     "text": "+30% Blossoms." },
+    { "id": "gleaning_bough",   "shelf": 2, "style": "Seasons",  "name": "Gleaning Bough",    "cost": 25, "fx": { "fruit": 1.3, "len_autumn": 1.2 },     "text": "+30% Fruit, and autumn lasts 20% longer." },
+    { "id": "long_dusk",        "shelf": 2, "style": "Seasons",  "name": "Long Dusk",         "cost": 40, "fx": { "dusk": 1.2, "evening": 1.15 },        "text": "Evenings last 20% longer, and every branch works 15% harder while they do." },
+    { "id": "evergreen_heart",  "shelf": 2, "style": "Seasons",  "name": "Evergreen Heart",   "cost": 60, "fx": { "len_winter": 0.7, "winter_out": 1.3 }, "text": "Winter passes in 30% less time and slows your branches less." },
+    { "id": "hearth_roots",     "shelf": 2, "style": "Warmth",   "name": "Hearth Roots",      "cost": 15, "fx": { "frost": 0.8 },                        "text": "Frost creeps in 20% slower." },
+    { "id": "suntrap_glass",    "shelf": 2, "style": "Warmth",   "name": "Sun-trap Glass",    "cost": 25, "fx": { "warmth": 1.3 },                       "text": "+30% Warmth, so the Thaw spreads sooner." },
+    { "id": "warm_sap",         "shelf": 2, "style": "Warmth",   "name": "Warm Sap",          "cost": 40, "fx": { "sap": 1.4, "winter_out": 1.15 },      "text": "+40% Sap, and winter slows your branches less." },
+    { "id": "furnace_core",     "shelf": 2, "style": "Warmth",   "name": "Furnace Core",      "cost": 60, "fx": { "warmth": 1.5, "blossoms": 1.25 },     "text": "+50% Warmth and +25% Blossoms." }
+  ],
+  "hands": {
+    "root_frost": { "_note": "Act II: once a winter frost climbs from the roots, 'at' seconds into a plain winter, taking 'rise_seconds' to reach the top and laying 'frost' on each branch it reaches. Answered with 'water' Water, or Oil worth 'oil_ticks' seconds of the Refinery. 'need' names a stat that must be 1 first.", "act": 2, "need": "planted:willow", "at": 40, "rise_seconds": 75, "frost": 0.5, "water": 60, "oil_ticks": 120, "oil_least": 400, "craft": 20 }
+  }
+}

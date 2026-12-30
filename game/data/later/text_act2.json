@@ -1,0 +1,16 @@
+{
+  "_note": "Act II words, merged over text.json in the full game only (docs/act2-interfaces.md).",
+  "second_shelf": "The second shelf has opened. Its traits ask for more Grafts and give more back.",
+  "root_frost": {
+    "rise": "Frost is climbing from the roots! Click the foot of the trunk to pour %s on it.",
+    "short": "The frost at the roots wants %s poured on it, and you don't have that much yet.",
+    "top": "The frost from the roots reached the top of the tree.",
+    "back": "The frost sinks back!"
+  },
+  "lessons": [
+    { "id": "roots",     "now": true, "event": true, "title": "Frost from the roots", "who": "bink", "teach": true, "stat": "hands:roots_seen", "target": 1, "lines": [
+      { "mood": "worried", "text": "Look down, {name}. The cold has stopped trying the glass. It's coming up through the roots instead.", "look": "hand:roots" },
+      { "mood": "determined", "text": "Every branch it reaches gets a coat of frost. Click the foot of the trunk to pour Oil on it, or Water once the Willow gives you some, and it will sink back and take its frost with it.",
+        "do": [{ "at": "hand:roots", "stat": "hands:roots_quenched", "more": 1, "hint": "Click the foot of the trunk to drive the frost back" }] }] }
+  ]
+}
