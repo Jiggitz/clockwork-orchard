@@ -26,8 +26,8 @@
     {
       "id": "cart_on_path", "now": true, "title": "Thunder", "who": "bink", "stat": "story_end:0.1.2.01", "target": 1,
       "lines": [
-        { "mood": "worried", "text": "Did you hear that, {name}? That was thunder. There hasn't been thunder in this valley since before the gray." },
-        { "mood": "neutral", "text": "And look down the path. Somebody is coming up it, and they've brought a handcart." }
+        { "mood": "worried", "text": "Did you hear that, {name}? That was thunder. It came from out past the hills, where the gray still is." },
+        { "mood": "neutral", "text": "And look down the path. Somebody is coming up, and they've brought a handcart." }
       ]
     }
   ],
