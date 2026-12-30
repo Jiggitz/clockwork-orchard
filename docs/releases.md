@@ -48,7 +48,7 @@ How the Copper Willow plays (Player Progression; `docs/willow.md`):
   the water drifts out of the band in about an hour. Bink shuts both sluices while you are away.
 - **The sap lines:** half of the Willow's Water runs uphill and every tree's Sap comes up to
   25% faster and its Oil up to 15% faster, by how well the pond is kept. The **Pipe Wrench**, a new Pocket Tool with a third
-  pocket to carry it, doubles that for a minute.
+  slot to carry it, doubles that for a minute.
 - **Koi** rise in the pond when it rains. A catch pays Water and Craft.
 - **Four new Lessons from Bink** (`willow`, `pond`, `saplines`, `koi`), one new thing at a time:
   nothing of the pond, the lines or the koi can be used before its Lesson's turn has come.
