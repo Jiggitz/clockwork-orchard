@@ -2,11 +2,17 @@
 
 Version 0.1, December 2026. Rob's four requirements for the start of the game, in the order the player meets them. All of it is mouse-only and uses the game's themed vocabulary (see glossary.md).
 
-The whole flow takes under two minutes and happens **in the world**, not in a menu: the player arrives at Ottilie's workshop, finds her note and Bink, and signs the **Apprentice's Ledger** on her workbench.
+After the intro, the whole flow takes under two minutes and happens **in the world**, not in a menu: the player arrives at Ottilie's workshop, finds her note and Bink, and signs the **Apprentice's Ledger** on her workbench.
 
-## 0. The last night (prologue)
+## 0. The intro: what happened before you came
 
-Before the player arrives, a 30-second prologue shows Ottilie's last night: the note, the torn punched strip hidden in Bink's collar, a tall shadow and a three-toed frost-print on the window, and Ottilie climbing down the hatch (story.md). Text and still images with slow camera moves, no choices. A click shows each line at once, and **Skip** (top right) jumps to the arrival. It plays once per save; Wren's Archive can replay it.
+After **New Game** and before the note on the bench, the game shows what the apprentice is walking in to. Rob approved it on 30 December 2026. It is made in the game's own world (`game/scripts/intro.gd`), lasts about 83 seconds, and has eleven shots: the valley at its greenest, the square at dusk, the last tick of the tower clock, the gray closing in from the hills, the people walking out, the one light left and the little tree, Ottilie writing her note, the print on the glass and what crosses behind it, the strip hidden in Bink's collar, the hatch, and the morning you arrive.
+
+- **It shows what happened and never why.** The strip is not shown to be the hatch's key (Act III, scene 3.7 reveals that), the tall thing is only a darkness behind frosted glass, and Ottilie's face is never seen.
+- **No interface is on screen**, only the captions. A **Skip** button appears at the top right while the mouse moves, and Esc skips too.
+- The captions are in `game/data/text.json` under `intro`.
+- **Adding a voice-over later:** save each recording as `game/audio/voice/intro_<shot id>.ogg` (the ids are the caption keys, such as `intro_valley.ogg`). It plays with its caption, and a shot lasts longer if the recording needs it. No code changes.
+- Nothing in the orchard moves on while it plays, and the orchard opens just as it does without it. `tests/intro.gd` checks that, takes pictures and records a film.
 
 ## 1. Your name (the Apprentice's Ledger)
 

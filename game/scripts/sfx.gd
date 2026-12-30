@@ -33,6 +33,7 @@ var _fades: Dictionary = {}
 var _orig := 0.0                ## how loud the Original Theme is, 0 to 1
 var _orig_goal := 0.0
 
+var wind: AudioStreamPlayer      ## the breath of wind that is always there
 var _pool: Array[AudioStreamPlayer] = []
 var _i := 0
 ## The Original Theme has its own four voices: a fifth note takes the oldest one's
@@ -110,6 +111,7 @@ func _wind() -> void:
 	p.stream = w
 	p.bus = "Ambience"
 	p.volume_db = -9.0
+	wind = p
 	add_child(p)
 	p.play()
 
@@ -164,6 +166,17 @@ func play_track(id: String) -> void:
 	p.volume_db = -80.0
 	p.play()
 	_fade(p, 1.0)
+
+
+## The music stops dead, as a clock does. play_track() starts it again.
+func hush() -> void:
+	now_playing = ""
+	_orig_goal = 0.0
+	_orig = 0.0
+	for p in _music:
+		if _fades.has(p) and (_fades[p] as Tween).is_valid():
+			(_fades[p] as Tween).kill()
+		p.stop()
 
 
 func _fade(p: AudioStreamPlayer, to: float) -> void:
