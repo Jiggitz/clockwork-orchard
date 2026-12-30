@@ -113,12 +113,24 @@ func _initialize() -> void:
 	var chances := [sk.cfg.spell_chance, sk.cfg.year_sky_chance]
 	sk.cfg.spell_chance = 0.0
 	sk.cfg.year_sky_chance = 0.0
+	var owed: Array = sk.cfg.get("owed", [])
+	sk.cfg.owed = []   # nor the first rain that is owed to a new pond (checked below)
 	sk.k.sky = "clear"
 	sk.k.sky_left = 0.0
 	pond.js().koi = []
 	pond.js().rain_seen = 0
 	sim.tick(float(koi.every) * 2.0)
 	check("no koi rise in clear weather", pond.koi().is_empty() and sim.stat_of("tree:willow:rain_seen") == 0.0)
+	# The first rain on a new pond is owed: the next season to begin brings it for certain.
+	sk.cfg.owed = owed
+	sim.s.season = 0
+	sk.k.season_rolled = -1
+	sim.tick(0.1)
+	check("the next season brings the rain that is owed to a new pond", String(sk.k.sky) == "rain" and sim.stat_of("tree:willow:rain_seen") == 1.0)
+	sk.k.sky = "clear"
+	sk.k.season_rolled = -1
+	sim.tick(0.1)
+	check("and it is owed only once", String(sk.k.sky) == "clear")
 	sk.cfg.spell_chance = chances[0]
 	sk.cfg.year_sky_chance = chances[1]
 	sk.start_sky("rain", 600.0)

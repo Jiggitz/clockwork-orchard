@@ -99,6 +99,13 @@ func _initialize() -> void:
 	sim.tick(0.1)
 	check("it waits for the Willow's pond Lesson", sim.s.story.ends.is_empty() and "lesson:pond" in e.when)
 	sim.s.lessons.append("pond")
+	sim.s.season_t = sim.dusk_at() + 1.0
+	sim.tick(0.1)
+	check("and for the rest of the update: the sap lines, the koi, the root frost, the Pipe Wrench and a Willow Prune", sim.s.story.ends.is_empty() and ["lesson:saplines", "lesson:koi", "lesson:roots", "tree:willow:wrenched>=1", "tree:willow:prunes>=1"].all(func(w: String) -> bool: return w in e.when))
+	for id: String in ["saplines", "koi", "roots"]:
+		sim.s.lessons.append(id)
+	sim.trees.st("willow").prunes = 1
+	sim.trees.st("willow").job.wrenched = 1
 	sim.s.season_t = 5.0
 	sim.tick(0.1)
 	check("and for dusk", sim.s.story.ends.is_empty() and sim.stat_of("story_end:0.1.2.01") == 0.0)

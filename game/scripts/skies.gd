@@ -78,6 +78,13 @@ func _tick_sky(dt: float) -> void:
 	if k.sky != "clear" or sim.season() == "winter":
 		return
 	var pool := open_kinds()
+	# A sky that is owed comes for certain ("owed" in the numbers): the first rain on a new
+	# pond, say, so what waits for that sky is never left to luck.
+	for o: Dictionary in cfg.get("owed", []):
+		var due: Dictionary = kind(String(o.sky))
+		if due in pool and sim.stat_of(String(o.when)) >= 1.0 and sim.stat_of(String(o.until)) < 1.0:
+			start_sky(String(due.id), sim.season_len() * float(o.get("len", cfg.spell_len[1])))
+			return
 	# The Year in hand may favor one sky (Keeping): it comes more often, and first.
 	var fav := kind(sim.keeping.year_sky())
 	var favored: bool = not fav.is_empty() and fav in pool
