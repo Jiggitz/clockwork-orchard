@@ -42,6 +42,7 @@ static func _branches(hud: Hud, w: Dictionary) -> void:
 		var grow := hud.button(w.grow, func() -> void:
 			if sim.trees.grow(KIND, b):
 				hud._fill_panel())
+		hud.targets["willow_grow_" + b] = grow
 		if not hud.targets.has("willow_grow") or String(d.makes) == "water":
 			hud.targets["willow_grow"] = grow
 		var p := hud._row(String(d.name), "", grow)

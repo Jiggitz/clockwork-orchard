@@ -1,13 +1,12 @@
 {
   "_note": "Act II numbers, laid over balance.json by the full game only (scripts/data.gd). The demo's export leaves this folder out. Contract: docs/act2-interfaces.md. Every number here is a placeholder until Game Pacing sets it.",
   "pace": {
-    "_note": "Player Progression: the Willow's own turns in the line of unlocks (StoryPace). 'roots' is Game Pacing's frost from the roots, held until the Willow's own Lessons are heard.",
+    "_note": "Player Progression: the Willow's own turns in the line of unlocks (StoryPace). Game Pacing's frost from the roots ('roots') takes its turn after 'saplines', and comes with its Lesson.",
     "unlocks": [
       { "id": "willow",   "lessons": ["willow"] },
       { "id": "pond",     "lessons": ["pond"], "after": ["willow"] },
       { "id": "saplines", "lessons": ["saplines"], "after": ["pond"] },
-      { "id": "koi",      "lessons": ["koi"], "after": ["pond"] },
-      { "id": "roots",    "lessons": ["roots"], "after": ["saplines"] }
+      { "id": "koi",      "lessons": ["koi"], "after": ["pond"] }
     ]
   },
   "skies": {

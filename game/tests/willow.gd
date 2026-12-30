@@ -7,7 +7,7 @@ extends SceneTree
 var fails := 0
 var D: GDScript = load("res://scripts/data.gd")
 var START: GDScript = load("res://tests/act2_start.gd")
-const MINE := ["willow", "pond", "saplines", "koi", "roots"]
+const MINE := ["willow", "pond", "saplines", "koi"]
 
 
 func check(what: String, ok: bool) -> void:
@@ -141,8 +141,7 @@ func _initialize() -> void:
 		var u: Dictionary = sim.pace.unlock(id)
 		sound = sound and not u.is_empty()
 		for t: String in u.get("lessons", []) + u.get("after", []):
-			# ("roots" is Game Pacing's Lesson and comes with its own piece.)
-			sound = sound and (t in talks or t == "roots")
+			sound = sound and t in talks
 	check("the Willow's unlocks name real Lessons", sound)
 	var wild = _new(false)
 	wild.pace.p.open = wild.pace.p.open.filter(func(id: String) -> bool: return not id in MINE)

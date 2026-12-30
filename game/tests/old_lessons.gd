@@ -24,6 +24,10 @@ const WAITS := {
 	"strays_knot": "a Stray asking for its Knot",
 	"planting": "a fourth hybrid joined",
 	"attach": "a tree planted out on the hillside",
+	"willow": "the first Heartseed planted (Act II)",
+	"pond": "the Willow's first Ring of Withes",
+	"saplines": "the Willow's first Water",
+	"koi": "rain over the Willow's pond",
 }
 
 var fails := 0

@@ -147,6 +147,9 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"strays":
 			check_strays_rules()
 			await check_strays_page(sim, hud)
+		"willow":
+			# The Copper Willow's page and Lessons (run with --from_act2).
+			await load("res://tests/willow_page.gd").new().run(self, sim, hud)
 		"planting":
 			check_planting_rules()
 			await check_planting(sim, world, hud)

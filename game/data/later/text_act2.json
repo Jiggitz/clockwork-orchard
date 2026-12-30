@@ -83,12 +83,12 @@
         {
           "mood": "neutral",
           "text": "It grows the way the Brass Apple does. The Bole makes Gears, and the Withes are the long branches that hang down into the pond. Grow the Withes when you can: they make Water, which is new.",
-          "look": "willow_grow"
+          "look": "in:hillside:willow_grow"
         },
         {
           "mood": "neutral",
           "text": "The Willow keeps the same seasons as the rest of the valley, and it can be Pruned once a Year for Grafts of its own. I'll tell you about its pond once the Withes are in the water.",
-          "look": "willow_prune"
+          "look": "in:hillside:willow_prune"
         }
       ]
     },
@@ -124,7 +124,7 @@
           "text": "The Head Sluice lets water in, and the Tail Sluice lets it out. Give the Head Sluice a turn and watch the level climb.",
           "do": [
             {
-              "at": "sluice_head",
+              "at": "in:hillside:sluice_head",
               "stat": "tree:willow:gates_set",
               "more": 1,
               "hint": "Turn the Head Sluice"
@@ -134,12 +134,12 @@
         {
           "mood": "neutral",
           "text": "The Willow makes the most Water while the level sits in the green band. Too high or too low, and it makes less. When the level is where you want it, set both sluices alike and it will hold.",
-          "look": "pond_level"
+          "look": "in:hillside:pond_level"
         },
         {
           "mood": "happy",
           "text": "It won't hold forever, though. The water drifts a little, so look in on the pond about once an hour. I'll shut both sluices behind you whenever you go away.",
-          "look": "sluice_tail"
+          "look": "in:hillside:sluice_tail"
         }
       ]
     },
@@ -149,7 +149,7 @@
       "title": "The sap lines",
       "who": "bink",
       "teach": true,
-      "stat": "total:water",
+      "stat": "tree:willow:made",
       "target": 200,
       "brief": [
         {
@@ -175,7 +175,7 @@
           "text": "Open the lines and half of the Willow's Water runs uphill to the other trees. Every tree's Sap comes faster for it, and the better you keep the pond, the more it helps.",
           "do": [
             {
-              "at": "sap_lines",
+              "at": "in:hillside:sap_lines",
               "stat": "tree:willow:lines_set",
               "more": 1,
               "hint": "Open the sap lines"

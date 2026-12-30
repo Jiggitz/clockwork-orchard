@@ -25,7 +25,7 @@ func fresh() -> Dictionary:
 		"pull": 1.0,           # which way the pond is drifting now, -1 or 1
 		"pull_t": 0.0,         # seconds until the drift may turn
 		"gates_set": 0,        # times a sluice has been turned
-		"band_seconds": 0.0,   # seconds held in the green band, in play
+		"band_seconds": 0.0, "made": 0.0,   # seconds held in the green band, in play
 		"lines": false,        # are the sap lines carrying Water uphill
 		"lines_set": 0,        # times the lines have been opened or shut
 		"rain_seen": 0,        # 1 once it has rained on the planted Willow (what brings the koi's Lesson due)
@@ -258,6 +258,8 @@ func tick(dt: float) -> void:
 		s.rain_seen = 1
 	if in_band():
 		s.band_seconds = float(s.band_seconds) + dt
+	# All the Water this tree has made, for the Lesson that waits on it (a count that stays).
+	s.made = float(s.get("made", 0.0)) + sim.trees.out(id, String(gift().branch)) * dt
 	if lines_on():
 		# A share of the Water made runs uphill.
 		var c: Dictionary = gift()

@@ -3210,6 +3210,16 @@ func _resolve(at: String) -> Dictionary:
 			return {"shape": {"c": world.cam.unproject_position(sp), "r": maxf(30.0, _pixel_radius(sp, 0.5) + 8.0)}}
 		"medal":
 			return _ctl(medals[p[1]].b) if medals[p[1]].b.visible else {"gone": true}
+		"in":
+			# "in:<menu>:<key>": something a menu's page has named in `targets`: the menu's
+			# medallion while it is shut, then the thing itself.
+			if panel_open != p[1]:
+				return _resolve("medal:" + p[1])
+			if not targets.has(p[2]) or not is_instance_valid(targets[p[2]]):
+				return {"gone": true}
+			if panel_body.get_parent() is ScrollContainer:
+				(panel_body.get_parent() as ScrollContainer).ensure_control_visible(targets[p[2]])
+			return _ctl(targets[p[2]])
 		"year_pick":
 			return _ctl(year_pick) if year_pick.visible else {"gone": true}
 		"year_card":
