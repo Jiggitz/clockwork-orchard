@@ -53,6 +53,8 @@ var follow: Node3D = null       ## screenshots: who the close-up camera follows
 var hill_yaw := 0.0             ## the Orchard view's own turn, tilt and distance, by drag and wheel
 var hill_pitch := 0.733
 var hill_dist := 21.7
+var hill_aside := 0.0          ## how much of the screen's right an open menu covers there (0 to 1), set by the Hud
+var _aside := 0.0
 var _hill_yaw_goal := 0.0
 var _hill_pitch_goal := 0.733
 var _hill_dist_goal := 21.7
@@ -783,6 +785,8 @@ func _build_props() -> void:
 ## The hillside: three terraces of three plots on the slope below the glasshouse.
 const HILL_A := -0.985                       ## its direction round the dome, in radians
 const HILL_ROWS: Array[float] = [21.25, 26.75, 32.25]   ## middle of each terrace, from the centre
+const HILL_SPAN := 0.76                     ## the share of the screen's width the nine plots take from the usual distance
+const HILL_LEAN := 0.03                     ## and how far right of its middle they sit
 const HILL_HALF_D := 2.25                    ## half a terrace's depth
 const HILL_HALF_A := 0.42                    ## half its width, in radians
 
@@ -1690,10 +1694,17 @@ func _advance_cam(dt: float) -> void:
 		var look_at := hd * 25.0 + Vector3(0, -3.6, 0)
 		var az := 0.519 + hill_yaw
 		var way := hd * cos(az) + side * sin(az)
-		var from := look_at + (way * cos(hill_pitch) + Vector3(0, sin(hill_pitch), 0)) * hill_dist
+		# An open menu covers the right of the screen: the view steps aside and back a little,
+		# so all nine plots sit in what is left and no tree stands behind the menu.
+		_aside = lerpf(_aside, hill_aside, 1.0 - exp(-dt * 5.0))
+		var back := maxf(1.0, HILL_SPAN / (1.0 - _aside))
+		var from := look_at + (way * cos(hill_pitch) + Vector3(0, sin(hill_pitch), 0)) * hill_dist * back
 		from.y = maxf(from.y, height(from.x, from.z) + 1.2)
 		pos = pos.lerp(from, hk)
 		target = target.lerp(look_at, hk)
+		var vp := get_viewport().get_visible_rect().size
+		var half_w := tan(deg_to_rad(cam.fov) * 0.5) * (vp.x / maxf(vp.y, 1.0)) * pos.distance_to(target)
+		cam.h_offset = (_aside + HILL_LEAN * smoothstep(0.0, 0.1, _aside)) * half_w * hk
 	_town = move_toward(_town, 1.0 if town_view else 0.0, dt * 0.5)
 	var tk := smoothstep(0.0, 1.0, _town)
 	var square := Hollowmere.center() + Vector3(0, TOWN_Y + 2.2, 0)

@@ -32,8 +32,11 @@ func words() -> Dictionary:
 	return hud.txt.get("bink_chat", {})
 
 
-## May the card open now? Not while Bink is talking in the Lesson box, and not while she is out.
+## May the card open now? Not while Bink is talking in the Lesson box, not while she is out,
+## and not under a seized joint's card, which opens in the same place.
 func can_open() -> bool:
+	if hud.hands_view != null and hud.hands_view.puzzle != null and hud.hands_view.puzzle.visible:
+		return false
 	return hud.world.bink.is_home() and not hud.lesson.visible and not hud.veil.visible and not (hud.sill != null and hud.sill.on)
 
 
@@ -174,4 +177,22 @@ func _process(dt: float) -> void:
 	# Beside her, clear of the bubble over her head, and always whole on the screen.
 	var p := hud.world.cam.unproject_position(hud.world.bink.hit_center())
 	var room := hud.root.size - size - Vector2(12, 12)
-	position = Vector2(clampf(p.x + 46.0, 12.0, maxf(12.0, room.x)), clampf(p.y - size.y * 0.5, 12.0, maxf(12.0, room.y)))
+	# It never lies over the Yield ribbon, and it goes to her other side when the menu's
+	# medallions are in the way (a large text size brings them right up to her).
+	var low := room.y
+	if hud.ribbon and hud.ribbon.is_visible_in_tree():
+		low = minf(low, hud.ribbon.get_global_rect().position.y - size.y - 8.0)
+	var y := clampf(p.y - size.y * 0.5, 12.0, maxf(12.0, low))
+	var right := Vector2(clampf(p.x + 46.0, 12.0, maxf(12.0, room.x)), y)
+	var left := Vector2(clampf(p.x - 46.0 - size.x, 12.0, maxf(12.0, room.x)), y)
+	position = left if _covers(right) and not _covers(left) else right
+
+
+## Whether the card, put there, would lie over a medallion of the menu.
+func _covers(at: Vector2) -> bool:
+	var r := Rect2(at, size).grow(4.0)
+	for id: String in hud.medals:
+		var b: Control = hud.medals[id].b
+		if b.is_visible_in_tree() and r.intersects(b.get_global_rect()):
+			return true
+	return false

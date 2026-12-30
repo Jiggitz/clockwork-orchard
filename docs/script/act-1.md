@@ -164,7 +164,7 @@ PART 3: THE FIRST YEAR
 [L0071] (  answer to reply 3) BINK (happy): Ha! So did I. It gums up the whiskers something awful.
 
 --- Ripening Fruit ---
-[L0072] BINK (happy): In autumn your Blossoms ripen into Fruit. Some of it drops. Click it before it rolls away!
+[L0072] BINK (happy): In autumn your Blossoms ripen into Fruit. Some of it drops. Click it before it bursts!
 [L0073] BINK (neutral): Spend Blossoms before autumn if you need them. Whatever is left will ripen.
 
 --- Gilded Gears ---

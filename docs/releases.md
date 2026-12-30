@@ -19,6 +19,12 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 - From 0.0.1.18 the installer is never seen: the game stays open under "Updating now" while the installer puts the new version beside it (`/VERYSILENT /UPDATE=2`), then closes for the swap and opens again. How the two speak is told at the top of game/scripts/updater.gd, so keep that file and installer/clockwork-orchard.iss in step. An installer must go on answering every `/UPDATE` number an earlier version sends: 0.0.1.15 to 0.0.1.17 close first and send `/SILENT /UPDATE=1`, which shows the installer's progress window.
 - For Steam, add the custom feature `steam` to its export preset. That build then never looks, since Steam does the updating.
 
+## Pre Release Beta 0.0.1.24
+
+Each piece's notes are added here as it is merged.
+
+- **Another full text pass (Rob):** every line new since the 0.0.1.22 pass was read as the player sees it (orchard planting, Bink's "something to tell you" lines, the Knot lines), and every other line was swept again for the error kinds in Rob's notes. Six small fixes: the Cradle and the Mending Lists say what they "need", not what they "ask for"; "Workbench" has its capital in Bink's greeting, two Story hints and Aldous's Pendulum; the Leaning page says "3× as many Grafts". A second pass then read every line in the game one by one, tooltips, buttons, pop-ups and settings included. Six more fixes: falling Fruit is caught "before it bursts" (it no longer rolls away) in the autumn Lesson, the Fruit Catcher and Bink's autumn request; two of Bink's hints say "farther" for distance; A Long Summer says "25% less time".
+
 ## Pre Release Beta 0.0.1.23
 
 Windows file version 0.0.1.23. One fix on top of 0.0.1.22, from Rob's playthrough.
