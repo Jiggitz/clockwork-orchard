@@ -5,6 +5,7 @@ extends Node
 ##   catcher  the Fruit Catcher netting apples, as a sheet of frames
 ##   night    the Night Visitor's visit, as a sheet of frames
 ##   emblem   the Leaning's emblem on the trunk, from the front, the side, above and behind: --trunk=rings --lean=
+##   forks    the Branch Fork emblems (--side=a|b, --size= rings on every branch), front and side
 ##   visit    the same visit at its real pace, to sit and watch: --times=, --lead= seconds before it
 
 
@@ -30,7 +31,40 @@ func _ready() -> void:
 			await _catcher(main, world, sim)
 		"emblem":
 			await _emblem(main, world, sim)
+		"forks":
+			await _forks(world, sim)
 	get_tree().quit()
+
+
+## Every branch forked to one side: are the emblems held to their collars, and do the gear
+## emblems turn about their own axles?
+func _forks(world: World, sim: Sim) -> void:
+	var n := int(Game.args.get("size", "25"))
+	var rings := {"trunk": n, "sap_tap": n, "refinery": n, "bloom": n}
+	sim.s.rings = rings
+	world.tree.set_rings(rings, true)
+	for b: String in rings:
+		sim.orchard.o.forks[b] = str(Game.args.get("side", "b"))
+	RenderingServer.render_loop_enabled = false     # drawing is slow without a graphics card
+	await get_tree().create_timer(4.0).timeout
+	await _gears(world, false)
+	if DisplayServer.get_name() == "headless":
+		return
+	world.photo = true
+	for b: String in str(Game.args.get("of", "sap_tap,trunk")).split(","):
+		var r := world.tree.gear_radius(b)
+		world.photo_target = world.tree.gear_pos(b) + Vector3(r * 0.8, r * 0.5, 0)
+		world.photo_dist = float(Game.args.get("dist", "5.0")) * r
+		for v: Array in [["front", 0.47, 0.05], ["side", 0.47 + PI / 2, 0.05]]:
+			world.photo_yaw = v[1]
+			world.photo_pitch = v[2]
+			for i in 2:
+				await get_tree().create_timer(0.5).timeout
+				RenderingServer.render_loop_enabled = true
+				for j in 4:
+					await get_tree().process_frame
+				await _shot("forks-%s-%s-%d" % [b, v[0], i])
+				RenderingServer.render_loop_enabled = false
 
 
 ## The Leaning's emblem (--lean=Industry|Seasons|Warmth) hangs on the trunk: is it held to the
