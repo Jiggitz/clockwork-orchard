@@ -65,7 +65,7 @@ var _cat_stand: Node3D
 var _note: MeshInstance3D
 var _strip: MeshInstance3D
 var _frost: MeshInstance3D
-var _heron: Node3D
+var _heron: MeshInstance3D
 var _shaft: MeshInstance3D
 var _ferry: Node3D
 var _fill: OmniLight3D         ## a little moonlight, or morning, where the room is too dark to read
@@ -478,28 +478,90 @@ func _build_room() -> void:
 	fr.render_priority = 2
 	_frost.material_override = fr
 	_prop(_frost)
-	# What crosses behind it: the Warden's own model, as no more than a darkness.
-	_heron = Node3D.new()
-	add_child(_heron)
-	var rig: Node3D = (load("res://art/models/warden_rig.glb") as PackedScene).instantiate()
-	rig.scale = Vector3.ONE * 7.0
-	_heron.add_child(rig)
-	var dark := StandardMaterial3D.new()
-	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	dark.albedo_color = Color(0.020, 0.025, 0.045)
-	for mi: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
-		mi.material_override = dark
-		mi.extra_cull_margin = 4.0
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# What crosses behind it: a shadow on the frosted glass, tall and long in the neck.
+	var sh := SurfaceTool.new()
+	sh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	nx = 64
+	ny = 12
+	for y in ny + 1:
+		for x in nx + 1:
+			var az := PANE + (float(x) / nx - 0.5) * 2.2
+			var up := lerpf(0.0, 0.34, float(y) / ny)
+			sh.set_uv(Vector2((az - PANE) * Glasshouse.rad(0.15), Glasshouse.high(up)))
+			sh.add_vertex(Glasshouse.at(az, up, 0.14))
+	for y in ny:
+		for x in nx:
+			var i := y * (nx + 1) + x
+			for k: int in [i, i + 1, i + nx + 1, i + 1, i + nx + 2, i + nx + 1]:
+				sh.add_index(k)
+	_heron = MeshInstance3D.new()
+	_heron.mesh = sh.commit()
+	var shade := ShaderMaterial.new()
+	shade.shader = load("res://shaders/intro_shadow.gdshader")
+	shade.render_priority = -2
+	_heron.material_override = shade
+	_heron.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_prop(_heron)
-	# Under the open hatch: only the dark, with a little lamplight in it.
+	# Under the open hatch: a round shaft of laid stone, and an iron ladder down its far side.
 	_shaft = MeshInstance3D.new()
-	_shaft.mesh = Meshes.lathe([Vector2(1.03, 0.052), Vector2(0.0, 0.052)], 40)
-	var hole := StandardMaterial3D.new()
-	hole.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	hole.albedo_color = Color(0.02, 0.012, 0.008)
-	_shaft.material_override = hole
-	_shaft.position = world.hatch_pos - Vector3(0, 0.1, 0)
+	var well := Meshes.begin()
+	var prof: Array = [Vector2(0.0, -DEEP), Vector2(WELL, -DEEP)]
+	var y := -DEEP
+	while y < -0.33:
+		# Courses of stone, each a little proud of the mortar between them.
+		prof.append_array([Vector2(WELL, y + 0.03), Vector2(WELL - 0.035, y + 0.06), Vector2(WELL - 0.035, y + 0.27), Vector2(WELL, y + 0.30)])
+		y += 0.30
+	prof.append(Vector2(WELL, -0.02))
+	prof.reverse()
+	Meshes.lathe_into(well, prof, Transform3D.IDENTITY, 40, false)
+	_shaft.mesh = well.commit()
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color(0.20, 0.175, 0.16)
+	stone.roughness = 0.95
+	stone.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_shaft.material_override = stone
+	_shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shaft.position = Vector3(world.hatch_pos.x, 0.0, world.hatch_pos.z)
+	var lad := Meshes.begin()
+	for sx: float in [-1.0, 1.0]:
+		Meshes.box_into(lad, Vector3(0.08, DEEP, 0.06), Transform3D(Basis.IDENTITY, Vector3(RAIL * sx, -DEEP * 0.5 - 0.04, LADDER)))
+		for k in 5:
+			# Stays that hold the rails off the stone.
+			Meshes.box_into(lad, Vector3(0.04, 0.04, 0.16), Transform3D(Basis.IDENTITY, Vector3(RAIL * sx, -0.3 - k * 1.2, LADDER - 0.09)))
+	for k in int(DEEP / RUNG):
+		Meshes.tube_into(lad, [Vector3(-RAIL, -0.22 - k * RUNG, LADDER), Vector3(RAIL, -0.22 - k * RUNG, LADDER)], 0.03, 8)
+	var ladder := MeshInstance3D.new()
+	ladder.mesh = lad.commit()
+	var iron := StandardMaterial3D.new()
+	iron.albedo_color = Color(0.80, 0.58, 0.27)
+	iron.metallic = 0.75
+	iron.roughness = 0.42
+	ladder.material_override = iron
+	_shaft.add_child(ladder)
+	# The underside of the lid: boards on a brass rim, and the ring it is pulled shut by.
+	var under := Meshes.begin()
+	Meshes.lathe_into(under, [Vector2(0.0, -0.012), Vector2(0.93, -0.012), Vector2(0.93, 0.0)], Transform3D.IDENTITY, 40, false)
+	var boards := MeshInstance3D.new()
+	boards.mesh = under.commit()
+	var oak := StandardMaterial3D.new()
+	oak.albedo_color = Color(0.30, 0.17, 0.08)
+	oak.roughness = 0.7
+	boards.material_override = oak
+	var trim := Meshes.begin()
+	Meshes.lathe_into(trim, [Vector2(0.92, -0.03), Vector2(1.03, -0.03), Vector2(1.03, 0.0)], Transform3D.IDENTITY, 40, false)
+	for k in 5:
+		Meshes.box_into(trim, Vector3(1.86 * sqrt(1.0 - pow((k - 2) * 0.36 / 0.93, 2.0)), 0.012, 0.014), Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3((k - 2) * 0.36 + 0.18, -0.016, 0.0)))
+	Meshes.box_into(trim, Vector3(1.7, 0.03, 0.09), Transform3D(Basis.IDENTITY, Vector3(0, -0.028, 0.42)))
+	Meshes.box_into(trim, Vector3(1.7, 0.03, 0.09), Transform3D(Basis.IDENTITY, Vector3(0, -0.028, -0.42)))
+	Meshes.lathe_into(trim, [Vector2(0.075, -0.012), Vector2(0.09, 0.0), Vector2(0.075, 0.012), Vector2(0.06, 0.0), Vector2(0.075, -0.012)], Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(-0.10, -0.10, 0.0)), 16)
+	var rim := MeshInstance3D.new()
+	rim.mesh = trim.commit()
+	rim.material_override = world._brass
+	boards.add_child(rim)
+	boards.position = Vector3(0, -0.012, 1.04)
+	world.hatch_lid.add_child(boards)
+	_prop(boards)
+	add_child(_shaft)
 	_prop(_shaft)
 	_fill = OmniLight3D.new()
 	_prop(_fill)
@@ -511,6 +573,12 @@ func _build_room() -> void:
 	_ferry.add_child(boat)
 	_prop(_ferry)
 
+
+const WELL := 1.02             ## the shaft under the hatch: how wide, and how deep it is built
+const DEEP := 6.0
+const LADDER := -0.86          ## the ladder, from the middle of the shaft toward its far side
+const RAIL := 0.34             ## each rail from the middle
+const RUNG := 0.36             ## from one rung down to the next
 
 ## The pane with the print: how far round the dome it is.
 const PANE := -2.0125
@@ -562,6 +630,7 @@ func _begin(i: int) -> void:
 	_cued.clear()
 	_len = float(SHOTS[i][1])
 	world.hatch_lid.rotation.x = 0.0
+	world._floor.set_shader_parameter("hole", Vector3.ZERO)
 	world.intro_flow = 1.0
 	world.intro_fov = 42.0
 	Game.sfx.wind.volume_db = -9.0
@@ -642,6 +711,7 @@ func put_back() -> void:
 	world.cam.h_offset = 0.0
 	world.dusk = 0.0
 	world.hatch_lid.rotation.x = 0.0
+	world._floor.set_shader_parameter("hole", Vector3.ZERO)
 	world.bink.visible = true
 	world.tree.visible = true
 	world.heart.visible = true
@@ -1091,9 +1161,11 @@ func _step_shape(t: float, _k: float, dt: float) -> void:
 	# It goes by outside, from one side of the pane to the other, with a long slow stride.
 	var a := PANE + lerpf(0.55, -0.62, t / _len)
 	var p := Glasshouse.dir(a) * 18.4
-	_heron.position = Vector3(p.x, -0.9 + 0.10 * absf(sin(t * 2.4)), p.z)
-	# Its way is round the dome, backward by the angle.
-	_heron.rotation = Vector3(0.05 * sin(t * 2.4), atan2(sin(a), -cos(a)), 0.0)
+	var shade := _heron.material_override as ShaderMaterial
+	shade.set_shader_parameter("along", (a - PANE) * Glasshouse.rad(0.15))
+	shade.set_shader_parameter("stride", t * 2.1)
+	shade.set_shader_parameter("tall", 0.70)
+	shade.set_shader_parameter("facing", float(Game.args.get("facing", "1")))
 	_cue("step", 1.8, func() -> void: _sound("thump", 0.8))
 	_cue("step2", 3.1, func() -> void: _sound("thump", 0.7))
 	_live_cat(dt, Vector3(p.x, 4.5, p.z))
@@ -1185,45 +1257,64 @@ const SHUTS := 3.3
 
 func _begin_hatch() -> void:
 	_night()
-	_show([_ottilie, _cat_stand, _lamp, _flame, _shaft])
+	_show([_ottilie, _cat_stand, _lamp, _flame, _shaft, world.hatch_lid.get_child(world.hatch_lid.get_child_count() - 1)])
 	var h := world.hatch_pos
-	_put_cat(Vector3(h.x - 1.05, 0.0, h.z + 1.75), atan2(1.05, -1.75))
+	world._floor.set_shader_parameter("hole", Vector3(h.x, h.z, WELL))
+	_put_cat(Vector3(h.x + 1.75, 0.0, h.z + 0.5), atan2(-1.75, -0.5))
 	_cat.feel("sad")
+	_grip = Vector3.INF
 	for i in 20:
 		_live_cat(0.05, h + Vector3(0, 1.0, 0))
+
+
+var _grip := Vector3.INF       ## the rung her free hand has hold of
 
 
 func _step_hatch(t: float, k: float, dt: float) -> void:
 	_dim()
 	var h := world.hatch_pos
-	# Down she goes, a rung at a time, with the lamp held up in one hand.
-	var rung := t / 0.62
-	var down := (floorf(rung) + smoothstep(0.25, 0.85, fposmod(rung, 1.0))) * 0.62 + 0.55
-	_ottilie.position = Vector3(h.x, -down, h.z - 0.15)
-	_ottilie.rotation.y = PI - 0.30
-	_ottilie.lean = 0.06
-	_ottilie.bow = 0.25
-	_ottilie.look = 0.0
-	var held := _ottilie.position + Vector3(0.66, 2.05, -0.20)
+	# Down the ladder she goes, facing it, the lantern in one hand and the other on the rungs.
+	var rung := 0.35 + t * 2.15
+	var down := (rung + 0.10 * sin(rung * TAU)) * RUNG + 0.25
+	var sway := sin(rung * PI)
+	_ottilie.position = Vector3(h.x + 0.035 * sway, -down, h.z + LADDER + 0.36)
+	_ottilie.rotation = Vector3(0.0, PI + 0.07 * sway, 0.03 * sway)
+	_ottilie.lean = 0.10 + 0.03 * cos(rung * TAU)
+	_ottilie.bow = 0.42
+	_ottilie.look = -0.12 * sway
+	var shut := smoothstep(SHUTS - 1.0, SHUTS, t)
+	# Her free hand goes down the ladder rung by rung: it holds while she sinks, lets go, takes the next.
+	var chest := _ottilie.position.y + 0.60 * OttilieBody.TALL
+	var want := ceilf((-0.22 - chest - 0.25) / RUNG)
+	var hold := Vector3(h.x - RAIL * 0.55, -0.22 - want * RUNG, h.z + LADDER + 0.03)
+	if not _grip.is_finite():
+		_grip = hold
+	_grip = _grip.lerp(hold, minf(1.0, dt * 14.0))
+	var free := _grip + Vector3(0, 0.05 * sin(clampf(_grip.distance_to(hold) / RUNG, 0.0, 1.0) * PI), 0.06)
+	# The last thing she does is reach up for the ring under the lid, and bring it down after her.
+	var lid := world.hatch_lid
+	var ring := lid.global_transform * Vector3(-0.10, -0.14, 1.04)
+	var reach := smoothstep(SHUTS - 1.55, SHUTS - 1.15, t) * (1.0 - smoothstep(SHUTS - 0.45, SHUTS - 0.2, t))
+	_ottilie.hand_l = free.lerp(ring, reach)
+	var held := _ottilie.position + Vector3(0.46, 0.66 * OttilieBody.TALL + 0.03 * sin(rung * TAU + 1.0), 0.22)
 	_ottilie.hand_r = held
-	_ottilie.hand_l = _ottilie.position + Vector3(-0.30, 1.75, -0.60)
 	_ottilie.pose()
-	_ottilie.visible = down < 2.75
-	var shut := smoothstep(SHUTS - 1.1, SHUTS, t)
-	world.hatch_lid.rotation.x = -1.95 * (1.0 - shut * shut)
-	var glow := 1.0 - smoothstep(0.55, 1.0, shut)
-	_light(Vector3(held.x, maxf(held.y - 0.25, 0.25), held.z), 3.4 * glow + 0.001, 7.0)
-	_flame.visible = held.y - 0.25 > 0.1
-	(_shaft.material_override as StandardMaterial3D).albedo_color = Color(0.02, 0.012, 0.008).lerp(Color(0.95, 0.55, 0.22), 0.30 * smoothstep(0.9, 2.0, down) * glow)
+	_ottilie.visible = down < OttilieBody.TALL + 0.4
+	lid.rotation.x = -1.95 * (1.0 - shut * shut)
+	var glow := 1.0 - smoothstep(0.75, 1.0, shut)
+	var lamp := held - Vector3(0, 0.30, 0)
+	_light(lamp, 3.4 * glow + 0.001, 7.0)
+	_flame.visible = shut < 0.97
 	world._hatch_light.light_energy = 0.0 if t < SHUTS else 0.25
-	_live_cat(dt, h + Vector3(0, lerpf(1.3, 0.1, clampf(t / 2.5, 0.0, 1.0)), 0))
-	for i in 3:
-		_cue("rung%d" % i, 0.5 + i * 0.62, func() -> void: _sound("thump", 0.35, 1.7))
+	_live_cat(dt, h + Vector3(0, lerpf(1.3, 0.0, clampf(t / 2.5, 0.0, 1.0)), LADDER * 0.5))
+	for i in 6:
+		_cue("rung%d" % i, 0.18 + i * 0.465, func() -> void: _sound("thump", 0.30, 1.7 + 0.12 * (i % 2)))
 	_cue("clang", SHUTS - 0.03, func() -> void: _sound("clang", 0.9))
 	_cue("lock", SHUTS + 0.75, func() -> void: _sound("lock", 0.8))
 	var e := _ease(k)
 	_moonlight(Vector3(h.x - 2.6, 3.2, h.z + 3.6), 1.6, 7.0)
-	_look(Vector3(h.x - 0.55, 0.85, h.z + lerpf(5.0, 4.6, e)), Vector3(h.x - 0.15, lerpf(1.0, 0.62, e), h.z))
+	world.intro_fov = lerpf(40.0, 37.0, e)
+	_look(Vector3(h.x - lerpf(2.1, 1.9, e), lerpf(3.2, 2.9, e), h.z + lerpf(3.7, 3.4, e)), Vector3(h.x - 0.1, lerpf(0.45, 0.1, e), h.z - 0.3))
 
 
 # --- 11: morning ------------------------------------------------------------------------
