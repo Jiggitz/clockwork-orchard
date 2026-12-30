@@ -56,6 +56,9 @@
     {
       "id": "willow",
       "act": 2,
+      "now": true,
+      "event": true,
+      "first": "page_luck",
       "title": "The Copper Willow",
       "who": "bink",
       "teach": true,
@@ -185,17 +188,26 @@
         {
           "mood": "happy",
           "text": "There was a Pipe Wrench with the pipes, and I've sewn a third pocket into your coat for it, so you have a third slot for your Pocket Tools. Give the joints a turn and the lines help twice as much for a minute.",
-          "look": "tool:wrench"
+          "do": [
+            {
+              "at": "tool:wrench",
+              "stat": "tree:willow:wrenched",
+              "more": 1,
+              "hint": "Click the Pipe Wrench"
+            }
+          ]
         }
       ]
     },
     {
       "id": "koi",
       "act": 2,
+      "now": true,
+      "event": true,
       "title": "Clockwork koi",
       "who": "bink",
       "teach": true,
-      "stat": "tree:willow:rain_seen",
+      "stat": "tree:willow:raining",
       "target": 1,
       "brief": [
         {
@@ -219,6 +231,7 @@
     },
     {
       "id": "roots",
+      "act": 2,
       "now": true,
       "event": true,
       "title": "Frost from the roots",
@@ -226,6 +239,13 @@
       "teach": true,
       "stat": "hands:roots_seen",
       "target": 1,
+      "brief": [
+        {
+          "mood": "worried",
+          "text": "The frost is coming up through the roots, {name}! Click the foot of the Trunk to pour Oil or Water on it before it climbs the tree.",
+          "look": "hand:roots"
+        }
+      ],
       "lines": [
         {
           "mood": "worried",
@@ -243,6 +263,36 @@
               "hint": "Click the foot of the Trunk to drive the frost back"
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "shelf2",
+      "act": 2,
+      "now": true,
+      "event": true,
+      "title": "The second shelf",
+      "who": "bink",
+      "teach": true,
+      "stat": "offer_shelf:2",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "happy",
+          "text": "A second shelf of Graft traits has opened, {name}. Its traits cost more Grafts than the ones on the first shelf, and they give more back.",
+          "look": "in:shears:shelf2"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "happy",
+          "text": "Look at what this Prune has to offer, {name}! Planting the Copper Willow has opened a second shelf of Graft traits.",
+          "look": "in:shears:shelf2"
+        },
+        {
+          "mood": "neutral",
+          "text": "The traits on the second shelf cost more Grafts than the ones you know, and they give more back. They last through every Prune, like the others, and the Grafts you don't spend are kept. So there's no hurry: save up for the ones you want.",
+          "look": "in:shears:shelf2"
         }
       ]
     },

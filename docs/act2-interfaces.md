@@ -207,3 +207,36 @@ already have (Rob, 29 and 30 December); nothing in 0.0.1.x needs changing for th
 export ("Windows Demo", `build/demo/`) never looks for updates, and a release tagged `demo-...`
 is passed over by the full game. The demo has no installer of its own yet: Rob exports the
 finished Steam demo later, and Steam needs none.
+
+## The twins' bodies (Bell and Bram)
+
+For whoever stages scenes 2.2 to 2.4 and the Tinker Stall. Nothing below holds any of the
+story's words; the lines and the crate's stencil stay in `text_act2.json`.
+
+- `TwinBody.make("bell")` / `TwinBody.make("bram")` (`scripts/twin_body.gd`) gives the rigged
+  figure as a `Node3D`, one unit tall, facing +Z, or **null in the demo**. The models are
+  `game/art/later/models/<who>_rig.glb` (fifteen joints; Bell 9.2 MB, Bram 7.5 MB).
+- Each frame: `body.walk(dt, speed)` while it walks (speed over the ground, so the stride
+  keeps time), then `body.advance(dt)`. You move and turn the node yourself.
+- `body.act = "..."` says what it is doing, and blends in over about a third of a second:
+  `idle`, `talk`, `eager` (on the toes, pointing ahead), `weary` (bent over, getting the breath
+  back), `haul` (hands behind on the cart's bar; use with `walk`), `akimbo` (hands on hips),
+  `hang` (head down), `lean` (both hands on something waist-high), `pry` (heaving on it),
+  `crouch`. Bell moves quicker and fidgets; Bram is steadier. Suggested: 2.2 Bram `haul` then
+  `weary`, Bell `eager` then `talk`; 2.3 Bell `akimbo`, Bram `hang`; 2.4 `lean`, `pry`, `crouch`.
+- `body.look_at_point(p)` turns the head (and a little of the chest) to a point until
+  `look_ahead()`. `head_pos()` and `hand_pos("l"|"r")` are for bubbles and props.
+- `body.hold("l"|"r", point)` closes a hand on a point in the world; call it each frame the
+  hand should stay there. Use it with `haul` (`cart.grip_at(1.0)` for the left hand,
+  `cart.grip_at(-1.0)` for the right) and with `lean` (`cart.crate_rim_at(side, along)`).
+  Arms are short: the point must lie within about a quarter of the twin's height of the
+  shoulder. `weary` puts the hands on the thighs by itself.
+- `TwinCart.new()` (`scripts/twin_cart.gd`) is their handcart, front at +Z: `puller_at()` is
+  where the hauler stands, `roll(distance)` turns the wheels, `tarp` and `lid` run 0 to 1 (the tarpaulin
+  is thrown back over the tail board and gathers on the ground behind, so leave half a unit
+  clear there), and `set_label(text)` puts the stencil on the crate.
+- To see any of it: `godot --path game --rendering-driver opengl3 -s tests/twins.gd --
+  --who=bram --do=cart --out=x.png` (also `sheet`, `walk`, any act, `cart2`, `cart3`), and
+  `--do=all` headless checks the joints and that the boots stay on the ground.
+- The rig tools are in project files `models/twins-rig/` (`fixbell.py`, then `rig.py` with
+  `bell.json` or `bram.json`, run on `game/art/models/cast/<who>.glb`).

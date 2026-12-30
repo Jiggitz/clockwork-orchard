@@ -162,7 +162,15 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"valley":
 			await check_valley(sim, world, hud)
 		"willow":
-			await check_willow(sim, world, hud)
+			# Two checks share this name: with --from_act2, the Copper Willow's page and Lessons
+			# in the running game; without it, the Willow's look.
+			if Game.args.has("from_act2"):
+				await load("res://tests/willow_page.gd").new().run(self, sim, hud)
+			else:
+				await check_willow(sim, world, hud)
+		"willowlessons":
+			# Bink's Lessons for the Willow as they come by themselves (run with --from_act2).
+			await load("res://tests/willow_page.gd").new().run_queue(self, sim, hud)
 		"wayside":
 			check_wayside_rules()
 		"pinboard":
@@ -178,9 +186,6 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"strays":
 			check_strays_rules()
 			await check_strays_page(sim, hud)
-		"willow":
-			# The Copper Willow's page and Lessons (run with --from_act2).
-			await load("res://tests/willow_page.gd").new().run(self, sim, hud)
 		"planting":
 			check_planting_rules()
 			await check_planting(sim, world, hud)
@@ -205,7 +210,7 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"act2":
 			check_act2_balance()
 		_:
-			check("--only knows the part '%s' (away, orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, planting, sill, pacing, updates, report, sync, rings, act2)" % part, false)
+			check("--only knows the part '%s' (away, orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, planting, sill, pacing, updates, report, sync, rings, act2, act2story, willow, willowlessons, music, settings)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -2127,10 +2132,13 @@ func check_dev() -> void:
 	if hud.lesson.visible:
 		hud._end_talk()
 	# The full game (0.1.2.01) goes on into Act II, so the thank-you is the demo's alone.
-	for i in 20:
-		await step()
-		await wait(0.05)
-	check("the full game has no end-of-demo message: the story goes on", Game.full() and not sim.s.demo_end and not hud.veil.visible)
+	# Run with --demo, this is the demo already and there is no full game to look at.
+	var was_demo: bool = Data.as_demo
+	if Game.full():
+		for i in 20:
+			await step()
+			await wait(0.05)
+		check("the full game has no end-of-demo message: the story goes on", not sim.s.demo_end and not hud.veil.visible)
 	Data.as_demo = true
 	var tries := 0
 	while not sim.s.demo_end and tries < 100:
@@ -2140,7 +2148,7 @@ func check_dev() -> void:
 	check("in the demo the end-of-demo message comes by itself", not Game.full() and sim.s.demo_end and hud.veil.visible and find_text(hud.modal, "Congratulations!"))
 	await press(find("Keep playing", hud.modal))
 	await wait(0.6)
-	Data.as_demo = false
+	Data.as_demo = was_demo
 	check("and only once, with the orchard still running", not hud.veil.visible and hud.story_done())
 	check("every story beat plays with no gameplay (%s)" % [played], all_played)
 	main._to_menu()
@@ -3064,6 +3072,32 @@ func _fit_result(what: String) -> void:
 	_cut.clear()
 
 
+## (0.0.1.24) At every text size Bink is in plain view on her planter, clear of the menu's
+## medallions, and her chat card lies over neither them nor the Yield ribbon.
+func check_bink_clear(world: World, hud: Hud, ui: int) -> void:
+	await wait(0.3)
+	var under := 0
+	for a: float in BinkBody.SPOTS:
+		var at := world.cam.unproject_position(world.bink._spot(a) - Vector3(0, BinkBody.STAND + 0.12, 0))
+		for id: String in hud.medals:
+			var b: Control = hud.medals[id].b
+			under += 1 if b.is_visible_in_tree() and b.get_global_rect().grow(24.0).has_point(at) else 0
+	check("at %d%% no medallion sits over Bink's spots on the planter (%d do)" % [ui, under], under == 0)
+	if not hud.bink_chat.can_open():
+		return
+	hud.bink_chat.toggle()
+	await wait(0.4)
+	var card := hud.bink_chat.get_global_rect()
+	var over := 0
+	for id: String in hud.medals:
+		var b: Control = hud.medals[id].b
+		over += 1 if b.is_visible_in_tree() and card.intersects(b.get_global_rect()) else 0
+	check("at %d%% her chat card lies over no medallion (%d)" % [ui, over], hud.bink_chat.visible and over == 0)
+	check("at %d%% her chat card keeps off the Yield ribbon" % ui, not card.intersects(hud.ribbon.get_global_rect()))
+	check("at %d%% her chat card is whole on the screen" % ui, Rect2(Vector2.ZERO, hud.root.size).encloses(card))
+	hud.bink_chat.shut()
+
+
 func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 	# A late, crowded orchard, so every panel is as full as it gets.
 	if DisplayServer.get_name() == "headless":
@@ -3128,12 +3162,21 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 	for ui: int in [100, 125, 150]:
 		get_window().content_scale_factor = ui / 100.0
 		await _look_over("screen", hud.root, 0.5)
+		await check_bink_clear(world, hud, ui)
 		for p: String in ["workbench", "board", "town", "orchard", "hillside", "movement", "satchel", "almanac", "shears", "settings"]:
 			for t: String in sim.bal.boxes:
 				sim.s.boxes[t] = 12
 			hud.close_modal()
 			hud.toggle_panel(p)
 			await _look_over("menu " + p, hud.root, 0.7)
+			if p == "hillside":
+				# (0.0.1.24) The view steps aside for the menu: no plot stands behind it.
+				await wait(4.0)
+				var hid := 0
+				for pl: Vector3 in world.hillside.plots:
+					var at := world.cam.unproject_position(pl + Vector3(0, 1.7, 0))
+					hid += 1 if world.cam.is_position_behind(pl) or at.x > hud.panel.get_global_rect().position.x - 20.0 or at.x < 0.0 else 0
+				check("at %d%% no plot of the hillside stands behind its menu (%d do)" % [ui, hid], world.hill_view and hid == 0)
 			hud.toggle_panel("")
 		# Hollowmere's other pages, with every Mending List open and the shelf full.
 		sim.s.warmth = float(sim.bal.thaw.rings[1]) * float(sim.bal.thaw.fast_most) + 1.0
@@ -5902,6 +5945,28 @@ func check_sync_things(sim: Sim, hud: Hud) -> void:
 	check("and nothing jumps the line in the first breath after coming back", not hud._urgent(mites))
 	hud._back_from = -1
 	check("after that it goes first again", hud._urgent(mites))
+	# (0.0.1.24) A story talk whose moment passed while the orchard was shut keeps the breath
+	# too, and in the first breath back nothing begins at all (Rob, 0.0.1.18: "immediately
+	# assaulted with a bunch of stacked lessons"). Seen on a rendered screen: Marrow and the
+	# turn to winter spoke back to back as soon as Bink's Report was shut.
+	var was_back: bool = hud._back
+	sim.s.lessons.erase("pruned")
+	hud._queue = [talk("pruned")]
+	hud._back = true
+	hud._stale["pruned"] = true
+	hud._take_breath()
+	hud._back_from = Time.get_ticks_msec()
+	hud._back_roll = 1.0
+	await wait(0.8)
+	check("back after time away, a story talk that came due meanwhile waits out the first breath", not hud.lesson.visible and not hud._queue.is_empty())
+	hud._stale.clear()
+	await wait(0.6)
+	check("and so does one that comes due in that first breath", not hud.lesson.visible and not hud._queue.is_empty())
+	hud._back_from = -1
+	await wait(0.6)
+	check("after it, a story talk of this moment is told at once again", hud.lesson.visible and String(hud._talk.get("id", "")) == "pruned")
+	hud._end_talk()
+	hud._back = was_back
 	hud._queue.clear()
 	hud.lesson_gap = 0.0
 	# The Graft Bud is on the Sapling, so the view does not draw back from it as for the tree.

@@ -145,6 +145,11 @@ func _pin(c: Control, preset: Control.LayoutPreset, off: Vector2) -> void:
 	c.offset_bottom += off.y
 
 
+const MEDAL := 60.0         ## a medallion's width
+const MEDAL_LEAST := 40.0   ## and the least it draws in to
+const BINK_ROOM := 56.0     ## what is kept clear to the right of Bink's spot
+var _medal_size := MEDAL
+
 ## The medallions move up a row when the window is too narrow to sit beside the ribbon.
 func _fit_docks() -> void:
 	# Too narrow when the medallions would reach the centred ribbon.
@@ -158,6 +163,25 @@ func _fit_docks() -> void:
 		medal_strip.offset_top = -104.0 if tight else -18.0
 		medal_strip.offset_bottom = -104.0 if tight else -18.0
 		_place_panel()
+	# Up on that row, at a large text size, the medallions would reach across to Bink on her
+	# planter and sit on top of her: they draw in until they are clear of her.
+	var want := MEDAL
+	if tight and world != null and is_instance_valid(world.bink) and medals_w > 0.0:
+		var edge := world.bink.rightmost(world.cam)
+		if edge > 0.0 and edge < root.size.x * 0.7:
+			var n := medals_w / 68.0
+			want = clampf(floorf((root.size.x - 20.0 - edge - BINK_ROOM + 10.0) / n - 10.0), MEDAL_LEAST, MEDAL)
+	if not is_equal_approx(want, _medal_size):
+		_medal_size = want
+		for id: String in medals:
+			var b: Button = medals[id].b
+			b.custom_minimum_size = Vector2(want, want)
+			b.size = Vector2(want, want)
+			var ic: Control = b.get_child(0)
+			ic.custom_minimum_size = Vector2(want, want) * 0.5
+			ic.position = Vector2(want, want) * 0.25
+			ic.size = Vector2(want, want) * 0.5
+			(medals[id].badge as Control).position = Vector2(want - 20.0, -8.0)
 
 
 ## A bottom strip that keeps its content aligned as parts appear and vanish.
@@ -873,7 +897,9 @@ func _panel_prune() -> void:
 		panel_body.add_child(g)
 		_live.append(func() -> void: g.text = "%d Graft%s to spend" % [sim.s.grafts, "" if sim.s.grafts == 1 else "s"])
 		if sim.s.offer.any(func(id: String) -> bool: return int(sim.trait_by(id).get("shelf", 1)) > 1):
-			panel_body.add_child(para(String(txt.second_shelf), 420, 15, SOFT))
+			var note := para(String(txt.second_shelf), 420, 15, SOFT)
+			panel_body.add_child(note)
+			targets["shelf2"] = note
 		for id: String in sim.s.offer:
 			var t := sim.trait_by(id)
 			var b := button("%d Grafts" % sim.trait_cost(t), func() -> void: sim.take_trait(id))
@@ -1422,7 +1448,11 @@ func _check_lessons() -> void:
 			if not String(_queue[i].id) in ["hello", "grow"] and not "grow" in sim.s.lessons and String(sim.s.lessons_mode) == "teach" and float(sim.s.time) < OPENING:
 				continue
 			# ("now": a Lesson about something already happening on screen, such as Rust Mites.)
-			if resting and (bool(_queue[i].get("teach", false)) or bool(_queue[i].get("brief", false))) and not _urgent(_queue[i]) and not _chime_needs(_queue[i]):
+			# (Back after time away: a story talk whose moment passed meanwhile keeps the breath
+			# too, and for the first breath nothing begins at all. Rob, 0.0.1.18: "immediately
+			# assaulted with a bunch of stacked lessons".)
+			var held: bool = bool(_queue[i].get("teach", false)) or bool(_queue[i].get("brief", false)) or (_back and _stale.has(_queue[i].id)) or _just_back()
+			if resting and held and not _urgent(_queue[i]) and (not _chime_needs(_queue[i]) or _just_back()):
 				continue
 			# A Lesson waits while what it speaks of is not there to be seen or done.
 			if not _timely(_queue[i]) or not _still_so(_queue[i]):
@@ -1598,9 +1628,14 @@ func _pass_known() -> void:
 
 
 ## A Lesson that does not wait its turn: it is about something happening on screen now.
+## The first breath after coming back from time away.
+func _just_back() -> bool:
+	return _back_from >= 0 and Time.get_ticks_msec() - _back_from < lesson_gap * _back_roll * 1000.0
+
+
 func _urgent(l: Dictionary) -> bool:
 	# (For the first breath after coming back, nothing at all jumps the line.)
-	if _back_from >= 0 and Time.get_ticks_msec() - _back_from < lesson_gap * _back_roll * 1000.0:
+	if _just_back():
 		return false
 	# (A first thing received is "now" too, even when its Lesson brings the thing out: Rob,
 	# 0.0.1.19, "those items should have their lesson given ASAP before the player can find
@@ -2542,6 +2577,7 @@ func _queue_page(id: String) -> void:
 
 func advance(dt: float) -> void:
 	_fit_docks()
+	world.hill_aside = clampf((root.size.x - panel.position.x) / root.size.x, 0.0, 0.6) if panel.visible and panel_open != "" else 0.0
 	_place_toasts()
 	if veil.visible:
 		# A tall page shrinks to fit a small window or a large UI scale.
@@ -2593,6 +2629,9 @@ func advance(dt: float) -> void:
 		var want := Vector2(clampf(p.x - bark.size.x * 0.8, 12.0, maxf(12.0, room.x)), clampf(p.y - bark.size.y - 12.0, 12.0, maxf(12.0, room.y)))
 		bark.position = want if sill != null and sill.on else _clear_spot(want, bark.size)
 		bark.modulate.a = clampf(bark_t * 2.0, 0.0, 1.0)
+		# Her chat card and her bubble never lie over each other: the bubble waits behind it.
+		if is_instance_valid(bink_chat) and bink_chat.visible:
+			bark.modulate.a = 0.0
 		bark.visible = bark_t > 0.0 and not lesson.visible
 	var goal := root.size.x - panel.size.x - 20.0 if panel_open != "" else root.size.x + 30.0
 	panel.position.x = lerpf(panel.position.x, goal, 1.0 - exp(-dt * 12.0))
@@ -2849,7 +2888,7 @@ const MEDAL_LESSON := {"almanac": "almanac", "board": "board", "movement": "jewe
 
 ## The Lesson that introduces a thing on the screen that is not a menu. It stays out of sight
 ## until Bink has told of it, like the menus above (Rob, 0.0.1.17: still not quite in step).
-const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach"}
+const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach", "pond": "pond", "saplines": "saplines", "koi": "koi"}
 
 
 ## Has Bink told of this thing yet (or is she telling of it now)? Always yes with Lessons skipped.
