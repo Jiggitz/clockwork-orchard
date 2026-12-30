@@ -1461,7 +1461,7 @@ func _check_lessons() -> void:
 				if not offered:
 					_offer = ""
 					start_talk(_queue.pop_at(cand))
-	elif story_done() and not sim.s.demo_end and not lesson.visible and not veil.visible and _pages_waiting == 0:
+	elif not Game.full() and story_done() and not sim.s.demo_end and not lesson.visible and not veil.visible and _pages_waiting == 0:
 		show_demo_end()
 	offering = offered and not in_menu and not lesson.visible and world.bink.is_home()
 	if offering and Time.get_ticks_msec() - _offer_said > OFFER_AGAIN * 1000.0:
@@ -1748,7 +1748,7 @@ func needs_bink(l: Dictionary) -> bool:
 ## Everything written so far has been told: Marrow's brass bees and the Night Visitor, whose
 ## frost-written page is the last word. The two can come in either order.
 func story_done() -> bool:
-	return Game.DEMO and sim.hands.h.visitor_done and sim.hands.visitor.is_empty() and sim.hands.cfg.visitor_page in sim.s.pages and "marrow3" in sim.s.lessons and "tp1" in sim.s.lessons
+	return sim.hands.h.visitor_done and sim.hands.visitor.is_empty() and sim.hands.cfg.visitor_page in sim.s.pages and "marrow3" in sim.s.lessons and "tp1" in sim.s.lessons
 
 
 ## Rob's thank-you at the end of the demo's story. Shown once per orchard; play goes on.
@@ -1767,6 +1767,30 @@ func show_demo_end() -> void:
 		t.add_child(para(line.replace("%s", Game.BUILD.replace(" ", "\u00a0")), 390, 18, CREAM))
 	v.add_child(button(d.button, close_modal))
 	Game.sfx.tune([12, 16, 19, 24, 28], 0.12, 0.35)
+
+
+## The full game's "the story continues in the next update" message, in place of the demo's
+## thank-you. Words: text "later_end" (title, text lines, button). Shown once for each
+## update number, however often it is asked for; play goes on.
+func show_later_end() -> bool:
+	var v := String(ProjectSettings.get_setting("application/config/version", "0"))
+	if not Game.full() or not txt.has("later_end") or String(sim.s.get("later_end", "")) == v:
+		return false
+	sim.s.later_end = v
+	var d: Dictionary = txt.later_end
+	var box := _open_modal(d.title, 560)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 20)
+	box.add_child(h)
+	h.add_child(_portrait("bink", 150, String(d.get("mood", "happy"))))
+	var t := VBoxContainer.new()
+	t.add_theme_constant_override("separation", 12)
+	h.add_child(t)
+	for line: String in d.text:
+		t.add_child(para(line.replace("%s", Game.BUILD.replace(" ", "\u00a0")), 390, 18, CREAM))
+	box.add_child(button(d.button, close_modal))
+	Game.sfx.tune([12, 16, 19, 24, 28], 0.12, 0.35)
+	return true
 
 
 func start_talk(l: Dictionary, then := Callable(), replay := false) -> void:
@@ -1890,7 +1914,9 @@ func _reply(r: Dictionary) -> void:
 	Game.sfx.note(12, 0.2)
 	# Kept at once, so leaving mid-conversation never loses or repeats an answer.
 	sim.s.lessons.append(_talk.id)
-	sim.answer(_talk.id, r)
+	if _talk.has("tp"):
+		Game.snap(int(_talk.tp))   # the orchard as it stood before this choice
+	sim.answer(_talk.id, r, _talk)
 	if r.has("lessons"):
 		sim.begin_lessons(r.lessons)
 	_lines = r.get("answer", []).filter(sim.fits) + _talk.get("after", []).filter(sim.fits)

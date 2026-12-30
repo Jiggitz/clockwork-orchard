@@ -1,5 +1,6 @@
 {
-  "_note": "Act II words, merged over text.json in the full game only (docs/act2-interfaces.md).",
+  "_note": "Act II words, laid over text.json by the full game only (scripts/data.gd). The demo's export leaves this folder out. A list whose items have an 'id' (lessons) merges by id. Contract: docs/act2-interfaces.md.",
+  "yield": { "water": "Water" },
   "second_shelf": "The second shelf has opened. Its traits cost more Grafts and give more back.",
   "root_frost": {
     "rise": "Frost is climbing from the roots! Click the foot of the Trunk to pour %s on it.",

@@ -30,8 +30,8 @@ func _new(state := {}):
 
 
 func _initialize() -> void:
-	bal = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
-	text = JSON.parse_string(FileAccess.get_file_as_string("res://data/text.json"))
+	bal = Data.balance()
+	text = Data.text()
 	var cfg: Dictionary = bal.pace
 	var ids: Array = cfg.points.map(func(d: Dictionary) -> String: return d.id)
 	var talks: Array = text.lessons.map(func(l: Dictionary) -> String: return l.id)

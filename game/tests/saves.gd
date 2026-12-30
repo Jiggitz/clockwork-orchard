@@ -16,8 +16,8 @@ func check(what: String, ok: bool) -> void:
 
 func _initialize() -> void:
 	SimScript = load("res://scripts/sim.gd")
-	bal = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
-	text = JSON.parse_string(FileAccess.get_file_as_string("res://data/text.json"))
+	bal = Data.balance()
+	text = Data.text()
 	_old_saves()
 	_away_kept()
 	var busy = _busy_orchard()

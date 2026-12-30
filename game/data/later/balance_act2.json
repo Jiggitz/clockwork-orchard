@@ -1,5 +1,21 @@
 {
-  "_note": "Act II numbers, merged over balance.json in the full game only (docs/act2-interfaces.md).",
+  "_note": "Act II numbers, laid over balance.json by the full game only (scripts/data.gd). The demo's export leaves this folder out. Contract: docs/act2-interfaces.md. The Willow's costs, bases, growth and Prune are Game Pacing's, sized against hours 6 to 8 (about 100,000 to 150,000 Gears and 3,000 Oil a second at hour 6): a first Prune (a branch at Ring 12: the Bole alone is about 149 million Gears, and with the Withes at Ring 8 about 308 million, some 40 minutes of the orchard's Gears) fits before scene 2.2.",
+  "trees": {
+    "_note": "Other kinds of tree (scripts/trees.gd). A kind's branches read like balance.json 'branches'. 'job' and 'gift' are played by the script named in Trees.JOBS for job.id and may carry any keys that script wants.",
+    "kinds": [
+      { "id": "willow", "name": "Copper Willow", "act": 2, "plot": 7, "strays": false, "rings_most": 60,
+        "branches": [
+          { "id": "bole",   "name": "Bole",   "makes": "gears", "uses": {},            "base": 6.0,  "cost": { "gears": 2000000 },             "growth": 1.3,  "start": 1 },
+          { "id": "withes", "name": "Withes", "makes": "water", "uses": { "gears": 200 }, "base": 0.5, "cost": { "gears": 6000000, "oil": 60000 }, "growth": 1.33, "start": 0 }
+        ],
+        "job":  { "id": "sluices", "clock": 3600, "band": [0.4, 0.6], "low": 0.4, "sluice_rate": 0.02,
+                  "koi": { "branch": "withes", "every": 45, "stay": 12, "most": 3, "seconds": 60, "least": 50, "craft": 8 } },
+        "gift": { "id": "water_lines", "branch": "withes", "share": 0.5, "sap": 0.25, "wrench_seconds": 60, "wrench_mul": 2 },
+        "prune": { "least_rings": 12, "grafts_per": 0.5 },
+        "look": "willow" }
+    ]
+  },
+  "feed_share": { "water": 0.5 },
   "trait_shelves": [ { "shelf": 2, "act": 2, "need": "planted:willow" } ],
   "traits": [
     { "id": "jeweled_bearings", "shelf": 2, "style": "Industry", "name": "Jeweled Bearings",  "cost": 15, "fx": { "torque": 1.2 },                       "text": "+20% Torque." },
@@ -26,17 +42,6 @@
     ],
     "beats": [
       { "id": "twins", "act": 2, "talks": ["twins"], "must": ["willow_planted", "pond_heard"], "should": ["willow_prune", "water_sent", "wrench_used"] }
-    ]
-  },
-  "trees": {
-    "_note": "Game Pacing's numbers for the Copper Willow, sized against hours 6 to 8 (about 100,000 to 150,000 Gears a second and 3,000 Oil a second at hour 6). The Bole reaches about Ring 15 and the Withes about Ring 8 by hour 8, and a first Prune (20 Rings in all) fits before scene 2.2.",
-    "kinds": [
-      { "id": "willow",
-        "branches": [
-          { "id": "bole",   "makes": "gears", "uses": {}, "base": 6.0, "cost": { "gears": 2000000 }, "growth": 1.3, "start": 1 },
-          { "id": "withes", "makes": "water", "uses": { "gears": 200 }, "base": 0.5, "cost": { "gears": 6000000, "oil": 60000 }, "growth": 1.33, "start": 0 }
-        ],
-        "prune": { "least_rings": 20, "grafts_per": 0.5 } }
     ]
   },
   "hands": {
