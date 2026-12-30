@@ -2330,7 +2330,7 @@ func scramble() -> void:
 		for k: String in Settings.DEFAULTS[t]:
 			var id := t + "." + k
 			var v: Variant = Settings.DEFAULTS[t][k]
-			if id == "video.monitor" or id == "graphics.custom":
+			if id == "video.monitor" or id == "graphics.custom" or id == "audio.act_reached":   # kept by the game, not set by the Keeper
 				continue
 			if Settings.CHOICES.has(id):
 				v = Settings.CHOICES[id].filter(func(o: Array) -> bool: return o[1] != v)[-1 if id == "graphics.preset" else 0][1]
@@ -2349,7 +2349,7 @@ func check_scrambled(when: String) -> void:
 	var same: Array = []
 	for t: String in Settings.TABS:
 		for k: String in Settings.DEFAULTS[t]:
-			if o[t][k] == Settings.DEFAULTS[t][k] and k != "monitor":
+			if o[t][k] == Settings.DEFAULTS[t][k] and not k in ["monitor", "act_reached"]:
 				same.append(t + "." + k)
 	check("%s: every setting keeps its change %s" % [when, same], same.is_empty())
 	var ok := true
