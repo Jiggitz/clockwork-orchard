@@ -14,7 +14,7 @@ THE INTRO: BEFORE YOU CAME, AND THE LAST NIGHT
 (shot 2, the square at dusk, caption) Every summer there was long and golden, and nobody asked how.
 (shot 3, the tower clock moves once and stops; swallows hang still, caption) Then one night, every clock in the valley stopped on the same minute.
 (shot 4, the gray closes in from the hills and the lamps go out, caption) The gray came that night. It was not snow, and it did not melt.
-(shot 5, people climb the pass road with lanterns, caption) Most people felt it in their boots, and they walked out over the hills.
+(shot 5, people climb the pass road with lanterns, caption) Most people could feel it in their bones, and they walked out over the hills.
 (shot 6, one lamp in the glasshouse, then the little tree; green opens round the hill, caption) One woman did not run. She built a tree that could hold the gray back.
 (shot 7, Ottilie at her bench, Bink watching, frost climbing the glass, caption) On her last night in the glasshouse, she wrote a note to her apprentice.
 (shot 8, the frost makes a long print with three toes. Something tall crosses behind the glass. Ottilie does not look up. Bink does.)

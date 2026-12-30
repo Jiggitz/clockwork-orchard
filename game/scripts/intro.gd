@@ -642,6 +642,8 @@ func _begin(i: int) -> void:
 	for sm: Array in world.town._smokes:
 		(sm[0] as GPUParticles3D).visible = i < 4
 		(sm[0] as GPUParticles3D).transparency = 0.0
+	_ottilie.grip_l = 0.0
+	_ottilie.grip_r = 0.0
 	call("_begin_" + SHOTS[i][0])
 	_step(0.0)
 
@@ -1123,6 +1125,8 @@ func _step_note(t: float, k: float, dt: float) -> void:
 	_ottilie.look = 0.0
 	_ottilie.hand_r = _bench * (PAGE + _write(t) + Vector3(0.02, 0.05, 0.10))
 	_ottilie.hand_l = _d(PAGE.x - 0.28, PAGE.y + 0.05, PAGE.z + 0.18)
+	_ottilie.grip_r = 0.6
+	_ottilie.grip_l = 0.25
 	_ottilie.pose()
 	_live_cat(dt, _d(PAGE.x, 1.7, PAGE.z))
 	_night_look(lerpf(0.05, 0.85, smoothstep(0.05, 1.0, k)))
@@ -1189,6 +1193,8 @@ func _step_writing(t: float) -> void:
 	_ottilie.look = 0.0
 	_ottilie.hand_r = _bench * (PAGE + _write(t + 8.0) + Vector3(0.02, 0.05, 0.10))
 	_ottilie.hand_l = _d(PAGE.x - 0.28, PAGE.y + 0.05, PAGE.z + 0.18)
+	_ottilie.grip_r = 0.6
+	_ottilie.grip_l = 0.25
 	_ottilie.pose()
 
 
@@ -1240,10 +1246,21 @@ func _step_secret(t: float, k: float, dt: float) -> void:
 	_ottilie.lean = 0.26 + 0.26 * go * (1.0 - back)
 	_ottilie.bow = 0.3 - 0.2 * go * (1.0 - back)
 	_ottilie.look = -0.35 * go
+	# Her hand closes on it as she takes it up, and opens again once it is behind the gears.
+	var held_k := smoothstep(TEAR + 0.2, TEAR + 0.7, t) * (1.0 - smoothstep(0.75, 1.0, tuck))
+	_ottilie.grip_r = 0.62 + 0.18 * smoothstep(TEAR - 0.1, TEAR + 0.6, t) * (1.0 - smoothstep(0.8, 1.0, tuck))
+	_ottilie.grip_l = 0.25
 	_ottilie.pose()
-	# While she carries it, it is where her fingers are.
-	var held_k := smoothstep(TEAR + 0.2, TEAR + 0.7, t) * (1.0 - smoothstep(0.45, 0.95, tuck))
-	_strip.global_position = p.lerp(_ottilie.fingers("r") + (p - arm).normalized() * 0.05 + _bench.basis.z * 0.03, held_k)
+	# While she carries it, it is between her thumb and her forefinger, held by its near end.
+	var thumb := _ottilie.tip("r", 4)
+	var fore := _ottilie.tip("r", 0)
+	var pinch := thumb.lerp(fore, 0.5)
+	var out := (pinch - arm).normalized()            # on along the line of her arm, toward where it is going
+	var nrm: Vector3 = world.intro_at - pinch       # its face is toward the picture, so that the holes can be seen
+	nrm = (nrm - out * nrm.dot(out)).normalized()
+	var in_hand := Basis(out, nrm, out.cross(nrm)).orthonormalized().get_rotation_quaternion()
+	var size := Vector3(small, 1.0, lerpf(1.0, 0.7, go))
+	_strip.global_transform = Transform3D(Basis(flat.slerp(up, go).slerp(in_hand, held_k)).scaled(size), p.lerp(pinch + out * (0.21 * small - 0.035), held_k))
 	# The picture follows the strip from the note to the collar.
 	var pan := smoothstep(TEAR, TUCK - 0.9, t)
 	world.intro_fov = lerpf(36.0, 30.0, pan)
@@ -1298,6 +1315,8 @@ func _step_hatch(t: float, k: float, dt: float) -> void:
 	_ottilie.hand_l = free.lerp(ring, reach)
 	var held := _ottilie.position + Vector3(0.46, 0.66 * OttilieBody.TALL + 0.03 * sin(rung * TAU + 1.0), 0.22)
 	_ottilie.hand_r = held
+	_ottilie.grip_r = 0.85         # the lantern's ring
+	_ottilie.grip_l = 0.75 * (1.0 - reach * 0.4)
 	_ottilie.pose()
 	_ottilie.visible = down < OttilieBody.TALL + 0.4
 	lid.rotation.x = -1.95 * (1.0 - shut * shut)
