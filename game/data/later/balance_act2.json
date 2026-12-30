@@ -40,6 +40,9 @@
         "id": "roots",
         "lessons": [
           "roots"
+        ],
+        "after": [
+          "saplines"
         ]
       }
     ],
