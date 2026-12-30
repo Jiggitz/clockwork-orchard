@@ -57,6 +57,7 @@ func _movie() -> void:
 	var px: PackedStringArray = str(Game.args.get("size", "1280x720")).split("x")
 	get_window().mode = Window.MODE_WINDOWED
 	get_window().size = Vector2i(int(px[0]), int(px[1]))
+	get_viewport().disable_3d = Game.args.has("soundonly")     # quick: the pictures can then be made in parts
 	for i in 3:
 		await get_tree().process_frame
 	var ids: Array = Intro.SHOTS.map(func(s: Array) -> String: return s[0])
