@@ -37,7 +37,7 @@
   "later_end": {
     "id": "0.1.2.01",
     "talk": "cart_on_path",
-    "when": ["planted:willow>=1", "lesson:page_luck"],
+    "when": ["planted:willow>=1", "lesson:page_luck", "lesson:pond"],
     "title": "To be continued",
     "text": ["Thunder over the hills, and a handcart on the path.", "The story continues in the next update.", "Until then, the orchard is yours. Keep it growing."],
     "button": "Keep playing"
