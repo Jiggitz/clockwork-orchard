@@ -1543,4 +1543,4 @@ func advance(dt: float, close: bool) -> void:
 				if c is OmniLight3D:
 					_lamp_lights.append(c)
 		for o: OmniLight3D in _lamp_lights:
-			o.light_energy = 2.2 * _lamp if alive else 0.0
+			o.light_energy = 2.2 * _lamp if alive or world.intro and Vector2(o.global_position.x, o.global_position.z).length() < _thaw else 0.0
