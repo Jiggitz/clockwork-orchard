@@ -7,6 +7,9 @@
         "id": "willow",
         "lessons": [
           "willow"
+        ],
+        "after": [
+          "heartseed_ripe"
         ]
       },
       {
