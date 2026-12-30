@@ -1299,6 +1299,9 @@ func stat_of(k: String) -> float:
 		return trees.stat(k)
 	if k.begins_with("tp:"):
 		return 1.0 if tale.tp_done(int(k.trim_prefix("tp:"))) else 0.0
+	if k.begins_with("offer_shelf:"):   # a Prune's offer holds a trait from this shelf or a later one
+		var shelf := int(k.trim_prefix("offer_shelf:"))
+		return 1.0 if s.offer.any(func(id: String) -> bool: return int(trait_by(id).get("shelf", 1)) >= shelf) else 0.0
 	match k:
 		"afford_oil": return 1.0 if oiled_left() <= 0.0 and can_pay({"oil": oiling_cost()}) else 0.0
 		"afford_schematic":

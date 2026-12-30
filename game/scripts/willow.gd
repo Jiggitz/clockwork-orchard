@@ -28,7 +28,8 @@ func fresh() -> Dictionary:
 		"band_seconds": 0.0, "made": 0.0,   # seconds held in the green band, in play
 		"lines": false,        # are the sap lines carrying Water uphill
 		"lines_set": 0,        # times the lines have been opened or shut
-		"rain_seen": 0,        # 1 once it has rained on the planted Willow (what brings the koi's Lesson due)
+		"raining": 0,          # 1 while it rains on the planted Willow (what brings the koi's Lesson due)
+		"rain_seen": 0,        # 1 once it has rained on the planted Willow
 		"sent": 0.0,           # Water sent up the lines so far
 		"wrench": 0.0,         # seconds the Pipe Wrench's tightening still holds
 		"wrenched": 0,         # times the Pipe Wrench has been used
@@ -266,6 +267,9 @@ func tick(dt: float) -> void:
 		_move(dt)
 	if String(sim.skies.k.sky) == "rain":
 		s.rain_seen = 1
+	# Is it raining on the pond now? A state that comes round again, for the koi's Lesson:
+	# Bink tells of them while one can be seen.
+	s.raining = 1 if String(sim.skies.k.sky) == "rain" else 0
 	if in_band():
 		s.band_seconds = float(s.band_seconds) + dt
 	# All the Water this tree has made, for the Lesson that waits on it (a count that stays).

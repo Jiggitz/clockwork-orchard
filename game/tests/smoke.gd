@@ -162,7 +162,15 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"valley":
 			await check_valley(sim, world, hud)
 		"willow":
-			await check_willow(sim, world, hud)
+			# Two checks share this name: with --from_act2, the Copper Willow's page and Lessons
+			# in the running game; without it, the Willow's look.
+			if Game.args.has("from_act2"):
+				await load("res://tests/willow_page.gd").new().run(self, sim, hud)
+			else:
+				await check_willow(sim, world, hud)
+		"willowlessons":
+			# Bink's Lessons for the Willow as they come by themselves (run with --from_act2).
+			await load("res://tests/willow_page.gd").new().run_queue(self, sim, hud)
 		"wayside":
 			check_wayside_rules()
 		"pinboard":
@@ -178,9 +186,6 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"strays":
 			check_strays_rules()
 			await check_strays_page(sim, hud)
-		"willow":
-			# The Copper Willow's page and Lessons (run with --from_act2).
-			await load("res://tests/willow_page.gd").new().run(self, sim, hud)
 		"planting":
 			check_planting_rules()
 			await check_planting(sim, world, hud)

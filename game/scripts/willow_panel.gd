@@ -75,7 +75,8 @@ static func _prune(hud: Hud, w: Dictionary, st: Dictionary) -> void:
 
 static func _pond(hud: Hud, w: Dictionary, pond: Willow) -> void:
 	hud.panel_body.add_child(hud.label(w.pond_head, 19, Hud.TEAL, true))
-	if not pond.pond_open():
+	# (Nothing of the pond can be used before Bink has told of it: Hud.told_of.)
+	if not pond.pond_open() or not hud.told_of("pond"):
 		hud.panel_body.add_child(hud.para(w.pond_shut, 420, 15))
 		return
 	hud.panel_body.add_child(hud.para(w.pond, 420, 15))
@@ -105,7 +106,7 @@ static func _pond(hud: Hud, w: Dictionary, pond: Willow) -> void:
 
 
 static func _lines(hud: Hud, w: Dictionary, pond: Willow) -> void:
-	if not pond.lines_ready():
+	if not pond.lines_ready() or not hud.told_of("saplines"):
 		return
 	hud.panel_body.add_child(hud.label(w.lines_head, 19, Hud.TEAL, true))
 	var b := hud.button(w.stop if pond.lines_on() else w.run, func() -> void:
@@ -125,7 +126,7 @@ static func _lines(hud: Hud, w: Dictionary, pond: Willow) -> void:
 
 
 static func _koi(hud: Hud, w: Dictionary, pond: Willow) -> void:
-	if not pond.koi_open():
+	if not pond.koi_open() or not hud.told_of("koi"):
 		return
 	hud.panel_body.add_child(hud.label(w.koi_head, 19, Hud.TEAL, true))
 	var fish: Array = pond.koi()
