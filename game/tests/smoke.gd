@@ -2571,6 +2571,10 @@ func _run() -> void:
 		await check_updates()
 		done()
 		return
+	if Game.args.get("only", "") == "settings":
+		await check_settings()
+		done()
+		return
 	if Game.args.get("only", "") == "report":
 		await check_report()
 		done()
