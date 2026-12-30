@@ -12,7 +12,7 @@
   "skies": {
     "_note": "Player Progression: the Pipe Wrench, a Pocket Tool that comes with the sap lines (Willow.wrench), and with it the third slot.",
     "tools": [
-      { "id": "wrench", "name": "Pipe Wrench", "text": "Tighten every joint on the sap lines: they carry twice the help to every tree's Sap for 60 seconds. Then it rests for 5 minutes.", "cool": 300, "need": "saplines" }
+      { "id": "wrench", "name": "Pipe Wrench", "text": "Tighten every joint on the sap lines: for 60 seconds they help every tree's Sap twice as much. Then the Wrench rests for 5 minutes.", "cool": 300, "need": "saplines" }
     ]
   },
   "trees": {

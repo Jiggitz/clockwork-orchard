@@ -40,7 +40,7 @@
     "lines": "Copper pipes carry half of the Willow's Water uphill, and every tree's Sap comes faster for it. The better the pond is kept, the more they help.",
     "lines_on": "The lines are running: Sap comes %d%% faster. Water sent uphill so far: %s.",
     "lines_off": "The lines are shut. All the Water stays in the store.",
-    "lines_wrench": "The Pipe Wrench's tightening holds for %s more.",
+    "lines_wrench": "The joints stay tight for %s more.",
     "run": "Open the lines",
     "stop": "Shut the lines",
     "koi_head": "Koi in the pond",
@@ -121,13 +121,13 @@
         },
         {
           "mood": "neutral",
-          "text": "The Head Sluice lets water in, and the Tail Sluice lets it out. Give the Head Sluice a turn and watch the level climb.",
+          "text": "The Head Sluice lets water in, and the Tail Sluice lets it out. Open the Head Sluice and watch the level climb.",
           "do": [
             {
               "at": "in:hillside:sluice_head",
               "stat": "tree:willow:gates_set",
               "more": 1,
-              "hint": "Turn the Head Sluice"
+              "hint": "Open the Head Sluice"
             }
           ]
         },
@@ -154,14 +154,14 @@
       "brief": [
         {
           "mood": "happy",
-          "text": "The sap lines are ready on the Hillside page, {name}. Open them and every tree's Sap comes faster. There is a Pipe Wrench with your Pocket Tools too, and a third slot to carry it in.",
+          "text": "The sap lines are ready on the Hillside page, {name}. Open them and every tree's Sap comes faster. There's a Pipe Wrench with your Pocket Tools too, and a third slot to carry it in.",
           "look": "medal:hillside"
         }
       ],
       "lines": [
         {
           "mood": "happy",
-          "text": "I found Ottilie's copper pipes under the potting bench, {name}, and I've run them up the hill. They are the sap lines. Open the Hillside and I'll show you.",
+          "text": "I found Ottilie's copper pipes under the potting bench, {name}, and I've run them up the hill. They're the sap lines. Open the Hillside and I'll show you.",
           "do": [
             {
               "at": "medal:hillside",
@@ -184,7 +184,7 @@
         },
         {
           "mood": "happy",
-          "text": "There was a Pipe Wrench with the pipes, and I've sewn a third pocket into your coat for it. Give the joints a turn and the lines carry twice the help for a minute.",
+          "text": "There was a Pipe Wrench with the pipes, and I've sewn a third pocket into your coat for it, so you have a third slot for your Pocket Tools. Give the joints a turn and the lines help twice as much for a minute.",
           "look": "tool:wrench"
         }
       ]
