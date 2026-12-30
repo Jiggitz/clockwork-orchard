@@ -897,7 +897,9 @@ func _panel_prune() -> void:
 		panel_body.add_child(g)
 		_live.append(func() -> void: g.text = "%d Graft%s to spend" % [sim.s.grafts, "" if sim.s.grafts == 1 else "s"])
 		if sim.s.offer.any(func(id: String) -> bool: return int(sim.trait_by(id).get("shelf", 1)) > 1):
-			panel_body.add_child(para(String(txt.second_shelf), 420, 15, SOFT))
+			var note := para(String(txt.second_shelf), 420, 15, SOFT)
+			panel_body.add_child(note)
+			targets["shelf2"] = note
 		for id: String in sim.s.offer:
 			var t := sim.trait_by(id)
 			var b := button("%d Grafts" % sim.trait_cost(t), func() -> void: sim.take_trait(id))
@@ -2886,7 +2888,7 @@ const MEDAL_LESSON := {"almanac": "almanac", "board": "board", "movement": "jewe
 
 ## The Lesson that introduces a thing on the screen that is not a menu. It stays out of sight
 ## until Bink has told of it, like the menus above (Rob, 0.0.1.17: still not quite in step).
-const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach"}
+const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach", "pond": "pond", "saplines": "saplines", "koi": "koi"}
 
 
 ## Has Bink told of this thing yet (or is she telling of it now)? Always yes with Lessons skipped.

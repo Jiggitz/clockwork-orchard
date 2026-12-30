@@ -19,9 +19,17 @@ Each step is an entry in `pace.unlocks`, so it opens only when Bink has told of 
 | `willow` | the Heartseed is planted | growing the Willow's Rings, its Prune |
 | `pond` | the Withes have their first Ring | the two sluices; until then the water stands still in the band |
 | `saplines` | the Willow has made 200 Water | the sap lines, the Pipe Wrench and the third pocket |
-| `koi` | rain has fallen on the pond | koi rising in rain |
+| `koi` | it is raining on the pond (`tree:willow:raining`, so Bink tells of them while one can be seen) | koi rising in rain |
 
 Planting itself asks `pace.may_open("willow")` as well as the ripe Heartseed.
+
+Under Rob's Lesson rules (Game Density, 0.1.2.01): `willow`, `koi`, `shelf2` (the second shelf
+of Graft traits, told when a Prune first offers from it) and `roots` are events, told at once
+even over an open menu; `pond` and `saplines` are passive, so Bink offers them and never begins
+them in a menu. Between an unlock's turn and its Lesson, the page keeps the thing back
+(`Hud.told_of`: the sluices, the sap lines, the koi row, and the Pipe Wrench in the tool bar).
+The page "Luck" is talked over before the Willow's Lesson (`"first": "page_luck"`).
+Test: `-- --test --from_orchard --from_act2 --only=willowlessons` plays them as they come.
 
 ## The pond
 
