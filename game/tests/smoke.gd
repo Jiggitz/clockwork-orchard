@@ -4561,7 +4561,7 @@ func check_bink_hints(sim: Sim, hud: Hud) -> void:
 	for id: String in lines:
 		for l: String in lines[id]:
 			for m in blanks.search_all(l):
-				if not m.get_string(1) in ["n", "pct", "chime", "branch", "part", "who", "favor", "ask"]:
+				if not m.get_string(1) in ["n", "pct", "chime", "branch", "part", "who", "favor", "ask", "thing"]:
 					odd.append(id)
 	check("every blank in her pointers is one the game fills (%s)" % ", ".join(odd), odd.is_empty())
 	sim.s.jewels = 2
@@ -5271,7 +5271,8 @@ func check_act2_balance() -> void:
 	check("and it climbs as soon as she is free, in the same winter", not w.hands.roots.is_empty() and int(w.hands.h.roots_seen) == 1)
 	# Rain is owed to a new pond, so the koi are not left to luck.
 	var owed: Array = bal.skies.get("owed", [])
-	check("the first rain on the Willow's pond is owed (skies.owed)", owed.size() == 1 and owed[0].sky == "rain" and owed[0].when == "tree:willow:rings:withes" and owed[0].until == "tree:willow:rain_seen")
+	check("the first rain on the Willow's pond is owed (skies.owed)", owed.size() == 2 and owed[0].sky == "rain" and owed[0].when == "tree:willow:rings:withes" and owed[0].until == "tree:willow:rain_seen")
+	check("and so is the story's storm, while its pages wait on one", owed.size() == 2 and owed[1].sky == "storm" and owed[1].when == "story_storm_owed" and owed[1].until == "story_storms_done")
 	# Scene 2.2 waits for the Willow: two things it must have, three it should.
 	var tw: Dictionary = a.pace.beat("twins")
 	var names: Array = bal.pace.points.map(func(d: Dictionary) -> String: return d.id)
