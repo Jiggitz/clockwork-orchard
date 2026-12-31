@@ -368,6 +368,13 @@
       { "id": "smoker",        "price": 90, "kind": "trinket", "rare": true }
     ],
     "cart_size": 4,
+    "standing": [
+      { "_note": "Standing Orders (0.1.2.02): lasting things bought with Pennies at the Honey Cart, kept through every reset. Sized to the Pennies a busy keeper holds with nothing dear to buy: about 1,600 at hour 2, 3,600 at hour 4, 4,700 at hour 8. All ten ranks cost 6,500. 'cart' adds places on the Honey Cart; 'fx' is multiplied in once for each rank.",
+        "id": "long_cart",    "name": "A Longer Cart",    "prices": [150, 600],       "cart": 1,                 "text": "Marrow hitches a second board to the cart: one more thing on it every season." },
+      { "id": "beeswax",      "name": "Beeswax Polish",   "prices": [300, 800, 1500], "fx": { "tend": 1.03 },    "text": "A tin for the mainspring with every delivery: winding pays 3% more." },
+      { "id": "candles",      "name": "Beeswax Candles",  "prices": [450, 1000],      "fx": { "evening": 1.05 }, "text": "Candles for the glasshouse lanterns: evenings last 5% longer." },
+      { "id": "hearth_coals", "name": "Hearth Coals",     "prices": [500, 1200],      "fx": { "warmth": 1.03 },  "text": "A scuttle of coals with every delivery: the tree gives off 3% more Warmth." }
+    ],
     "errands": [
       { "id": "market", "name": "To the market",       "hours": 0.1667, "text": "Pennies and the town's news.", "pennies": [10, 20], "demand": true },
       { "id": "river",  "name": "Along the river",     "hours": 1,      "text": "A Tonic, Pennies, and whatever washes up.", "pennies": [15, 30], "item": ["sap_tonic", "oil_tonic", "blossom_tonic"] },

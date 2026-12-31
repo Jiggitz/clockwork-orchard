@@ -259,6 +259,8 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			check_pinboard_rules()
 		"act2story":
 			await check_act2_story(sim, hud)
+		"standing":
+			check_standing_orders()
 		"winter":
 			check_winter_rules()
 			await check_winter_clock(sim, hud)
@@ -292,7 +294,7 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"act2":
 			check_act2_balance()
 		_:
-			check("--only knows the part '%s' (away, orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, planting, sill, pacing, updates, report, sync, rings, act2, act2story, willow, willowlessons, music, settings, cheats, pondview)" % part, false)
+			check("--only knows the part '%s' (away, orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, planting, sill, pacing, updates, report, sync, rings, act2, act2story, willow, willowlessons, music, settings, cheats, pondview, standing)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -3739,6 +3741,43 @@ func check_act2_story(sim: Sim, hud: Hud) -> void:
 	hud.lesson.visible = false
 	check("the closing message is shown once", hud.show_later_end() and find_text(hud.veil, "The story continues in the next update.") and not hud.show_later_end())
 	hud.close_modal()
+
+
+## Standing Orders (0.1.2.02): lasting things for Pennies at the Honey Cart, so a purse has
+## somewhere to go. Rules on an orchard of their own.
+func check_standing_orders() -> void:
+	var a := Sim.new(Game.balance, {})
+	a.sign_ledger("Tester", "Other", "they", "true_seasons")
+	var tw := a.town
+	var all: Array = tw.standing()
+	var total := 0
+	var rising := true
+	for d: Dictionary in all:
+		for i in d.prices.size():
+			total += int(d.prices[i])
+			rising = rising and (i == 0 or int(d.prices[i]) > int(d.prices[i - 1]))
+	check("Marrow takes four Standing Orders, each rank dearer than the last, %d Pennies for all of them" % total, all.size() == 4 and rising and total >= 5000 and total <= 8000)
+	tw.t.pennies = 10000
+	check("none can be bought before the Honey Cart opens", not tw.can_stand("beeswax") and not tw.buy_standing("beeswax") and tw.standing_ready() == "")
+	a.s.favors.append(String(a.bal.favors[0].id))
+	tw.t.pennies = 200
+	check("with a small purse only the cheapest is in reach", tw.standing_ready() == "long_cart" and not tw.can_stand("beeswax"))
+	var size := tw.cart_size()
+	check("A Longer Cart adds a place on the Honey Cart", tw.buy_standing("long_cart") and tw.cart_size() == size + 1 and int(tw.t.pennies) == 50 and tw.standing_rank("long_cart") == 1)
+	tw.t.pennies = 10000
+	var tend := a.stat("tend")
+	check("Beeswax Polish makes winding pay 3% more", tw.buy_standing("beeswax") and is_equal_approx(a.stat("tend"), tend * 1.03) and int(tw.t.pennies) == 9700)
+	check("a second rank costs more and stacks", tw.standing_price("beeswax") == 800 and tw.buy_standing("beeswax") and is_equal_approx(a.stat("tend"), tend * 1.03 * 1.03))
+	check("and the last rank ends it", tw.buy_standing("beeswax") and tw.standing_price("beeswax") == -1 and not tw.buy_standing("beeswax"))
+	# Kept through a save and a Prune: they live with the Pennies.
+	var b := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(a.s)))
+	check("Standing Orders are kept in the save, with what they do", b.town.standing_rank("beeswax") == 3 and b.town.cart_size() == size + 1 and is_equal_approx(b.stat("tend") / tend, pow(1.03, 3)))
+	b.town.t.pennies = 0
+	check("with an empty purse Bink has nothing to point at", b.town.standing_ready() == "" and not BinkHints.due(b).any(func(h: Dictionary) -> bool: return h.id == "standing"))
+	b.town.t.pennies = 500
+	b.s.lessons.append("cart")
+	check("with enough for one she names it", BinkHints.due(b).any(func(h: Dictionary) -> bool: return h.id == "standing" and String(h.with.thing) == "Beeswax Candles"))
+	check("and she has the words for it", Game.text.bink_hints.has("standing"))
 
 
 func world_hill(hud: Hud) -> bool:
