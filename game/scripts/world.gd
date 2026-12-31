@@ -1768,7 +1768,7 @@ func _advance_cam(dt: float) -> void:
 		if _roof_k <= 0.0:
 			_roof_fov = cam.fov
 		_roof_at = look_at_it
-		_roof_wide = 3.4 if roof_look != Vector3.ZERO else 1.75
+		_roof_wide = 3.4 if roof_look != Vector3.ZERO else 2.05
 	_roof_k = move_toward(_roof_k, 1.0 if look_at_it != Vector3.ZERO else 0.0, dt / 0.9)
 	if _roof_k > 0.0:
 		var rk := smoothstep(0.0, 1.0, _roof_k)

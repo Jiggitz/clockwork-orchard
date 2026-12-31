@@ -36,7 +36,10 @@ func _ready() -> void:
 		"forks":
 			await _forks(world, sim)
 		"twins":
-			await _twins(main, world, sim)
+			if str(Game.args.get("scene", "")) == "real":
+				await _twins_real(main, world, sim)
+			else:
+				await _twins(main, world, sim)
 	get_tree().quit()
 
 
@@ -69,6 +72,88 @@ func _forks(world: World, sim: Sim) -> void:
 					await get_tree().process_frame
 				await _shot("forks-%s-%s-%d" % [b, v[0], i])
 				RenderingServer.render_loop_enabled = false
+
+
+## Scenes 2.2 to 2.4 with the real talks: the Hud itself speaks them and drives the stage.
+## --road=vouch|open|alone picks the answer over the crate; one shot per line.
+func _twins_real(main: Node, world: World, sim: Sim) -> void:
+	load("res://tests/act2_start.gd").apply(sim, Game.text, true)
+	var hud = main.hud
+	var st: Dictionary = sim.s.story
+	st.ends = ["0.1.2.01"]
+	world.storm_cart.arrive(false)
+	# The film tool starts with every talk heard, to keep the Hud quiet: these are still to come.
+	for id: String in ["twins", "crate", "page_governor", "page_swallows", "river_ice"]:
+		sim.s.lessons.erase(id)
+	print("at the start: heard %s, hud lesson showing %s" % [["twins", "crate", "page_governor"].filter(func(x: String) -> bool: return x in sim.s.lessons), hud.lesson.visible])
+	for id: String in ["cart_on_path", "marrow"]:
+		if not id in sim.s.lessons:
+			sim.s.lessons.append(id)
+	var stage: TwinsStage = world.twins
+	stage.setup(sim)
+	world.hill_view = not Game.args.has("inside")
+	hud.root.visible = not Game.args.has("nohud")
+	hud.close_modal()
+	var road := "crate_" + str(Game.args.get("road", "open"))
+	var skip: PackedStringArray = str(Game.args.get("skip", "")).split(",")
+	RenderingServer.render_loop_enabled = false
+	await get_tree().create_timer(2.0).timeout
+	for id: String in ["twins", "crate", "page_governor"]:
+		hud._seen[id] = true
+		var l: Dictionary = hud.lesson_by(id)
+		if id == "crate":
+			sim.s.lantern = 0.0
+			sim.s.season_t = sim.dusk_at() + 1.0
+			sim.tick(0.1)
+			sim.s.season_t = 5.0
+			sim.tick(0.1)
+			print("morning: ends %s, crate due %s, marrow shown %s" % [st.ends, sim.stat_of(String(l.stat)), stage.marrow.visible])
+			await get_tree().create_timer(2.5).timeout
+		if id == "page_governor":
+			sim.tick(0.1)
+			if not "crate_opened" in st.ends:
+				print("not opened yet (%s): on to dusk" % road)
+				await _line_shot(stage, "wait-" + road, 2.0)
+				sim.s.season_t = sim.dusk_at() + 1.0
+				sim.tick(0.1)
+			print("opened: ends %s, pages has governor %s, due %s" % [st.ends, "governor" in sim.s.pages, sim.stat_of(String(l.stat))])
+			await get_tree().create_timer(2.5).timeout
+		var quiet := id in skip
+		hud.start_talk(l)
+		var n := 0
+		while hud.lesson.visible and hud._talk.get("id", "") == id and n < 40:
+			if not quiet:
+				await _line_shot(stage, "%s-%s-%02d-%s" % [id, road.trim_prefix("crate_"), n, hud._speaker], float(Game.args.get("step", "3.0")))
+			else:
+				await get_tree().process_frame
+			n += 1
+			hud._next_line()
+			if hud.reply_box.visible:
+				var pick: Dictionary = hud._replies[0]
+				for r: Dictionary in hud._replies:
+					if r.get("flag", "") == road or (id == "twins" and r.get("flag", "") == "twins_bink"):
+						pick = r
+				hud._reply(pick)
+			else:
+				var was: String = hud.lesson_text.text
+				hud._next_line()
+				if hud.reply_box.visible and hud.lesson_text.text == was:
+					continue
+		print("%s heard: %s, answers %s" % [id, id in sim.s.lessons, sim.s.answers])
+		if not quiet:
+			await _line_shot(stage, "%s-%s-after" % [id, road.trim_prefix("crate_")], 3.0)
+
+
+func _line_shot(stage: TwinsStage, name: String, wait: float) -> void:
+	await get_tree().create_timer(wait).timeout
+	# Pages the prepared save turns up would cover the scene; in play they wait for the talk.
+	get_parent().hud.close_modal()
+	RenderingServer.render_loop_enabled = true
+	for j in 4:
+		await get_tree().process_frame
+	await _shot("real-" + name)
+	RenderingServer.render_loop_enabled = false
+	print("%s: bell %s, bram %s, tarp %.2f lid %.2f, marrow %s, look %s" % [name, stage.bell.act, stage.bram.act, stage.cart.tarp, stage.cart.lid, stage.marrow.visible, stage.look != Vector3.ZERO])
 
 
 ## Scenes 2.2 to 2.4 as the stage plays them, driven the way Hud drives it (the talks' words
