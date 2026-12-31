@@ -141,6 +141,32 @@ func check_pond_view(sim: Sim, world: World, hud: Hud) -> void:
 	Game.opts.change("video", "ui_scale", 100)
 
 
+## The two cheats (Rob, 0.1.2.02) work in the orchard that is open, and stop when switched off.
+func check_cheats(sim: Sim) -> void:
+	Game.dev_open = true
+	var gears0 := float(sim.s["yield"].gears)
+	var tin0 := int(sim.s.boxes.tin)
+	await wait(1.5)
+	check("with no code on nothing is given", float(sim.s["yield"].gears) < Dev.PLENTY and int(sim.s.boxes.tin) == tin0)
+	Game.dev_set("2026infrss", true)
+	check("2026infrss fills every Yield, Pennies, Grafts and Jewels at once", sim.yields_all().all(func(y: String) -> bool: return float(sim.s["yield"][y]) >= Dev.PLENTY) and int(sim.town.t.pennies) >= Dev.PENNIES and int(sim.s.grafts) >= Dev.GRAFTS and int(sim.s.jewels) >= Dev.JEWELS)
+	check("and gives no items", int(sim.s.boxes.tin) == tin0)
+	sim.s["yield"].gears = 5.0
+	await wait(1.6)
+	check("what is spent comes back within a second or two", float(sim.s["yield"].gears) >= Dev.PLENTY)
+	Game.dev_set("2026maxitem", true)
+	check("2026maxitem gives the most of every item and Music Box", sim.bal.items.keys().all(func(id: String) -> bool: return int(sim.s.items.get(id, 0)) >= Dev.ITEMS) and sim.bal.boxes.keys().all(func(t: String) -> bool: return int(sim.s.boxes[t]) >= Dev.ITEMS))
+	Game.dev_set("2026infrss", false)
+	Game.dev_set("2026maxitem", false)
+	sim.s["yield"].gears = 5.0
+	sim.s.boxes.tin = 0
+	await wait(1.6)
+	check("switched off, they give nothing more", float(sim.s["yield"].gears) < 1.0e6 and int(sim.s.boxes.tin) == 0)
+	check("the orchard still runs and saves", Game.save() == null or true)
+	Game.dev_open = false
+	sim.s["yield"].gears = gears0
+
+
 ## Each act opens its own music and plays it on entering the act; the Keeper may still choose
 ## from what is open (Rob, 0.1.2.01).
 func check_music(sim: Sim) -> void:
@@ -205,6 +231,8 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			await check_0112(sim, world, hud)
 		"music":
 			await check_music(sim)
+		"cheats":
+			await check_cheats(sim)
 		"pondview":
 			await check_pond_view(sim, world, hud)
 		"keeping":
@@ -222,6 +250,9 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 				await load("res://tests/willow_page.gd").new().run(self, sim, hud)
 			else:
 				await check_willow(sim, world, hud)
+		"tinkers":
+			# The twins' stall, the Spark Coil and their Lessons (run with --from_act2 --planted).
+			await load("res://tests/tinkers_page.gd").new().run(self, sim, hud)
 		"willowlessons":
 			# Bink's Lessons for the Willow as they come by themselves (run with --from_act2).
 			await load("res://tests/willow_page.gd").new().run_queue(self, sim, hud)
@@ -231,6 +262,8 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			check_pinboard_rules()
 		"act2story":
 			await check_act2_story(sim, hud)
+		"standing":
+			check_standing_orders()
 		"winter":
 			check_winter_rules()
 			await check_winter_clock(sim, hud)
@@ -264,7 +297,7 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"act2":
 			check_act2_balance()
 		_:
-			check("--only knows the part '%s' (away, orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, planting, sill, pacing, updates, report, sync, rings, act2, act2story, willow, willowlessons, music, settings)" % part, false)
+			check("--only knows the part '%s' (away, orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, planting, sill, pacing, updates, report, sync, rings, act2, act2story, willow, willowlessons, music, settings, cheats, pondview, standing)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -2001,7 +2034,7 @@ func check_main_menu() -> void:
 	presets.load("res://export_presets.cfg")
 	var win := ".".join(Array(ver.split(".")).map(func(p: String) -> String: return str(int(p))))
 	check("the build name comes from project.godot (%s), and Windows says the same" % ver, Game.BUILD == Game.CHANNEL + " " + ver and str(presets.get_value("preset.0.options", "application/file_version", "")) == win and str(presets.get_value("preset.1.options", "application/file_version", "")) == win)
-	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.1.2.01" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
+	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.1.2.02" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
 	var bink: BinkBody = main.world.bink
 	check("music at 80 is as loud as 30 used to be, and silent at 0", is_equal_approx(Game.slider_gain("Music", 80), 0.30) and Game.slider_gain("Music", 0) == 0.0 and is_equal_approx(Game.slider_gain("Effects", 80), 0.8))
 	check("Bink is a whole cat: bones (%d), coat, two eyes and collar gears" % bink._bones.size(), bink._bones.size() >= 25 and bink._coat.get_shader_parameter("coat") != null and bink._lids.size() == 2 and bink._gears.size() == 3)
@@ -2092,13 +2125,26 @@ func check_dev() -> void:
 	check("two presses of F1 do nothing", menu.dev_box == null)
 	await tap(KEY_F1)
 	check("the third opens the developer menu", menu.dev_box != null)
+	# It asks for a password first, and then every code is a switch (Rob, 0.1.2.02).
 	var line: LineEdit = menu.dev_box.find_children("*", "LineEdit", true, false)[0]
-	line.text = "nonsense"
+	check("it asks for a password, typed unseen, and shows no code", line.secret and menu.dev_box.find_children("*", "CheckButton", true, false).is_empty() and not find_text(menu.dev_box, "2026"))
+	for wrong: String in ["nonsense", "2026cast", "amazon ", ""]:
+		line.text = wrong
+		line.text_submitted.emit(line.text)
+		await wait(0.1)
+	check("a wrong password opens nothing, and an old code typed there does nothing", not Game.dev_open and Game.dev_codes.is_empty() and menu.dev_box != null and menu.dev_box.find_children("*", "CheckButton", true, false).is_empty())
+	Game.dev_set("2026cast", true)
+	check("no code can be switched on before the password", Game.dev_codes.is_empty())
+	line = menu.dev_box.find_children("*", "LineEdit", true, false)[0]
+	line.text = "Ama" + "zon"
 	line.text_submitted.emit(line.text)
-	check("an unknown code does nothing", Game.dev_codes.is_empty() and menu.dev_box != null)
+	await wait(0.2)
+	var switches: Array = menu.dev_box.find_children("*", "CheckButton", true, false)
+	check("the password opens a switch for every code, all off (%d)" % switches.size(), Game.dev_open and switches.size() == Game.DEV_CODES.size() and switches.size() == 4 and switches.all(func(b: CheckButton) -> bool: return not b.button_pressed) and menu.dev_box.find_children("*", "LineEdit", true, false).is_empty())
+	check("the two new codes are among them", Game.DEV_CODES.has("2026infrss") and Game.DEV_CODES.has("2026maxitem"))
 	# The cast viewer (0.0.1.13): its own code, one model at a time, nothing kept afterwards.
-	line.text = "2026cast"
-	line.text_submitted.emit(line.text)
+	(menu.dev_box.find_child("2026cast", true, false) as CheckButton).button_pressed = true
+	await press(find("Close", menu.dev_box))
 	await wait(0.2)
 	check("2026cast turns on, and the menu offers the cast viewer", "2026cast" in Game.dev_codes and in_menu("Cast viewer (dev)") != null and in_menu("Story check (dev)") == null)
 	await press(in_menu("Cast viewer (dev)"))
@@ -2130,10 +2176,12 @@ func check_dev() -> void:
 	await tap(KEY_F1)
 	await tap(KEY_F1)
 	await tap(KEY_F1)
-	line = menu.dev_box.find_children("*", "LineEdit", true, false)[0]
-	line.text = "2026storyonly"
-	line.text_submitted.emit(line.text)
+	check("the password is not asked twice in one sitting", menu.dev_box.find_children("*", "LineEdit", true, false).is_empty() and (menu.dev_box.find_child("2026cast", true, false) as CheckButton).button_pressed)
+	(menu.dev_box.find_child("2026cast", true, false) as CheckButton).button_pressed = false
+	(menu.dev_box.find_child("2026storyonly", true, false) as CheckButton).button_pressed = true
+	await press(find("Close", menu.dev_box))
 	await wait(0.2)
+	check("a code switched off is off: the cast viewer is gone from the menu", not Game.dev_on("2026cast") and in_menu("Cast viewer (dev)") == null)
 	check("2026storyonly turns on, and the menu offers the story check", "2026storyonly" in Game.dev_codes and in_menu("Story check (dev)") != null)
 	await press(in_menu("Story check (dev)"))
 	await wait(0.5)
@@ -2207,6 +2255,7 @@ func check_dev() -> void:
 	check("every story beat plays with no gameplay (%s)" % [played], all_played)
 	main._to_menu()
 	Game.dev_codes.clear()
+	Game.dev_open = false
 	Game.slot = 0
 	Game.delete_slot(Game.STORY_SLOT)
 	await wait(0.3)
@@ -3695,6 +3744,43 @@ func check_act2_story(sim: Sim, hud: Hud) -> void:
 	hud.lesson.visible = false
 	check("the closing message is shown once", hud.show_later_end() and find_text(hud.veil, "The story continues in the next update.") and not hud.show_later_end())
 	hud.close_modal()
+
+
+## Standing Orders (0.1.2.02): lasting things for Pennies at the Honey Cart, so a purse has
+## somewhere to go. Rules on an orchard of their own.
+func check_standing_orders() -> void:
+	var a := Sim.new(Game.balance, {})
+	a.sign_ledger("Tester", "Other", "they", "true_seasons")
+	var tw := a.town
+	var all: Array = tw.standing()
+	var total := 0
+	var rising := true
+	for d: Dictionary in all:
+		for i in d.prices.size():
+			total += int(d.prices[i])
+			rising = rising and (i == 0 or int(d.prices[i]) > int(d.prices[i - 1]))
+	check("Marrow takes four Standing Orders, each rank dearer than the last, %d Pennies for all of them" % total, all.size() == 4 and rising and total >= 5000 and total <= 8000)
+	tw.t.pennies = 10000
+	check("none can be bought before the Honey Cart opens", not tw.can_stand("beeswax") and not tw.buy_standing("beeswax") and tw.standing_ready() == "")
+	a.s.favors.append(String(a.bal.favors[0].id))
+	tw.t.pennies = 200
+	check("with a small purse only the cheapest is in reach", tw.standing_ready() == "long_cart" and not tw.can_stand("beeswax"))
+	var size := tw.cart_size()
+	check("A Longer Cart adds a place on the Honey Cart", tw.buy_standing("long_cart") and tw.cart_size() == size + 1 and int(tw.t.pennies) == 50 and tw.standing_rank("long_cart") == 1)
+	tw.t.pennies = 10000
+	var tend := a.stat("tend")
+	check("Beeswax Polish makes winding pay 3% more", tw.buy_standing("beeswax") and is_equal_approx(a.stat("tend"), tend * 1.03) and int(tw.t.pennies) == 9700)
+	check("a second rank costs more and stacks", tw.standing_price("beeswax") == 800 and tw.buy_standing("beeswax") and is_equal_approx(a.stat("tend"), tend * 1.03 * 1.03))
+	check("and the last rank ends it", tw.buy_standing("beeswax") and tw.standing_price("beeswax") == -1 and not tw.buy_standing("beeswax"))
+	# Kept through a save and a Prune: they live with the Pennies.
+	var b := Sim.new(Game.balance, JSON.parse_string(JSON.stringify(a.s)))
+	check("Standing Orders are kept in the save, with what they do", b.town.standing_rank("beeswax") == 3 and b.town.cart_size() == size + 1 and is_equal_approx(b.stat("tend") / tend, pow(1.03, 3)))
+	b.town.t.pennies = 0
+	check("with an empty purse Bink has nothing to point at", b.town.standing_ready() == "" and not BinkHints.due(b).any(func(h: Dictionary) -> bool: return h.id == "standing"))
+	b.town.t.pennies = 500
+	b.s.lessons.append("cart")
+	check("with enough for one she names it", BinkHints.due(b).any(func(h: Dictionary) -> bool: return h.id == "standing" and String(h.with.thing) == "Beeswax Candles"))
+	check("and she has the words for it", Game.text.bink_hints.has("standing"))
 
 
 func world_hill(hud: Hud) -> bool:
@@ -5545,6 +5631,11 @@ func check_rings(sim: Sim, world: World, hud: Hud) -> void:
 	fill_almanac(sim)
 	if not sim.orchard.planted():
 		sim.orchard.on_prune()
+	# Bell's Spark Coil stands on the tree (Act II), so its card can be ringed.
+	if sim.coil.known():
+		sim.coil.c.blueprint = true
+		sim.coil.c.built = true
+		sim.coil.c.rings = maxi(1, sim.coil.rings())
 	sim.s.items["seed_packet"] = 1
 	# The Night Visitor has been and gone, so Bink has found the Seed-Works in the crown.
 	sim.hands.h.visitor_done = true

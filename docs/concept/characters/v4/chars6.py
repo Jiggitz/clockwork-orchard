@@ -1,5 +1,5 @@
 import math, random, sys
-sys.path.insert(0, '/home/claude/chars')
+sys.path.insert(0, '/home/user/chars')
 from chars2 import page
 from face5 import *
 from detail6 import *
@@ -98,7 +98,7 @@ def ottilie6(expr="warm"):
     return s
 
 
-out = '/home/claude/chars/out5/'
+out = '/home/user/chars/out5/'
 import os; os.makedirs(out, exist_ok=True)
 def page4(inner, name, sub):
     h = page(inner + '<rect width="600" height="760" fill="url(#vig)"/>', name, sub, ("#5c5862", "#141418"))

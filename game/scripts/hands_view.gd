@@ -710,7 +710,12 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			hud.toast("The %s's joint turns free" % sim.bal.branches[d.branch].name, GOLD)
 			Game.sfx.tune([0, 4, 7, 12], 0.1, 0.4)
 		"hallmark":
-			hud.toast("Hallmark: %s. %s" % [d.name, d.text], GOLD)
+			var won := int(d.get("jewels", 0))
+			hud.toast("Hallmark: %s. %s%s" % [d.name, d.text, "" if won <= 0 else " +%d Jewel%s." % [won, "" if won == 1 else "s"]], GOLD)
+			Game.sfx.tune([12, 16, 19, 24, 28], 0.09, 0.35)
+		"hallmark_jewels":
+			# An orchard from before Hallmarks paid Jewels: they are paid once, together.
+			hud.toast("Your Hallmarks now pay Jewels: +%d Jewel%s for the %d you had found." % [int(d.jewels), "" if int(d.jewels) == 1 else "s", int(d.hallmarks)], GOLD)
 			Game.sfx.tune([12, 16, 19, 24, 28], 0.09, 0.35)
 		"order_new":
 			pass

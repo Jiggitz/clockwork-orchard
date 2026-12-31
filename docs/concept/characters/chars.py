@@ -187,8 +187,8 @@ def pim(expr="cheerful"):
         s += '<path d="M400,210 l10,-18 M412,222 l18,-10" stroke="#9fc3e6" stroke-width="5" stroke-linecap="round"/>'
     return s
 
-open('/home/claude/chars/out/ottilie-determined.html', 'w').write(frame_and_bg(ottilie("determined"), "Ottilie Vane", "Clockmaker · determined"))
-open('/home/claude/chars/out/ottilie-warm.html', 'w').write(frame_and_bg(ottilie("warm"), "Ottilie Vane", "Clockmaker · warm"))
-open('/home/claude/chars/out/pim-cheerful.html', 'w').write(frame_and_bg(pim("cheerful"), "Pim", "Clockwork sparrow · cheerful", bg=("#cfeee2", "#4f8a7a")))
-open('/home/claude/chars/out/pim-worried.html', 'w').write(frame_and_bg(pim("worried"), "Pim", "Clockwork sparrow · worried", bg=("#d6e4f0", "#506a8a")))
+open('/home/user/chars/out/ottilie-determined.html', 'w').write(frame_and_bg(ottilie("determined"), "Ottilie Vane", "Clockmaker · determined"))
+open('/home/user/chars/out/ottilie-warm.html', 'w').write(frame_and_bg(ottilie("warm"), "Ottilie Vane", "Clockmaker · warm"))
+open('/home/user/chars/out/pim-cheerful.html', 'w').write(frame_and_bg(pim("cheerful"), "Pim", "Clockwork sparrow · cheerful", bg=("#cfeee2", "#4f8a7a")))
+open('/home/user/chars/out/pim-worried.html', 'w').write(frame_and_bg(pim("worried"), "Pim", "Clockwork sparrow · worried", bg=("#d6e4f0", "#506a8a")))
 print("ok")

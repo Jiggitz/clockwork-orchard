@@ -1,5 +1,5 @@
 import math, random, sys
-sys.path.insert(0, '/home/claude/chars')
+sys.path.insert(0, '/home/user/chars')
 from chars2 import page
 DEFS4 = """<linearGradient id="hairD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a2c26"/><stop offset=".45" stop-color="#24140f"/><stop offset="1" stop-color="#0c0606"/></linearGradient>
 <linearGradient id="hairHiD" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a06a5a" stop-opacity="0"/><stop offset=".5" stop-color="#b07a6a" stop-opacity=".45"/><stop offset="1" stop-color="#a06a5a" stop-opacity="0"/></linearGradient>
@@ -195,7 +195,7 @@ def ottilie4(expr="warm"):
     return s
 
 
-out = '/home/claude/chars/out3/'
+out = '/home/user/chars/out3/'
 import os; os.makedirs(out, exist_ok=True)
 def page4(inner, name, sub):
     h = page(inner + '<rect width="600" height="760" fill="url(#vig)"/>', name, sub, ("#5c5862", "#141418"))
