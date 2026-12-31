@@ -443,7 +443,8 @@ const CARD_W := 500.0          ## the right side bar, shared by the branch cards
 func select(id: String) -> void:
 	# The Spark Coil is a branch of its own kind (Act II): its card opens once it is built.
 	if id == SparkCoil.CARD:
-		if sim.coil == null or not sim.coil.built() or not txt.has("coil"):
+		# (Not before Bink has told of it: she does so as soon as it is built.)
+		if sim.coil == null or not sim.coil.built() or not txt.has("coil") or not told_of("coilcard"):
 			id = ""
 	elif id != "" and not sim.bud_open(id):
 		id = ""
@@ -3021,7 +3022,7 @@ const MEDAL_LESSON := {"almanac": "almanac", "board": "board", "movement": "jewe
 
 ## The Lesson that introduces a thing on the screen that is not a menu. It stays out of sight
 ## until Bink has told of it, like the menus above (Rob, 0.0.1.17: still not quite in step).
-const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach", "pond": "pond", "saplines": "saplines", "koi": "koi", "stall": "stall", "coil": "coil"}
+const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach", "pond": "pond", "saplines": "saplines", "koi": "koi", "stall": "stall", "coil": "coil", "coilcard": "coil_throw"}
 
 
 ## Has Bink told of this thing yet (or is she telling of it now)? Always yes with Lessons skipped.
@@ -3415,16 +3416,17 @@ func _resolve(at: String) -> Dictionary:
 				toggle_panel("")
 				return {}
 			if p.size() > 1:
-				if selected != SparkCoil.CARD:
+				# (A Lesson only asking whether the thing is there opens nothing.)
+				if selected != SparkCoil.CARD and _ringing:
 					select(SparkCoil.CARD)
 				return _ctl(card_w[p[1]]) if card_w.has(p[1]) and is_instance_valid(card_w[p[1]]) else {}
 			if world.has_method("coil_pos"):
 				var cp: Vector3 = world.call("coil_pos")
 				if not world.cam.is_position_behind(cp):
 					return {"shape": {"c": world.cam.unproject_position(cp), "r": maxf(34.0, _pixel_radius(cp, 0.5) + 8.0)}}
-			if selected != SparkCoil.CARD:
+			if selected != SparkCoil.CARD and _ringing:
 				select(SparkCoil.CARD)
-			return _ctl(card)
+			return _ctl(card) if card.visible else {}
 		"in":
 			# "in:<menu>:<key>": something a menu's page has named in `targets`: the menu's
 			# medallion while it is shut, then the thing itself.

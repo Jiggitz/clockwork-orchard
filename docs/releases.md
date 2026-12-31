@@ -27,6 +27,7 @@ Interface (Game Density, from Rob's 0.1.2.01 play notes):
 - **The Seed-Works has a menu of its own (Rob):** medallion `seedworks` in the Tree group, out with its Lesson; clicking the cradle opens it. The Graft Sapling menu keeps the Graft Bud, the Grafting Bench and Binding (Binding is about hybrids, and Bink's lines send the Keeper there).
 - **Punch Cards have short names (Rob):** Auto Bellows, Auto Oiler, Auto Tuning Fork, Auto Picking. What each does is written out once under the Punch Cards heading at the Workbench, and stays in the tooltip.
 - **The Sap drop Lesson comes when a drop can be caught (Rob):** it is due on `drop_ready` (a drop glowing) and not on the Sap Tap's first Ring, half a minute earlier.
+- **The Spark Coil's Lessons come at once (Rob's rule for what the player sets off):** "coil" (Bell's blueprint bought) and "coil_throw" (the coil built) are `"now"` and `"event"`, so neither waits its turn or for an offer. The coil's card stays shut until Bink has told of it (`THING_LESSON` "coilcard", asked in `Hud.select`). A Lesson that only asks whether a thing on the card is there no longer opens the card (`_ringing`). Storm (event) and stall (passive) were already right.
 - Tests: `check_groups` in `--only=fit` (each text size, and a 1024 wide window); `press_medal(id)` opens a group before clicking a menu in it. tests/willow_page.gd no longer fails now and then on the rain owed to a new pond.
 
 ## Pre Release Beta 0.1.2.01: The Copper Willow
