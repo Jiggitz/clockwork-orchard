@@ -28,6 +28,7 @@ var heart: OmniLight3D
 var core_mat: StandardMaterial3D
 var ring: MeshInstance3D
 var hatch_pos := Vector3(3.2, 0.1, 4.6)
+var twins: TwinsStage            ## Bell and Bram about their handcart (Act II; nothing in the demo)
 var storm_cart: StormCart        ## the tinkers' handcart and the storm it comes in (0.1.2.01's ending)
 var hatch_lid: Node3D           ## its lid, turning about the hinge on the far edge
 var hillside: Hillside           ## the terraced plots below the glasshouse (0.0.1.07)
@@ -100,6 +101,8 @@ var roof_look := Vector3.ZERO   ## a place on the roof to look up at for a momen
 var _roof_k := 0.0
 var _roof_at := Vector3.ZERO
 var _roof_fov := 42.0
+var _roof_wide := 3.4
+var _roof_from := Vector3.ZERO
 ## The new game intro (scripts/intro.gd) has the camera, the hour and the valley in hand.
 var intro := false
 var intro_at := Vector3.ZERO    ## where its camera stands, what it looks at, and how wide
@@ -221,6 +224,9 @@ func _ready() -> void:
 	storm_cart = StormCart.new()
 	add_child(storm_cart)
 	storm_cart.build(self)
+	twins = TwinsStage.new()
+	add_child(twins)
+	twins.build(self)
 	town = Hollowmere.new()
 	add_child(town)
 	town.build(self)
@@ -1516,6 +1522,7 @@ func advance(dt: float) -> void:
 	catcher.advance(dt)
 	hillside.advance(dt)
 	storm_cart.advance(dt, hillside._lamp)
+	twins.advance(dt)
 	hillside.sway(dt)
 	_advance_cam(dt)
 	bink.advance(dt, cam.global_position)
@@ -1755,16 +1762,25 @@ func _advance_cam(dt: float) -> void:
 	if view == 0 and _pan != Vector3.ZERO:
 		pos.y = maxf(pos.y, 0.5)
 	# A look up at the roof: the camera stays where it is, turns up to the place and draws it near.
-	if roof_look != Vector3.ZERO:
+	# The same turn serves the twins at their handcart while one of their scenes is spoken.
+	var look_at_it := roof_look if roof_look != Vector3.ZERO else twins.look
+	if look_at_it != Vector3.ZERO:
 		if _roof_k <= 0.0:
 			_roof_fov = cam.fov
-		_roof_at = roof_look
-	_roof_k = move_toward(_roof_k, 1.0 if roof_look != Vector3.ZERO else 0.0, dt / 0.9)
+		_roof_at = look_at_it
+		_roof_wide = 3.4 if roof_look != Vector3.ZERO else 1.75
+	_roof_k = move_toward(_roof_k, 1.0 if look_at_it != Vector3.ZERO else 0.0, dt / 0.9)
 	if _roof_k > 0.0:
 		var rk := smoothstep(0.0, 1.0, _roof_k)
 		target = target.lerp(_roof_at, rk)
+		if roof_look == Vector3.ZERO and twins.look != Vector3.ZERO:
+			_roof_from = twins.look_from
+		elif roof_look != Vector3.ZERO:
+			_roof_from = Vector3.ZERO
+		if _roof_from != Vector3.ZERO:
+			pos = pos.lerp(_roof_from, rk)      # for the twins the camera walks down to them
 		# Near enough that what stands there fills near half the height of the view.
-		var near := rad_to_deg(2.0 * atan(3.4 / maxf(1.0, pos.distance_to(_roof_at))))
+		var near := rad_to_deg(2.0 * atan(_roof_wide / maxf(1.0, pos.distance_to(_roof_at))))
 		cam.fov = lerpf(_roof_fov, clampf(near, 6.0, _roof_fov), rk)
 	if photo:
 		target = photo_target
