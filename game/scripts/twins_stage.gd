@@ -48,6 +48,7 @@ var _tarp := 0.0
 var _lid := 0.0
 var _tarp_goal := 0.0
 var _lid_goal := 0.0
+var _ended := {}             ## talks that ended this sitting
 var _bell_spot := 0
 var _bell_wait := 6.0
 var _rng := RandomNumberGenerator.new()
@@ -86,6 +87,7 @@ func setup(s: Sim) -> void:
 	if not sim.event.is_connected(_on_event):
 		sim.event.connect(_on_event)
 	talk = ""
+	_ended.clear()
 	look = Vector3.ZERO
 	_hauling = false
 	_set_back(0.0)
@@ -97,15 +99,21 @@ func _ends() -> Array:
 
 
 func _here() -> bool:
-	return "twins" in sim.s.lessons
+	return _heard("twins")
 
 
 func _marrow_here() -> bool:
-	return "crate_morning" in _ends() and not "crate" in sim.s.lessons
+	return "crate_morning" in _ends() and not _heard("crate")
 
 
 func _opened() -> bool:
 	return "crate_opened" in _ends()
+
+
+## Heard, or just now ended: Hud tells the stage a talk is over a moment before it writes it
+## down, and the lid must close on the drawing then, not at the next story beat.
+func _heard(id: String) -> bool:
+	return id in sim.s.lessons or _ended.has(id)
 
 
 func _on_event(kind: String, d: Dictionary) -> void:
@@ -124,7 +132,7 @@ func sync(now := true) -> void:
 	bell.visible = _here()
 	bram.visible = _here()
 	_tarp_goal = 1.0 if _opened() else 0.0
-	_lid_goal = 1.0 if _opened() and not "page_governor" in sim.s.lessons else 0.0
+	_lid_goal = 1.0 if _opened() and not _heard("page_governor") else 0.0
 	if now:
 		_tarp = _tarp_goal
 		_lid = _lid_goal
@@ -211,6 +219,10 @@ func talk_began(id: String) -> void:
 	talk = id
 	_spoke = {}
 	_speaker = ""
+	if _hauling and id != "twins":
+		# The cart was still on its way up (their first talk was hurried through): it is there.
+		_set_back(0.0)
+		_hauling = false
 	match id:
 		"twins":
 			# The cart has stood down the path since the thunder; now they bring it up.
@@ -278,6 +290,7 @@ func talk_ended(id: String) -> void:
 	if talk == "" or id != talk:
 		return
 	talk = ""
+	_ended[id] = true
 	_speaker = ""
 	_marrow_talk = 0.0
 	sync(false)
