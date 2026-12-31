@@ -534,13 +534,23 @@ func acts_open() -> int:
 ## Entering an act opens its track and plays it, whatever was chosen before; the Keeper can
 ## choose again from every track open so far (Rob, 0.1.2.01). An orchard that is opened
 ## already past an act (a save brought from another computer) opens its tracks quietly.
+var _act_seen := 1
+
+
 func _follow_act(entered := true) -> void:
-	if not playing or sim == null or sim.act() <= int(opts.read("audio", "act_reached")):
+	if not playing or sim == null:
+		return
+	var newly: bool = sim.act() > int(opts.read("audio", "act_reached"))
+	# An orchard that enters an act another orchard reached before still changes its music.
+	var stepped: bool = entered and sim.act() > _act_seen
+	_act_seen = sim.act()
+	if not newly and not stepped:
 		return
 	if slot == STORY_SLOT:
 		music()   # the story check plays the act's track and opens nothing for the real orchards
 		return
-	opts.change("audio", "act_reached", sim.act())
+	if newly:
+		opts.change("audio", "act_reached", sim.act())
 	if entered:
 		opts.change("audio", "music_track", "story")
 	music()

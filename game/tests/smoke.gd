@@ -198,6 +198,14 @@ func check_music(sim: Sim) -> void:
 	sim.s.act = 1
 	Game.music()
 	check("a younger orchard keeps what another has opened", Game.track_open("the_thaw") and Game.acts_open() == 2)
+	Game.opts.change("audio", "music_track", "winding_up")
+	await wait(0.3)
+	sim.s.act = 2
+	Game._follow_act()
+	await wait(0.3)
+	check("and when it enters Act II itself, The Thaw plays there too", Game.opts.read("audio", "music_track") == "story" and Game.sfx.now_playing == "the_thaw")
+	sim.s.act = 1
+	await wait(0.2)
 	Game.opts.change("audio", "music_track", "story")
 	Game.opts.change("audio", "act_reached", 1)
 
