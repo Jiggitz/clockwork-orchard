@@ -33,7 +33,7 @@ a = np.clip(alpha, 1e-3, 1)[..., None]
 rgb = np.clip((im.astype(np.float32) - (1 - a) * bgc) / a, 0, 255)
 rgb = np.where(alpha[...,None] > 0.02, rgb, 0)
 out = np.dstack([rgb, alpha * 255]).astype(np.uint8)
-Image.fromarray(out, 'RGBA').save('ottilie-ai-cutout.png')
+Image.fromarray(out, 'RGBA').save('ottilie-cutout.png')
 # previews on dark + checker
 for name, col in (('dark', (24, 20, 26)), ('teal', (20, 60, 64))):
     base = np.zeros_like(im, dtype=np.float32) + col

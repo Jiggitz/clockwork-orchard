@@ -304,6 +304,9 @@ func _on_event(kind: String, d: Dictionary) -> void:
 		"sold":
 			hud.toast("+%s" % TownPanel.pennies(int(d.pennies)) + (" for your Marked Fruit, at the Prune" if d.get("prune", false) else ""), TownPanel.COPPER)
 			Game.sfx.note(19, 0.15)
+		"standing_bought":
+			hud.toast("Marrow has written it in his book: %s, for good." % d.name, TownPanel.COPPER)
+			Game.sfx.note(19, 0.15)
 		"bought":
 			hud.toast("Bought: " + d.name, TownPanel.COPPER)
 		"errand_out":

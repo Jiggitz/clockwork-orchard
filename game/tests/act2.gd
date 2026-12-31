@@ -227,6 +227,27 @@ func _initialize() -> void:
 	check("the Copper Willow can be planted from it, and that opens Act II", st.trees.can_plant("willow") and st.trees.plant("willow") and st.act() == 2 and not st.orchard.plot_frozen(7))
 	var kept = _new(JSON.parse_string(JSON.stringify(st.s)))
 	check("and it saves and loads as it stands", kept.trees.planted("willow") and kept.act() == 2 and kept.orchard.o.trees.size() == 3)
+	# Act II begins where Act I's story ends, Willow or no Willow (Rob, 0.1.2.02).
+	var early = _new()
+	Start.apply(early, D.text())
+	early.keeping.k.heartseed = false
+	early.tick(0.25)
+	check("Act II is entered at the end of Act I's story, before the Heartseed is ripe", early.act() == 2 and not early.trees.planted("willow"))
+	check("the storms still wait for the Willow", not early.skies.open_kinds().any(func(k: Dictionary) -> bool: return k.id == "storm"))
+	check("and so does everything else of the Willow's", not early.hands.roots_open() and not early.trees.can_plant("willow"))
+	early.keeping.k.heartseed = true
+	check("Bink's talk of the ripe Heartseed is still held by its beat, then let through", early.pace.talk_ready("heartseed_ripe"))
+	var notyet = _new()
+	Start.apply(notyet, D.text())
+	notyet.s.lessons.erase("tp1")
+	notyet.tick(0.25)
+	check("not before the Turning Point after the Visitor is answered", notyet.act() == 1)
+	D.as_demo = true
+	var dm = load("res://scripts/sim.gd").new(D.balance())
+	D.as_demo = false
+	Start.apply(dm, D.text())
+	dm.tick(0.25)
+	check("and never in the demo", dm.act() == 1)
 	var st2 = _new()
 	Start.apply(st2, D.text(), true)
 	check("asked for planted, it comes with the Willow in the ground", st2.trees.planted("willow") and st2.act() == 2)
@@ -234,7 +255,7 @@ func _initialize() -> void:
 		st2.tick(0.25)
 	check("and a minute of it runs clean", st2.s["yield"].gears > 0.0)
 
-	for s in [demo, sim, again, old, real, t, o, had, e, st, kept, st2]:
+	for s in [demo, sim, again, old, real, t, o, had, e, st, kept, st2, early, notyet, dm]:
 		s.let_go()
 	print("%d FAIL" % fails)
 	quit(1 if fails > 0 else 0)

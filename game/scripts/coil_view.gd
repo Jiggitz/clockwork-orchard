@@ -7,14 +7,16 @@ extends Node
 var sim: Sim
 var world: World
 var look: CoilLook
+var hud: Hud
 
 var hold := false       ## pictures and tests: leave the look as it was set by hand
 
 var _first := true
 
 
-func setup(s: Sim, w: World, _h: Hud) -> void:
+func setup(s: Sim, w: World, h: Hud) -> void:
 	sim = s
+	hud = h
 	world = w
 	look = w.coil
 	look.built = false
@@ -68,13 +70,20 @@ func advance(_dt: float) -> void:
 func pick(mouse: Vector2) -> String:
 	if _coil() == null or not world.plain_view() or world.cam.is_position_behind(look.crown()):
 		return ""
-	var at := world.cam.unproject_position(look.crown())
-	var edge := world.cam.unproject_position(look.crown() + world.cam.global_basis.x * look.crown_radius())
-	return "coil" if mouse.distance_to(at) <= maxf(at.distance_to(edge), 18.0) else ""
+	# The crown ring, and the column under it down to the drum.
+	var top := look.crown()
+	var r := look.crown_radius()
+	for k: float in [0.0, 1.1, 2.2]:
+		var p := top - Vector3(0, k * r, 0)
+		var at := world.cam.unproject_position(p)
+		var edge := world.cam.unproject_position(p + world.cam.global_basis.x * r * (1.0 if k == 0.0 else 0.7))
+		if mouse.distance_to(at) <= maxf(at.distance_to(edge), 16.0):
+			return "coil"
+	return ""
 
 
-## A click on the crown ring throws the burst, if the orchard's rules allow it now.
+## A click on the coil opens its card beside the tree, as a click on a branch's gear does.
+## The throws are on the card.
 func click() -> void:
-	var c := _coil()
-	if c != null:
-		c.throw("burst")
+	if _coil() != null and hud != null:
+		hud.select("coil")

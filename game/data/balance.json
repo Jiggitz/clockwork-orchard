@@ -300,22 +300,22 @@
       {"id": "spring_strikes", "who": "Bink", "season": "spring", "text": "Everything's waking up! Wind %s Clean Strikes.", "stat": "hands:strikes", "target": 30, "box": "tin", "craft": 20}
     ],
     "hallmarks": [
-      { "id": "bink_ten", "name": "Fur Ruffled", "text": "You poked Bink ten times in a row. Bink would like a word.", "hint": "Some cats like to be poked. Some cats like to be poked ten times. Find out which kind she is." },
-      { "id": "strike_50", "name": "Steady Wrist", "text": "A Wind Streak of 50, on any gear. The tree hums your name.", "hint": "Fifty Clean Strikes in a row, on any gear that winds. Don't let the dial slip." },
-      { "id": "still_winter", "name": "Let It Rest", "text": "A whole winter without winding once. The tree didn't mind.", "hint": "Some winters, the kindest thing is to leave the key alone." },
-      { "id": "strike_100", "name": "Steady as a Mainspring", "text": "A Wind Streak of 100. Your wrist keeps better time than the clock tower.", "hint": "A hundred Clean Strikes without a slip. Any gear will do." },
-      { "id": "strike_200", "name": "Clockwork Heart", "text": "A Wind Streak of 200. Somewhere under the floor, something ticks along with you.", "hint": "Two hundred Clean Strikes in a row. Bink says only a heart of brass could manage it." },
-      { "id": "wiggle_gold", "name": "Early Picker", "text": "You picked a golden apple before it could fall.", "hint": "Gold that hasn't fallen yet is still gold. Watch for the wiggle." },
-      { "id": "catch_ten", "name": "Full Basket", "text": "Ten falling apples caught by hand in one autumn.", "hint": "One autumn, ten apples, two hands. No contraptions." },
-      { "id": "golden_five", "name": "Midas Orchard", "text": "Five golden apples caught. The tree is showing off now.", "hint": "Gold falls now and then. Catch it five times." },
-      { "id": "valve_center", "name": "Dead Center", "text": "You nudged the Refinery valve right in the middle of the green.", "hint": "The Refinery likes a gentle hand right in the middle of the green. Not the edge. The middle." },
-      { "id": "year_nojam", "name": "Never Skipped a Beat", "text": "A whole Year of winding without a single jam.", "hint": "Wind for four seasons and never once overwind the dial." },
-      { "id": "errands_all", "name": "Well Traveled", "text": "Bink has been to the market, the river and the old orchard.", "hint": "Bink has three roads to walk. Send her down every one." },
-      { "id": "pet_return", "name": "Welcome Home", "text": "You greeted Bink the moment she came home from an errand.", "hint": "When Bink walks back in from an errand, someone should say hello. Quickly." },
-      { "id": "boxes_five", "name": "A Chorus of Boxes", "text": "Five Music Boxes opened all at once.", "hint": "Save up your Music Boxes. Five or more, all at once. What a racket." },
-      { "id": "curios_all", "name": "Curious Keeper", "text": "You've touched every curio in Ottilie's glasshouse.", "hint": "Ottilie left four curious things around the glasshouse. Touch each of them." },
-      { "id": "frost_quick", "name": "Quick Brush", "text": "Frost brushed from all three branches within ten seconds.", "hint": "When the Stillness grips every branch, sweep all three clean before ten seconds pass." },
-      { "id": "night_owl", "name": "Night Owl", "text": "You tended the tree between midnight and four in the morning.", "hint": "The tree never sleeps. Visit it in the small hours, after midnight and before four." }
+      { "id": "bink_ten", "jewels": 1, "name": "Fur Ruffled", "text": "You poked Bink ten times in a row. Bink would like a word.", "hint": "Some cats like to be poked. Some cats like to be poked ten times. Find out which kind she is." },
+      { "id": "strike_50", "jewels": 2, "name": "Steady Wrist", "text": "A Wind Streak of 50, on any gear. The tree hums your name.", "hint": "Fifty Clean Strikes in a row, on any gear that winds. Don't let the dial slip." },
+      { "id": "still_winter", "jewels": 1, "name": "Let It Rest", "text": "A whole winter without winding once. The tree didn't mind.", "hint": "Some winters, the kindest thing is to leave the key alone." },
+      { "id": "strike_100", "jewels": 2, "name": "Steady as a Mainspring", "text": "A Wind Streak of 100. Your wrist keeps better time than the clock tower.", "hint": "A hundred Clean Strikes without a slip. Any gear will do." },
+      { "id": "strike_200", "jewels": 3, "name": "Clockwork Heart", "text": "A Wind Streak of 200. Somewhere under the floor, something ticks along with you.", "hint": "Two hundred Clean Strikes in a row. Bink says only a heart of brass could manage it." },
+      { "id": "wiggle_gold", "jewels": 1, "name": "Early Picker", "text": "You picked a golden apple before it could fall.", "hint": "Gold that hasn't fallen yet is still gold. Watch for the wiggle." },
+      { "id": "catch_ten", "jewels": 2, "name": "Full Basket", "text": "Ten falling apples caught by hand in one autumn.", "hint": "One autumn, ten apples, two hands. No contraptions." },
+      { "id": "golden_five", "jewels": 2, "name": "Midas Orchard", "text": "Five golden apples caught. The tree is showing off now.", "hint": "Gold falls now and then. Catch it five times." },
+      { "id": "valve_center", "jewels": 1, "name": "Dead Center", "text": "You nudged the Refinery valve right in the middle of the green.", "hint": "The Refinery likes a gentle hand right in the middle of the green. Not the edge. The middle." },
+      { "id": "year_nojam", "jewels": 2, "name": "Never Skipped a Beat", "text": "A whole Year of winding without a single jam.", "hint": "Wind for four seasons and never once overwind the dial." },
+      { "id": "errands_all", "jewels": 1, "name": "Well Traveled", "text": "Bink has been to the market, the river and the old orchard.", "hint": "Bink has three roads to walk. Send her down every one." },
+      { "id": "pet_return", "jewels": 1, "name": "Welcome Home", "text": "You greeted Bink the moment she came home from an errand.", "hint": "When Bink walks back in from an errand, someone should say hello. Quickly." },
+      { "id": "boxes_five", "jewels": 1, "name": "A Chorus of Boxes", "text": "Five Music Boxes opened all at once.", "hint": "Save up your Music Boxes. Five or more, all at once. What a racket." },
+      { "id": "curios_all", "jewels": 1, "name": "Curious Keeper", "text": "You've touched every curio in Ottilie's glasshouse.", "hint": "Ottilie left four curious things around the glasshouse. Touch each of them." },
+      { "id": "frost_quick", "jewels": 2, "name": "Quick Brush", "text": "Frost brushed from all three branches within ten seconds.", "hint": "When the Stillness grips every branch, sweep all three clean before ten seconds pass." },
+      { "id": "night_owl", "jewels": 1, "name": "Night Owl", "text": "You tended the tree between midnight and four in the morning.", "hint": "The tree never sleeps. Visit it in the small hours, after midnight and before four." }
     ],
     "visitor_thaw": 2, "visitor_seconds": 60, "visitor_seconds_small": 20, "visitor_target": 60, "visitor_target_small": 20,
     "visitor_gap_years": 3, "visitor_page": "frost_print"
@@ -368,6 +368,13 @@
       { "id": "smoker",        "price": 90, "kind": "trinket", "rare": true }
     ],
     "cart_size": 4,
+    "standing": [
+      { "_note": "Standing Orders (0.1.2.02): lasting things bought with Pennies at the Honey Cart, kept through every reset. Sized to the Pennies a busy keeper holds with nothing dear to buy: about 1,600 at hour 2, 3,600 at hour 4, 4,700 at hour 8. All ten ranks cost 6,500. 'cart' adds places on the Honey Cart; 'fx' is multiplied in once for each rank.",
+        "id": "long_cart",    "name": "A Longer Cart",    "prices": [150, 600],       "cart": 1,                 "text": "Marrow hitches a second board to the cart: one more thing on it every season." },
+      { "id": "beeswax",      "name": "Beeswax Polish",   "prices": [300, 800, 1500], "fx": { "tend": 1.03 },    "text": "A tin for the mainspring with every delivery: winding pays 3% more." },
+      { "id": "candles",      "name": "Beeswax Candles",  "prices": [450, 1000],      "fx": { "evening": 1.05 }, "text": "Candles for the glasshouse lanterns: evenings last 5% longer." },
+      { "id": "hearth_coals", "name": "Hearth Coals",     "prices": [500, 1200],      "fx": { "warmth": 1.03 },  "text": "A scuttle of coals with every delivery: the tree gives off 3% more Warmth." }
+    ],
     "errands": [
       { "id": "market", "name": "To the market",       "hours": 0.1667, "text": "Pennies and the town's news.", "pennies": [10, 20], "demand": true },
       { "id": "river",  "name": "Along the river",     "hours": 1,      "text": "A Tonic, Pennies, and whatever washes up.", "pennies": [15, 30], "item": ["sap_tonic", "oil_tonic", "blossom_tonic"] },

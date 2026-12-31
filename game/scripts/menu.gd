@@ -811,34 +811,48 @@ func _open_dev_box() -> void:
 	v.add_theme_constant_override("separation", 10)
 	p.add_child(v)
 	v.add_child(title("Developer menu", 22))
-	v.add_child(para("Type a code and press Enter. Codes stay on until the game closes.", 420, 15))
-	var line := LineEdit.new()
-	line.placeholder_text = "Code"
-	line.custom_minimum_size = Vector2(420, 40)
-	v.add_child(line)
-	var note := para("", 420, 15, TEAL)
-	v.add_child(note)
-	if not Game.dev_codes.is_empty():
-		note.text = "On now: " + ", ".join(Game.dev_codes)
-	var row := HBoxContainer.new()
-	v.add_child(row)
 	var close := func() -> void:
 		p.queue_free()
 		dev_box = null
-	var submit := func(code: String) -> void:
-		var said := Game.dev_code(code)
-		if said == "":
-			note.text = "That code does nothing."
-			note.add_theme_color_override("font_color", WARN)
-			return
-		close.call()
 		show_main()
-	line.text_submitted.connect(submit)
-	row.add_child(_b("Enter", func() -> void: submit.call(line.text), 120))
-	row.add_child(ghost(_b("Close", close, 120)))
+	if not Game.dev_open:
+		# The password first (Rob, 0.1.2.02). It is asked once each time the game is opened.
+		var line := LineEdit.new()
+		line.placeholder_text = "Password"
+		line.secret = true
+		line.custom_minimum_size = Vector2(420, 40)
+		v.add_child(line)
+		var note := para("", 420, 15, WARN)
+		v.add_child(note)
+		var submit := func(said: String) -> void:
+			if not Dev.right(said):
+				note.text = "That is not it."
+				line.clear()
+				return
+			Game.dev_open = true
+			p.queue_free()
+			dev_box = null
+			_open_dev_box()
+		line.text_submitted.connect(submit)
+		var row := HBoxContainer.new()
+		v.add_child(row)
+		row.add_child(_b("Enter", func() -> void: submit.call(line.text), 120))
+		row.add_child(ghost(_b("Close", close, 120)))
+		line.grab_focus.call_deferred()
+	else:
+		v.add_child(para("Each switch stays as you set it until the game closes.", 520, 15))
+		for code: String in Game.DEV_CODES:
+			var sw := CheckButton.new()
+			sw.name = code
+			sw.text = code
+			sw.button_pressed = Game.dev_on(code)
+			sw.add_theme_font_size_override("font_size", 18)
+			sw.toggled.connect(func(on: bool) -> void: Game.dev_set(code, on))
+			v.add_child(sw)
+			v.add_child(para(Game.DEV_CODES[code], 520, 14, SOFT))
+		v.add_child(ghost(_b("Close", close, 120)))
 	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	p.grow_vertical = Control.GROW_DIRECTION_BOTH
 	root.add_child(p)
 	dev_box = p
-	line.grab_focus.call_deferred()

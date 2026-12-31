@@ -231,9 +231,14 @@ func _enter() -> void:
 	willow_view = WillowView.new()
 	add_child(willow_view)
 	willow_view.setup(sim, world, hud)
+<<<<<<< HEAD
 	coil_view = CoilView.new()
 	add_child(coil_view)
 	coil_view.setup(sim, world, hud)
+=======
+	world.twins.walker = orchard_view.walker if orchard_view else null
+	world.twins.setup(sim)       # after the cart is put back, so the twins stand by it
+>>>>>>> origin/claude/beta-0.1.2.02
 	keeping_view = KeepingView.new()
 	add_child(keeping_view)
 	keeping_view.setup(sim, world)

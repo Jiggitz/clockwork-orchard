@@ -54,7 +54,7 @@ static func fresh() -> Dictionary:
 		"roots_seen": 0, "roots_quenched": 0, "roots_year": -1,
 		"seized": {}, "seized_year": -1, "seized_done": 0,
 		"orders": [], "orders_done": 0, "order_next": 0,
-		"hallmarks": [], "bink_pokes": 0, "errands_tried": [], "curios_touched": [], "golden_caught": 0,
+		"hallmarks": [], "hallmark_jewels": [], "bink_pokes": 0, "errands_tried": [], "curios_touched": [], "golden_caught": 0,
 		"autumn_catch": 0, "autumn_of": -1, "jam_at": -1,
 		"visitor_done": false, "visitor_year": -1, "visitors": 0,
 		"caught": 0, "green_time": 0.0, "air": {},
@@ -115,6 +115,8 @@ func year() -> int:
 # --- Ticking -----------------------------------------------------------------
 
 func tick(dt: float) -> void:
+	if not sim.away and h.hallmarks.size() > h.hallmark_jewels.size():
+		settle_hallmarks()
 	valve_t += dt
 	# The Valve Regulator: nudges the valve back into the green whenever it drops out.
 	if sim.has_fx("auto_valve") and int(sim.s.rings.refinery) > 0 and valve_left() <= 0.0:
@@ -928,8 +930,33 @@ func hallmark(id: String) -> void:
 		if d.id == id:
 			h.hallmarks.append(id)
 			sim.add_craft(float(d.get("craft", 20)))
-			sim.event.emit("hallmark", {"name": d.name, "text": d.text})
+			sim.event.emit("hallmark", {"name": d.name, "text": d.text, "jewels": _pay_hallmark(d)})
 			return
+
+
+## Jewels for Hallmarks (Rob, 0.1.2.02: "Jewels for hallmarks"): each pays its "jewels" once,
+## by how hard it is to find. `hallmark_jewels` lists the ones paid.
+func _pay_hallmark(d: Dictionary) -> int:
+	if d.id in h.hallmark_jewels:
+		return 0
+	h.hallmark_jewels.append(d.id)
+	var got := int(d.get("jewels", 0))
+	sim.s.jewels = int(sim.s.jewels) + got
+	return got
+
+
+## Hallmarks struck before they paid Jewels are paid once, the first time such an orchard
+## is played again. Returns the Jewels given.
+func settle_hallmarks() -> int:
+	var got := 0
+	var n := 0
+	for d: Dictionary in cfg.hallmarks:
+		if d.id in h.hallmarks and not d.id in h.hallmark_jewels:
+			got += _pay_hallmark(d)
+			n += 1
+	if got > 0:
+		sim.event.emit("hallmark_jewels", {"jewels": got, "hallmarks": n})
+	return got
 
 
 ## Ten pokes at Bink in a row (another click resets the count).
