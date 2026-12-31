@@ -44,6 +44,16 @@ func press(b: Control) -> void:
 	await click(b.get_global_rect().get_center())
 
 
+## Clicks a menu's medallion as a player would: its group's drawer first, if it is folded away.
+func press_medal(id: String) -> void:
+	var hud: Hud = main.hud
+	var gid := hud.group_of(id)
+	if gid != "" and hud.groups[gid].b.visible and not hud.groups[gid].open:
+		await press(hud.groups[gid].b)
+		await wait(0.15)
+	await press(hud.medals[id].b)
+
+
 func find(text: String, root: Node) -> Button:
 	var all := root.find_children("*", "Button", true, false)
 	# The exact words first, so "Back" is never taken for "Backups".
@@ -392,7 +402,7 @@ func check_orchard(sim: Sim, hud: Hud) -> void:
 	await click(world_point(ov.bud_pos()))
 	check("clicking the Graft Bud picks it for a Graft", int(sim.s.grafts) == g + 1 and not orc.o.bud_ready)
 	if hud.panel_open != "orchard":
-		await press(hud.medals.orchard.b)
+		await press_medal("orchard")
 	await wait(0.2)
 	var gears: float = sim.stat("gears")
 	if orc.o.hybrids.is_empty():
@@ -820,7 +830,10 @@ func check_keeping(sim: Sim, hud: Hud) -> void:
 	check("a Prune frees both again", kp.can_rebind() and kp.can_lean("Seasons") and kp.bind_turns_left() == 2)
 	hud.toggle_panel("orchard")
 	await wait(0.5)
-	check("the Graft Sapling panel shows the seed-works and Binding", find_text(hud.panel_body, "The Seed-Works") and find_text(hud.panel_body, "Binding"))
+	check("the Graft Sapling panel shows Binding", find_text(hud.panel_body, "Binding") and not find_text(hud.panel_body, "The Seed-Spring"))
+	hud.toggle_panel("seedworks")
+	await wait(0.5)
+	check("and the Seed-Works' own menu shows its parts", hud.panel_open == "seedworks" and find_text(hud.panel_body, "The Seed-Spring"))
 	hud.toggle_panel("")
 
 	# The last two parts, and the Heartseed.
@@ -927,7 +940,7 @@ func check_hillside(sim: Sim, hud: Hud) -> void:
 	await clear_popups()
 	var held := hold_lessons()
 	if hud.panel_open != "hillside":
-		await press(hud.medals["hillside"].b)
+		await press_medal("hillside")
 	# (Bink's Lesson may have opened it a moment ago: either way the view takes its time.)
 	await wait(3.0)
 	# Cleared only now: the Hillside lesson itself has the player set something down.
@@ -1228,7 +1241,9 @@ func check_data() -> void:
 			wants.append(r.get("if", ""))
 		for n: Dictionary in lines:
 			wants.append(n.get("if", ""))
-			if not ResourceLoader.exists("res://art/portraits/%s/%s.png" % [n.get("who", l.who), n.get("mood", "none")]):
+			var pic := "%s/%s.png" % [n.get("who", l.who), n.get("mood", "none")]
+			# People who come after Act I are drawn in the folder the demo leaves out.
+			if not ResourceLoader.exists("res://art/portraits/" + pic) and not (Game.full() and ResourceLoader.exists("res://art/later/portraits/" + pic)):
 				missing.append(n.text)
 	for id: String in Game.text.pages:
 		if not ResourceLoader.exists("res://art/portraits/ottilie/%s.png" % Game.text.pages[id].get("mood", "none")):
@@ -1238,7 +1253,7 @@ func check_data() -> void:
 	for f: String in flags:
 		unique[f] = 1
 	check("every reply has its own flag", unique.size() == flags.size())
-	check("every remembered answer exists", wants.all(func(w: String) -> bool: return w == "" or w in flags or (w.begins_with("page:") and Game.text.pages.has(w.trim_prefix("page:")))))
+	check("every remembered answer exists", wants.all(func(w: String) -> bool: return w == "" or w in flags or ((w.begins_with("flag:") or w.begins_with("not:")) and w.get_slice(":", 1) in flags) or (w.begins_with("page:") and Game.text.pages.has(w.trim_prefix("page:")))))
 
 
 ## Moods, replies and Roots, each path on its own fresh Sim.
@@ -2183,8 +2198,17 @@ func check_dev() -> void:
 	await wait(0.2)
 	check("a code switched off is off: the cast viewer is gone from the menu", not Game.dev_on("2026cast") and in_menu("Cast viewer (dev)") == null)
 	check("2026storyonly turns on, and the menu offers the story check", "2026storyonly" in Game.dev_codes and in_menu("Story check (dev)") != null)
+	# What an earlier use left behind is gone before the next one begins (Rob, 0.1.2.02).
+	var sc_dir: String = Game._abs(Game.slot_dir(Game.STORY_SLOT))
+	DirAccess.make_dir_recursive_absolute(sc_dir + "/turning")
+	for f: String in ["/current.save", "/backup-1.save", "/turning/tp01.json"]:
+		var fa := FileAccess.open(sc_dir + f, FileAccess.WRITE)
+		fa.store_string("left over")
+		fa.close()
+	var real_before: Array = [1, 2, 3].map(func(n: int) -> String: return FileAccess.get_md5(Game._abs(Game.slot_path(n))))
 	await press(in_menu("Story check (dev)"))
 	await wait(0.5)
+	check("every use of the story check is a new run: the last one's save is removed first", not FileAccess.file_exists(sc_dir + "/backup-1.save") and not FileAccess.file_exists(sc_dir + "/turning/tp01.json") and Game.sim.s.lessons.is_empty() and int(Game.sim.s.story_beat) == 0)
 	check("the story check opens in its own save", Game.slot == Game.STORY_SLOT and Game.slot_path(Game.slot).ends_with("story-check/current.save") and main.hud != null)
 	var sc: StoryCheck = main.find_children("*", "StoryCheck", true, false)[0] if not main.find_children("*", "StoryCheck", true, false).is_empty() else null
 	check("with its beat bar", sc != null)
@@ -2202,6 +2226,17 @@ func check_dev() -> void:
 		played.append(hud._talk.get("id", "") if hud.lesson.visible else "")
 		await wait(0.2)
 	var all_played: bool = int(sim.s.story_beat) == sc.beats.size() and "marrow3" in played and "tp1" in played and int(sim.s.thaw) >= 2 and (not sim.hands.visitor.is_empty() or "frost_print" in sim.s.pages)
+	if Game.full():
+		check("the story check walks Act II as well: the Willow, the twins, the crate and the river %s" % [played.slice(12)], all_played and ["heartseed_ripe", "page_luck", "cart_on_path", "twins", "crate", "page_governor", "page_swallows", "river_ice"].all(func(id: String) -> bool: return id in played) and sim.trees.planted("willow") and ["luck", "governor", "bells", "swallows", "aldous_say"].all(func(id: String) -> bool: return id in sim.s.pages))
+		check("its last beat is the update's closing message", hud.veil.visible and find_text(hud.modal, "The story continues in the next update."))
+		check("the Next button is not shut before the last beat", sc.beats[-1].get("end", false))
+		hud.close_modal()
+		hud.show_demo_end()
+	Game.save()
+	var kept: bool = FileAccess.file_exists(sc_dir + "/current.save")
+	Game.clear_story_check()
+	check("the story check opens no music for the real orchards", int(Game.opts.read("audio", "act_reached")) == 1)
+	check("leaving the story check removes its save and nothing else", kept and not DirAccess.dir_exists_absolute(sc_dir) and real_before == [1, 2, 3].map(func(n: int) -> String: return FileAccess.get_md5(Game._abs(Game.slot_path(n)))) and DirAccess.dir_exists_absolute(Game._abs(Game.home + "saves")))
 	check("the last beat is the end-of-demo message, with this build's name", hud.veil.visible and find_text(hud.modal, "Congratulations!") and find_text(hud.modal, "You have reached the end of %s." % Game.BUILD.replace(" ", "\u00a0")) and find_text(hud.modal, "Thank you!"))
 	await wait(0.5)
 	await shot("0-demo-end")
@@ -2917,20 +2952,23 @@ func _run() -> void:
 	await wait(0.3)
 	await hear_out()
 	for id: String in hud.medals:
+		# (The Seed-Works is found much later: its menu is walked with its Lesson, in check_keeping.)
+		if id == "seedworks":
+			continue
 		await hear_out()
-		check("medallion shows: " + id, hud.medals[id].b.visible)
+		check("medallion shows: " + id, hud.medal_on(id))
 		await finish_guiding()
 		await clear_popups()
 		# A guided step may have opened this panel already.
 		if hud.panel_open != id:
-			await press(hud.medals[id].b)
+			await press_medal(id)
 		await wait(0.5)
 		# A page or a talk that turned up just then took the click: read it, then open the panel.
 		if hud.panel_open != id:
 			print("      (%s did not open: lesson %s '%s', veil %s, open '%s')" % [id, hud.lesson.visible, hud._talk.get("id", ""), hud.veil.visible, hud.panel_open])
 			await clear_popups()
 			if hud.panel_open != id:
-				await press(hud.medals[id].b)
+				await press_medal(id)
 			await wait(0.5)
 		check("panel opens: " + id, hud.panel_open == id)
 		await shot("3-" + id)
@@ -3052,7 +3090,7 @@ func _run() -> void:
 	while hud.lesson.visible or hud.veil.visible:
 		await step()
 		await wait(0.6)
-	await press(hud.medals.shears.b)
+	await press_medal("shears")
 	await wait(0.6)
 	await press(find("Prune the tree", hud.panel))
 	await wait(0.2)
@@ -3071,7 +3109,7 @@ func _run() -> void:
 		guard += 1
 		await step()
 		await wait(0.2)
-	await press(hud.medals.settings.b)
+	await press_medal("settings")
 	await wait(0.6)
 	await shot("6-ledger")
 	check("the Ledger keeps faster Tempos locked, even after a Prune", find("Locked", hud.panel) != null and find("Locked", hud.panel).disabled and find("Ease to this", hud.panel) != null)
@@ -3175,6 +3213,109 @@ func _fit_result(what: String) -> void:
 	_cut.clear()
 
 
+## (0.1.2.02) The corner's medallions are kept in three groups (Rob: "Bottom right bar is
+## crowded"): each opens on a click, one at a time, shows what waits inside, and Bink's ring
+## opens a folded one by itself. Checked at each text size, and once in a narrow window.
+func check_groups(sim: Sim, hud: Hud, ui: int) -> void:
+	hud.toggle_panel("")
+	for gid: String in hud.groups:
+		hud.toggle_group(gid, false)
+	hud.refresh()
+	await wait(0.3)
+	var shown: Array = hud._strip_buttons().filter(func(m: Dictionary) -> bool: return m.b.is_visible_in_tree())
+	check("at %d%% the corner holds four medallions: Tree, Travel, Keeper and the Ledger (%d)" % [ui, shown.size()], shown.size() == 4 and hud.groups.keys() == ["tree", "travel", "keeper"] and hud.medals.settings.b.is_visible_in_tree())
+	var screen := Rect2(Vector2.ZERO, hud.root.size)
+	for gid: String in hud.groups:
+		var g: Dictionary = hud.groups[gid]
+		await press(g.b)
+		await wait(0.3)
+		var inside: Array = (g.members as Array).filter(func(id: String) -> bool: return hud.medals[id].b.is_visible_in_tree())
+		check("at %d%% a click opens %s and shows every menu in it %s" % [ui, gid, inside], g.open and inside == g.members)
+		await shot("groups_%s_%d" % [gid, ui])
+		check("and only that one stands open", hud.groups.values().filter(func(o: Dictionary) -> bool: return o.open).size() == 1)
+		var whole := true
+		var apart := true
+		var all: Array = hud._strip_buttons().filter(func(m: Dictionary) -> bool: return m.b.is_visible_in_tree())
+		for i in all.size():
+			var r: Rect2 = (all[i].b as Control).get_global_rect()
+			whole = whole and screen.encloses(r)
+			for j in range(i + 1, all.size()):
+				apart = apart and not r.grow(-1.0).intersects((all[j].b as Control).get_global_rect())
+		check("at %d%% with %s open every medallion is whole on the screen and none overlap" % [ui, gid], whole and apart)
+		check("and none lies on the Yield ribbon", all.all(func(m: Dictionary) -> bool: return not (m.b as Control).get_global_rect().intersects(hud.ribbon.get_global_rect())))
+		# A menu opened from the drawer, and the drawer folds away when the menu is shut.
+		var first: String = g.members[0]
+		await press(hud.medals[first].b)
+		await wait(0.4)
+		check("a menu inside it opens from its own medallion (%s)" % first, hud.panel_open == first and g.open)
+		hud.toggle_panel("")
+		await wait(0.3)
+		check("and the drawer folds away when the menu is shut", not g.open and not hud.medals[first].b.is_visible_in_tree())
+	# What waits inside shows on the folded group.
+	sim.s.jewels = 3
+	for t: String in sim.bal.boxes:
+		sim.s.boxes[t] = 0
+	sim.s.boxes[sim.bal.boxes.keys()[0]] = 2
+	hud.refresh()
+	var kb: Label = hud.groups.keeper.badge
+	check("a folded group counts what waits inside it (%s)" % kb.text, kb.visible and int(kb.text) >= 5)
+	if ui != 100:
+		return
+	# Bink's ring finds a menu in a folded group: a Lesson only asking leaves it shut...
+	check("a Lesson that only asks after a folded menu leaves its drawer shut", hud._resolve("medal:workbench").has("shape") and not hud.groups.keeper.open)
+	# ...and her ring itself opens it and rests on the menu's own medallion.
+	hud._ringing = true
+	var at: Dictionary = hud._resolve("medal:workbench")
+	hud._ringing = false
+	await wait(0.2)
+	check("Bink's ring opens the drawer and rests on the menu inside it", hud.groups.keeper.open and hud.medals.workbench.b.is_visible_in_tree() and at.get("node") == hud.medals.workbench.b)
+	hud.toggle_group("keeper", false)
+	# A group with one menu in it shows that menu itself, with no drawer to open.
+	var due: Dictionary = {}
+	for id: String in ["hillside", "board"]:
+		due[id] = hud.medals[id].due
+		hud.medals[id].due = false
+	hud._lay_medals()
+	# (Looked at straight away: the next refresh works out afresh which menus are due.)
+	check("a group with a single menu shows that menu itself", hud.medals.town.b.is_visible_in_tree() and not hud.groups.travel.b.visible)
+	for id: String in due:
+		hud.medals[id].due = due[id]
+	hud._lay_medals()
+	# The Seed-Works and the Graft Sapling are two menus now (Rob, 0.1.2.01).
+	hud.toggle_panel("seedworks")
+	await wait(0.4)
+	check("the Seed-Works has a menu of its own, with its parts", hud.panel_open == "seedworks" and hud.panel_title.text == "The Seed-Works" and find_text(hud.panel_body, "The Seed-Spring") and not find_text(hud.panel_body, "The Grafting Bench"))
+	hud.toggle_panel("orchard")
+	await wait(0.4)
+	check("and the Graft Sapling's menu no longer carries them", hud.panel_open == "orchard" and find_text(hud.panel_body, "The Grafting Bench") and not find_text(hud.panel_body, "The Seed-Spring"))
+	hud.toggle_panel("")
+	# The Punch Cards wear short names, and each says what it does (Rob, 0.1.2.01).
+	var names: Array = sim.keeping.cfg.cards.map(func(c: Dictionary) -> String: return c.name)
+	check("the Punch Cards are named simply %s" % [names], names == ["Auto Bellows", "Auto Oiler", "Auto Tuning Fork", "Auto Picking"])
+	hud.toggle_panel("workbench")
+	await wait(0.4)
+	check("and the Workbench says what each one does", find_text(hud.panel_body, "Auto Oiler: Oils the gears") and find_text(hud.panel_body, "Auto Picking: Picks the Graft Bud"))
+	hud.toggle_panel("")
+	# A narrow window: the strip moves up a row, and an open drawer still fits.
+	if DisplayServer.get_name() == "headless":
+		var was := get_window().size
+		get_window().size = Vector2i(1024, 720)
+		await wait(0.6)
+		screen = Rect2(Vector2.ZERO, hud.root.size)
+		for gid: String in hud.groups:
+			await press(hud.groups[gid].b)
+			await wait(0.3)
+			var ok := true
+			for m: Dictionary in hud._strip_buttons():
+				var b: Control = m.b
+				ok = ok and (not b.is_visible_in_tree() or (screen.encloses(b.get_global_rect()) and not b.get_global_rect().intersects(hud.ribbon.get_global_rect())))
+			check("in a narrow window %s opens whole on the screen, off the Yield ribbon" % gid, hud.groups[gid].open and ok)
+			await shot("groups_narrow_%s" % gid)
+			hud.toggle_group(gid, false)
+		get_window().size = was
+		await wait(0.6)
+
+
 ## (0.0.1.24) At every text size Bink is in plain view on her planter, clear of the menu's
 ## medallions, and her chat card lies over neither them nor the Yield ribbon.
 func check_bink_clear(world: World, hud: Hud, ui: int) -> void:
@@ -3182,8 +3323,8 @@ func check_bink_clear(world: World, hud: Hud, ui: int) -> void:
 	var under := 0
 	for a: float in BinkBody.SPOTS:
 		var at := world.cam.unproject_position(world.bink._spot(a) - Vector3(0, BinkBody.STAND + 0.12, 0))
-		for id: String in hud.medals:
-			var b: Control = hud.medals[id].b
+		for m: Dictionary in hud._strip_buttons():
+			var b: Control = m.b
 			under += 1 if b.is_visible_in_tree() and b.get_global_rect().grow(24.0).has_point(at) else 0
 	check("at %d%% no medallion sits over Bink's spots on the planter (%d do)" % [ui, under], under == 0)
 	if not hud.bink_chat.can_open():
@@ -3192,8 +3333,8 @@ func check_bink_clear(world: World, hud: Hud, ui: int) -> void:
 	await wait(0.4)
 	var card := hud.bink_chat.get_global_rect()
 	var over := 0
-	for id: String in hud.medals:
-		var b: Control = hud.medals[id].b
+	for m: Dictionary in hud._strip_buttons():
+		var b: Control = m.b
 		over += 1 if b.is_visible_in_tree() and card.intersects(b.get_global_rect()) else 0
 	check("at %d%% her chat card lies over no medallion (%d)" % [ui, over], hud.bink_chat.visible and over == 0)
 	check("at %d%% her chat card keeps off the Yield ribbon" % ui, not card.intersects(hud.ribbon.get_global_rect()))
@@ -3266,7 +3407,8 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 		get_window().content_scale_factor = ui / 100.0
 		await _look_over("screen", hud.root, 0.5)
 		await check_bink_clear(world, hud, ui)
-		for p: String in ["workbench", "board", "town", "orchard", "hillside", "movement", "satchel", "almanac", "shears", "settings"]:
+		await check_groups(sim, hud, ui)
+		for p: String in ["workbench", "board", "town", "orchard", "seedworks", "hillside", "movement", "satchel", "almanac", "shears", "settings"]:
 			for t: String in sim.bal.boxes:
 				sim.s.boxes[t] = 12
 			hud.close_modal()
@@ -3458,11 +3600,11 @@ func check_valley(sim: Sim, world: World, hud: Hud) -> void:
 	check("Bink's Lessons cover the spyglass, mending and the shelf", ["spyglass", "mending", "shelf"].all(func(id: String) -> bool: return Game.text.lessons.any(func(l: Dictionary) -> bool: return l.id == id)))
 	check("the spyglass Lesson is due once a moment is in reach", sim.stat_of("spyglass_ready") == 1.0 and sim.stat_of("mending_ready") == 0.0 and sim.stat_of("keepsakes") == 0.0)
 	hud.refresh()
-	check("Hollowmere's medallion waits until Marrow has introduced himself", not hud.medals.town.b.visible)
+	check("Hollowmere's medallion waits until Marrow has introduced himself", not hud.medal_on("town"))
 	# (This orchard was jumped forward: in play his talk comes with the first Thaw Ring.)
 	sim.s.lessons.append("marrow")
 	hud.refresh()
-	check("and the Hollowmere medallion counts it", hud.medals.town.b.visible and hud.medals.town.badge.visible)
+	check("and the Hollowmere medallion counts it", hud.medal_on("town") and hud.medals.town.badge.visible)
 	var before := float(sim.s["yield"].blossoms)
 	hud.toggle_panel("town")
 	await wait(0.5)
@@ -3728,21 +3870,75 @@ func check_act2_story(sim: Sim, hud: Hud) -> void:
 	await wait(0.3)
 	check("the Story tab shows Bink's new question", find_text(hud.panel_body, "Was it only luck that kept the frost off the hill that autumn?"))
 	hud.toggle_panel("almanac")
-	for id: String in ["page_luck", "pond", "cart_on_path"]:
-		if not id in sim.s.lessons:
-			sim.s.lessons.append(id)
-	sim.s.season_t = sim.dusk_at() + 1.0
-	sim.tick(0.1)
-	check("the ending waits for the rest of the update: sap lines, koi, root frost, Wrench and a Willow Prune", not sim.story.end_told() and sim.s.story.ends.is_empty())
-	for id: String in ["saplines", "koi", "roots"]:
+	for id: String in ["page_luck", "pond", "saplines", "koi", "roots"]:
 		if not id in sim.s.lessons:
 			sim.s.lessons.append(id)
 	sim.trees.st("willow").prunes = 1
 	sim.trees.st("willow").job.wrenched = 1
+	sim.s.season_t = sim.dusk_at() + 1.0
 	sim.tick(0.1)
+	check("thunder at dusk: the handcart's moment is kept and the first storm breaks", "0.1.2.01" in sim.s.story.ends and String(sim.skies.k.sky) == "storm" and not sim.story.end_told())
+	# The tinkers speak with their own names and faces.
+	var twins := hud.lesson_by("twins")
+	check("the Hud knows the twins' talk, and their names", not twins.is_empty() and hud.txt.people.get("bell", "") == "Bell" and hud.txt.people.get("bram", "") == "Bram")
+	check("Bell and Bram have faces of their own, in every mood they speak in", hud.face("bell", "eager") != null and hud.face("bell", "eager") != hud.face("bell") and hud.face("bram", "exhausted") != null and hud.face("bram", "exhausted") != hud.face("bram") and hud.face("bell") != hud.face("bink"))
+	hud._seen["cart_on_path"] = true
+	hud._seen["twins"] = true
+	sim.s.lessons.append("cart_on_path")
+	hud.start_talk(twins)
+	await wait(0.2)
+	check("Bell speaks first", hud.lesson.visible and hud.lesson_name.text == "Bell" and hud._speaker == "bell")
+	hud._next_line()
+	hud._next_line()
+	await wait(0.1)
+	check("then Bram", hud.lesson_name.text == "Bram")
+	for i in 12:
+		hud._next_line()
+	await wait(0.1)
+	check("three replies are offered", hud.reply_box.visible and hud.reply_box.get_child_count() == 3)
+	hud._reply(twins.replies[1])
+	await wait(0.1)
+	check("Bink answers for the numbers, and the talk goes on after the reply", hud.lesson_name.text == "Bink" and hud.lesson.visible)
+	for i in 16:
+		hud._next_line()
+	await wait(0.1)
+	check("and ends, heard, with the reply kept", hud._talk.get("id", "") != "twins" or not hud.lesson.visible)
+	check("the twins' talk is heard and the reply kept", "twins" in sim.s.lessons and sim.tale.flag("twins_bink"))
+	# The crate, the next morning.
+	if not "marrow" in sim.s.lessons:
+		sim.s.lessons.append("marrow")
+	sim.s.lantern = 0.0
+	sim.tick(0.1)
+	sim.s.season_t = 5.0
+	sim.tick(0.1)
+	var crate := hud.lesson_by("crate")
+	check("the next morning Marrow is at the handcart", "crate_morning" in sim.s.story.ends and sim.stat_of(String(crate.stat)) >= 1.0)
+	hud._seen["crate"] = true
+	hud.start_talk(crate)
+	for i in 12:
+		hud._next_line()
+	await wait(0.1)
+	hud._reply(crate.replies[1])
+	for i in 8:
+		hud._next_line()
+	await wait(0.1)
+	sim.tick(0.1)
+	check("Turning Point 2 is answered and kept, and the crate is opened then and there", sim.tale.tp_done(2) and sim.tale.flag("crate_open") and "crate_opened" in sim.s.story.ends and "governor" in sim.s.pages)
+	await wait(0.5)
+	hud.close_modal()
+	AlmanacPanel.open(hud, "story")
+	await wait(0.3)
+	check("the Story tab asks about the drawing", find_text(hud.panel_body, "What is the Governor assembly for?"))
+	hud.toggle_panel("almanac")
+	# The ending.
+	for id: String in ["page_governor", "page_swallows", "river_ice"]:
+		hud._seen[id] = true
+		if not id in sim.s.lessons:
+			sim.s.lessons.append(id)
+	sim.s.story.ends.append("0.1.2.02")
 	check("the ending is due", sim.story.end_told())
 	hud.lesson.visible = false
-	check("the closing message is shown once", hud.show_later_end() and find_text(hud.veil, "The story continues in the next update.") and not hud.show_later_end())
+	check("the closing message is shown once", hud.show_later_end() and find_text(hud.veil, "The ice on the river is groaning.") and find_text(hud.veil, "The story continues in the next update.") and not hud.show_later_end())
 	hud.close_modal()
 
 
@@ -3959,7 +4155,7 @@ func check_almanac(sim: Sim, hud: Hud) -> void:
 	var ta: Dictionary = Game.text.almanac
 	await wait(0.5)
 	AlmanacPanel.tab = "lessons"
-	await press(hud.medals["almanac"].b)
+	await press_medal("almanac")
 	await wait(0.6)
 	check("the Almanac opens from its button at the bottom right", hud.panel_open == "almanac" and hud.panel_tabs.visible and hud.panel_tabs.get_child_count() == 7)
 	check("an empty Almanac says what will fill it", find_text(hud.panel_body, ta.lessons.again))
@@ -4846,7 +5042,7 @@ func check_planting(sim: Sim, w: World, hud: Hud) -> void:
 	# Moving it by hand, after a Prune.
 	sim.s.prunes = int(sim.s.prunes) + 1
 	if hud.panel_open != "hillside":
-		await press(hud.medals["hillside"].b)
+		await press_medal("hillside")
 	await wait(2.5)
 	hud._fill_panel()
 	await press(find("Move", hud.panel_body))
@@ -4890,7 +5086,7 @@ func check_strays_page(sim: Sim, hud: Hud) -> void:
 	hud.toggle_panel("shears")
 	await wait(0.3)
 	AlmanacPanel.tab = "lessons"
-	await press(hud.medals["almanac"].b)
+	await press_medal("almanac")
 	await wait(0.6)
 	check("the Almanac has its Strays tab, in two even rows of four", hud.panel_tabs.get_child_count() == AlmanacPanel.TABS.size() and AlmanacPanel.TABS.size() == 8 and hud.panel_tabs.columns == 4)
 	await press(find(Game.text.almanac.tabs.strays, hud.panel_tabs))
@@ -5775,8 +5971,8 @@ func check_sync(sim: Sim, hud: Hud) -> void:
 	# (Bink is kept from telling of them at once.)
 	var quiet := hold_lessons()
 	hud.refresh()
-	check("the Commission Board is shut until Bink tells of it", sim.hands.board_open() and not hud.medals.board.b.visible)
-	check("and so is the Movement", not hud.medals.movement.b.visible)
+	check("the Commission Board is shut until Bink tells of it", sim.hands.board_open() and not hud.medal_on("board"))
+	check("and so is the Movement", not hud.medal_on("movement"))
 	release_lessons(quiet)
 	hud._queue.clear()
 	sim.s.lessons.erase("board")
@@ -5784,14 +5980,14 @@ func check_sync(sim: Sim, hud: Hud) -> void:
 	check("a shut menu can't be opened another way", hud.panel_open != "board")
 	hud.start_talk(hud.lesson_by("board"))
 	hud.refresh()
-	check("its medallion shows while Bink tells of it", hud.medals.board.b.visible)
+	check("its medallion shows while Bink tells of it", hud.medal_on("board"))
 	hud._end_talk()
 	hud.refresh()
-	check("and stays once she has", hud.medals.board.b.visible and "board" in sim.s.lessons)
+	check("and stays once she has", hud.medal_on("board") and "board" in sim.s.lessons)
 	sim.s.lessons.erase("board")
 	sim.s.lessons_mode = "skip"
 	hud.refresh()
-	check("with Lessons skipped nothing waits for Bink", hud.medals.board.b.visible and hud.medals.movement.b.visible)
+	check("with Lessons skipped nothing waits for Bink", hud.medal_on("board") and hud.medal_on("movement"))
 	sim.s.lessons_mode = "teach"
 	check("a Lesson a menu waits on takes its turn, and the menu waits with it", Hud.unlocks(hud.lesson_by("workbench")) and not hud._urgent(hud.lesson_by("workbench")) and not hud._urgent(hud.lesson_by("town")))
 	# Each menu's Lesson can start while its medallion is hidden, and brings it out at once:
@@ -5801,11 +5997,11 @@ func check_sync(sim: Sim, hud: Hud) -> void:
 		var ml: Dictionary = hud.lesson_by(Hud.MEDAL_LESSON[id])
 		sim.s.lessons.erase(ml.id)
 		hud.medals[id].due = true
-		hud.medals[id].b.visible = false
+		hud._lay_medals()
 		var hidden_look: bool = ml.lines[0].get("look", "") == "medal:" + id
 		check("the Lesson for %s doesn't wait for its own medallion" % id, not hidden_look or hud._timely(ml))
 		hud.start_talk(ml)
-		check("and brings it out with its first word", hud.medals[id].b.visible and hud._resolve("medal:" + id).has("shape"))
+		check("and brings it out with its first word", hud.medal_on(id) and hud._resolve("medal:" + id).has("shape"))
 		hud._end_talk()
 	sim.s.lessons = told
 	hud.refresh()
@@ -5906,14 +6102,14 @@ func check_sync_0117(sim: Sim, hud: Hud) -> void:
 	sim.s.lessons_mode = "teach"
 	sim.s.lessons.erase("almanac")
 	hud.refresh()
-	check("the Almanac is shut until Bink tells of it", not hud.medals.almanac.b.visible)
+	check("the Almanac is shut until Bink tells of it", not hud.medal_on("almanac"))
 	hud.toggle_panel("almanac")
 	check("and can't be opened another way", hud.panel_open != "almanac")
 	check("a Lesson that points into the Almanac waits for it", not hud._timely(hud.lesson_by("story")) and not hud._timely(hud.lesson_by("strays")))
 	check("Bink doesn't hint at the Almanac before she has told of it", not BinkHints.TOLD_FIRST.values().is_empty() and String(BinkHints.TOLD_FIRST.get("pages", "")) == "almanac")
 	hud.start_talk(hud.lesson_by("almanac"))
 	hud.refresh()
-	check("its medallion shows while she tells of it", hud.medals.almanac.b.visible)
+	check("its medallion shows while she tells of it", hud.medal_on("almanac"))
 	hud._end_talk()
 	sim.s.lessons.append("almanac") if not "almanac" in sim.s.lessons else null
 	check("and Lessons about it can follow", hud._timely(hud.lesson_by("story")))
@@ -5935,7 +6131,7 @@ func check_sync_0117(sim: Sim, hud: Hud) -> void:
 	sim.s.lessons.erase("town")
 	sim.s.lessons.erase("spyglass")
 	hud.refresh()
-	check("the Spyglass Lesson waits until Bink has told of Hollowmere", not hud._timely(spy) and not hud.medals.town.b.visible)
+	check("the Spyglass Lesson waits until Bink has told of Hollowmere", not hud._timely(spy) and not hud.medal_on("town"))
 	for id: String in ["mending", "cart", "road", "hollows", "returning", "kitchen"]:
 		check("and so does the Lesson '%s'" % id, not hud._timely(hud.lesson_by(id)))
 	check("Hollowmere's own Lesson doesn't wait for itself", hud._timely(hud.lesson_by("town")))
@@ -6307,7 +6503,7 @@ func check_0122(sim: Sim, hud: Hud) -> void:
 		hud.refresh()
 		await click(at)
 		await wait(0.4)
-		check("clicking the cradle opens the Graft Sapling menu", hud.panel_open == "orchard")
+		check("clicking the cradle opens the Seed-Works menu", hud.panel_open == "seedworks")
 		hud.toggle_panel("")
 		await wait(0.3)
 	else:

@@ -379,8 +379,9 @@ func _on_chosen(what: String, slot: int) -> void:
 				menu.show_backups(slot)
 		"story":
 			# Dev code 2026storyonly: its own save, never one of the real slots.
-			if not Game.open_slot(Game.STORY_SLOT):
-				Game.new_orchard(Game.STORY_SLOT)
+			# Every use is a new run from the start: what the last one left is removed first.
+			Game.clear_story_check()
+			Game.new_orchard(Game.STORY_SLOT)
 			_enter()
 		"resume":
 			_resume()
@@ -389,7 +390,10 @@ func _on_chosen(what: String, slot: int) -> void:
 		"benchmark":
 			_benchmark(true)
 		"leave":
-			Game.save()
+			if Game.slot == Game.STORY_SLOT:
+				Game.clear_story_check()
+			else:
+				Game.save()
 			_to_menu()
 		"quit":
 			Game.quit()
@@ -705,9 +709,9 @@ func _click(mouse: Vector2) -> void:
 			var line := hud.bink_line(true)
 			hud.say(line, clampf(line.length() * 0.06, 4.0, 9.0))
 	elif hit == "k:cradle":
-		# The Seed-Works is mended in the Graft Sapling menu.
-		if hud.introduced("orchard") and hud.panel_open != "orchard":
-			hud.toggle_panel("orchard")
+		# The Seed-Works has a menu of its own.
+		if hud.introduced("seedworks") and hud.panel_open != "seedworks":
+			hud.toggle_panel("seedworks")
 		Game.sfx.note(19, 0.15)
 	elif hit == "hatch":
 		sim.click_hatch()

@@ -1304,7 +1304,7 @@ func stat_of(k: String) -> float:
 		return float(s.rings.get(k.trim_prefix("regrown:"), 0)) if int(s.prunes) > 0 else 0.0
 	if k.begins_with("meeting:"):
 		return valley.hearth.stat(k)
-	if k.begins_with("page_found:") or k.begins_with("story_end:"):
+	if k.begins_with("page_found:") or k.begins_with("story_end:") or k == "story_storm_owed":
 		return story.stat(k)
 	if k.begins_with("planted:") or k.begins_with("tree:"):
 		return trees.stat(k)
@@ -1333,6 +1333,9 @@ func stat_of(k: String) -> float:
 				if f.has("earn") and not f.id in s.schematics and schematic_known(f):
 					return 1.0
 			return 0.0
+		# The Sap Tap's drop glows, ready to be caught (Rob, 0.1.2.01: its Lesson came with the
+		# branch, half a minute before there was a drop to click).
+		"drop_ready": return 1.0 if hands.drop >= 1.0 else 0.0
 		"sapling": return 1.0 if orchard.planted() else 0.0
 		"lean_open": return 1.0 if keeping.k.lean_open else 0.0
 		"year_offer": return 1.0 if keeping.year_choice_waits() else 0.0
@@ -1365,7 +1368,8 @@ func stat_of(k: String) -> float:
 			return n
 	if k.contains(":"):
 		var p := k.split(":")
-		return float(s[p[0]].get(p[1], 0.0))
+		# A stat nothing keeps yet (a later update's) reads as nothing, not as an error.
+		return float(s[p[0]].get(p[1], 0.0)) if s.get(p[0]) is Dictionary else 0.0
 	match k:
 		"always": return 1.0
 		"fittings": return s.fittings.size()

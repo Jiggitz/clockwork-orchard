@@ -176,7 +176,7 @@ func _heard(kind: String, d: Dictionary) -> void:
 ## Notes when each menu and Chime shows, and when each Lesson's moment comes.
 func _watch(sim: Sim, hud: Hud) -> void:
 	for id: String in hud.medals:
-		if hud.medals[id].b.visible and not shown.has(id):
+		if hud.medal_on(id) and not shown.has(id):
 			shown[id] = true
 			note("menu opens: %s%s" % [id, " (with '%s')" % hud._talk.id if hud.lesson.visible else ""])
 			if Hud.MEDAL_LESSON.has(id) and not Hud.MEDAL_LESSON[id] in sim.s.lessons and not (hud.lesson.visible and hud._talk.id == Hud.MEDAL_LESSON[id]):
