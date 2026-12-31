@@ -441,7 +441,11 @@ const CARD_W := 500.0          ## the right side bar, shared by the branch cards
 
 
 func select(id: String) -> void:
-	if id != "" and not sim.bud_open(id):
+	# The Spark Coil is a branch of its own kind (Act II): its card opens once it is built.
+	if id == SparkCoil.CARD:
+		if sim.coil == null or not sim.coil.built() or not txt.has("coil"):
+			id = ""
+	elif id != "" and not sim.bud_open(id):
 		id = ""
 	# One window at a time on the right: a branch's card closes any open menu.
 	if id != "" and panel_open != "":
@@ -461,7 +465,6 @@ func _rebuild_card() -> void:
 	if selected == "":
 		return
 	var id := selected
-	var d: Dictionary = sim.bal.branches[id]
 	var v := VBoxContainer.new()
 	v.custom_minimum_size.x = CARD_W - 40.0
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -469,6 +472,11 @@ func _rebuild_card() -> void:
 	card_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	card_scroll.add_child(v)
 	card.add_child(card_scroll)
+	if id == SparkCoil.CARD:
+		TinkersPanel.card(self, v)
+		_refresh_card()
+		return
+	var d: Dictionary = sim.bal.branches[id]
 	var top := HBoxContainer.new()
 	v.add_child(top)
 	var name_l := title(d.name, 24)
@@ -773,6 +781,8 @@ func _row(heading: String, text: String, b: Button = null) -> PanelContainer:
 func _panel_workbench() -> void:
 	panel_title.text = "The Workbench"
 	panel_body.add_child(para("Schematics for contraptions and comforts, paid for with what the tree makes. Bink builds one at a time on the Workbench. They stay when you Prune.", 420))
+	# Bell's Spark Coil is built and worked here once its blueprint is owned (Act II).
+	TinkersPanel.coil(self)
 	# What stands on the bench now, and the small job that waits on it.
 	if sim.bench_busy():
 		var on: Dictionary = sim.schematic_by(sim.s.bench.id)
@@ -1059,7 +1069,7 @@ func _panel_settings() -> void:
 	targets["sill"] = sill_b
 	panel_body.add_child(button("Settings", func() -> void: menu_wanted.emit("settings")))
 	panel_body.add_child(ghost(button("Main menu, saves and quitting", func() -> void: menu_wanted.emit("pause"))))
-	panel_body.add_child(para("%s. Character portraits were made with AI tools." % Game.BUILD, 420, 14))
+	panel_body.add_child(para("%s." % Game.BUILD, 420, 14))
 
 
 # --- Arriving, and the Apprentice's Ledger -------------------------------------------------
@@ -1930,6 +1940,8 @@ func start_talk(l: Dictionary, then := Callable(), replay := false) -> void:
 	_talk = l
 	_then = then
 	_replay = replay
+	if not replay:
+		world.twins.talk_began(String(l.id))
 	_lines = l.lines.duplicate() if replay else l.lines.filter(sim.fits)
 	_replies = [] if replay else l.get("replies", []).filter(sim.fits)
 	reply_box.visible = false
@@ -1971,6 +1983,8 @@ func _next_line() -> void:
 	lesson_name.text = txt.people[who]
 	_set_face(face(who, mood))
 	_speaker = who
+	if not _replay:
+		world.twins.speak(who, mood)
 	world.bink.feel(mood if who == "bink" else "neutral")
 	lesson_text.text = tx(line.text)
 	lesson_text.visible_ratio = 0.0
@@ -2050,6 +2064,7 @@ func _reply(r: Dictionary) -> void:
 	if _talk.has("tp"):
 		Game.snap(int(_talk.tp))   # the orchard as it stood before this choice
 	sim.answer(_talk.id, r, _talk)
+	world.twins.replied(String(r.get("flag", "")))
 	if r.has("lessons"):
 		sim.begin_lessons(r.lessons)
 	_lines = r.get("answer", []).filter(sim.fits) + _talk.get("after", []).filter(sim.fits)
@@ -2064,6 +2079,7 @@ func _end_talk() -> void:
 	_step = {}
 	_look = ""
 	_speaker = ""
+	world.twins.talk_ended(String(_talk.id))
 	world.bink.feel("neutral")
 	lesson_hint.visible = false
 	guide.clear()
@@ -2630,6 +2646,23 @@ func _on_event(kind: String, d: Dictionary) -> void:
 					toast(txt.willow.note_caught % [Sim.fmt(float(d.water)), int(d.craft)], TEAL)
 				if panel_open == "hillside":
 					_fill_panel()
+		# The twins' stall and the Spark Coil (Act II; their words are with the later acts' text).
+		"stall_bought", "coil_blueprint", "coil_built", "coil_ring", "coil_peak", "coil_arc", "coil_throw", "coil_burst_end":
+			if txt.has("coil"):
+				var cw: Dictionary = txt.coil
+				match kind:
+					"coil_built": toast(cw.note_built, TEAL)
+					"coil_peak":
+						if selected != SparkCoil.CARD:
+							toast(cw.note_peak, TEAL)
+					"coil_arc": toast(cw.note_arc, TEAL)
+					"coil_throw":
+						if String(d.kind) == SparkCoil.BURST:
+							toast(cw.note_burst % maxi(2, roundi(float(d.seconds))), TEAL)
+						else:
+							toast((cw.note_fruit % int(d.count)) if int(d.count) > 1 else cw.note_fruit_one, TEAL)
+				if (panel_open == "workbench" and kind != "stall_bought") or (panel_open == "hillside" and kind == "stall_bought"):
+					_fill_panel.call_deferred()
 		"stray_fruit":
 			toast("The Strays have borne fruit. It is in Bink's Satchel.", STRAY)
 			if panel_open == "satchel":
@@ -2985,7 +3018,7 @@ const MEDAL_LESSON := {"almanac": "almanac", "board": "board", "movement": "jewe
 
 ## The Lesson that introduces a thing on the screen that is not a menu. It stays out of sight
 ## until Bink has told of it, like the menus above (Rob, 0.0.1.17: still not quite in step).
-const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach", "pond": "pond", "saplines": "saplines", "koi": "koi"}
+const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach", "pond": "pond", "saplines": "saplines", "koi": "koi", "stall": "stall", "coil": "coil"}
 
 
 ## Has Bink told of this thing yet (or is she telling of it now)? Always yes with Lessons skipped.
@@ -3370,6 +3403,25 @@ func _resolve(at: String) -> Dictionary:
 					return _ctl(groups[gid].b)
 				toggle_group(gid, true)
 			return _ctl(medals[p[1]].b) if medals[p[1]].b.visible else {"gone": true}
+		"coil":
+			# The Spark Coil on the tree, or with a key ("coil:gauge") a thing on its card:
+			# the card is opened for the Keeper, as a branch's is.
+			if sim.coil == null or not sim.coil.built():
+				return {"gone": true}
+			if world.town_view or world.hill_view:
+				toggle_panel("")
+				return {}
+			if p.size() > 1:
+				if selected != SparkCoil.CARD:
+					select(SparkCoil.CARD)
+				return _ctl(card_w[p[1]]) if card_w.has(p[1]) and is_instance_valid(card_w[p[1]]) else {}
+			if world.has_method("coil_pos"):
+				var cp: Vector3 = world.call("coil_pos")
+				if not world.cam.is_position_behind(cp):
+					return {"shape": {"c": world.cam.unproject_position(cp), "r": maxf(34.0, _pixel_radius(cp, 0.5) + 8.0)}}
+			if selected != SparkCoil.CARD:
+				select(SparkCoil.CARD)
+			return _ctl(card)
 		"in":
 			# "in:<menu>:<key>": something a menu's page has named in `targets`: the menu's
 			# medallion while it is shut, then the thing itself.

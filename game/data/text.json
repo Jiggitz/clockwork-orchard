@@ -39,7 +39,7 @@
     "tabs": {"lessons": "Lessons", "hallmarks": "Hallmarks", "journal": "Journal",
       "story": "Story", "people": "People", "collections": "Collections", "tree": "The Tree", "strays": "Strays"},
     "lessons": {"note": "Everything Bink has taught you. Each Lesson brought a small gift the first time you learned it.", "count": "Bink's Lessons, %d of %d learned", "again": "Hear a Lesson again", "none": "Bink hasn't taught you anything yet."},
-    "hallmarks": {"note": "Little secrets of the tree. Each one is stamped in brass when you find it. The next three to find are hinted at here. Bink has hunches about the rest.", "count": "%d of %d found"},
+    "hallmarks": {"note": "Little secrets of the tree. Each one is stamped in brass when you find it. The next three to find are hinted at here. Bink has hunches about the rest. Each one pays Jewels for the Movement.", "count": "%d of %d found", "jewels": ["It paid %d Jewel.", "It paid %d Jewels."]},
     "journal": {"note": "Pages from Ottilie's journal turn up in odd places. Every one you find is kept here.", "count": "%d of %d pages found"},
     "people": {"note": "Everyone you have met, how deep your Roots with them go, and the Favors you have done for them.", "none": "You haven't met anyone from the valley yet. The first Thaw Ring opens the road.", "favors": "Favors done: %s.", "no_favors": "No Favors done yet."},
     "collections": {"note": "Everything you have gathered so far. Choose a chapter to open it.", "none": "There is nothing here yet. Trinkets, Marked Fruit, keepsakes and more will fill this chapter.", "open": "Open", "close": "Close", "found": "%d of %d found"},
@@ -256,7 +256,8 @@
         "do": [{ "at": "medal:town", "until": "panel:town", "hint": "Open Hollowmere" }] }] },
     { "id": "cart", "now": true,      "title": "Marrow's Honey Cart", "who": "bink", "teach": true, "stat": "favors", "target": 1, "brief": [ { "mood": "happy", "text": "Marrow has opened his Honey Cart for you, {name}. You'll find it in Hollowmere.", "look": "medal:town" } ],
       "lines": [
-      { "mood": "happy", "text": "Marrow's opened his Honey Cart for you. It's in Hollowmere, and it sells Wax Seals, Tonics, Frost Wards and the Oil Can, if you have the Pennies.", "look": "medal:town" }] },
+      { "mood": "happy", "text": "Marrow's opened his Honey Cart for you. It's in Hollowmere, and it sells Wax Seals, Tonics, Frost Wards and the Oil Can, if you have the Pennies.", "look": "medal:town" },
+      { "mood": "neutral", "text": "He takes Standing Orders too. Those cost more, but you pay once and he brings them for good, even after a Prune. They're worth saving your Pennies for.", "look": "medal:town" }] },
     {
       "id": "sapling", "title": "The Graft Sapling", "who": "bink", "teach": true, "stat": "sapling", "target": 1,
       "brief": [ { "mood": "happy", "text": "A sprig I saved has taken root in Ottilie's old copper pot, {name}. It's the Graft Sapling.", "look": "sapling" }, { "mood": "happy", "text": "Pick its Graft Buds when they swell, and join cuttings on the Grafting Bench in the Graft Sapling menu.", "look": "medal:orchard" } ],
@@ -538,6 +539,7 @@
     "year": ["The Year Ahead is still waiting for you, {name}. Choose a Year before spring comes, or the one in hand just runs on."],
     "day": ["It's a Valley Day, and there's still something to do in the square. Open the Days page in Hollowmere and join in."],
     "kindle": ["It's getting dark. You could light the whole Lamplit Road by hand, and the tree would make a little more until dawn."],
+    "standing": ["Your purse is getting heavy, {name}. Marrow takes Standing Orders at his Honey Cart in Hollowmere. The one called [thing] is within your reach now, and it would be yours for good."],
     "fair": ["The Harvest Fair is open! Enter your best Fruit before it closes. I have a good feeling about a ribbon."],
     "prune": ["The tree is ready to Prune. I know it feels like a lot to cut, but the Grafts are worth it. The shears are waiting."],
     "traits": ["You have Grafts to spend, and there are Graft traits on offer. Open the shears and choose."],
