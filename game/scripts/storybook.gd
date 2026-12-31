@@ -18,6 +18,7 @@ class_name StoryBook
 
 var sim: Sim
 var st: Dictionary           ## sim.s.story
+var held := false            ## the story check brings the moments itself
 
 
 func _init(owner: Sim) -> void:
@@ -33,7 +34,7 @@ func _init(owner: Sim) -> void:
 
 
 static func fresh() -> Dictionary:
-	return {"seen": {}, "answers_seen": [], "ends": []}
+	return {"seen": {}, "answers_seen": [], "ends": [], "nights": {}, "storms": 0, "storm_at": -100}
 
 
 static var _words := {}
@@ -130,6 +131,8 @@ func met(when: Variant) -> bool:
 	var s := String(when)
 	if s == "" or s == "always":
 		return true
+	if s.begins_with("not:"):
+		return not met(s.trim_prefix("not:"))
 	var ge := s.split(">=")
 	if ge.size() == 2:
 		return sim.stat_of(ge[0]) >= float(ge[1])
@@ -138,6 +141,7 @@ func met(when: Variant) -> bool:
 		return false
 	var v: Dictionary = sim.s.valley
 	match p[0]:
+		"story": return p[1] in st.ends
 		"page": return p[1] in sim.s.pages
 		"talk", "lesson": return p[1] in sim.s.lessons
 		"answer": return p[1] in sim.s.answers.values()
@@ -192,7 +196,8 @@ func read(h: Dictionary) -> Dictionary:
 			where = String(places.get("curio_" + p[1], where))
 		"lesson":
 			var t := _talk(p[1])
-			out = _line(t.get("lines", []), n, String(t.get("who", "bink")))
+			# What is said after the reply ("after") counts on from the talk's own lines.
+			out = _line(t.get("lines", []) + t.get("after", []), n, String(t.get("who", "bink")))
 		"reply":
 			out = _line(_reply(p[1], n).get("answer", []), 0, String(_talk(p[1]).get("who", "bink")))
 		"arrival":
@@ -320,6 +325,7 @@ func stat(k: String) -> float:
 	match k:
 		"story_hints": return hints_found()
 		"story_new": return fresh_count()
+		"story_storm_owed": return 1.0 if storm_owed() else 0.0
 	if k.begins_with("page_found:"):
 		return 1.0 if k.trim_prefix("page_found:") in sim.s.pages else 0.0
 	if k.begins_with("story_end:"):
@@ -336,19 +342,66 @@ func _on_event(kind: String, d: Dictionary) -> void:
 		sim.find_page(page)
 
 
-## The update's last beat (text "later_end"): once everything in its "when" has happened,
-## it comes at the next dusk. It is kept, so the talk that tells it stays due.
+## The story's own moments ("moments" in the story's words, and the update's last beat,
+## "later_end"). Each is kept in st.ends under its "mark" (or its id) once everything in its
+## "when" has happened and its hour has come, and is told once as the event "story_end":
+##   "at": "dusk" (the usual)   the next evening
+##         "dawn"               the morning after: an evening must pass first
+##         "now"                at once
+## A later moment with a mark that is already kept is passed over, so one mark can be
+## reached by two roads. Nothing is kept while the Keeper is away.
 func tick() -> void:
+	_tick_storms()
+	if sim.away or held:
+		return
+	var all: Array = cfg().get("moments", []).duplicate()
 	var e: Dictionary = words().get("later_end", {})
-	if e.is_empty() or String(e.get("id", "")) in st.ends:
-		return
-	if sim.away or not sim.evening() or not met(e.get("when", [])):
-		return
-	st.ends.append(String(e.id))
-	sim.event.emit("story_end", {"id": String(e.id)})
+	if not e.is_empty():
+		all.append(e)
+	for m: Dictionary in all:
+		var id := String(m.get("id", ""))
+		var mark := String(m.get("mark", id))
+		if id == "" or mark in st.ends or not met(m.get("when", [])):
+			continue
+		match String(m.get("at", "dusk")):
+			"dusk":
+				if not sim.evening():
+					continue
+			"dawn":
+				if sim.evening():
+					st.nights[id] = 1
+					continue
+				if not st.nights.has(id):
+					continue
+		st.nights.erase(id)
+		st.ends.append(mark)
+		if m.has("sky"):
+			sim.skies.start_sky(String(m.sky), sim.season_len() * float(m.get("sky_len", 0.5)))
+		sim.event.emit("story_end", {"id": mark})
 
 
 ## Whether the closing message of this update is due: its last talk has been heard.
 func end_told() -> bool:
 	var e: Dictionary = words().get("later_end", {})
 	return not e.is_empty() and String(e.get("id", "")) in st.ends and String(e.get("talk", "")) in sim.s.lessons
+
+
+## The story waits on harvests brought in by storms ("storms" in the story's words: the
+## "stat" that counts them, and "most", the number it waits for). So that they are not left
+## to luck, a storm is owed while it still waits and the last such harvest was at least
+## "gap" seasons ago. Read by the skies' "owed" list as the stat "story_storm_owed".
+func storm_owed() -> bool:
+	var c: Dictionary = cfg().get("storms", {})
+	if c.is_empty() or not met(c.get("when", [])):
+		return false
+	return int(st.storms) < int(c.get("most", 0)) and int(sim.s.seasons_seen) - int(st.storm_at) >= int(c.get("gap", 1))
+
+
+func _tick_storms() -> void:
+	var c: Dictionary = cfg().get("storms", {})
+	if c.is_empty():
+		return
+	var n := int(sim.stat_of(String(c.get("stat", ""))))
+	if n > int(st.storms):
+		st.storms = n
+		st.storm_at = int(sim.s.seasons_seen)

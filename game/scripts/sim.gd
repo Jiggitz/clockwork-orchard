@@ -1293,7 +1293,7 @@ func stat_of(k: String) -> float:
 		return float(s.rings.get(k.trim_prefix("regrown:"), 0)) if int(s.prunes) > 0 else 0.0
 	if k.begins_with("meeting:"):
 		return valley.hearth.stat(k)
-	if k.begins_with("page_found:") or k.begins_with("story_end:"):
+	if k.begins_with("page_found:") or k.begins_with("story_end:") or k == "story_storm_owed":
 		return story.stat(k)
 	if k.begins_with("planted:") or k.begins_with("tree:"):
 		return trees.stat(k)

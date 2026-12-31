@@ -1202,7 +1202,10 @@ func face(who: String, mood := "neutral") -> Texture2D:
 	var key := who + "/" + mood
 	if not _faces.has(key):
 		var path := "res://art/portraits/%s.png" % key
-		_faces[key] = load(path) if ResourceLoader.exists(path) else face(who)
+		# People who come after Act I are drawn in the folder the demo leaves out.
+		if not ResourceLoader.exists(path) and Game.full():
+			path = "res://art/later/portraits/%s.png" % key
+		_faces[key] = load(path) if ResourceLoader.exists(path) else (face(who) if mood != "neutral" else null)
 	return _faces[key]
 
 
