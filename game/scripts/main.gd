@@ -7,6 +7,7 @@ var hands_view: HandsView       ## active play's props and dials; null with hud
 var benchmark: BenchmarkView    ## while the graphics benchmark runs
 var skies_view: SkiesView       ## the sky, petals, Golden Hour, Pocket Tools bar
 var photo: PhotoMode            ## the Camera Obscura, while it is open
+var intro: Intro                 ## the new game intro, while it plays
 var curios: Curios              ## the clockwork curios around the glasshouse
 var bench_view: BenchView        ## the Schematic being built on Ottilie's workbench
 var valley_view: ValleyView      ## Hollowmere through the spyglass, and the Keepsake Shelf
@@ -63,6 +64,9 @@ func _ready() -> void:
 	if Game.args.has("orbit") and ResourceLoader.exists("res://tests/orbit.gd"):
 		add_child(load("res://tests/orbit.gd").new())
 		return
+	if Game.args.has("intro") and ResourceLoader.exists("res://tests/intro.gd"):
+		add_child(load("res://tests/intro.gd").new())
+		return
 	if Game.args.has("play") and ResourceLoader.exists("res://tests/play.gd"):
 		add_child(load("res://tests/play.gd").new())
 		return
@@ -96,7 +100,7 @@ func _make_reports() -> void:
 	reports.allowed = func() -> bool: return benchmark == null and menu._catching == "" and not menu.updating()
 	reports.hint_place = func() -> int:
 		# Never in a picture, over the benchmark or an update, or on the small Windowsill window.
-		if benchmark or photo or menu.updating() or is_instance_valid(menu.cast) or Game.sill:
+		if benchmark or photo or intro or menu.updating() or is_instance_valid(menu.cast) or Game.sill:
 			return -1
 		return Control.PRESET_BOTTOM_RIGHT if hud == null else Control.PRESET_TOP_RIGHT
 	reports.opened.connect(func() -> void:
@@ -316,6 +320,38 @@ func _benchmark(can_cancel: bool) -> void:
 	menu.show_settings("graphics")
 
 
+## Checks and pictures go straight to the orchard, unless they ask for the intro.
+func intro_wanted() -> bool:
+	return Game.args.has("intro") or not Game._checking()
+
+
+## The new game intro: what happened before you came. Then the orchard opens on the note.
+func _play_intro() -> void:
+	menu.shut()
+	_drop_menu_view()
+	_hold(Game.sim)
+	world.drifting = false
+	_set_the_stage()
+	intro = Intro.new()
+	add_child(intro)
+	intro.setup(world)
+	await intro.finished
+	_enter()
+	# A breath of dark while the orchard is made ready, and up on the note.
+	var old := intro
+	intro = null
+	var tw := create_tween()
+	tw.tween_interval(0.25)
+	tw.tween_property(old._black, "color:a", 0.0, 0.8)
+	for c in old.get_children():
+		if c is Node3D:
+			c.queue_free()
+	for c in old.get_child(0).get_children():
+		if c != old._black:
+			c.queue_free()
+	tw.tween_callback(old.queue_free)
+
+
 func _resume() -> void:
 	menu.shut()
 	Game.paused = false
@@ -325,7 +361,10 @@ func _on_chosen(what: String, slot: int) -> void:
 	match what:
 		"new":
 			Game.new_orchard(slot)
-			_enter()
+			if intro_wanted():
+				_play_intro()
+			else:
+				_enter()
 		"load":
 			if Game.open_slot(slot):
 				_enter()
@@ -390,7 +429,7 @@ func _process(dt: float) -> void:
 			_frost_shown[id] = fr
 			world.tree.set_frost(id, fr)
 		world.tree.set_bud(id, sim.bud_open(id) and int(sim.s.rings[id]) == 0)
-	if not world.drifting or not world.menu_showcase:
+	if not world.intro and (not world.drifting or not world.menu_showcase):
 		world.set_thaw(sim.thaw_radius())
 	# Bink is out while an errand runs. Opening the game mid-errand, she is already gone.
 	var out: bool = not sim.town.t.errand.is_empty()
@@ -426,6 +465,8 @@ func _process(dt: float) -> void:
 	_tick += dt
 	if _tick >= 1.0:
 		_tick = fmod(_tick, 1.0)
+		if intro and not intro.ticking:
+			return    # nothing ticks once the gray has come
 		Game.sfx.play("tick", 0.16, randf_range(0.95, 1.05), "Ambience")
 	if hud == null or Game.paused:
 		return

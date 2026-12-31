@@ -6,18 +6,21 @@ Lines added to the game in Beta 0.0.1.12 after that export (extra lesson lines o
 
 ```text
 ======================================================================
-PROLOGUE: THE LAST NIGHT
+THE INTRO: BEFORE YOU CAME, AND THE LAST NIGHT
 ======================================================================
-(Not in the game yet. Approved on 22 December 2026 as a short opening for a later beta. It plays before the note on the bench, as six still pictures with one caption each, and it can be skipped. It is the night before the apprentice arrives.)
+(In the game. Approved on 30 December 2026. It plays after New Game and before the note on the bench, and it can be skipped. The first six shots are the night the gray came and what followed. The rest is the night before the apprentice arrives.)
 
-(picture 1) A lamp burns on a workbench. A woman in a man's heavy coat is writing a note, and a small clockwork cat watches her from the bench.
-(picture 2) Frost climbs the workshop window. It stops in the shape of a long print with three toes.
-(picture 3) Something tall crosses the glass. The woman does not look up. The cat does.
-(picture 4) She tears the bottom from the note. It is a strip of card, punched with two rows of holes.
-(picture 5) She feeds the strip into the lock on the hatch, and the hatch clanks open. She draws the strip out again and folds it behind the gears in the cat's collar.
-(picture 5, spoken) OTTILIE: If anything asks you for this, you don't have it.
-(picture 6) She climbs down. The hatch locks above her.
-(last caption) The next morning, you arrive.
+(shot 1, the valley, caption) The valley of Hollowmere was the greenest place in the world.
+(shot 2, the square at dusk, caption) Every summer there was long and golden, and nobody asked how.
+(shot 3, the tower clock moves once and stops; swallows hang still, caption) Then one night, every clock in the valley stopped on the same minute.
+(shot 4, the gray closes in from the hills and the lamps go out, caption) The gray came that night. It was not snow, and it did not melt.
+(shot 5, people climb the pass road with lanterns, caption) Most people could feel it in their bones, and they walked out over the hills.
+(shot 6, one lamp in the glasshouse, then the little tree; green opens round the hill, caption) One woman did not run. She built a tree that could hold the gray back.
+(shot 7, Ottilie at her bench, Bink watching, frost climbing the glass, caption) On her last night in the glasshouse, she wrote a note to her apprentice.
+(shot 8, the frost makes a long print with three toes. Something tall crosses behind the glass. Ottilie does not look up. Bink does.)
+(shot 9, she tears the punched strip from the note and hides it behind the gears in Bink's collar) OTTILIE: If anything asks you for this, you don't have it.
+(shot 10, she climbs down with the lamp. The hatch closes and locks. Bink is alone.)
+(shot 11, morning; the note on the bench, caption) The next morning, you arrive.
 
 ======================================================================
 PART 1: ARRIVING AT THE ORCHARD

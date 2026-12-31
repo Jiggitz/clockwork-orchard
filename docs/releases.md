@@ -90,9 +90,16 @@ The Copper Willow's look (the landscape thread):
 
 ## Pre Release Beta 0.0.1.24
 
-Each piece's notes are added here as it is merged.
+Windows file version 0.0.1.24. From Rob's 0.0.1.22 play notes, and what was left over from that patch. Each piece's notes are added here as it is merged.
 
+- **A new opening scene (PR 104; Rob: "Ship v3 for the intro cinematic in this update"):** after New Game and before the note on the bench, eleven shots of about 83 seconds in all show what happened before the apprentice came, made in the game's own world (`scripts/intro.gd`, `scripts/ottilie_body.gd`, captions in text.json under `intro`). A Skip button shows while the mouse moves, and Esc skips too. It has no voice-over yet; docs/new-game.md, section 0, says how to add one. Nothing in the orchard moves on while it plays, and the orchard opens as it did before.
+- **Bink stays clear at large text sizes (PR 111):** when the medallion row is raised (a narrow window or a large UI scale), the medallions draw in from 60 to no less than 40 until they are clear of Bink's spots on the planter (`Hud._fit_docks`, `BinkBody.rightmost`). Her chat card never lies over the Yield ribbon, goes to her left when medallions are in the way on her right, and does not open under a seized joint's card. Her bubble waits behind the card.
+- **The Hillside view steps aside for its menu (PR 111):** `World.hill_aside`, set by the Hud from the open menu's width, moves the camera sideways and back so all nine plots sit in the free part of the screen.
+- **A calmer return (PR 111):** in the first breath after Bink's Report nothing begins, not even a story talk or a Lesson the Next Chime needs, and a story talk that came due while away keeps the breath between talks (`Hud._just_back`).
+- **Two Branch Fork emblems (PR 105):** the Sap Tap's gear and the Trunk's gear lay on their sides and hung in the air. Each now faces front, turns on its own axle and is held to the branch's collar by a brass arm (`OrchardView._fork_arm`). The other six emblems are unchanged.
 - **Another full text pass (Rob):** every line new since the 0.0.1.22 pass was read as the player sees it (orchard planting, Bink's "something to tell you" lines, the Knot lines), and every other line was swept again for the error kinds in Rob's notes. Six small fixes: the Cradle and the Mending Lists say what they "need", not what they "ask for"; "Workbench" has its capital in Bink's greeting, two Story hints and Aldous's Pendulum; the Leaning page says "3× as many Grafts". A second pass then read every line in the game one by one, tooltips, buttons, pop-ups and settings included. Six more fixes: falling Fruit is caught "before it bursts" (it no longer rolls away) in the autumn Lesson, the Fruit Catcher and Bink's autumn request; two of Bink's hints say "farther" for distance; A Long Summer says "25% less time".
+
+- **Checked with everything together, the intro included:** the full test run (494 checks), all 23 separate parts, pacing, saves and old orchards, play-throughs plain, in a hurry and after time away, and the intro's own check (it runs to its end, can be skipped from every shot, and leaves the orchard as a new game without it). No FAIL and no SCRIPT ERROR. All of it ran without a screen.
 
 ## Pre Release Beta 0.0.1.23
 

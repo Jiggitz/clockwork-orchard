@@ -8,6 +8,7 @@ uniform float frost = 0.0;
 uniform vec3 sun_to = vec3(-0.59, 0.63, 0.50);   // towards the sun
 uniform int detail = 2;                           // 0 plain boards, 1 knots and pegs, 2 those with wear, scratches and relief
 uniform float sun_glass = 0.0;                    // how strongly the stained glass colours the sunlight
+uniform vec3 hole = vec3(0.0);                    // an opening in the boards: its middle (x, z) and how wide. None in the game itself
 #include "dome.gdshaderinc"
 
 varying vec3 wp;
@@ -22,6 +23,9 @@ float noise(vec2 p) {
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 void fragment() {
+	if (hole.z > 0.0 && length(wp.xz - hole.xy) < hole.z) {
+		discard;
+	}
 	float row = floor(wp.z / plank);
 	float x = wp.x / 4.2 + hash(vec2(row, 3.0)) * 9.0;
 	vec2 id = vec2(row, floor(x));

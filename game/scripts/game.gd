@@ -430,7 +430,7 @@ func _bring_old_save() -> void:
 
 
 func _checking() -> bool:
-	return args.has("test") or args.has("shot") or args.has("perf") or args.has("loudness") or args.has("memory") or args.has("play")
+	return args.has("test") or args.has("shot") or args.has("perf") or args.has("loudness") or args.has("memory") or args.has("play") or args.has("intro")
 
 
 ## Clears the throwaway folder that checks and screenshots save in.
