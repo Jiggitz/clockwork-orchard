@@ -240,3 +240,30 @@ story's words; the lines and the crate's stencil stay in `text_act2.json`.
   `--do=all` headless checks the joints and that the boots stay on the ground.
 - The rig tools are in project files `models/twins-rig/` (`fixbell.py`, then `rig.py` with
   `bell.json` or `bram.json`, run on `game/art/models/cast/<who>.glb`).
+
+## The twins in the world (0.1.2.02, scenes 2.2 to 2.5)
+
+`world.twins` (`scripts/twins_stage.gd`, `TwinsStage`) places Bell, Bram and, for scene 2.3,
+Marrow about the handcart at the foot of the hillside stair. In the demo it does nothing.
+It holds none of the story's words.
+
+- Hud drives it, so a scene needs no staging code: `start_talk` calls `talk_began(id)`, each
+  line `speak(who, mood)`, a reply `replied(flag)`, the end `talk_ended(id)`. Nothing is
+  staged when a talk is heard again from the Almanac.
+- Staged talks: `twins` (Bram hauls the cart up the last of the path, Bell beside him; then
+  he gets his breath back), `crate` (Marrow over the cart, Bell hands on hips, Bram head
+  down; on `crate_open` the tarpaulin comes off and Bram heaves on the lid), `page_governor`
+  (the crate open: the twins at it, or standing well back on `crate_alone`).
+- A mood moves the speaker's body: eager, happy and neutral (talking with the hands),
+  annoyed (hands on hips), sad and worried (head down), exhausted (bent over).
+- Between talks they keep their stall: Bram by the crate, Bell never still. After a load
+  `setup(sim)` puts everyone where the story stands: twins once `twins` is heard, Marrow
+  between the latched moment `crate_morning` and `crate` heard, tarpaulin back from
+  `crate_opened`, the lid up until `page_governor` is heard.
+- While a staged talk runs the camera walks down to the path above the cart (`twins.look`,
+  `twins.look_from`, read by World beside `roof_look`), from any view, and goes back after.
+- The crate's stencil is `text_act2.json` `"twins": {"crate_label": ...}`.
+- The cart and twins stand 1.9 tall now (`StormCart.CART_SCALE`, was 1.65) so they match
+  Marrow. `StormCart.set_back(d)` slides the cart down the path; `.cart` is the `TwinCart`.
+- Pictures: `godot --path game --rendering-driver opengl3 -- --anim=out --do=twins
+  --scene=arrive|crate|vouch|open|alone|stall` (headless prints where everyone is).

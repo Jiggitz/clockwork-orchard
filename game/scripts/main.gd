@@ -227,6 +227,8 @@ func _enter() -> void:
 	willow_view = WillowView.new()
 	add_child(willow_view)
 	willow_view.setup(sim, world, hud)
+	world.twins.walker = orchard_view.walker if orchard_view else null
+	world.twins.setup(sim)       # after the cart is put back, so the twins stand by it
 	keeping_view = KeepingView.new()
 	add_child(keeping_view)
 	keeping_view.setup(sim, world)
