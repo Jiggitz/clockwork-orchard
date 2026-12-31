@@ -78,6 +78,13 @@ func _tick_sky(dt: float) -> void:
 	if k.sky != "clear" or sim.season() == "winter":
 		return
 	var pool := open_kinds()
+	# A sky that is owed comes for certain ("owed" in the numbers): the first rain on a new
+	# pond, say, so what waits for that sky is never left to luck.
+	for o: Dictionary in cfg.get("owed", []):
+		var due: Dictionary = kind(String(o.sky))
+		if due in pool and sim.stat_of(String(o.when)) >= 1.0 and sim.stat_of(String(o.until)) < 1.0:
+			start_sky(String(due.id), sim.season_len() * float(o.get("len", cfg.spell_len[1])))
+			return
 	# The Year in hand may favor one sky (Keeping): it comes more often, and first.
 	var fav := kind(sim.keeping.year_sky())
 	var favored: bool = not fav.is_empty() and fav in pool
@@ -246,6 +253,7 @@ func tool_open(id: String) -> bool:
 		"prune": return int(sim.s.prunes) > 0
 		"thaw": return int(sim.s.thaw) > 0
 		"bought": return id in k.bought
+		"saplines": return sim.trees.planted("willow") and sim.pace.is_open("saplines")
 	return false
 
 
@@ -254,7 +262,8 @@ func tools_open() -> bool:
 
 
 func slot_count() -> int:
-	return int(cfg.tool_slots) + (1 if sim.act() >= 2 else 0)
+	# The third pocket comes with the Pipe Wrench, once Bink has told of the sap lines (Act II).
+	return int(cfg.tool_slots) + (1 if sim.act() >= 2 and sim.trees.planted("willow") and sim.pace.is_open("saplines") else 0)
 
 
 func _tick_tools(dt: float) -> void:
@@ -308,6 +317,10 @@ func use_tool(id: String) -> bool:
 			var t := float(cfg.snips_seconds)
 			sim.gain("blossoms", sim.potential("bloom") * t)
 			sim.gain("fruit", maxf(1.0, sim.potential("bloom") * t * float(sim.bal.ripen_per_tick)))
+		"wrench":
+			var pond: Variant = sim.trees.job("willow")
+			if pond == null or not pond.wrench():
+				return false
 		"oilcan":
 			sim.hands.squeak = ""
 			sim.s.boosts.append({"name": "Oil Can", "stat": "torque", "mul": float(sim.hands.cfg.joint_mul), "left": float(sim.hands.cfg.joint_seconds)})

@@ -27,6 +27,8 @@ var valley: Valley             ## Mending Hollowmere, Stilled Moments, the Keeps
 var story: StoryBook           ## the Almanac's Story chapter: hints found, and what has been read
 var grove: Grove               ## Strays on the orchard's planted trees
 var strays: Strays             ## limbs that sprout by themselves from Knots in the Trunk
+var trees: Trees               ## the other kinds of tree: the Willow and those after it
+var tale: Tale                 ## the story's hidden numbers, Turning Points and the ending they lead to
 var _share := 1.0              ## how much of the tick rate holds while away
 
 var bench_job := ""            ## the small job waiting on the Workbench now, or ""
@@ -61,7 +63,9 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 	strays = Strays.new(self)
 	grove = Grove.new(self)
 	story = StoryBook.new(self)
-	for y in YIELDS:
+	trees = Trees.new(self)
+	tale = Tale.new(self)
+	for y in yields_all():
 		net[y] = 0.0
 	for b: String in bal.branch_order:
 		out_rate[b] = 0.0
@@ -84,6 +88,8 @@ func let_go() -> void:
 	strays = null
 	grove = null
 	story = null
+	trees = null
+	tale = null
 	pace = null
 
 
@@ -101,9 +107,12 @@ func fresh_state() -> Dictionary:
 		"ledger": Ledger.blank(), "tempo": "true_seasons", "fresh_cut": false,
 		"lessons_mode": "", "learned": [], "lesson_gifts": [], "trinkets": [], "gifted": [],
 		"free_ring": 0, "extra_choice": 0,
-		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story": {}, "pace": {}, "story_beat": 0, "demo_end": false,
+		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story": {}, "pace": {}, "trees": {}, "story_beat": 0, "demo_end": false, "later_end": "",
 		# Hidden for now (Act I Turning Point 1, 0.0.1.12); the endings read them later.
 		"overwind": 0, "bink_trust": 0,
+		# The rest of the story's hidden numbers (docs/script/README.md, "What the game saves").
+		"warm": 0, "warm_asked": 0, "ledger_valley": -1, "ledger_hesk": 0, "hesk_kind": 0, "hesk_fate": "",
+		"warden_broken": 0, "governor_wound": 0, "tps": [],
 		# Kept by other scripts: a lit Pocket Lantern or Lantern Plum, and what the curios have said.
 		"lantern": 0.0, "curios": {}, "curio_touches": 0,
 		# Pacing (0.0.1.13): the Workbench builds one Schematic at a time, a Prune needs a
@@ -199,6 +208,16 @@ func recalc() -> void:
 		_apply(valley.fx())
 	if strays:
 		_apply(strays.fx())
+	if trees:
+		_apply(trees.fx())
+
+
+## The Brass Apple's five Yields, and after them any that another kind of tree makes (Water).
+func yields_all() -> Array[String]:
+	var all := YIELDS.duplicate()
+	if trees:
+		all.append_array(trees.yields())
+	return all
 
 
 func _apply(d: Dictionary) -> void:
@@ -342,7 +361,7 @@ func tick(dt: float) -> void:
 	_tick_season(dt)
 	_tick_boosts(dt)
 	var before := {}
-	for y in YIELDS:
+	for y in yields_all():
 		before[y] = s["yield"][y]
 	var pdt := dt * speed()
 	for b: String in bal.branch_order:
@@ -350,7 +369,7 @@ func tick(dt: float) -> void:
 	if season() == "autumn":
 		_ripen(pdt)
 	var k := 1.0 - exp(-dt * 2.0)
-	for y in YIELDS:
+	for y in before:
 		net[y] = lerpf(net[y], (s["yield"][y] - before[y]) / maxf(dt, 0.0001), k)
 	_auto(dt)
 	_tick_bench(dt)
@@ -359,8 +378,10 @@ func tick(dt: float) -> void:
 	orchard.tick(dt)
 	keeping.tick(dt)
 	valley.tick(dt)
+	story.tick()
 	strays.tick(dt)
 	grove.tick(dt)
+	trees.tick(dt)
 	pace.tick(dt)
 	if not away:
 		_tick_frost(dt)
@@ -929,7 +950,7 @@ func _apply_start_rings() -> void:
 func _roll_offer(n: int) -> Array:
 	var left: Array = []
 	for t: Dictionary in bal.traits:
-		if not t.id in s.traits:
+		if not t.id in s.traits and int(t.get("shelf", 1)) <= trait_shelves():
 			left.append(t.id)
 	var pick: Array = []
 	# A leaning tree is always offered one of its own style, while any are left.
@@ -940,6 +961,16 @@ func _roll_offer(n: int) -> Array:
 	while pick.size() < n and not left.is_empty():
 		pick.append(left.pop_at(rng.randi() % left.size()))
 	return pick
+
+
+## How many shelves of Graft traits a Prune can offer from. A shelf past the first opens
+## when the stat that 'trait_shelves' names for it is so (the second: the Willow planted).
+func trait_shelves() -> int:
+	var n := 1
+	for sh: Dictionary in bal.get("trait_shelves", []):
+		if int(sh.shelf) == n + 1 and act() >= int(sh.get("act", 1)) and stat_of(String(sh.need)) >= 1.0:
+			n += 1
+	return n
 
 
 ## What a trait costs in Grafts: more for a style the tree does not lean toward.
@@ -1242,8 +1273,8 @@ func long_tick(seconds: float, share := 1.0) -> Dictionary:
 			if int(s.rings[b]) > 0:
 				s.frost[b] = maxf(s.frost[b], 0.4 * float(tp.frost))
 	var made := {}
-	for y in YIELDS:
-		made[y] = s.total[y] - before[y]
+	for y in yields_all():
+		made[y] = s.total[y] - float(before.get(y, 0.0))
 		net[y] = 0.0
 	return {"seconds": seconds, "made": made, "seasons": int(s.seasons_seen) - seasons, "frost": LIMBS.any(func(b: String) -> bool: return float(s.frost[b]) > 0.1)}
 
@@ -1262,6 +1293,15 @@ func stat_of(k: String) -> float:
 		return float(s.rings.get(k.trim_prefix("regrown:"), 0)) if int(s.prunes) > 0 else 0.0
 	if k.begins_with("meeting:"):
 		return valley.hearth.stat(k)
+	if k.begins_with("page_found:") or k.begins_with("story_end:"):
+		return story.stat(k)
+	if k.begins_with("planted:") or k.begins_with("tree:"):
+		return trees.stat(k)
+	if k.begins_with("tp:"):
+		return 1.0 if tale.tp_done(int(k.trim_prefix("tp:"))) else 0.0
+	if k.begins_with("offer_shelf:"):   # a Prune's offer holds a trait from this shelf or a later one
+		var shelf := int(k.trim_prefix("offer_shelf:"))
+		return 1.0 if s.offer.any(func(id: String) -> bool: return int(trait_by(id).get("shelf", 1)) >= shelf) else 0.0
 	match k:
 		"afford_oil": return 1.0 if oiled_left() <= 0.0 and can_pay({"oil": oiling_cost()}) else 0.0
 		"afford_schematic":
@@ -1551,7 +1591,9 @@ func _learn(l: Dictionary) -> void:
 # --- Replies and Roots -------------------------------------------------------
 
 ## Remembers a reply for good. Each conversation is answered once.
-func answer(talk: String, reply: Dictionary) -> void:
+## `of` is the talk being answered: a Turning Point carries "tp", a talk about one of
+## Ottilie's pages "warm_ask" (scripts/tale.gd).
+func answer(talk: String, reply: Dictionary, of: Dictionary = {}) -> void:
 	if s.answers.has(talk):
 		return
 	s.answers[talk] = reply.flag
@@ -1560,6 +1602,7 @@ func answer(talk: String, reply: Dictionary) -> void:
 		s[k] = int(s.get(k, 0)) + int(reply.add[k])
 	for who: String in reply.get("roots", {}):
 		grow_roots(who, int(reply.roots[who]))
+	tale.answered(reply, of)
 	valley.hearth.answered(reply)
 
 
@@ -1596,10 +1639,12 @@ func fits(d: Dictionary) -> bool:
 		return false
 	if not d.has("if"):
 		return true
-	var want: String = d["if"]
-	if want.begins_with("page:"):
-		return want.trim_prefix("page:") in s.pages
-	return want in s.answers.values()
+	# One condition, or a list of them that must all hold (scripts/tale.gd says which kinds).
+	var wants: Array = d["if"] if d["if"] is Array else [d["if"]]
+	for want: String in wants:
+		if not tale.holds(want):
+			return false
+	return true
 
 
 func find_page(id: String) -> void:

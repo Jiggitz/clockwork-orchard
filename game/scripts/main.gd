@@ -12,6 +12,7 @@ var curios: Curios              ## the clockwork curios around the glasshouse
 var bench_view: BenchView        ## the Schematic being built on Ottilie's workbench
 var valley_view: ValleyView      ## Hollowmere through the spyglass, and the Keepsake Shelf
 var orchard_view: OrchardView   ## the Graft Sapling in its pot
+var willow_view: WillowView     ## the Willow and its pond, as the orchard has them
 var strays_view: StraysView     ## Knots in the Trunk and the Strays that grow from them
 var keeping_view: KeepingView   ## the seed-works in the crown, the Leaning's emblem
 var menu: Menu
@@ -134,6 +135,9 @@ func _to_menu() -> void:
 		remove_child(orchard_view)  # it clears the hillside as it goes, before the menu dresses it
 		orchard_view.queue_free()
 		orchard_view = null
+	if willow_view:
+		willow_view.queue_free()
+		willow_view = null
 	if keeping_view:
 		keeping_view.queue_free()
 		keeping_view = null
@@ -220,6 +224,9 @@ func _enter() -> void:
 	orchard_view = OrchardView.new()
 	add_child(orchard_view)
 	orchard_view.setup(sim, world, hud)
+	willow_view = WillowView.new()
+	add_child(willow_view)
+	willow_view.setup(sim, world, hud)
 	keeping_view = KeepingView.new()
 	add_child(keeping_view)
 	keeping_view.setup(sim, world)
@@ -472,6 +479,7 @@ func _process(dt: float) -> void:
 	hands_view.advance(dt)
 	skies_view.advance(dt)
 	orchard_view.advance(dt)
+	willow_view.advance(dt)
 	strays_view.advance(dt)
 	curios.advance(dt)
 	valley_view.advance(dt)
@@ -590,6 +598,9 @@ func _pick(mouse: Vector2) -> String:
 	var k := skies_view.pick(mouse) if skies_view else ""
 	if k != "":
 		return "s:" + k
+	var wl := willow_view.pick(mouse) if willow_view else ""
+	if wl != "":
+		return "t:" + wl
 	var o := orchard_view.pick(mouse) if orchard_view else ""
 	if o != "":
 		return "o:" + o
@@ -668,6 +679,8 @@ func _click(mouse: Vector2) -> void:
 		hands_view.click(hit.trim_prefix("h:"))
 	elif hit.begins_with("s:"):
 		skies_view.click(hit.trim_prefix("s:"))
+	elif hit.begins_with("t:"):
+		willow_view.click(hit.trim_prefix("t:"))
 	elif hit.begins_with("o:"):
 		orchard_view.click(hit.trim_prefix("o:"))
 	elif hit.begins_with("y:"):

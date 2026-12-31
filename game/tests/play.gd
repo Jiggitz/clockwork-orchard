@@ -53,12 +53,28 @@ func _play() -> void:
 	var sim: Sim = Game.sim
 	var hud: Hud = main.hud
 	sim.rng.seed = 1
+	# --from_act2 [--skip]: the whole of an Act II update from the end of Act I (tests/act2_start.gd),
+	# with Lessons taught or skipped. --minutes then counts from there.
+	act2 = Game.args.has("from_act2")
+	if act2:
+		if hud.lesson.visible:
+			hud._end_talk()
+		hud._arriving = false
+		main.world.at_desk = false
+		load("res://tests/act2_start.gd").apply(sim, Game.text)
+		sim.pace.p.open = sim.pace.p.open.filter(func(id: String) -> bool: return not id in ACT2_OPENS)
+		sim.s.lessons_mode = "skip" if Game.args.has("skip") else "teach"
+		main.world.tree.set_rings(sim.s.rings, true)
+		for id: String in hud.medals:
+			shown[id] = true
+		act2_from = float(sim.s.time)
+		note("ACT II begins from the prepared orchard, Lessons %s" % sim.s.lessons_mode)
 	hud.lesson_gap /= speed      # it is counted in real seconds
 	Hud.offer_wait_mul = 1.0 / speed   # and so is how long Bink waits to be asked
 	ignores = Game.args.has("ignore")
 	Engine.time_scale = speed
 	sim.event.connect(_heard)
-	var end := float(Game.args.get("minutes", "90")) * 60.0
+	var end := float(Game.args.get("minutes", "90")) * 60.0 + act2_from
 	var leave := float(Game.args.get("away", "0")) * 60.0
 	while float(sim.s.time) < end:
 		if leave > 0.0 and float(sim.s.time) >= leave and not hud.lesson.visible and not hud.veil.visible:
@@ -89,12 +105,16 @@ func _play() -> void:
 			if _think >= 1.5:
 				_think = 0.0
 				_keep(sim, hud)
+				if act2:
+					_keep_act2(sim, hud)
 	Engine.time_scale = 1.0
 	for l: Dictionary in Game.text.lessons:
 		if due.has(l.id) and not l.id in sim.s.lessons:
 			note("still waiting: '%s', due at %.1f min" % [l.id, due[l.id] / 60.0])
 	if back_at >= 0.0:
 		print("%d talks in the first ten minutes back" % since_back)
+	if act2:
+		_sum_act2(sim, hud)
 	print("%d Lessons told, %d FAIL" % [sim.s.lessons.size(), fails])
 	print("RESULT: " + ("all good" if fails == 0 else "%d out of step" % fails))
 	Game.tidy()
@@ -263,6 +283,82 @@ func _do(hud: Hud, id: String) -> void:
 	hud._end_talk()
 
 
+## The Act II keeper: plants the Willow once Bink has spoken of the Heartseed, grows it, keeps
+## the pond in its band, sends water up the hill, catches koi, prunes it, reads the new page.
+func _keep_act2(sim: Sim, hud: Hud) -> void:
+	var tr: Trees = sim.trees
+	for k: Dictionary in tr.kinds():
+		var id := String(k.id)
+		if int(k.get("act", 9)) != 2:
+			continue
+		if not tr.planted(id):
+			if tr.can_plant(id) and tr.plant(id):
+				note("PLANTED the %s, act %d, music '%s'" % [k.name, sim.act(), Game.sfx.now_playing])
+			continue
+		for b: Dictionary in k.branches:
+			var tries := 0
+			while tr.can_grow(id, String(b.id)) and tries < 3 and (hasty or hud.told_of(id)):
+				tries += 1
+				tr.grow(id, String(b.id))
+		if tr.can_prune(id) and tr.prune_grafts(id) >= 2:
+			tr.prune(id)
+			note("PRUNED the %s for Grafts, now %d" % [k.name, int(tr.st(id).grafts)])
+		var job = tr.job(id)
+		if job == null or not job.has_method("pond_open"):
+			continue
+		if job.pond_open():
+			var band: Array = job.band()
+			var mid := (float(band[0]) + float(band[1])) * 0.5
+			var want_head: bool = job.level() < mid
+			if job.sluice_open("head") != want_head:
+				job.turn("head")
+			if job.sluice_open("tail") == want_head:
+				job.turn("tail")
+			if job.lines_ready() and not job.lines_on():
+				job.set_lines(true)
+			if job.wrench_left() <= 0.0:
+				job.wrench()
+			for i in job.koi().size():
+				job.catch_koi(0)
+	if act2 and not sim.hands.roots.is_empty() and not hud.lesson.visible:
+		sim.hands.quench_roots()
+	for id: String in sim.s.pages:
+		sim.s.read[id] = 1
+	if String(sim.s.get("later_end", "")) != "" and act2_end < 0.0:
+		act2_end = float(sim.s.time)
+		note("THE ENDING of this update is shown")
+
+
+func _sum_act2(sim: Sim, hud: Hud) -> void:
+	var m := func(t: float) -> String: return "%.1f min in" % ((t - act2_from) / 60.0)
+	print("--- Act II, Lessons %s ---" % sim.s.lessons_mode)
+	print("planted: %s, act %d, music '%s', tracks open %d" % [sim.trees.planted("willow"), sim.act(), Game.sfx.now_playing, Game.acts_open()])
+	var w: Dictionary = sim.trees.st("willow")
+	print("willow: rings %s, prunes %d, grafts %d, water %s, job %s" % [w.rings, int(w.prunes), int(w.grafts), sim.fmt(float(sim.s.total.get("water", 0.0))), w.job])
+	for l: Dictionary in Game.text.lessons:
+		if int(l.get("act", 1)) >= 2 or l.id in ACT2_TALKS:
+			print("  %-16s %s" % [l.id, "told" if l.id in sim.s.lessons else ("DUE since %s, not told" % m.call(due[l.id]) if due.has(l.id) else "not due")])
+	if not sim.trees.planted("willow"):
+		bad("the Copper Willow was never planted")
+	for id: String in ACT2_MUST:
+		if not id in sim.s.lessons:
+			bad("'%s' was never told" % id)
+	if act2_end < 0.0:
+		bad("the update's ending never came")
+	else:
+		print("ending shown %s" % m.call(act2_end))
+	if sim.act() != 2 or Game.sfx.now_playing != "the_thaw":
+		bad("Act II did not bring its music (act %d, '%s')" % [sim.act(), Game.sfx.now_playing])
+
+
+const ACT2_OPENS := ["willow", "pond", "saplines", "koi", "roots"]
+const ACT2_TALKS := ["heartseed_ripe", "willow", "pond", "saplines", "koi", "roots", "shelf2", "page_luck", "cart_on_path"]
+const ACT2_MUST := ["heartseed_ripe", "willow", "pond", "page_luck", "cart_on_path"]
+var act2 := false
+var act2_from := 0.0
+var act2_end := -1.0
+
+
 ## An attentive keeper. Leaves alone every menu Bink has not told of.
 func _keep(sim: Sim, hud: Hud) -> void:
 	# When Bink says she has something to tell, the keeper clicks her after a little while
@@ -339,7 +435,8 @@ func _keep(sim: Sim, hud: Hud) -> void:
 	elif sim.starved.bloom == "oil":
 		order = ["refinery", "sap_tap", "trunk"]
 	for b: String in order:
-		if sim.bud_open(b) and (hasty or int(sim.s.rings[b]) > 0):
+		# (In Act II every branch has been told of: after a Prune they are all regrown.)
+		if sim.bud_open(b) and (hasty or act2 or int(sim.s.rings[b]) > 0):
 			sim.grow(b)
 	if hud.introduced("orchard") and sim.orchard.planted():
 		sim.orchard.pick_bud()

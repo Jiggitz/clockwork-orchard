@@ -10,9 +10,13 @@ extends SceneTree
 ## Lessons that rightly wait for the Keeper's next step.
 const WAITS := {
 	"bench": "a Schematic put on the Workbench",
+	"heartseed_ripe": "the first Heartseed ripe and Act I's story told",
+	"page_luck": "the Copper Willow planted",
+	"cart_on_path": "the Willow planted and its pond Lesson heard",
 	"short_winter3": "a third Thaw Ring, which Act II brings",
 	"short_winter4": "a fourth Thaw Ring, which Act III brings",
 	"earned": "a Schematic that is earned by hand",
+	"roots": "the Copper Willow planted, and frost climbing from the roots in a winter",
 	"healing": "the next Prune",
 	"refit": "the next Prune",
 	"binding": "two parts of the Seed-Works mended",
@@ -24,6 +28,11 @@ const WAITS := {
 	"strays_knot": "a Stray asking for its Knot",
 	"planting": "a fourth hybrid joined",
 	"attach": "a tree planted out on the hillside",
+	"willow": "the first Heartseed planted (Act II)",
+	"pond": "the Willow's first Ring of Withes",
+	"saplines": "the Willow's first Water",
+	"koi": "rain over the Willow's pond",
+	"shelf2": "the Willow planted, and a Prune that offers from the second shelf",
 }
 
 var fails := 0
@@ -37,8 +46,8 @@ func check(what: String, ok: bool) -> void:
 
 
 func _initialize() -> void:
-	bal = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
-	text = JSON.parse_string(FileAccess.get_file_as_string("res://data/text.json"))
+	bal = Data.balance()
+	text = Data.text()
 	var run := _run("res://tests/old_lessons/late-12.json", 14400)
 	var ids: Array = text.lessons.map(func(l: Dictionary) -> String: return l.id)
 	check("the old orchard had heard its own Lessons and none of the new ones", run.heard.size() == 43 and run.unheard.size() == ids.size() - 43)

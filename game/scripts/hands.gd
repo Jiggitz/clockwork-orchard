@@ -25,6 +25,7 @@ var _gilded_t := 0.0
 var mites: Array = []           ## [{branch, left}]
 var _mite_t := 0.0
 var surge := {}                 ## {branch, warn} while a surge gathers
+var roots := {}                 ## frost climbing from the roots: {t, hit}, or empty
 var jam := 0.0                  ## seconds the mainspring stays jammed
 var visitor := {}               ## {left, ticking, big} while the Night Visitor is on the roof
 var waking := false             ## just loaded with something in the air: it holds still until the keeper can see it
@@ -50,6 +51,7 @@ static func fresh() -> Dictionary:
 	return {
 		"run": 0, "best_run": 0, "strikes": 0, "drops": 0, "valves": 0, "picks": 0,
 		"joints": 0, "gilded": 0, "gilded_seen": 0, "squeaks_seen": 0, "mites_seen": 0, "surges_seen": 0, "event_gift": false, "gilded_miss": 0, "mites": 0, "surges": 0, "surge_year": -1,
+		"roots_seen": 0, "roots_quenched": 0, "roots_year": -1,
 		"seized": {}, "seized_year": -1, "seized_done": 0,
 		"orders": [], "orders_done": 0, "order_next": 0,
 		"hallmarks": [], "bink_pokes": 0, "errands_tried": [], "curios_touched": [], "golden_caught": 0,
@@ -64,7 +66,7 @@ static func fresh() -> Dictionary:
 ## Written into every save, so closing the game never loses what was on the screen.
 func keep_air() -> void:
 	h.air = {"gilded": gilded, "gilded_t": _gilded_t, "mites": mites.duplicate(true), "mite_t": _mite_t,
-		"surge": surge.duplicate(), "jam": jam, "visitor": visitor.duplicate(),
+		"surge": surge.duplicate(), "roots": roots.duplicate(), "jam": jam, "visitor": visitor.duplicate(),
 		"drop": drop, "drop_held": drop_held, "blooms": blooms_open, "bloom_t": _bloom_t, "squeak": squeak, "squeak_t": _squeak_t}
 
 
@@ -80,6 +82,7 @@ func _wake_air() -> void:
 	mites = a.mites
 	_mite_t = float(a.mite_t)
 	surge = a.surge
+	roots = a.get("roots", {})
 	if not surge.is_empty():
 		surge.warn = float(cfg.surge_warn)
 	jam = float(a.jam)
@@ -125,6 +128,7 @@ func tick(dt: float) -> void:
 		jam = maxf(0.0, jam - dt)
 		_tick_gilded(dt)
 		_tick_mites(dt)
+		_tick_roots(dt)
 		_tick_surge(dt)
 	_tick_seized()
 	_tick_orders()
@@ -259,6 +263,8 @@ func _tick_surge(dt: float) -> void:
 		return
 	if sim.s.season_t < float(cfg.surge_at) * sim.season_share("winter") or not visitor.is_empty():
 		return
+	if int(h.roots_year) == year() or roots_turn():
+		return   # one trouble a winter: this one belongs to the frost from the roots
 	if busy and int(h.surges_seen) == 0:
 		return   # the first one waits until Bink can tell of it
 	h.surge_year = year()
@@ -271,6 +277,107 @@ func _tick_surge(dt: float) -> void:
 	surge = {"branch": best, "warn": float(cfg.surge_warn)}
 	h.surges_seen = int(h.surges_seen) + 1
 	sim.event.emit("surge", {"branch": best})
+
+
+# --- Frost from the roots (Act II) ------------------------------------------------
+
+## The branches the frost at the roots climbs through, lowest first.
+func _root_limbs() -> Array:
+	return sim.LIMBS.filter(func(b: String) -> bool: return int(sim.s.rings[b]) > 0)
+
+
+## Whether the frost at the roots may come at all: from Act II, and once what
+## 'root_frost.need' names is so (the Copper Willow planted).
+func roots_open() -> bool:
+	if not cfg.has("root_frost"):
+		return false   # the demo carries no Act II numbers
+	var need := String(cfg.root_frost.get("need", ""))
+	if sim.act() < int(cfg.root_frost.act) or (need != "" and sim.stat_of(need) < 1.0):
+		return false
+	# It takes its place in the line of new things: nothing climbs before the Willow's own
+	# Lessons have had their turn.
+	return sim.pace.may_open("roots")
+
+
+## In Act II the Stillness also comes up through the roots: at most once a winter, and
+## never in a winter with a surge (the two take turns, the roots first). It climbs branch
+## by branch, frosting each as it reaches it, until Water or Oil is poured at the roots.
+func _tick_roots(dt: float) -> void:
+	if not cfg.has("root_frost"):
+		return
+	var rf: Dictionary = cfg.root_frost
+	if not roots.is_empty():
+		roots.t = float(roots.t) + dt
+		var limbs := _root_limbs()
+		var reach := mini(limbs.size(), int(float(roots.t) / float(rf.rise_seconds) * limbs.size()))
+		while int(roots.hit) < reach:
+			var b: String = limbs[int(roots.hit)]
+			roots.hit = int(roots.hit) + 1
+			if int(sim.s.ward) <= 0:
+				sim.s.frost[b] = minf(float(sim.tp.frost_most), float(sim.s.frost[b]) + float(rf.frost) * float(sim.tp.frost))
+			sim.event.emit("root_frost_climb", {"branch": b})
+		if float(roots.t) >= float(rf.rise_seconds):
+			roots = {}
+			sim.event.emit("root_frost_hit", {})
+		return
+	if sim.season() != "winter" or int(h.surge_year) == year() or not roots_open():
+		return
+	# It takes turns with the surge: a winter of one, then a winter of the other.
+	if int(h.roots_year) >= 0 and year() - int(h.roots_year) < 2:
+		return
+	if sim.s.season_t < float(rf.at) * sim.season_share("winter") or not surge.is_empty() or not visitor.is_empty():
+		return
+	if _root_limbs().is_empty() or (busy and int(h.roots_seen) == 0):
+		return   # the first one waits until Bink can tell of it
+	h.roots_year = year()
+	h.roots_seen = int(h.roots_seen) + 1
+	roots = {"t": 0.0, "hit": 0}
+	sim.event.emit("root_frost", {})
+
+
+## Is this winter the roots' turn? The surge then stands aside for the whole of it, so a
+## frost that waits for Bink to be free is not lost to a surge a moment later.
+func roots_turn() -> bool:
+	if not cfg.has("root_frost") or int(h.surge_year) == year() or _root_limbs().is_empty():
+		return false
+	return roots_open() and (int(h.roots_year) < 0 or year() - int(h.roots_year) >= 2)
+
+
+## How far up the tree the frost at the roots has climbed, 0 to 1.
+func roots_height() -> float:
+	return 0.0 if roots.is_empty() else clampf(float(roots.t) / float(cfg.root_frost.rise_seconds), 0.0, 1.0)
+
+
+## What it takes to drive the frost back down: Water when there is enough of it, else Oil.
+func roots_cost() -> Dictionary:
+	var rf: Dictionary = cfg.root_frost
+	if sim.s["yield"].has("water"):
+		var from: Array = rf.water_from
+		var made := float(sim.trees.out(from[0], from[1])) if sim.get("trees") != null else 0.0
+		var water := {"water": ceilf(maxf(float(rf.water_least), made * float(rf.water_ticks)))}
+		if sim.can_pay(water):
+			return water
+	return {"oil": ceilf(maxf(float(rf.oil_least), sim.potential("refinery") * float(rf.oil_ticks)))}
+
+
+## Pour it at the roots. The frost goes back down and takes with it what it laid on the
+## branches it had reached.
+func quench_roots() -> bool:
+	if roots.is_empty():
+		return false
+	var cost := roots_cost()
+	if not sim.can_pay(cost):
+		return false
+	sim.pay(cost)
+	var limbs := _root_limbs()
+	if int(sim.s.ward) <= 0:
+		for i in mini(int(roots.hit), limbs.size()):
+			sim.s.frost[limbs[i]] = maxf(0.0, float(sim.s.frost[limbs[i]]) - float(cfg.root_frost.frost) * float(sim.tp.frost))
+	roots = {}
+	h.roots_quenched = int(h.roots_quenched) + 1
+	sim.add_craft(float(cfg.root_frost.craft))
+	sim.event.emit("root_frost_quenched", {"with": cost.keys()[0]})
+	return true
 
 
 ## At most once a Year, a frozen branch's joint seizes into a small gear puzzle.

@@ -28,6 +28,7 @@ var heart: OmniLight3D
 var core_mat: StandardMaterial3D
 var ring: MeshInstance3D
 var hatch_pos := Vector3(3.2, 0.1, 4.6)
+var storm_cart: StormCart        ## the tinkers' handcart and the storm it comes in (0.1.2.01's ending)
 var hatch_lid: Node3D           ## its lid, turning about the hinge on the far edge
 var hillside: Hillside           ## the terraced plots below the glasshouse (0.0.1.07)
 var hill_view := false          ## the Orchard view: the camera out over the hillside
@@ -140,11 +141,16 @@ const MEADOW_TUFTS := 30000
 ## The valley's own quality levels, each 0 (plain, cheapest), 1 or 2 (everything). Each can
 ## be changed at any time while the game runs.
 ## Trees: 0 flat colour, 1 dappled leaf and needle, 2 dappled and swaying in the wind.
+## The Copper Willow hangs half, three quarters or all of its leaf chains to match.
 var trees_quality := 2:
 	set(to):
 		trees_quality = clampi(to, 0, 2)
 		for m in _woods:
 			m.set_shader_parameter("detail", trees_quality)
+		# The Copper Willow's leaf chains follow the same row: half, three quarters, all of them.
+		CopperWillow.quality = trees_quality
+		if hillside != null and hillside.willow != null:
+			hillside.willow._show()
 ## Grass and wildflowers: 0 none, 1 half as thick and only close by, 2 thick, out to the far fields.
 var grass_quality := 2:
 	set(to):
@@ -212,6 +218,9 @@ func _ready() -> void:
 	hillside = Hillside.new()
 	add_child(hillside)
 	hillside.build(self)
+	storm_cart = StormCart.new()
+	add_child(storm_cart)
+	storm_cart.build(self)
 	town = Hollowmere.new()
 	add_child(town)
 	town.build(self)
@@ -1506,6 +1515,7 @@ func advance(dt: float) -> void:
 	_advance_fruit(dt)
 	catcher.advance(dt)
 	hillside.advance(dt)
+	storm_cart.advance(dt, hillside._lamp)
 	hillside.sway(dt)
 	_advance_cam(dt)
 	bink.advance(dt, cam.global_position)

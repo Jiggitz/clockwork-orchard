@@ -13,7 +13,6 @@ const DEV_CODES := {"2026storyonly": "Story check: the story, beat by beat, with
 ## application/config/version. export_presets.cfg carries the same number for Windows.
 const CHANNEL := "Pre Release Beta"
 static var BUILD: String = "%s %s" % [CHANNEL, ProjectSettings.get_setting("application/config/version", "0")]
-const DEMO := true                         ## every music track is open in the demo
 const OLD_FOLDER := "ClockworkOrchard"     ## where versions before the main menu saved
 
 signal saved
@@ -47,8 +46,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var p := a.trim_prefix("--").split("=", true, 1)
 		args[p[0]] = p[1] if p.size() > 1 else "1"
-	balance = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
-	text = JSON.parse_string(FileAccess.get_file_as_string("res://data/text.json"))
+	balance = Data.balance()
+	text = Data.text()
 	if args.has("home"):
 		home = str(args.home).trim_suffix("/") + "/"
 	elif _checking():
@@ -81,6 +80,7 @@ func _process(dt: float) -> void:
 		sim.long_tick(dt)
 	else:
 		sim.tick(dt)
+	_follow_act()
 	_save_t += dt
 	if _save_t >= float(opts.read("gameplay", "autosave")):
 		save()
@@ -137,6 +137,7 @@ func start(state: Dictionary, in_slot := 0) -> void:
 	paused = false
 	report = {}
 	_save_t = 0.0
+	_follow_act(false)
 	music()
 	var gone := Time.get_unix_time_from_system() - float(sim.s.saved_at)
 	if sim.begun() and float(sim.s.saved_at) > 0.0 and gone > 60.0:
@@ -226,6 +227,53 @@ func backups(n: int) -> Array:
 		if not s.is_empty():
 			out.append({"i": i, "state": s})
 	return out
+
+
+# --- Turning Points ---------------------------------------------------------------------
+# The orchard as it stood just before each Turning Point's choice, kept beside the save.
+# Only the newest two stay: after an ending the Keeper may wind back to either of the last
+# two Turning Points, and an earlier road needs a new game (Rob, 20 December 2026).
+
+const SNAPS_KEPT := 2
+
+
+func snap_dir(n: int) -> String:
+	return slot_dir(n) + "/turning"
+
+
+func snap_path(n: int, tp: int) -> String:
+	return "%s/tp%02d.json" % [snap_dir(n), tp]
+
+
+## Keeps the open orchard as the snapshot of Turning Point `tp`. A second visit to the same
+## Turning Point (a replay) leaves the first snapshot as it is.
+func snap(tp: int) -> bool:
+	if not playing or slot <= 0 or FileAccess.file_exists(snap_path(slot, tp)):
+		return false
+	sim.s.saved_at = Time.get_unix_time_from_system()
+	sim.s.build = BUILD
+	if not _write(snap_path(slot, tp), sim.s):
+		return false
+	var have := snap_list(slot)
+	for old: int in have.slice(0, maxi(0, have.size() - SNAPS_KEPT)):
+		DirAccess.remove_absolute(_abs(snap_path(slot, old)))
+	return true
+
+
+## The Turning Points this playthrough can wind back to, oldest first.
+func snap_list(n: int) -> Array:
+	var out: Array = []
+	if DirAccess.dir_exists_absolute(_abs(snap_dir(n))):
+		for f: String in DirAccess.get_files_at(_abs(snap_dir(n))):
+			if f.begins_with("tp") and f.ends_with(".json"):
+				out.append(f.trim_prefix("tp").trim_suffix(".json").to_int())
+	out.sort()
+	return out
+
+
+## The orchard as it stood before that Turning Point, or {} if it is not kept.
+func snap_load(n: int, tp: int) -> Dictionary:
+	return _read_save(snap_path(n, tp))
 
 
 func read_slot(n: int) -> Dictionary:
@@ -430,10 +478,34 @@ func save_folder() -> String:
 
 # --- Music ---------------------------------------------------------------------------------
 
+## The full game, or the Act I demo (scripts/data.gd)?
+func full() -> bool:
+	return Data.full()
+
+
 ## A track opens when its act is reached. In the demo every one is open.
 func track_open(id: String) -> bool:
 	var t := Sfx.track(id)
-	return not t.is_empty() and (DEMO or int(t.act) <= (sim.act() if playing else 1))
+	return not t.is_empty() and int(t.act) <= acts_open()
+
+
+## The furthest act any orchard on this computer has reached. Each act opens its own music
+## (Rob, 0.1.2.01), and what is open stays open at the main menu and in a younger orchard.
+func acts_open() -> int:
+	var reached: int = opts.read("audio", "act_reached")
+	return maxi(reached, sim.act()) if playing and sim != null else reached
+
+
+## Entering an act opens its track and plays it, whatever was chosen before; the Keeper can
+## choose again from every track open so far (Rob, 0.1.2.01). An orchard that is opened
+## already past an act (a save brought from another computer) opens its tracks quietly.
+func _follow_act(entered := true) -> void:
+	if not playing or sim == null or sim.act() <= int(opts.read("audio", "act_reached")):
+		return
+	opts.change("audio", "act_reached", sim.act())
+	if entered:
+		opts.change("audio", "music_track", "story")
+	music()
 
 
 ## Follow the story: the main menu plays Winding Up, an orchard plays its act's track.

@@ -617,7 +617,7 @@ func _tab_audio(b: VBoxContainer) -> void:
 	_slider(b, "Interface", "audio", "interface", "", "Button clicks")
 	_switch(b, "Mute in the background", "audio", "mute_away")
 	b.add_child(label("Music track", 19, TEAL, true))
-	b.add_child(para("\"Follow the story\" plays the theme of the act you're in, and \"Winding Up\" on the main menu. Each track opens when its act is reached. In this demo, all of them are open.", 820, 15))
+	b.add_child(para("\"Follow the story\" plays the theme of the act you're in, and \"Winding Up\" on the main menu. Each track opens when its act is reached, and plays when you enter that act. You can choose any track you have opened.", 820, 15))
 	var list := VBoxContainer.new()
 	list.name = "music_track"
 	list.add_theme_constant_override("separation", 6)

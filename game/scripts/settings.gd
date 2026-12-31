@@ -6,7 +6,7 @@ extends RefCounted
 const TABS: Array[String] = ["audio", "video", "graphics", "gameplay", "controls"]
 
 const DEFAULTS := {
-	"audio": {"master": 80, "music": 80, "effects": 80, "ambience": 60, "interface": 60, "mute_away": true, "music_track": "story"},
+	"audio": {"master": 80, "music": 80, "effects": 80, "ambience": 60, "interface": 60, "mute_away": true, "music_track": "story", "act_reached": 1},
 	"video": {"mode": "windowed", "resolution": "fill", "monitor": 0, "vsync": true, "fps": 60, "ui_scale": 100},
 	"graphics": {"preset": "high", "shadows": "high", "ssao": true, "glow": true, "mist": true, "reflections": "on", "shafts": true,
 		"glass": "high", "floor_light": true, "bending": true, "mirrors": true, "room": "high",
@@ -25,7 +25,7 @@ const LEVELS_ULTRA := [["Low", "low"], ["Medium", "medium"], ["High", "high"], [
 
 ## Every option with a fixed set of answers: [what the player reads, what is kept].
 const CHOICES := {
-	"audio.music_track": [["Follow the story", "story"], ["Winding Up", "winding_up"], ["The Thaw", "the_thaw"], ["Deep Roots", "deep_roots"], ["Beneath", "beneath"], ["Heartwood", "heartwood"], ["Original Theme", "original"]],
+	"audio.music_track": [["Follow the story", "story"], ["Winding Up", "winding_up"], ["The Thaw", "the_thaw"], ["Deep Roots", "deep_roots"], ["Beneath", "beneath"], ["Heartwood", "heartwood"]],
 	"video.mode": [["Windowed", "windowed"], ["Borderless", "borderless"], ["Fullscreen", "fullscreen"]],
 	"video.resolution": [["Fill the screen", "fill"], ["1280 x 720", "1280x720"], ["1600 x 900", "1600x900"], ["1920 x 1080", "1920x1080"], ["2560 x 1440", "2560x1440"], ["3440 x 1440", "3440x1440"], ["3840 x 2160", "3840x2160"]],
 	"video.fps": [["30", 30], ["60", 60], ["120", 120], ["144", 144], ["Unlimited", 0]],
@@ -45,7 +45,7 @@ const CHOICES := {
 
 ## Sliders: lowest and highest.
 const RANGES := {
-	"audio.master": [0, 100], "audio.music": [0, 100], "audio.effects": [0, 100], "audio.ambience": [0, 100], "audio.interface": [0, 100],
+	"audio.master": [0, 100], "audio.music": [0, 100], "audio.effects": [0, 100], "audio.ambience": [0, 100], "audio.interface": [0, 100], "audio.act_reached": [1, 5],
 	"graphics.render_scale": [50, 100], "graphics.brightness": [50, 150], "controls.sensitivity": [25, 200],
 }
 
@@ -155,7 +155,9 @@ func rebind(action: String, key: int) -> void:
 
 func reset(tab: String) -> void:
 	var tuned: bool = all.graphics.tuned
+	var reached: int = all.audio.act_reached
 	all[tab] = DEFAULTS[tab].duplicate(true)
+	all.audio.act_reached = reached   # nor to lock the music an act has opened
 	all.graphics.tuned = tuned      # Restore defaults is no reason to benchmark again
 	store()
 	changed.emit(tab)

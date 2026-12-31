@@ -14,14 +14,14 @@ const FADE := 2.0
 ## (a bell, a Ring, a run of notes) still sits under the music with room to spare,
 ## even with every slider on full. tests/loudness.gd checks that it does.
 const EFFECT_GAIN := 0.4
-## One track per act, and the first music the game had. Files are in audio/music.
+## One track per act. Files are in audio/music. Each opens when its act is reached
+## (Game.track_open); the first music the game had, made note by note, is gone (Rob, 0.1.2.01).
 const TRACKS: Array[Dictionary] = [
 	{"id": "winding_up", "name": "Winding Up", "act": 1, "file": "res://audio/music/act1-winding-up.ogg", "mood": "A lilting music-box waltz", "bpm": 100},
 	{"id": "the_thaw", "name": "The Thaw", "act": 2, "file": "res://audio/music/act2-the-thaw.ogg", "mood": "Bright and bouncy", "bpm": 108},
 	{"id": "deep_roots", "name": "Deep Roots", "act": 3, "file": "res://audio/music/act3-deep-roots.ogg", "mood": "A wistful waltz", "bpm": 84},
 	{"id": "beneath", "name": "Beneath", "act": 4, "file": "res://audio/music/act4-beneath.ogg", "mood": "Low and mysterious", "bpm": 88},
 	{"id": "heartwood", "name": "Heartwood", "act": 5, "file": "res://audio/music/act5-heartwood.ogg", "mood": "Tender, with falling snow", "bpm": 76},
-	{"id": "original", "name": "Original Theme", "act": 1, "file": "", "mood": "The first music box, made note by note"},
 ]
 
 var season := "spring"
@@ -30,8 +30,6 @@ var now_playing := ""
 var _music: Array[AudioStreamPlayer] = []
 var _side := 0
 var _fades: Dictionary = {}
-var _orig := 0.0                ## how loud the Original Theme is, 0 to 1
-var _orig_goal := 0.0
 
 var wind: AudioStreamPlayer      ## the breath of wind that is always there
 var _pool: Array[AudioStreamPlayer] = []
@@ -41,9 +39,6 @@ var _i := 0
 var _voices: Array[AudioStreamPlayer] = []
 var _v := 0
 var _clips: Dictionary = {}
-var _next := 2.0
-var _step := 0
-var _last := 3
 
 
 func _ready() -> void:
@@ -149,7 +144,6 @@ func play_track(id: String) -> void:
 	if t.is_empty() or id == now_playing:
 		return
 	now_playing = id
-	_orig_goal = 1.0 if id == "original" else 0.0
 	var old := _music[_side]
 	if old.playing:
 		_fade(old, 0.0)
@@ -171,8 +165,6 @@ func play_track(id: String) -> void:
 ## The music stops dead, as a clock does. play_track() starts it again.
 func hush() -> void:
 	now_playing = ""
-	_orig_goal = 0.0
-	_orig = 0.0
 	for p in _music:
 		if _fades.has(p) and (_fades[p] as Tween).is_valid():
 			(_fades[p] as Tween).kill()
@@ -223,6 +215,42 @@ func play(clip: String, gain := 1.0, pitch := 1.0, bus := "Effects") -> void:
 	p.play()
 
 
+## Thunder a long way off: a dull crack, then a roll that takes its time dying away.
+## Made the first time it is wanted.
+func thunder(gain := 1.0) -> void:
+	if not _clips.has("thunder"):
+		var rate := 11025
+		var n := rate * 6
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 1707
+		var data := PackedByteArray()
+		data.resize(n * 2)
+		var a := 0.0
+		var b := 0.0
+		var c := 0.0
+		for i in n:
+			var t := float(i) / rate
+			var white := rng.randf_range(-1.0, 1.0)
+			a += (white - a) * 0.05          # the roll: noise with the top taken off, twice
+			b += (a - b) * 0.06
+			c += (white - c) * 0.3           # the crack keeps a little more edge
+			var roll := 0.0
+			for k: Array in [[0.05, 1.0, 1.1], [0.9, 0.75, 1.3], [1.9, 0.6, 1.5], [3.1, 0.38, 1.6]]:
+				var u := t - float(k[0])
+				if u > 0.0:
+					roll += float(k[1]) * minf(1.0, u / 0.12) * exp(-u / float(k[2]))
+			var crack := exp(-t / 0.09) * 0.5 * minf(1.0, t / 0.004)
+			var v := b * 9.0 * roll * (0.8 + 0.2 * sin(t * 7.0)) + c * crack
+			v *= minf(1.0, (6.0 - t) / 1.2)
+			data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 30000.0))
+		var w := AudioStreamWAV.new()
+		w.format = AudioStreamWAV.FORMAT_16_BITS
+		w.mix_rate = rate
+		w.data = data
+		_clips["thunder"] = w
+	play("thunder", gain * 1.6, 1.0, "Ambience")
+
+
 func note(semi: int, gain := 0.5, bus := "Effects") -> void:
 	if bus != "Music":
 		play("note", gain, pow(2.0, semi / 12.0), bus)
@@ -239,24 +267,3 @@ func tune(semis: Array, gap := 0.13, gain := 0.5) -> void:
 	for s: int in semis:
 		note(s, gain)
 		await get_tree().create_timer(gap).timeout
-
-
-func _process(dt: float) -> void:
-	_orig = move_toward(_orig, _orig_goal, dt / FADE)
-	if _orig <= 0.0:
-		return
-	_next -= dt
-	if _next > 0.0:
-		return
-	# A wandering melody with a low note under each bar.
-	var sc: Array = SCALES[season]
-	_last = clampi(_last + [-2, -1, -1, 1, 1, 2].pick_random(), 0, sc.size() - 1)
-	var slow := 1.5 if season == "winter" else 1.0
-	# Four voices at most, each note peaking under 0.66 x 0.26, so even all four
-	# together stay under -3 dBFS.
-	if _step % 8 == 0:
-		note(sc[[0, 3, 2, 3][(_step / 8) % 4]] - 12, 0.26 * _orig, "Music")
-	if randf() < 0.72:
-		note(sc[_last], randf_range(0.12, 0.26) * _orig, "Music")
-	_step += 1
-	_next = 0.48 * slow * (1.0 if randf() < 0.85 else 2.0)

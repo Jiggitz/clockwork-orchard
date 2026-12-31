@@ -213,11 +213,14 @@ func _advance_bar() -> void:
 	_bar.visible = sk.tools_open() and not hud._arriving and hud.told_of("tools")
 	if not _bar.visible:
 		return
+	# A tool that comes with a Lesson of its own (the Pipe Wrench, with the sap lines) stays
+	# in the coat until Bink has told of it.
+	var shown: Array = sk.k.slots.filter(func(id: String) -> bool: return hud.told_of(String(sk.tool(id).get("need", ""))))
 	for id: String in _tool_b.keys():
-		if not id in sk.k.slots:
+		if not id in shown:
 			_tool_b[id].queue_free()
 			_tool_b.erase(id)
-	for id: String in sk.k.slots:
+	for id: String in shown:
 		if not _tool_b.has(id):
 			var b := hud.button(sk.tool(id).name, func() -> void: sk.use_tool(id))
 			b.tooltip_text = sk.tool(id).text

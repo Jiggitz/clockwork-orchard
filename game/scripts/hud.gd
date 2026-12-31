@@ -896,6 +896,10 @@ func _panel_prune() -> void:
 		var g := label("", 18, TEAL, true)
 		panel_body.add_child(g)
 		_live.append(func() -> void: g.text = "%d Graft%s to spend" % [sim.s.grafts, "" if sim.s.grafts == 1 else "s"])
+		if sim.s.offer.any(func(id: String) -> bool: return int(sim.trait_by(id).get("shelf", 1)) > 1):
+			var note := para(String(txt.second_shelf), 420, 15, SOFT)
+			panel_body.add_child(note)
+			targets["shelf2"] = note
 		for id: String in sim.s.offer:
 			var t := sim.trait_by(id)
 			var b := button("%d Grafts" % sim.trait_cost(t), func() -> void: sim.take_trait(id))
@@ -1487,8 +1491,11 @@ func _check_lessons() -> void:
 				if not offered:
 					_offer = ""
 					start_talk(_queue.pop_at(cand))
-	elif story_done() and not sim.s.demo_end and not lesson.visible and not veil.visible and _pages_waiting == 0:
+	elif not Game.full() and story_done() and not sim.s.demo_end and not lesson.visible and not veil.visible and _pages_waiting == 0:
 		show_demo_end()
+	elif sim.story.end_told() and has_method("show_later_end") and not lesson.visible and not veil.visible and _pages_waiting == 0:
+		# The update's closing message (the groundwork shows it once per update number).
+		call("show_later_end")
 	offering = offered and not in_menu and not lesson.visible and world.bink.is_home()
 	if offering and Time.get_ticks_msec() - _offer_said > OFFER_AGAIN * 1000.0:
 		# Her bubble, and again every so often while she waits.
@@ -1732,7 +1739,7 @@ static func menu_of(at: String) -> String:
 			return "workbench"
 		"dial":
 			return "movement"
-		"plot", "attach":
+		"plot", "attach", "treeplot":
 			return "hillside"
 		"prune", "lean":
 			return "shears"
@@ -1779,7 +1786,7 @@ func needs_bink(l: Dictionary) -> bool:
 ## Everything written so far has been told: Marrow's brass bees and the Night Visitor, whose
 ## frost-written page is the last word. The two can come in either order.
 func story_done() -> bool:
-	return Game.DEMO and sim.hands.h.visitor_done and sim.hands.visitor.is_empty() and sim.hands.cfg.visitor_page in sim.s.pages and "marrow3" in sim.s.lessons and "tp1" in sim.s.lessons
+	return sim.hands.h.visitor_done and sim.hands.visitor.is_empty() and sim.hands.cfg.visitor_page in sim.s.pages and "marrow3" in sim.s.lessons and "tp1" in sim.s.lessons
 
 
 ## Rob's thank-you at the end of the demo's story. Shown once per orchard; play goes on.
@@ -1798,6 +1805,30 @@ func show_demo_end() -> void:
 		t.add_child(para(line.replace("%s", Game.BUILD.replace(" ", "\u00a0")), 390, 18, CREAM))
 	v.add_child(button(d.button, close_modal))
 	Game.sfx.tune([12, 16, 19, 24, 28], 0.12, 0.35)
+
+
+## The full game's "the story continues in the next update" message, in place of the demo's
+## thank-you. Words: text "later_end" (title, text lines, button). Shown once for each
+## update number, however often it is asked for; play goes on.
+func show_later_end() -> bool:
+	var v := String(ProjectSettings.get_setting("application/config/version", "0"))
+	if not Game.full() or not txt.has("later_end") or String(sim.s.get("later_end", "")) == v:
+		return false
+	sim.s.later_end = v
+	var d: Dictionary = txt.later_end
+	var box := _open_modal(d.title, 560)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 20)
+	box.add_child(h)
+	h.add_child(_portrait("bink", 150, String(d.get("mood", "happy"))))
+	var t := VBoxContainer.new()
+	t.add_theme_constant_override("separation", 12)
+	h.add_child(t)
+	for line: String in d.text:
+		t.add_child(para(line.replace("%s", Game.BUILD.replace(" ", "\u00a0")), 390, 18, CREAM))
+	box.add_child(button(d.button, close_modal))
+	Game.sfx.tune([12, 16, 19, 24, 28], 0.12, 0.35)
+	return true
 
 
 func start_talk(l: Dictionary, then := Callable(), replay := false) -> void:
@@ -1921,7 +1952,9 @@ func _reply(r: Dictionary) -> void:
 	Game.sfx.note(12, 0.2)
 	# Kept at once, so leaving mid-conversation never loses or repeats an answer.
 	sim.s.lessons.append(_talk.id)
-	sim.answer(_talk.id, r)
+	if _talk.has("tp"):
+		Game.snap(int(_talk.tp))   # the orchard as it stood before this choice
+	sim.answer(_talk.id, r, _talk)
 	if r.has("lessons"):
 		sim.begin_lessons(r.lessons)
 	_lines = r.get("answer", []).filter(sim.fits) + _talk.get("after", []).filter(sim.fits)
@@ -2493,6 +2526,15 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			toast("A Stray has sprouted from the Trunk: the %s" % d.name if d.new else "The %s sprouts from its Knot again" % d.name, STRAY)
 		"stray_grown":
 			toast("The %s is fully grown." % d.name, STRAY)
+		# The Willow's pond (Act II; its words are with the later acts' text).
+		"koi_rise", "koi", "sluice", "sap_lines", "tree_planted", "tree_pruned":
+			if txt.has("willow"):
+				if kind == "koi_rise" and int(d.n) == 1:
+					toast(txt.willow.note_koi, TEAL)
+				elif kind == "koi":
+					toast(txt.willow.note_caught % [Sim.fmt(float(d.water)), int(d.craft)], TEAL)
+				if panel_open == "hillside":
+					_fill_panel()
 		"stray_fruit":
 			toast("The Strays have borne fruit. It is in Bink's Satchel.", STRAY)
 			if panel_open == "satchel":
@@ -2846,7 +2888,7 @@ const MEDAL_LESSON := {"almanac": "almanac", "board": "board", "movement": "jewe
 
 ## The Lesson that introduces a thing on the screen that is not a menu. It stays out of sight
 ## until Bink has told of it, like the menus above (Rob, 0.0.1.17: still not quite in step).
-const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach"}
+const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach", "pond": "pond", "saplines": "saplines", "koi": "koi"}
 
 
 ## Has Bink told of this thing yet (or is she telling of it now)? Always yes with Lessons skipped.
@@ -3212,6 +3254,16 @@ func _resolve(at: String) -> Dictionary:
 			return {"shape": {"c": world.cam.unproject_position(sp), "r": maxf(30.0, _pixel_radius(sp, 0.5) + 8.0)}}
 		"medal":
 			return _ctl(medals[p[1]].b) if medals[p[1]].b.visible else {"gone": true}
+		"in":
+			# "in:<menu>:<key>": something a menu's page has named in `targets`: the menu's
+			# medallion while it is shut, then the thing itself.
+			if panel_open != p[1]:
+				return _resolve("medal:" + p[1])
+			if not targets.has(p[2]) or not is_instance_valid(targets[p[2]]):
+				return {"gone": true}
+			if panel_body.get_parent() is ScrollContainer:
+				(panel_body.get_parent() as ScrollContainer).ensure_control_visible(targets[p[2]])
+			return _ctl(targets[p[2]])
 		"year_pick":
 			return _ctl(year_pick) if year_pick.visible else {"gone": true}
 		"year_card":
@@ -3327,6 +3379,16 @@ func _resolve(at: String) -> Dictionary:
 				if get_viewport().get_visible_rect().grow(-40.0).has_point(c) and c.x < panel.position.x - 60.0:
 					return {"shape": {"c": c, "r": maxf(40.0, _pixel_radius(hp[i], 1.6))}}
 			return {}
+		"treeplot":
+			# The plot a tree kind is planted on (the Copper Willow's), frozen or not.
+			if not world.hill_view:
+				return _resolve("medal:hillside")
+			if targets.has("plant_" + p[1]) and is_instance_valid(targets["plant_" + p[1]]):
+				return _ctl(targets["plant_" + p[1]])
+			var kp := int(sim.trees.kind(p[1]).get("plot", -1))
+			if kp < 0 or kp >= world.hillside.plots.size() or world.cam.is_position_behind(world.hillside.plots[kp]):
+				return {}
+			return {"shape": {"c": world.cam.unproject_position(world.hillside.plots[kp]), "r": maxf(40.0, _pixel_radius(world.hillside.plots[kp], 1.6))}}
 		"attach":
 			if not world.hill_view:
 				return _resolve("medal:hillside")

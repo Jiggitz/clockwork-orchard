@@ -19,6 +19,75 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 - From 0.0.1.18 the installer is never seen: the game stays open under "Updating now" while the installer puts the new version beside it (`/VERYSILENT /UPDATE=2`), then closes for the swap and opens again. How the two speak is told at the top of game/scripts/updater.gd, so keep that file and installer/clockwork-orchard.iss in step. An installer must go on answering every `/UPDATE` number an earlier version sends: 0.0.1.15 to 0.0.1.17 close first and send `/SILENT /UPDATE=1`, which shows the installer's progress window.
 - For Steam, add the custom feature `steam` to its export preset. That build then never looks, since Steam does the updating.
 
+## Pre Release Beta 0.1.2.01: The Copper Willow
+
+Windows file version 0.1.2.1. The first update of Act II, built on `claude/beta-0.1.2.01`. It
+goes to the play testers as an ordinary update: tag `0.1.2.01`, installer
+"Clockwork Orchard Beta 0.1.2.01 Setup.exe", same install folder and saves as 0.0.1.x.
+
+Groundwork (what each piece of Act II builds on; `docs/act2-interfaces.md`):
+
+- **One project, two exports.** Everything of Act II and later lives in `game/data/later/`,
+  `game/art/later/` and `game/audio/later/`. The "Windows" preset ships it all; the new
+  "Windows Demo" preset (feature `demo`, into `build/demo/`) leaves those folders out, stops at
+  the end of Act I with the end-of-demo message, and never looks for updates.
+- **Tree kinds in data** (`scripts/trees.gd`, `tree_job.gd`): the Copper Willow is described in
+  `balance_act2.json`; planting it from the first Heartseed opens Act II and thaws the plot Act I
+  left frozen. Its Water is a Yield like any other.
+- **The story's hidden numbers** (`scripts/tale.gd`): warm answers, the Ledger, Hesk, the Warden
+  and the Governor, the Turning Points answered, Bink's three Overwind warnings and the ending
+  table. A snapshot of the orchard is kept at each Turning Point (the newest two).
+- **A prepared start of Act II** for tests (`tests/act2_start.gd`).
+
+How the Copper Willow plays (Player Progression; `docs/willow.md`):
+
+- **Planting.** With the first Heartseed ripe, the Hillside page offers "Plant the Heartseed".
+  The Willow then has its own part of that page: a row for each branch, its Prune, its pond.
+- **The pond** (`scripts/willow.gd`): a Head Sluice and a Tail Sluice, and a green band. In
+  the band the Willow makes all it can; dry or brimming it makes 40%. With both sluices alike
+  the water drifts out of the band in about an hour. Bink shuts both sluices while you are away.
+- **The sap lines:** half of the Willow's Water runs uphill and every tree's Sap comes up to
+  25% faster and its Oil up to 15% faster, by how well the pond is kept. The **Pipe Wrench**, a new Pocket Tool with a third
+  slot to carry it, doubles that for a minute.
+- **Koi** rise in the pond when it rains. A catch pays Water and Craft.
+- **Four new Lessons from Bink** (`willow`, `pond`, `saplines`, `koi`), one new thing at a time:
+  nothing of the pond, the lines or the koi can be used before its Lesson's turn has come.
+- A Lesson can now ring anything on a menu page (`"in:<menu>:<key>"`, `Hud._resolve`).
+
+Checks of the whole update (all headless):
+
+- `-- --play --from_act2 --minutes=60 --speed=30` and the same with `--skip`: an automatic keeper
+  plays Act II from the prepared end of Act I, with Lessons taught and skipped, and fails if the
+  Willow is never planted, a story Lesson is never told, the ending never comes, or Act II does
+  not bring its music. On 30 December both reached the ending about 13 minutes in.
+- `-- --test --only=pondview --from_orchard --from_act2 --planted`: at text sizes 100%, 125% and
+  150% the pond's sluices and koi are inside the Orchard view, clear of the Hillside menu, and a
+  click turns each sluice.
+- `-- --test --only=music --from_orchard`: each act opens its own music track.
+
+On the build PC, besides the usual checks:
+
+1. `godot --headless --path game -s tests/act2.gd` (the gate, tree kinds, tallies, prepared save).
+   Also `-s tests/willow.gd` (the pond's rules) and
+   `-- --test --from_orchard --from_act2 --only=willow` (its page and Lessons in the running game).
+2. Only when a demo is wanted: export "Windows Demo", then
+   `godot --headless --path game -s tests/act2.gd -- --pck=build/demo/ClockworkOrchard.pck`
+   (or the `.exe` if the pack is embedded). It fails if any marker phrase from
+   `game/data/later/markers.txt` is inside the demo's files. Do not publish a demo for 0.1.2.01:
+   Rob exports the finished demo for Steam later.
+
+The Copper Willow's look (the landscape thread):
+
+- **The tree** (`scripts/copper_willow.gd`, class `CopperWillow`, `world.hillside.willow`): a leaning copper trunk, boughs that arch over and let down chains of green-patina leaves (`shaders/willow.gdshader` swings each chain from UV2), brass collars and catkins. Three sizes: Young, Weeping (15 Rings in all), Great (40). It waits unseen on the frozen plot and rises over about three seconds when planted; `Hillside.set_frozen` puts the plot's ice away.
+- **The pond** beside it: a dry-stone rim with a copper coping, clear water (`shaders/pond.gdshader`: ripples, rain rings, the glow of five lamps on its floor), copper lily pads with brass buds, a gauge staff whose green enamel band is the good level. Grass, flowers and one box shrub keep off it (`CopperWillow.clears`, asked after the hillside's dice are thrown so nothing else moves).
+- **The works** at the pond's far end: a standpipe and copper flume with the inlet sluice, a brass wheel with copper paddles that turns as fast as the inlet is open, gears to a pump, and a copper line from the pump up over the walls to the top terrace's sap line, with blue beads of Water going up it. The outlet sluice is a notch in the rim that pours into a drain by the walk.
+- **Koi:** five clockwork koi wait under the pads; `koi_rise(i)` brings one up with its back out of the water (it leaps now and then), `koi_dive(i)` sends it under with a splash.
+- **The look takes orders, it makes no rules:** `stage`, `water`, `band`, `sluice_in`, `sluice_out`, `flow`, `rain`, `frost`; picking with `sluice_under` and `koi_under`; places with `crown()`, `pond_at()`, `sluice_at(i)`, `koi_at(i)`. `scripts/willow_view.gd` (`WillowView`, `main.willow_view`) copies the orchard into it each frame (sim.trees, and the Willow job's `level()`, `band()`, `sluice_open()`, `keep()`, `lines_on()`, `koi_at()`), and sends clicks in the Orchard view back (`turn("head"|"tail")`, `catch_slot`). Without the job (until Player Progression's piece is merged) the pond stands half full.
+- **Detail setting:** `CopperWillow.quality` 0 to 2 sets how full the chains are (half, three quarters, all). Not yet a row on the Graphics page.
+- **The ending** (`scripts/storm_cart.gd`, `world.storm_cart`): on `sim.event("story_end", {"id": "0.1.2.01"})` the twins' handcart (`TwinCart`, the 3D Animations thread's, unchanged) stands at the foot of the hillside stair, a forked bolt flickers twice far out over the hills, the whole valley is lit for most of a second, and thunder follows after 1.3 seconds (`Sfx.thunder`, made the first time it is wanted). After a load the cart is put back without the storm when `"0.1.2.01"` is in `sim.s.story.ends`.
+- **Tests:** `--test --only=willow` (23 checks). Pictures: `--dome=dir --only=willow,willow-night,willow-young,willow-mid,willow-hill,pond,pond-night,wheel,wheel-2,outlet,koi,willow-line,cart,cart-2,storm`.
+- **Bink's Willow Lessons under the Lesson rules** (Game Density; `docs/willow.md`): planting the Willow, the koi, the root frost and the new Lesson "The second shelf" (`shelf2`, told when a Prune first offers a second-shelf trait, `offer_shelf:2`) are events, told at once; the pond and the sap lines are passive, offered by Bink and never begun in a menu. Until Bink has told of them, the sluices, the sap lines, the koi row and the Pipe Wrench are kept back (`Hud.THING_LESSON`). The koi's Lesson comes only while it rains (`tree:willow:raining`). The sap lines' Lesson has the Keeper turn the Pipe Wrench. Bink's words on the page "Luck" come before the Willow's Lesson. With Lessons skipped, the root frost and the second shelf have their short lines. Tests: `-- --test --from_orchard --from_act2 --only=willowlessons` (27 checks), and `--only=willow` with `--from_act2` runs the page check again (two checks shared the name and only the look ran).
+
 ## Pre Release Beta 0.0.1.24
 
 Windows file version 0.0.1.24. From Rob's 0.0.1.22 play notes, and what was left over from that patch. Each piece's notes are added here as it is merged.

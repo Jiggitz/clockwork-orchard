@@ -127,6 +127,7 @@ func _check() -> void:
 	await get_tree().create_timer(1.0).timeout
 	Game.args.erase("play")
 	Game.args.intro = "check"
+	var lid_parts: int = main.world.hatch_lid.get_child_count()
 	var it := _open()
 	_ok("a new orchard opens on the intro", it != null and main.world.intro)
 	_ok("nothing of the game's interface is up", main.hud == null and main.menu.page == "" and main.reports.hint_place.call() == -1)
@@ -155,6 +156,7 @@ func _check() -> void:
 	await get_tree().create_timer(1.0).timeout
 	it.skip()
 	await get_tree().create_timer(3.0).timeout
+	_ok("the hatch lid keeps none of the intro's boards (%d parts, as before it)" % main.world.hatch_lid.get_child_count(), main.world.hatch_lid.get_child_count() == lid_parts)
 	_ok("it can be skipped", main.intro == null and main.hud != null and main.hud._arriving and not main.world.intro)
 	if Game.args.has("quick"):
 		get_tree().quit(_bad)
