@@ -1,7 +1,7 @@
 # Act II interfaces (0.1.2.01, The Copper Willow)
 
-A short contract for every thread building a piece of 0.1.2.01. The plan it serves:
-https://claude.ai/artifact/2CNpf9AFYPD2cJouQvacbH. The groundwork behind it is built on
+A short contract for every thread building a piece of 0.1.2.01. The plan it serves is the
+Acts II to V game plan in the project's notes. The groundwork behind it is built on
 `claude/project-thread-lv6qxd` and merged into `claude/beta-0.1.2.01`; **every Act II PR targets
 `claude/beta-0.1.2.01`, never `main`** (demo patches still ship from main).
 

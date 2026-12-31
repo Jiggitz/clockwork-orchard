@@ -1,5 +1,5 @@
 import math, random, sys
-sys.path.insert(0, '/home/claude/concept')
+sys.path.insert(0, '/home/user/concept')
 from lib import *
 
 W, H = 1600, 900
@@ -239,6 +239,6 @@ def music_box_icon(x, y, sc=1.0, tier="brass", open_=False):
     s += '</g>'
     return s
 
-open('/home/claude/concept/out/01-tree-autumn.html', 'w').write(wrap(tree_view("autumn"), "Tree view, autumn"))
-open('/home/claude/concept/out/02-tree-winter.html', 'w').write(wrap(tree_view("winter"), "Tree view, winter"))
+open('/home/user/concept/out/01-tree-autumn.html', 'w').write(wrap(tree_view("autumn"), "Tree view, autumn"))
+open('/home/user/concept/out/02-tree-winter.html', 'w').write(wrap(tree_view("winter"), "Tree view, winter"))
 print("ok")
