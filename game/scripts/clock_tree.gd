@@ -46,6 +46,7 @@ class Limb:
 	var moved := PackedByteArray()
 	var q_shown := -1.0          ## the growth and trunk size the thickness was last worked out for
 	var q_trunk := -1.0
+	var q_big := 1.0
 
 var limbs: Dictionary = {}
 var trunk_shown := 0.0
@@ -65,6 +66,14 @@ var fruit_goal := 0.0
 var blossom_goal := 0.0
 var season_life := 1.0
 var spin := 1.0
+
+## Past Ring 50 the whole tree goes on growing, until at Ring 150 its crown stands under the
+## glasshouse's rose window: `big` runs from 1 (the full tree of Ring 50) to BIG.
+const BIG := 1.57
+const BIG_FROM := 50
+const BIG_TO := 150
+var big := 1.0
+var big_target := 1.0
 
 var _rng := RandomNumberGenerator.new()
 var _trunk_dirty := true
@@ -331,10 +340,22 @@ static func growth(rings: int) -> float:
 	return clampf(log(1.0 + rings) / log(38.0), 0.0, 1.0)
 
 
+## How far a part's Rings have carried it from Ring 50 to Ring 150, 0 to 1.
+static func beyond(rings: int) -> float:
+	return clampf(float(rings - BIG_FROM) / float(BIG_TO - BIG_FROM), 0.0, 1.0)
+
+
 func set_rings(rings: Dictionary, at_once := false) -> void:
 	trunk_target = clampf(log(1.0 + int(rings.trunk)) / log(48.0), 0.12, 1.0)
+	# The Trunk carries two fifths of the great growth, each branch a fifth.
+	var far := 0.4 * beyond(int(rings.trunk))
 	for id in LIMBS:
 		limbs[id].target = growth(int(rings[id]))
+		far += 0.2 * beyond(int(rings[id]))
+	big_target = lerpf(1.0, BIG, far)
+	if at_once:
+		big = big_target
+	for id in LIMBS:
 		if at_once:
 			limbs[id].shown = limbs[id].target
 			limbs[id].dirty = true
@@ -345,6 +366,16 @@ func set_rings(rings: Dictionary, at_once := false) -> void:
 
 
 ## 0 for a sapling, 1 for the full tree. The camera uses it to frame the shot.
+## 0 at Ring 50's full tree, 1 when it stands under the roof.
+func tall() -> float:
+	return clampf((big - 1.0) / (BIG - 1.0), 0.0, 1.0)
+
+
+## Thickness grows more slowly than length, as a real tree's does.
+func stout() -> float:
+	return pow(big, 0.7)
+
+
 func size() -> float:
 	var top := 0.0
 	for id in LIMBS:
@@ -378,7 +409,7 @@ func canopy_point() -> Vector3:
 	if pool.is_empty():
 		return fork + Vector3(0, 1, 0.4)
 	var h: Array = pool[randi() % pool.size()]
-	return (h[0] as Limb).node.transform * (h[0] as Limb).segs[h[1]].end + h[2]
+	return (h[0] as Limb).node.transform * (h[0] as Limb).segs[h[1]].end + h[2] * big
 
 
 func set_frost(id: String, f: float) -> void:
@@ -409,10 +440,14 @@ func advance(dt: float, t: float) -> void:
 	if absf(trunk_shown - trunk_target) > 0.0005:
 		trunk_shown = lerpf(trunk_shown, trunk_target, 1.0 - exp(-dt * 2.2))
 		_trunk_dirty = true
+	if absf(big - big_target) > 0.0005:
+		big = lerpf(big, big_target, 1.0 - exp(-dt * 1.2))
+		_trunk_dirty = true
 	if _trunk_dirty:
 		_layout_trunk()
 		_hang_dirty = true
 	var qt := snappedf(trunk_shown, 0.025)
+	var qb := snappedf(big, 0.01)
 	var full_left := 1
 	for id in LIMBS:
 		var l: Limb = limbs[id]
@@ -421,13 +456,14 @@ func advance(dt: float, t: float) -> void:
 			l.shown = lerpf(l.shown, l.target, 1.0 - exp(-dt * 2.2))
 			grew = true
 		var qs := snappedf(l.shown, 0.025)
-		var full := l.dirty or ((qs != l.q_shown or qt != l.q_trunk) and full_left > 0)
+		var full := l.dirty or ((qs != l.q_shown or qt != l.q_trunk or qb != l.q_big) and full_left > 0)
 		if full and not l.dirty:
 			full_left -= 1
 		if full or grew:
 			if full:
 				l.q_shown = qs
 				l.q_trunk = qt
+				l.q_big = qb
 			_layout_limb(l, full)
 			_hang_dirty = true
 	if absf(fruit_amt - fruit_goal) > 0.002 or absf(blossom_amt - blossom_goal) > 0.002:
@@ -480,15 +516,16 @@ static func _along(dir: Vector3) -> Basis:
 
 
 func trunk_len() -> float:
-	return lerpf(1.0, 2.35, trunk_shown)
+	return lerpf(1.0, 2.35, trunk_shown) * big
 
 
 func trunk_rad() -> float:
-	return lerpf(0.15, 0.47, trunk_shown)
+	# The foot of the Trunk thickens only a little: the planter bed round it is Bink's.
+	return lerpf(0.15, 0.47, trunk_shown) * pow(big, 0.4)
 
 
 func trunk_gear_scale() -> float:
-	return lerpf(0.34, 0.66, trunk_shown)
+	return lerpf(0.34, 0.66, trunk_shown) * stout()
 
 
 func _layout_trunk() -> void:
@@ -510,8 +547,9 @@ func _layout_trunk() -> void:
 		var l: Limb = limbs[id]
 		l.node.position = fork
 		l.bud.position = fork + l.segs[0].dir * lerpf(0.3, 0.75, trunk_shown)
-	var rs := lerpf(0.5, 1.0, trunk_shown)
-	roots.scale = Vector3(lerpf(0.75, 1.0, trunk_shown), rs, lerpf(0.75, 1.0, trunk_shown))
+	var foot := pow(big, 0.25)
+	var rs := lerpf(0.5, 1.0, trunk_shown) * foot
+	roots.scale = Vector3(lerpf(0.75, 1.0, trunk_shown) * foot, rs, lerpf(0.75, 1.0, trunk_shown) * foot)
 	var gs := trunk_gear_scale()
 	var mid := BASE + Vector3(0, trunk_len() * 0.55, 0) + FRONT * (trunk_rad() + 0.13)
 	for g: Dictionary in trunk_gears:
@@ -524,10 +562,10 @@ func _layout_trunk() -> void:
 
 
 func _layout_limb(l: Limb, full: bool) -> void:
-	var ls := lerpf(0.5, 1.0, l.q_trunk)
-	var rs := lerpf(0.42, 1.0, l.q_trunk)
+	var ls := lerpf(0.5, 1.0, l.q_trunk) * l.q_big
+	var rs := lerpf(0.42, 1.0, l.q_trunk) * pow(l.q_big, 0.7)
 	var thick := lerpf(0.55, 1.0, l.q_shown)
-	var leafk := lerpf(0.7, 1.0, l.q_shown)
+	var leafk := lerpf(0.7, 1.0, l.q_shown) * pow(l.q_big, 0.85)
 	var tiny := Basis.from_scale(Vector3.ONE * 0.0001)
 	for i in l.segs.size():
 		var sg := l.segs[i]
@@ -560,7 +598,7 @@ func _layout_limb(l: Limb, full: bool) -> void:
 		for li: int in l.seg_leaves[i]:
 			var q: Array = l.leaf_slots[li]
 			var size: float = maxf(open, 0.0001) * q[3] * leafk
-			l.leaves.set_instance_transform(li, Transform3D(q[2] * Basis.from_scale(Vector3.ONE * size), sg.end + q[1] * maxf(open, 0.05)))
+			l.leaves.set_instance_transform(li, Transform3D(q[2] * Basis.from_scale(Vector3.ONE * size), sg.end + q[1] * maxf(open, 0.05) * l.q_big))
 	for g: Dictionary in l.gears:
 		if not full and l.moved[g.seg] == 0:
 			continue
@@ -605,10 +643,10 @@ func _layout_hang() -> void:
 	for h: Array in hang:
 		var l: Limb = h[0]
 		var sg: Seg = l.segs[h[1]]
-		var at: Vector3 = l.node.transform * sg.end + h[2]
+		var at: Vector3 = l.node.transform * sg.end + h[2] * big
 		var amt := fruit_amt if h[4] == 0 else blossom_amt
 		# Things appear one by one rather than all at once.
-		var s := smoothstep(h[5] * 0.6, h[5] * 0.6 + 0.4, amt) * smoothstep(0.4, 0.9, sg.s) * float(h[3])
+		var s := smoothstep(h[5] * 0.6, h[5] * 0.6 + 0.4, amt) * smoothstep(0.4, 0.9, sg.s) * float(h[3]) * pow(big, 0.45)
 		s = maxf(s, 0.0001)
 		if h[4] == 0:
 			fruit_mm.set_instance_transform(nf, Transform3D(Basis.from_scale(Vector3(s, s, s)), at))

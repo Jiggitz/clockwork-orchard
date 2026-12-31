@@ -132,7 +132,7 @@ func advance(dt: float) -> void:
 			var g := float(s.grown)
 			# From a bud to full size, slowly at first: it never pops in.
 			var e := smoothstep(0.0, 1.0, g)
-			(k.limb as Node3D).scale = Vector3.ONE * lerpf(0.04, 1.0, e) * lerpf(0.6, 1.0, tree.trunk_shown)
+			(k.limb as Node3D).scale = Vector3.ONE * lerpf(0.04, 1.0, e) * lerpf(0.6, 1.0, tree.trunk_shown) * pow(tree.big, 0.8)
 			for m: ShaderMaterial in k.mats:
 				m.set_shader_parameter("phase", _phase * float(k.get("speed", 1.0)))
 			if k.has("fruit"):

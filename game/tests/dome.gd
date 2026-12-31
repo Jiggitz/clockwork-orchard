@@ -16,6 +16,50 @@ func _shot(n: String, frames := 6) -> void:
 	print("shot ", n)
 
 
+## Bell's coil on a tree of the given Rings: charge, at its peak, in a storm, seconds of burst;
+## seen from `dist` away (0 for the keeper's own view).
+func _coil(rings: int, charge: float, peak: bool, storm: bool, burst: float, dist: float, yaw: float, pitch: float) -> void:
+	_big(rings)
+	main.coil_view.hold = true
+	var c: CoilLook = world.coil
+	c.built = true
+	c.grown = 1.0
+	c.settle()
+	c.charge = charge
+	c.peak = peak
+	c.storm = storm
+	c.burst = burst
+	c.advance(0.016)
+	if dist > 0.0:
+		world.photo = true
+		world.photo_target = c.crown() - Vector3(0, 0.45, 0)
+		world.photo_yaw = yaw
+		world.photo_pitch = pitch
+		world.photo_dist = dist
+
+
+## The tree at a given Ring on every part, seen as the keeper sees it.
+func _big(rings: int) -> void:
+	world.photo = false
+	for b: String in ["trunk", "sap_tap", "refinery", "bloom"]:
+		main.sim.s.rings[b] = rings
+	world.tree.set_rings(main.sim.s.rings, true)
+	world.tree.fruit_goal = 1.0
+	world.tree.fruit_amt = 1.0
+	world._size = world.tree.size()
+	world._tall = world.tree.tall()
+	world.tree.advance(0.016, 0.0)
+	var top := 0.0
+	var wide := 0.0
+	for id: String in ClockTree.LIMBS:
+		var l: ClockTree.Limb = world.tree.limbs[id]
+		for sg: ClockTree.Seg in l.segs:
+			var p: Vector3 = l.node.position + sg.end
+			top = maxf(top, p.y)
+			wide = maxf(wide, Vector2(p.x, p.z).length())
+	print("TREE rings ", rings, " fork ", world.tree.fork.y, " top ", top, " wide ", wide)
+
+
 func _season(id: String) -> void:
 	var sim: Sim = Game.sim
 	sim.s.season = ["spring", "summer", "autumn", "winter"].find(id)
@@ -147,6 +191,34 @@ func _ready() -> void:
 	await get_tree().create_timer(2.0).timeout
 	var only: PackedStringArray = str(Game.args.get("only", "")).split(",", false)
 	var shots := {
+		"big": func() -> void:
+			_season("summer"); _dusk(0.0); _big(150),
+		"big-100": func() -> void:
+			_season("summer"); _dusk(0.0); _big(100),
+		"big-50": func() -> void:
+			_season("summer"); _dusk(0.0); _big(50),
+		"big-night": func() -> void:
+			_season("summer"); _dusk(0.95); _big(150),
+		"big-up": func() -> void:
+			_season("summer"); _dusk(0.0); _big(150); world._pitch_goal = -0.25; world.pitch = -0.25,
+		"big-foot": func() -> void:
+			_season("summer"); _dusk(0.0); _big(150); world.photo = true; world.photo_target = Vector3(0, 1.6, 0); world.photo_yaw = 0.9; world.photo_pitch = 0.3; world.photo_dist = 5.0,
+		"big-crown": func() -> void:
+			_season("summer"); _dusk(0.0); _big(150); world.photo = true; world.photo_target = Vector3(0, 11.0, 0); world.photo_yaw = 0.5; world.photo_pitch = 0.05; world.photo_dist = 9.0,
+		"big-gears": func() -> void:
+			_season("summer"); _dusk(0.0); _big(150); world.photo = true; world.photo_target = world.tree.fork + Vector3(0, 0.6, 0); world.photo_yaw = 0.47; world.photo_pitch = 0.1; world.photo_dist = 6.0,
+		"coil": func() -> void:
+			_season("summer"); _dusk(0.0); _coil(40, 0.6, false, false, 0.0, 4.2, 0.3, 0.12),
+		"coil-storm": func() -> void:
+			_season("summer"); _dusk(0.8); _coil(40, 0.8, false, true, 0.0, 6.5, -0.1, 0.0),
+		"coil-burst": func() -> void:
+			_season("summer"); _dusk(0.9); _coil(40, 1.0, true, false, 5.0, 0.0, 0.0, 0.0),
+		"coil-view": func() -> void:
+			_season("summer"); _dusk(0.0); _coil(40, 0.7, false, false, 0.0, 0.0, 0.0, 0.0),
+		"coil-big": func() -> void:
+			_season("summer"); _dusk(0.9); _coil(150, 1.0, true, true, 5.0, 0.0, 0.0, 0.0),
+		"big-out": func() -> void:
+			_season("summer"); _dusk(0.0); _big(150); world.photo = true; world.photo_target = Vector3(0, 7, 0); world.photo_yaw = 0.6; world.photo_pitch = 0.12; world.photo_dist = 44.0,
 		"in-day": func() -> void:
 			_season("summer"); _dusk(0.0); _inside(0.57, 0.15, 1.0),
 		"in-wide": func() -> void:
