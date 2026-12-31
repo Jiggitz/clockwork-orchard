@@ -257,7 +257,7 @@
     { "id": "cart", "now": true,      "title": "Marrow's Honey Cart", "who": "bink", "teach": true, "stat": "favors", "target": 1, "brief": [ { "mood": "happy", "text": "Marrow has opened his Honey Cart for you, {name}. You'll find it in Hollowmere.", "look": "medal:town" } ],
       "lines": [
       { "mood": "happy", "text": "Marrow's opened his Honey Cart for you. It's in Hollowmere, and it sells Wax Seals, Tonics, Frost Wards and the Oil Can, if you have the Pennies.", "look": "medal:town" },
-      { "mood": "neutral", "text": "He takes Standing Orders too. Those cost more, but you pay once and he brings them for good, even after a Prune. They're worth saving your Pennies for." }] },
+      { "mood": "neutral", "text": "He takes Standing Orders too. Those cost more, but you pay once and he brings them for good, even after a Prune. They're worth saving your Pennies for.", "look": "medal:town" }] },
     {
       "id": "sapling", "title": "The Graft Sapling", "who": "bink", "teach": true, "stat": "sapling", "target": 1,
       "brief": [ { "mood": "happy", "text": "A sprig I saved has taken root in Ottilie's old copper pot, {name}. It's the Graft Sapling.", "look": "sapling" }, { "mood": "happy", "text": "Pick its Graft Buds when they swell, and join cuttings on the Grafting Bench in the Graft Sapling menu.", "look": "medal:orchard" } ],
