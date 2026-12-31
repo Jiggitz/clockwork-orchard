@@ -420,7 +420,7 @@
       {
         "id": "coil_blueprint",
         "name": "Bell's blueprint: the Spark Coil",
-        "text": "A new working part for the Brass Apple. It gathers charge, and gathers it fastest in a Storm.",
+        "text": "A new branch for the Brass Apple. It gathers charge, and gathers it fastest in a Storm.",
         "price": 150,
         "blueprint": "coil"
       },
