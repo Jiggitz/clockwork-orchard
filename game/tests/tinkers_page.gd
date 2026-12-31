@@ -21,6 +21,7 @@ func run(t: Node, sim: Sim, hud: Hud) -> void:
 	# Bink's Lesson leads to the stall, and the blueprint is bought there.
 	await _hear(t, hud, "stall")
 	t.check("the stall's Lesson is heard with the Hillside open", "stall" in sim.s.lessons and hud.panel_open == "hillside")
+	t.check("her ring led there through the Travel group", hud.groups.travel.open and not hud.groups.keeper.open)
 	t.check("the page shows the blueprint for sale", _has(hud, "stall_blueprint"))
 	var pennies := int(sim.town.t.pennies)
 	for y: String in sim.coil.build_cost():
@@ -35,6 +36,7 @@ func run(t: Node, sim: Sim, hud: Hud) -> void:
 	t.check("Bink tells of the blueprint at once, with no wait and no offer", hud.lesson.visible and String(hud._talk.get("id", "")) == "coil" and not hud.offering)
 	await _through(t, hud)
 	t.check("the blueprint's Lesson is heard with the Workbench open", "coil" in sim.s.lessons and hud.panel_open == "workbench" and _has(hud, "coil_build"))
+	t.check("her ring led there through the Keeper group", hud.groups.keeper.open and not hud.groups.travel.open)
 	hud.toggle_panel("hillside")
 	await t.wait(2.5)
 	t.check("and the blueprint is no longer for sale", hud.panel_open == "hillside" and not _has(hud, "stall_blueprint"))
@@ -93,6 +95,19 @@ func run(t: Node, sim: Sim, hud: Hud) -> void:
 	t.check("another branch's card takes its place as usual", hud.selected == "trunk" and hud.card_w.has("grow") and not hud.card_w.has("gauge"))
 	hud.select("")
 	await t.wait(0.3)
+
+	# Standing Orders (the Honey Cart's Lesson): her ring opens the Travel group for Hollowmere.
+	if hud.medal_on("town"):
+		hud.toggle_group("travel", false)
+		hud.start_talk(t.talk("cart"))
+		await t.wait(0.8)
+		t.check("the Honey Cart's Lesson rings Hollowmere inside the Travel group", hud.groups.travel.open and hud.medals.town.b.is_visible_in_tree() and hud.guide.visible and hud._bounds(hud.guide.shape).intersects(hud._local(hud.medals.town.b.get_global_rect())))
+		await _through(t, hud)
+	# The ring on the coil itself, out on the tree.
+	hud.select("")
+	await t.wait(0.3)
+	var on_tree: Dictionary = hud._resolve("coil")
+	t.check("Bink's ring for the coil lies on the coil on the tree, on the screen", on_tree.has("shape") and (on_tree.shape as Dictionary).has("c") and Rect2(Vector2.ZERO, hud.root.size).has_point(on_tree.shape.c) and hud.selected == "")
 
 	# A Storm.
 	sim.skies.start_sky("storm", 300.0)

@@ -5798,6 +5798,12 @@ const IN_MENU := {"tab": "almanac", "page": "town", "item": "satchel", "sill": "
 func _ring_ok(hud: Hud, at: String) -> String:
 	var r := hud._resolve(at)
 	if not r.has("shape"):
+		# Asked as the ring itself asks while it is placed: that opens what a mere question
+		# leaves shut (the Spark Coil's card, a folded group of menus).
+		hud._ringing = true
+		r = hud._resolve(at)
+		hud._ringing = false
+	if not r.has("shape"):
 		return "" if at.get_slice(":", 0) in PASSING else "nothing to ring"
 	var b: Rect2 = hud._bounds(r.shape)
 	var view := Rect2(Vector2.ZERO, hud.guide.size)
