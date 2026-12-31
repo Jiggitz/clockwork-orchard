@@ -322,11 +322,36 @@ func _keep_act2(sim: Sim, hud: Hud) -> void:
 				job.catch_koi(0)
 	if act2 and not sim.hands.roots.is_empty() and not hud.lesson.visible:
 		sim.hands.quench_roots()
+	_keep_tinkers(sim, hud)
 	for id: String in sim.s.pages:
 		sim.s.read[id] = 1
 	if String(sim.s.get("later_end", "")) != "" and act2_end < 0.0:
 		act2_end = float(sim.s.time)
 		note("THE ENDING of this update is shown")
+
+
+## The Tinkers (0.1.2.02): buys what the twins' stall sells once Bink has spoken of it, builds
+## the Spark Coil, grows it, and throws its charge, into Fruit when it can.
+func _keep_tinkers(sim: Sim, hud: Hud) -> void:
+	if sim.get("stall") == null or sim.get("coil") == null:
+		return
+	if sim.stall.open() and (hasty or hud.told_of("stall")):
+		for w: Dictionary in sim.stall.wares():
+			if sim.stall.can_buy(String(w.id)) and sim.stall.buy(String(w.id)):
+				note("BOUGHT '%s' at the stall" % w.id)
+	var coil = sim.coil
+	if not (hasty or hud.told_of("coil")):
+		return
+	if not coil.built():
+		if coil.can_build() and coil.build():
+			note("BUILT the Spark Coil")
+		return
+	if coil.can_grow():
+		coil.grow()
+	if coil.can_throw() and (coil.charge() >= 1.0 or coil.at_peak()):
+		var kind := "fruit" if int(coil.c.throws) % 2 == 0 else "burst"
+		if coil.throw(kind):
+			note("THREW the Coil's charge (%s), throws %d" % [kind, int(coil.c.throws)])
 
 
 func _sum_act2(sim: Sim, hud: Hud) -> void:
