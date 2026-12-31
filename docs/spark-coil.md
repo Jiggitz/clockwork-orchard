@@ -4,8 +4,9 @@ Player Progression's piece of "The Tinkers". Contract with the other pieces:
 `docs/act2-interfaces.md`.
 
 - Rules: `game/scripts/tinker_stall.gd` (`sim.stall`), `game/scripts/spark_coil.gd` (`sim.coil`).
-- Pages: `game/scripts/tinkers_panel.gd`: the stall is a section of the Hillside page, the
-  coil a section of the Workbench page.
+- Pages: `game/scripts/tinkers_panel.gd`: the stall is a section of the Hillside page. The
+  coil is built at the Workbench and then plays as a branch: `hud.select("coil")`
+  (`SparkCoil.CARD`) opens its own card beside the tree, with its Rings, gauge and both throws.
 - Numbers: `"stall"` and `"coil"` in `game/data/later/balance_act2.json` (first guesses; Game
   Pacing sizes them). Words and Lessons: `"stall"`, `"coil"` and `"lessons"` in
   `game/data/later/text_act2.json`. The demo has neither, and both rules stay idle there.
@@ -30,7 +31,11 @@ paid in Pennies, so the stall is also somewhere for Pennies to go.
 
 ## The Spark Coil
 
-It is not a fifth entry in `branch_order` and makes no Yield.
+To the player it is a branch of the Brass Apple (Rob chose it as one): seen on the tree,
+clicked there for its card, grown and thrown there. In the code it is a rule of its own, not a
+fifth entry in `branch_order`, because it makes no Yield and Act I counts four branches in
+many places. A Lesson rings the coil with `"coil"` and a thing on its card with `"coil:gauge"`,
+`"coil:burst"`, `"coil:fruit"` or `"coil:grow"` (the card is opened for the Keeper).
 
 - **Built** once at the Workbench for `coil.build`. It has **Rings** (`coil.cost`, times
   `growth` for each); a Ring makes it fill a little quicker (`ring_charge`), strengthens the
@@ -71,6 +76,8 @@ not away (`Hands.settle_hallmarks`, event `hallmark_jewels`). Test: `-s tests/ha
 
 ## Not built yet
 
-- The coil's look on the tree and a switch to click there (Landscape; the page's buttons work).
+- The coil's look on the tree and the click on it (Landscape): the click calls
+  `hud.select(SparkCoil.CARD)`, and `World.coil_pos()` lets Bink's ring find it. Until then the
+  card opens from the Workbench's "Show it" button and when the coil is built.
 - No Schematic throws the switch for you. A later update may add one, as for the sluices.
 - With the dev code for full resources on, the coil is held at its peak.

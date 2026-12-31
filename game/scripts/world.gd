@@ -1820,7 +1820,7 @@ func snap_cam() -> void:
 
 
 func show_ring(id: String) -> void:
-	if id == "":
+	if id == "" or not tree.limbs.has(id) and id != "trunk":
 		ring.visible = false
 		return
 	ring.visible = true

@@ -352,7 +352,11 @@ const CARD_W := 500.0          ## the right side bar, shared by the branch cards
 
 
 func select(id: String) -> void:
-	if id != "" and not sim.bud_open(id):
+	# The Spark Coil is a branch of its own kind (Act II): its card opens once it is built.
+	if id == SparkCoil.CARD:
+		if sim.coil == null or not sim.coil.built() or not txt.has("coil"):
+			id = ""
+	elif id != "" and not sim.bud_open(id):
 		id = ""
 	# One window at a time on the right: a branch's card closes any open menu.
 	if id != "" and panel_open != "":
@@ -372,7 +376,6 @@ func _rebuild_card() -> void:
 	if selected == "":
 		return
 	var id := selected
-	var d: Dictionary = sim.bal.branches[id]
 	var v := VBoxContainer.new()
 	v.custom_minimum_size.x = CARD_W - 40.0
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -380,6 +383,11 @@ func _rebuild_card() -> void:
 	card_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	card_scroll.add_child(v)
 	card.add_child(card_scroll)
+	if id == SparkCoil.CARD:
+		TinkersPanel.card(self, v)
+		_refresh_card()
+		return
+	var d: Dictionary = sim.bal.branches[id]
 	var top := HBoxContainer.new()
 	v.add_child(top)
 	var name_l := title(d.name, 24)
@@ -2543,7 +2551,9 @@ func _on_event(kind: String, d: Dictionary) -> void:
 				var cw: Dictionary = txt.coil
 				match kind:
 					"coil_built": toast(cw.note_built, TEAL)
-					"coil_peak": toast(cw.note_peak, TEAL)
+					"coil_peak":
+						if selected != SparkCoil.CARD:
+							toast(cw.note_peak, TEAL)
 					"coil_arc": toast(cw.note_arc, TEAL)
 					"coil_throw":
 						if String(d.kind) == SparkCoil.BURST:
@@ -3271,6 +3281,25 @@ func _resolve(at: String) -> Dictionary:
 			return {"shape": {"c": world.cam.unproject_position(sp), "r": maxf(30.0, _pixel_radius(sp, 0.5) + 8.0)}}
 		"medal":
 			return _ctl(medals[p[1]].b) if medals[p[1]].b.visible else {"gone": true}
+		"coil":
+			# The Spark Coil on the tree, or with a key ("coil:gauge") a thing on its card:
+			# the card is opened for the Keeper, as a branch's is.
+			if sim.coil == null or not sim.coil.built():
+				return {"gone": true}
+			if world.town_view or world.hill_view:
+				toggle_panel("")
+				return {}
+			if p.size() > 1:
+				if selected != SparkCoil.CARD:
+					select(SparkCoil.CARD)
+				return _ctl(card_w[p[1]]) if card_w.has(p[1]) and is_instance_valid(card_w[p[1]]) else {}
+			if world.has_method("coil_pos"):
+				var cp: Vector3 = world.call("coil_pos")
+				if not world.cam.is_position_behind(cp):
+					return {"shape": {"c": world.cam.unproject_position(cp), "r": maxf(34.0, _pixel_radius(cp, 0.5) + 8.0)}}
+			if selected != SparkCoil.CARD:
+				select(SparkCoil.CARD)
+			return _ctl(card)
 		"in":
 			# "in:<menu>:<key>": something a menu's page has named in `targets`: the menu's
 			# medallion while it is shut, then the thing itself.

@@ -9,6 +9,7 @@ class_name SparkCoil
 ## Numbers: balance "coil" (later acts' data, so the demo has none and this stays idle).
 ## Saved state: sim.s.coil. Contract: docs/act2-interfaces.md and docs/spark-coil.md.
 
+const CARD := "coil"    ## Hud.selected while the coil's card is open
 const BURST := "burst"
 const FRUIT := "fruit"
 
