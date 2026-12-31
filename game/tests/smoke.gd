@@ -3381,7 +3381,9 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 	# The Sapling says a word when it grows: let that pass before anything is measured.
 	await wait(8.0)
 	var was: float = get_window().content_scale_factor
-	for ui: int in [100, 125, 150]:
+	# (--ui=150 looks at one text size only: a rendered run is too slow for all three.)
+	var sizes: Array = [int(Game.args.ui)] if Game.args.has("ui") else [100, 125, 150]
+	for ui: int in sizes:
 		get_window().content_scale_factor = ui / 100.0
 		await _look_over("screen", hud.root, 0.5)
 		await check_bink_clear(world, hud, ui)
