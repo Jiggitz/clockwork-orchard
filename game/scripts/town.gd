@@ -26,6 +26,7 @@ static func fresh() -> Dictionary:
 		"demand": 1.0, "demand_season": -1,
 		"fruit": [], "almanac": [],
 		"cart": [], "cart_season": -1, "cart_bought": [],
+		"standing": {},
 		"errand": {}, "errands_done": 0, "cuttings": 0,
 		"trial": {}, "trial_year": -1, "medals": {}, "trials_won": 0,
 		"fair_year": -1, "fair_entry": {}, "fairs": 0, "ribbons": [],
@@ -226,7 +227,7 @@ func _tick_cart() -> void:
 	var pool: Array = cfg.cart.filter(func(d: Dictionary) -> bool:
 		return not d.get("rare", false) and not (d.kind in ["tool", "trinket"] and d.id in t.cart_bought))
 	var pick: Array = []
-	while pick.size() < int(cfg.cart_size) - 1 and not pool.is_empty():
+	while pick.size() < cart_size() - 1 and not pool.is_empty():
 		var d: Dictionary = pool.pop_at(sim.rng.randi() % pool.size())
 		pick.append(d.id)
 	# The featured rare comes in autumn, until it is bought.
@@ -234,6 +235,72 @@ func _tick_cart() -> void:
 		if d.get("rare", false) and not d.id in t.cart_bought and sim.season() == "autumn":
 			pick.append(d.id)
 	t.cart = pick
+
+
+# --- Standing Orders -------------------------------------------------------------------------
+# Lasting things Marrow brings for good once they are paid for ("standing" in the numbers).
+# They are where a heavy purse goes: each has a few ranks, each dearer than the last.
+
+func standing() -> Array:
+	return cfg.get("standing", [])
+
+
+func standing_def(id: String) -> Dictionary:
+	for d: Dictionary in standing():
+		if d.id == id:
+			return d
+	return {}
+
+
+func standing_rank(id: String) -> int:
+	return int(t.standing.get(id, 0))
+
+
+## What the next rank costs, or -1 when every rank is bought.
+func standing_price(id: String) -> int:
+	var d := standing_def(id)
+	var r := standing_rank(id)
+	return int(d.prices[r]) if not d.is_empty() and r < d.prices.size() else -1
+
+
+func can_stand(id: String) -> bool:
+	var p := standing_price(id)
+	return cart_open() and p >= 0 and int(t.pennies) >= p
+
+
+func buy_standing(id: String) -> bool:
+	if not can_stand(id):
+		return false
+	t.pennies = int(t.pennies) - standing_price(id)
+	t.standing[id] = standing_rank(id) + 1
+	sim.recalc()
+	sim.event.emit("standing_bought", {"id": id, "name": standing_def(id).name, "rank": standing_rank(id)})
+	return true
+
+
+## The cheapest Standing Order the purse can pay for now, or nothing.
+func standing_ready() -> String:
+	var best := ""
+	for d: Dictionary in standing():
+		if can_stand(d.id) and (best == "" or standing_price(d.id) < standing_price(best)):
+			best = d.id
+	return best
+
+
+func cart_size() -> int:
+	var n := int(cfg.cart_size)
+	for d: Dictionary in standing():
+		n += int(d.get("cart", 0)) * standing_rank(d.id)
+	return n
+
+
+## What the Standing Orders in hand do for the tree (Sim.recalc).
+func fx() -> Dictionary:
+	var out := {}
+	for d: Dictionary in standing():
+		for k: String in d.get("fx", {}):
+			out[k] = float(out.get(k, 1.0)) * pow(float(d.fx[k]), standing_rank(d.id))
+	return out
 
 
 func buy(id: String) -> bool:

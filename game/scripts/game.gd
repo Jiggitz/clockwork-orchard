@@ -7,7 +7,9 @@ const BACKUPS := 9                  ## older saves kept beside each playthrough'
 const BACKUP_SPACING := 600.0       ## seconds of play between them (Rob, 0.0.1.14); 0 keeps every save
 const STORY_SLOT := 9               ## the dev code 2026storyonly saves here, apart from the real slots
 const DEV_CODES := {"2026storyonly": "Story check: the story, beat by beat, with no gameplay. It has its own save.",
-	"2026cast": "Cast viewer: the eight 3D models, one at a time."}
+	"2026cast": "Cast viewer: the eight 3D models, one at a time.",
+	"2026infrss": "Endless resources: every Yield, Pennies, Grafts and Jewels stay topped up in the orchard you play.",
+	"2026maxitem": "Every item: the most of each item, Music Box, cutting and Pocket Tool in the orchard you play."}
 ## The build name shown everywhere (window title, menus, saves, the Ledger). Only the
 ## number changes from build to build, and it lives in one place: project.godot,
 ## application/config/version. export_presets.cfg carries the same number for Windows.
@@ -31,6 +33,8 @@ var home := "user://"           ## saves/ and settings.cfg live here
 var slot := 0                   ## 1 to 3 while an orchard is open
 var playing := false
 var dev_codes: Array[String] = []   ## on until the game closes, never saved
+var dev_open := false               ## the developer menu's password was given, this run
+var _dev_t := 0.0
 var paused := false
 var benchmarking := false     ## the benchmark runs with no frame cap; nothing puts one back meanwhile
 var rescued := false            ## the last load came from a backup, since the save was damaged
@@ -81,6 +85,10 @@ func _process(dt: float) -> void:
 	else:
 		sim.tick(dt)
 	_follow_act()
+	_dev_t += dt
+	if _dev_t >= 1.0 and not dev_codes.is_empty():
+		_dev_t = 0.0
+		dev_fill()
 	_save_t += dt
 	if _save_t >= float(opts.read("gameplay", "autosave")):
 		save()
@@ -203,14 +211,28 @@ func backup_path(n: int, i: int) -> String:
 	return slot_dir(n) + "/backup-%d.save" % i
 
 
-## Turns on a developer code for this run of the game. Returns its description, or "".
-func dev_code(code: String) -> String:
-	code = code.strip_edges().to_lower()
-	if not DEV_CODES.has(code):
-		return ""
-	if not code in dev_codes:
+## The developer menu's switches (0.1.2.02): each code on or off, once the password is given.
+func dev_on(code: String) -> bool:
+	return code in dev_codes
+
+
+func dev_set(code: String, on: bool) -> void:
+	if not dev_open or not DEV_CODES.has(code):
+		return
+	dev_codes.erase(code)
+	if on:
 		dev_codes.append(code)
-	return DEV_CODES[code]
+	dev_fill()
+
+
+## What the cheats give, in the orchard that is open. Asked for again every second of play.
+func dev_fill() -> void:
+	if not playing or sim == null or slot == STORY_SLOT:
+		return
+	if dev_on("2026infrss"):
+		Dev.fill(sim)
+	if dev_on("2026maxitem"):
+		Dev.max_items(sim)
 
 
 func story_only() -> bool:

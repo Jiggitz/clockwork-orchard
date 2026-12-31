@@ -240,3 +240,75 @@ story's words; the lines and the crate's stencil stay in `text_act2.json`.
   `--do=all` headless checks the joints and that the boots stay on the ground.
 - The rig tools are in project files `models/twins-rig/` (`fixbell.py`, then `rig.py` with
   `bell.json` or `bram.json`, run on `game/art/models/cast/<who>.glb`).
+
+## 0.1.2.02, The Tinkers: what is shared
+
+Rob's go: 30 December 2026. Every PR for it targets `claude/beta-0.1.2.02` (cut from main at
+0.1.2.01). The rules above still hold: Act II words and numbers go in `game/data/later/`, never
+in a script; add your marker phrases to `markers.txt`; lists with ids merge by id **and an item
+with the same id replaces the first whole**, so restate every key of an item you override.
+
+**Act II begins at the end of Act I's story** (Rob: The Thaw was locked although he was past the
+cutoff). `sim.s.act` becomes 2 when the beat before `act2` is over and the points in that beat's
+`"enters"` (`visitor_talk`, `brass_bees`) are met: `StoryPace.entered()`. It emits
+`sim.event("act", {"act": 2})`. Planting the Willow no longer sets it. So **`sim.act() >= 2` no
+longer means the Willow is planted**: ask `sim.trees.planted("willow")` (stat `planted:willow`)
+when that is what you mean. Storms carry `"need": "planted:willow"` for that reason (a sky kind
+may now name a `need` stat). A save already past the cutoff catches up on its first tick.
+
+**Names to code against** (the owner builds the thing; everyone else uses the name):
+
+| Thing | Name | Owner |
+|---|---|---|
+| Scene 2.2, the twins arrive | talk `twins`, due on the latch `story_end:0.1.2.01` (thunder and the cart), held by the beat `twins` | Story Progression |
+| Scene 2.3, the crate | talk `crate`, `"tp": 2`; reply flags `crate_vouch`, `crate_open`, `crate_alone` (the last with `"add": {"overwind": 1}`); latches `crate_morning`, `crate_opened` | Story Progression |
+| Scene 2.4 | talk `page_governor`, page `governor` (marker "Governor assembly") | Story Progression |
+| Scene 2.5 | pages `bells`, `swallows`, `aldous_say`, one for each storm or Coil throw that brought a Storm-charged harvest (stat `storm:charged` 1, 2, 3); talk `page_swallows` with `"warm_ask": true` | Story Progression |
+| The ending | talk `river_ice`, `later_end` with `"id": "0.1.2.02"`; it also waits for `coil:built>=1` and `coil:throws>=1` | Story Progression |
+| The storm sky | which storm comes when is the story's: the storm kind's `"need"` in `balance_act2.json` (today `planted:willow`; Story Progression changes it to hold storms until `twins` and starts the first one). How a storm plays (strikes on the rod, Storm-charged Fruit) and the count `storm:charged` are Player Progression's, with the Coil | Story Progression / Player Progression |
+| The Tinker Stall | opens when `twins` is heard; its pace unlock and Lesson are `stall`, with `"after": ["twins"]`; sells Bell's blueprint by calling `sim.coil.give_blueprint()` | Player Progression (rules and page) |
+| The Spark Coil | `sim.coil` (`scripts/spark_coil.gd`, class `SparkCoil`), state `sim.s.coil`, numbers `balance_act2.json` `"coil"`, words `text_act2.json` `"coil"`. It is a rule of its own on the Brass Apple, **not** a fifth entry in `Sim.LIMBS` or `branch_order`. Stats: `coil:blueprint`, `coil:built`, `coil:rings`, `coil:throws`, `coil:charged_harvests`. Events: `("coil_built", {})`, `("coil_peak", {})`, `("coil_thrown", {"how": "burst" or "charge"})` | Player Progression |
+| The Coil's look, the tree's growth to Ring 150 | reads `sim.coil` like `willow_view.gd` reads the pond; `CopperWillow`-style view class | Landscape |
+| Bell and Bram on the path and at the stall | `TwinBody`, `TwinCart` (section above); called from the scenes by event, as the storm cart is | 3D Animations with Story Progression |
+| Pace | beat `twins` (exists; done at `tp:2`), new unlocks `stall`, `coil`, and a beat for 2.4 and 2.5; the update's ending is `later_end` with `"id": "0.1.2.02"` | Game Pacing (numbers, unlock line), Story Progression (ending words) |
+| Lessons for the stall and the Coil | ids `stall`, `coil`, `coil_throw`; sort each as event or passive | Game Density, after Player Progression's rules land |
+| Corner icon groups | Tree: Prune, Graft Sapling, Seed-Works. Travel: Hillside, Hollowmere, Commission Board. Keeper: Movement, Workbench, Satchel, Almanac. Settings alone. A new menu must name its group | Game Density |
+
+**Dev codes** (lead): `Game.dev_on("2026infrss")` and the like say whether a code is switched
+on. Codes are never saved and never in public notes. `2026infrss` keeps every Yield, Pennies,
+Grafts and Jewels topped up; `2026maxitem` gives the most of every item (boxes, Tonics, packets,
+cuttings, tools). If your piece adds a spendable thing or an item, add it to `Game.dev_fill()`.
+
+**The story check** (Rob's standing rule): every new story part is added to the dev story check
+(`scripts/story_check.gd`), and the check starts from a fresh save each time. Story Progression
+owns that file; anyone adding a talk tells them.
+
+**Version:** `0.1.2.02` in `project.godot` and both export presets (lead does this once; do not
+touch those lines in your PR).
+
+## The twins in the world (0.1.2.02, scenes 2.2 to 2.5)
+
+`world.twins` (`scripts/twins_stage.gd`, `TwinsStage`) places Bell, Bram and, for scene 2.3,
+Marrow about the handcart at the foot of the hillside stair. In the demo it does nothing.
+It holds none of the story's words.
+
+- Hud drives it, so a scene needs no staging code: `start_talk` calls `talk_began(id)`, each
+  line `speak(who, mood)`, a reply `replied(flag)`, the end `talk_ended(id)`. Nothing is
+  staged when a talk is heard again from the Almanac.
+- Staged talks: `twins` (Bram hauls the cart up the last of the path, Bell beside him; then
+  he gets his breath back), `crate` (Marrow over the cart, Bell hands on hips, Bram head
+  down; on `crate_open` the tarpaulin comes off and Bram heaves on the lid), `page_governor`
+  (the crate open: the twins at it, or standing well back on `crate_alone`).
+- A mood moves the speaker's body: eager, happy and neutral (talking with the hands),
+  annoyed (hands on hips), sad and worried (head down), exhausted (bent over).
+- Between talks they keep their stall: Bram by the crate, Bell never still. After a load
+  `setup(sim)` puts everyone where the story stands: twins once `twins` is heard, Marrow
+  between the latched moment `crate_morning` and `crate` heard, tarpaulin back from
+  `crate_opened`, the lid up until `page_governor` is heard.
+- While a staged talk runs the camera walks down to the path above the cart (`twins.look`,
+  `twins.look_from`, read by World beside `roof_look`), from any view, and goes back after.
+- The crate's stencil is `text_act2.json` `"twins": {"crate_label": ...}`.
+- The cart and twins stand 1.9 tall now (`StormCart.CART_SCALE`, was 1.65) so they match
+  Marrow. `StormCart.set_back(d)` slides the cart down the path; `.cart` is the `TwinCart`.
+- Pictures: `godot --path game --rendering-driver opengl3 -- --anim=out --do=twins
+  --scene=arrive|crate|vouch|open|alone|stall` (headless prints where everyone is).

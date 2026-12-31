@@ -5,14 +5,18 @@ extends Node3D
 ## plays the storm: two flickers of a distant bolt, light over the whole valley, and the
 ## thunder a breath later. After a load, `arrive(false)` just puts the cart back.
 
-## TwinCart is sized for a body one unit tall; the twins stand this tall on the hillside.
-const CART_SCALE := 1.65
+## TwinCart is sized for a body one unit tall; the twins stand this tall on the hillside
+## (Marrow stands 2.1 with his hat).
+const CART_SCALE := 1.9
 
 var here := false
 var hold_at := -1.0        ## pictures: the storm held at this moment
 
 var _world: World
 var _cart: Node3D
+var cart: TwinCart              ## the handcart itself, for whoever stages the twins around it
+var up_hill := Vector3.FORWARD   ## the way the path climbs, level
+var _back := 0.0
 var _bolt: MeshInstance3D
 var _bolt_mat: StandardMaterial3D
 var _flash: DirectionalLight3D
@@ -23,21 +27,10 @@ var _t := 0.0
 
 func build(world: World) -> void:
 	_world = world
-	# At the foot of the stair, just below the lowest terrace, turned to face up the hill.
-	var a := World.HILL_A + World.HILL_HALF_A + 0.17
-	var d: float = World.HILL_ROWS[2] + 4.6
-	var p := Vector3(cos(a + 0.02) * d, 0, sin(a + 0.02) * d)
-	p.y = world.height(p.x, p.z)
-	# Stand it level along the slope: front (the handles) up the hill.
-	var up_hill := -Vector3(cos(a), 0, sin(a))
-	var q := p + up_hill * 1.0
-	q.y = world.height(q.x, q.z)
-	var fwd := (q - p).normalized()
-	var right := fwd.cross(Vector3.UP).normalized()
 	_cart = Node3D.new()
-	_cart.transform = Transform3D(Basis(right, right.cross(fwd).normalized(), -fwd).orthonormalized(), p)
 	add_child(_cart)
 	_build_cart()
+	set_back(0.0)
 	_cart.visible = false
 	# The bolt stands far out over the hills beyond Hollowmere, where the mill road runs.
 	_bolt_mat = StandardMaterial3D.new()
@@ -79,6 +72,25 @@ func leave() -> void:
 	_storm = -1.0
 	_bolt.visible = false
 	_flash.visible = false
+
+
+## Where the cart stands when it is `back` units down the path from its place at the foot
+## of the stair, level along the slope with its handles up the hill. The twins haul it up
+## the last of the path with this (scene 2.2), and its wheels turn as it comes.
+func set_back(back: float) -> void:
+	var a := World.HILL_A + World.HILL_HALF_A + 0.17
+	var d: float = World.HILL_ROWS[2] + 4.6 + back
+	var p := Vector3(cos(a + 0.02) * d, 0, sin(a + 0.02) * d)
+	p.y = _world.height(p.x, p.z)
+	up_hill = -Vector3(cos(a), 0, sin(a))
+	var q := p + up_hill * 1.0
+	q.y = _world.height(q.x, q.z)
+	var fwd := (q - p).normalized()
+	var right := fwd.cross(Vector3.UP).normalized()
+	_cart.transform = Transform3D(Basis(right, right.cross(fwd).normalized(), -fwd).orthonormalized(), p)
+	if cart:
+		cart.roll((_back - back) / CART_SCALE)
+	_back = back
 
 
 func cart_at() -> Vector3:
@@ -137,7 +149,7 @@ func _bolt_mesh() -> ArrayMesh:
 func _build_cart() -> void:
 	# The twins' own handcart (TwinCart), the same one they haul up the path in the next
 	# update: tarpaulin down, lid shut, its shafts turned up the hill.
-	var cart := TwinCart.new()
+	cart = TwinCart.new()
 	cart.scale = Vector3.ONE * CART_SCALE
 	cart.rotation.y = PI
 	_cart.add_child(cart)

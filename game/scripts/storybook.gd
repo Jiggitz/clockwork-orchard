@@ -356,6 +356,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 ##   "at": "dusk" (the usual)   the next evening
 ##         "dawn"               the morning after: an evening must pass first
 ##         "now"                at once
+## "sky" starts that sky with it (the storm the tinkers arrive in), for "sky_len" of a season.
 ## A later moment with a mark that is already kept is passed over, so one mark can be
 ## reached by two roads. Nothing is kept while the Keeper is away.
 func tick() -> void:
@@ -370,6 +371,9 @@ func tick() -> void:
 		var id := String(m.get("id", ""))
 		var mark := String(m.get("mark", id))
 		if id == "" or mark in st.ends or not met(m.get("when", [])):
+			continue
+		# A moment may wait its turn in the story's pace ("beat": StoryPace.ready).
+		if m.has("beat") and not sim.pace.ready(String(m.beat)):
 			continue
 		match String(m.get("at", "dusk")):
 			"dusk":
