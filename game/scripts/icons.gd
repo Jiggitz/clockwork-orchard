@@ -117,6 +117,32 @@ func _draw() -> void:
 				draw_arc(Vector2(s * (0.5 - 0.2 * sg), s * 0.78), s * 0.12, 0, TAU, 16, tint, w, true)
 		"settings":
 			_gear(c, s * 0.46, tint, 8)
+		"seedworks":
+			# A brass cradle on its stem, holding one glowing seed.
+			draw_arc(Vector2(s * 0.5, s * 0.42), s * 0.32, 0.12, PI - 0.12, 18, tint, w * 1.2, true)
+			draw_line(Vector2(s * 0.5, s * 0.74), Vector2(s * 0.5, s * 0.92), tint, w, true)
+			draw_line(Vector2(s * 0.32, s * 0.92), Vector2(s * 0.68, s * 0.92), tint, w, true)
+			draw_circle(Vector2(s * 0.5, s * 0.4), s * 0.13, Color(1.0, 0.82, 0.42))
+			draw_line(Vector2(s * 0.5, s * 0.27), Vector2(s * 0.58, s * 0.12), Color(0.5, 0.9, 0.62), w * 0.8, true)
+		"tree":
+			# The group of the tree's own menus: a trunk, two boughs and a round crown.
+			draw_arc(Vector2(s * 0.5, s * 0.36), s * 0.3, 0, TAU, 24, tint, w, true)
+			draw_line(Vector2(s * 0.5, s * 0.94), Vector2(s * 0.5, s * 0.36), tint, w * 1.3, true)
+			draw_line(Vector2(s * 0.5, s * 0.56), Vector2(s * 0.34, s * 0.4), tint, w * 0.8, true)
+			draw_line(Vector2(s * 0.5, s * 0.48), Vector2(s * 0.66, s * 0.32), tint, w * 0.8, true)
+			draw_circle(Vector2(s * 0.34, s * 0.38), s * 0.06, Color(0.5, 0.9, 0.62))
+			draw_circle(Vector2(s * 0.66, s * 0.3), s * 0.06, Color(0.5, 0.9, 0.62))
+		"travel":
+			# The group of places to go: a signpost with two boards pointing apart.
+			draw_line(Vector2(s * 0.5, s * 0.08), Vector2(s * 0.5, s * 0.94), tint, w * 1.2, true)
+			draw_polyline(PackedVector2Array([Vector2(s * 0.5, s * 0.16), Vector2(s * 0.8, s * 0.16), Vector2(s * 0.92, s * 0.27), Vector2(s * 0.8, s * 0.38), Vector2(s * 0.5, s * 0.38)]), tint, w, true)
+			draw_polyline(PackedVector2Array([Vector2(s * 0.5, s * 0.48), Vector2(s * 0.2, s * 0.48), Vector2(s * 0.08, s * 0.59), Vector2(s * 0.2, s * 0.7), Vector2(s * 0.5, s * 0.7)]), tint, w, true)
+		"keeper":
+			# The group of the Keeper's own things: the winding key.
+			draw_arc(Vector2(s * 0.3, s * 0.3), s * 0.2, 0, TAU, 20, tint, w * 1.2, true)
+			draw_line(Vector2(s * 0.44, s * 0.44), Vector2(s * 0.88, s * 0.88), tint, w * 1.3, true)
+			draw_line(Vector2(s * 0.7, s * 0.7), Vector2(s * 0.82, s * 0.58), tint, w, true)
+			draw_line(Vector2(s * 0.82, s * 0.82), Vector2(s * 0.94, s * 0.7), tint, w, true)
 		"frost":
 			for k in 3:
 				var d := Vector2(cos(TAU * k / 6.0), sin(TAU * k / 6.0)) * s * 0.44

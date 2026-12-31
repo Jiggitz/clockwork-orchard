@@ -118,6 +118,9 @@ static func cards_section(hud: Hud) -> void:
 		return
 	hud.panel_body.add_child(hud.label("Punch Cards", 19, Hud.TEAL, true))
 	hud.panel_body.add_child(hud.para("A Punch Card does one small job for you while you are busy elsewhere. It does the job a little less well than your own hand. %s" % ("All three slots are open." if kp.card_slots() >= 3 else "More slots open as the Seed-Works is mended."), 420, 15))
+	# Each card's name is short (Rob, 0.1.2.01), so what it does is written out once here.
+	for c: Dictionary in kp.cfg.cards:
+		hud.panel_body.add_child(hud.para("%s: %s" % [c.name, c.text], 420, 14, Hud.SOFT))
 	for i in kp.card_slots():
 		var slot := i
 		var cur: String = kp.k.cards[i] if i < kp.k.cards.size() else ""
@@ -143,7 +146,12 @@ static func cards_section(hud: Hud) -> void:
 					hud._fill_panel())))
 
 
-# --- The seed-works and Binding (Graft Sapling panel) --------------------------------
+# --- The Seed-Works (a menu of its own since 0.1.2.02) and Binding (Graft Sapling panel) ---
+
+static func fill_seedworks(hud: Hud) -> void:
+	hud.panel_title.text = "The Seed-Works"
+	seed_section(hud)
+
 
 static func seed_section(hud: Hud) -> void:
 	var sim := hud.sim
@@ -151,7 +159,6 @@ static func seed_section(hud: Hud) -> void:
 	# (Not before Bink has told of it: the cradle and its list arrive with her Lesson.)
 	if not kp.k.seed_found or not hud.told_of("seedworks"):
 		return
-	hud.panel_body.add_child(hud.label("The Seed-Works", 19, Hud.TEAL, true))
 	if kp.k.heartseed:
 		hud.panel_body.add_child(hud.para("All four parts are mended, and the first Heartseed lies in the Cradle, ticking like a small watch. Bink is guarding it until you know where it should be planted.", 420, 15))
 	elif kp.ripen_left() >= 0:
