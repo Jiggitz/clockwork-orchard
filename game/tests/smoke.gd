@@ -250,6 +250,9 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 				await load("res://tests/willow_page.gd").new().run(self, sim, hud)
 			else:
 				await check_willow(sim, world, hud)
+		"tinkers":
+			# The twins' stall, the Spark Coil and their Lessons (run with --from_act2 --planted).
+			await load("res://tests/tinkers_page.gd").new().run(self, sim, hud)
 		"willowlessons":
 			# Bink's Lessons for the Willow as they come by themselves (run with --from_act2).
 			await load("res://tests/willow_page.gd").new().run_queue(self, sim, hud)

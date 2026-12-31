@@ -29,6 +29,10 @@ static func fill(sim: Sim) -> void:
 	for id: String in sim.s.trees:
 		if sim.trees.planted(id):
 			sim.s.trees[id].grafts = maxi(int(sim.s.trees[id].grafts), GRAFTS)
+	# The Spark Coil is held at its peak, ready to throw.
+	if sim.coil and sim.coil.built():
+		sim.coil.c.charge = 1.0
+		sim.coil.c.peak_t = 0.0
 
 
 ## The most of every item. A piece that adds a kind of item adds it here.

@@ -39,7 +39,7 @@
     "tabs": {"lessons": "Lessons", "hallmarks": "Hallmarks", "journal": "Journal",
       "story": "Story", "people": "People", "collections": "Collections", "tree": "The Tree", "strays": "Strays"},
     "lessons": {"note": "Everything Bink has taught you. Each Lesson brought a small gift the first time you learned it.", "count": "Bink's Lessons, %d of %d learned", "again": "Hear a Lesson again", "none": "Bink hasn't taught you anything yet."},
-    "hallmarks": {"note": "Little secrets of the tree. Each one is stamped in brass when you find it. The next three to find are hinted at here. Bink has hunches about the rest.", "count": "%d of %d found"},
+    "hallmarks": {"note": "Little secrets of the tree. Each one is stamped in brass when you find it. The next three to find are hinted at here. Bink has hunches about the rest. Each one pays Jewels for the Movement.", "count": "%d of %d found", "jewels": ["It paid %d Jewel.", "It paid %d Jewels."]},
     "journal": {"note": "Pages from Ottilie's journal turn up in odd places. Every one you find is kept here.", "count": "%d of %d pages found"},
     "people": {"note": "Everyone you have met, how deep your Roots with them go, and the Favors you have done for them.", "none": "You haven't met anyone from the valley yet. The first Thaw Ring opens the road.", "favors": "Favors done: %s.", "no_favors": "No Favors done yet."},
     "collections": {"note": "Everything you have gathered so far. Choose a chapter to open it.", "none": "There is nothing here yet. Trinkets, Marked Fruit, keepsakes and more will fill this chapter.", "open": "Open", "close": "Close", "found": "%d of %d found"},

@@ -396,6 +396,153 @@
           "text": "And look down the path. Somebody is coming up, and they've brought a handcart."
         }
       ]
+    },
+    {
+      "id": "storm",
+      "act": 2,
+      "now": true,
+      "event": true,
+      "title": "Storms",
+      "who": "bink",
+      "teach": true,
+      "stat": "storm:now",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "worried",
+          "text": "That's a Storm, {name}. When lightning strikes the copper rod, click the strike for 2× Gears.",
+          "look": "sky"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "worried",
+          "text": "That's a Storm, {name}! I don't like the thunder, but the tree does. Ottilie put a copper rod on the roof for nights like this.",
+          "look": "sky"
+        },
+        {
+          "mood": "determined",
+          "text": "Watch for lightning on the rod. Click a strike before it fades and the Trunk makes 2× Gears for a while. Fruit caught in a Storm can come down Storm-charged too, and those are worth a lot.",
+          "look": "sky"
+        }
+      ]
+    },
+    {
+      "id": "stall",
+      "act": 2,
+      "title": "The Tinker Stall",
+      "who": "bink",
+      "teach": true,
+      "stat": "stall:ready",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "happy",
+          "text": "Bell and Bram have opened a stall on the Hillside page, {name}. They sell blueprints and parts for Pennies.",
+          "look": "medal:hillside"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "happy",
+          "text": "The twins have set up their stall at the foot of the path, {name}. Open the Hillside and let's see what they brought.",
+          "do": [
+            {
+              "at": "medal:hillside",
+              "until": "panel:hillside",
+              "hint": "Open the Hillside"
+            }
+          ]
+        },
+        {
+          "mood": "neutral",
+          "text": "They take Pennies, so the market finally has somewhere to send yours. The parts come back every Year. The blueprint is sold once, and it's the one I'd save for.",
+          "look": "in:hillside:stall_blueprint"
+        }
+      ]
+    },
+    {
+      "id": "coil",
+      "act": 2,
+      "title": "Bell's blueprint",
+      "who": "bink",
+      "teach": true,
+      "stat": "coil:blueprint",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "happy",
+          "text": "You have Bell's blueprint for the Spark Coil, {name}. I can build it at the Workbench for Gears and Water.",
+          "look": "medal:workbench"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "happy",
+          "text": "You bought Bell's blueprint, {name}! It's a Spark Coil, a new working part for the Brass Apple. Open the Workbench and I'll show you.",
+          "do": [
+            {
+              "at": "medal:workbench",
+              "until": "panel:workbench",
+              "hint": "Open the Workbench"
+            }
+          ]
+        },
+        {
+          "mood": "determined",
+          "text": "I can build it right onto the tree. It takes Gears and some of the Willow's Water. Press the button when you have enough, and I'll get my wrench.",
+          "look": "in:workbench:coil_build"
+        }
+      ]
+    },
+    {
+      "id": "coil_throw",
+      "act": 2,
+      "title": "The Spark Coil",
+      "who": "bink",
+      "teach": true,
+      "stat": "coil:built",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "happy",
+          "text": "The Spark Coil is charging, {name}. When its gauge is full, throw the switch at the Workbench for a burst through every branch, or for Storm-charged Fruit.",
+          "look": "medal:workbench"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "happy",
+          "text": "It's humming, {name}! The Spark Coil is built. Open the Workbench and I'll show you how it works.",
+          "do": [
+            {
+              "at": "medal:workbench",
+              "until": "panel:workbench",
+              "hint": "Open the Workbench"
+            }
+          ]
+        },
+        {
+          "mood": "neutral",
+          "text": "This is its gauge. The coil fills slowly from the Trunk's Gears, and far faster in a Storm. A lightning strike you catch on the rod jumps straight into it.",
+          "look": "in:workbench:coil_gauge"
+        },
+        {
+          "mood": "determined",
+          "text": "When the gauge is full it holds at the peak for a few seconds. Throw the switch then and you get the most. Wait too long and it arcs part of the charge away.",
+          "look": "in:workbench:coil_gauge"
+        },
+        {
+          "mood": "neutral",
+          "text": "This throw sends a burst through every branch, so the whole tree runs faster for a while.",
+          "look": "in:workbench:coil_burst"
+        },
+        {
+          "mood": "happy",
+          "text": "And this one saves the charge for the Fruit. The next few you catch come down Storm-charged, with no storm needed. The coil grows Rings too, and a Prune takes it back to its first.",
+          "look": "in:workbench:coil_fruit"
+        }
+      ]
     }
   ],
   "bink_hints": {
@@ -489,5 +636,45 @@
         ]
       }
     ]
+  },
+  "stall": {
+    "_note": "Player Progression: every word of the twins' stall on the Hillside page (scripts/tinkers_panel.gd). The wares' own names and texts are in balance_act2.json 'stall'.",
+    "head": "The Tinker Stall",
+    "about": "Bell and Bram have set up at the foot of the path. They sell blueprints and parts for Pennies.",
+    "price": "%d Pennies",
+    "once": "It is sold once.",
+    "sold": "You own it.",
+    "left": "Left this Year: %d.",
+    "none_left": "Sold out until next Year."
+  },
+  "coil": {
+    "_note": "Player Progression: every word of the Spark Coil's part of the Workbench page (scripts/tinkers_panel.gd) and its notices.",
+    "head": "The Spark Coil",
+    "build_head": "Bell's blueprint",
+    "build": "Build it",
+    "build_text": "Bink can build the Spark Coil onto the Brass Apple. It costs %s.",
+    "about": "A copper coil on the Brass Apple. It gathers charge slowly from the Trunk's Gears, and quickly in a Storm. Throw the switch to spend the charge. A throw at the peak gives the most.",
+    "ring": "The Spark Coil · Ring %d",
+    "ring_text": "It fills in %s of clear weather. The next Ring costs %s.",
+    "grow": "Grow",
+    "gauge": "Charge: %d%%",
+    "charging": "Charging. It draws %s Gears per second.",
+    "storm": "The Storm is charging it, and it draws no Gears.",
+    "starved": "It has stopped charging. It needs Gears.",
+    "at_peak": "At the peak! Throw the switch now. It arcs in %d seconds and loses part of its charge.",
+    "throw": "Throw the switch",
+    "burst_head": "A burst through every branch",
+    "burst_text": "Every branch makes %s× as much for %d seconds.",
+    "burst_on": "A burst is running: %s left.",
+    "fruit_head": "Storm-charge the Fruit",
+    "fruit_text": "The next %d Fruit you catch are Storm-charged, with no storm needed.",
+    "fruit_one": "The next Fruit you catch is Storm-charged, with no storm needed.",
+    "fruit_on": "Still to come: %d.",
+    "note_built": "The Spark Coil is built. It has begun to charge.",
+    "note_peak": "The Spark Coil is at its peak. Throw the switch at the Workbench.",
+    "note_arc": "The Spark Coil held its charge too long and arced some of it away.",
+    "note_burst": "A burst runs through every branch for %d seconds.",
+    "note_fruit": "The next %d Fruit you catch are Storm-charged.",
+    "note_fruit_one": "The next Fruit you catch is Storm-charged."
   }
 }

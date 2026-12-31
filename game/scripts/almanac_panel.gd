@@ -109,7 +109,8 @@ static func _hallmarks(hud: Hud, ta: Dictionary) -> void:
 			hidden += 1
 	for m: Dictionary in hd.cfg.hallmarks:
 		if m.id in found:
-			hud._row(m.name, m.text).modulate = DONE
+			var j := int(m.get("jewels", 0))
+			hud._row(m.name, m.text if j <= 0 else "%s %s" % [m.text, ta.hallmarks.jewels[0 if j == 1 else 1] % j]).modulate = DONE
 	if hidden > 0:
 		hud._row("Still hidden", "%d more Hallmark%s, not yet hinted at." % [hidden, "" if hidden == 1 else "s"]).modulate = FAINT
 

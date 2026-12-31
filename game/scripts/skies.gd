@@ -157,6 +157,8 @@ func catch_bolt() -> bool:
 		return false
 	bolt = -1.0
 	sim.s.boosts.append({"name": "Lightning", "stat": "gears", "mul": float(cfg.bolt_mul), "left": float(cfg.bolt_seconds)})
+	if sim.coil:
+		sim.coil.struck()   # the strike leaps from the rod to the Spark Coil
 	return true
 
 
