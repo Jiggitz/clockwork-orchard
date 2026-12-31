@@ -2,7 +2,7 @@
 
 Version 0.4, December 2026. **No artist:** Rob prefers not to hire anyone, so every piece comes from code, licensed packs or tools we run ourselves. **The game is fully 3D.** This replaces the 2D direction in version 0.1, after Rob's review of the first concept art: keep the steampunk theme, but go to real 3D with rich animation and a new layout.
 
-Live 3D concept scene: https://claude.ai/artifact/Wu9kSXRKmY2k6rHc7oArUj (drag to orbit, switch seasons). Screenshots are in `docs/concept/3d/`.
+Live 3D concept scene: `docs/concept/3d/scene.html` (drag to orbit, switch seasons). Screenshots are in `docs/concept/3d/`.
 
 ## The look in one sentence
 

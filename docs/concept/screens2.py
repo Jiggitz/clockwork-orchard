@@ -1,5 +1,5 @@
 import math, random, sys
-sys.path.insert(0, '/home/claude/concept')
+sys.path.insert(0, '/home/user/concept')
 from lib import *
 from screens import wrap, pim, bubble, brass_frame, side_panel, music_box_icon, W, H
 
@@ -228,6 +228,6 @@ def ui_sheet():
         s += f'<circle cx="{x+168}" cy="{y+20}" r="15" fill="url(#brass)" stroke="#5a3b12"/>' + text(x+168, y+25, qty, 13, "#2a1a08", "middle", 700, UI_FONT)
     return s
 
-open('/home/claude/concept/out/03-underworks.html', 'w').write(wrap(underworks(), "The Underworks"))
-open('/home/claude/concept/out/04-interface.html', 'w').write(wrap(ui_sheet(), "Interface pieces"))
+open('/home/user/concept/out/03-underworks.html', 'w').write(wrap(underworks(), "The Underworks"))
+open('/home/user/concept/out/04-interface.html', 'w').write(wrap(ui_sheet(), "Interface pieces"))
 print("ok")
