@@ -3732,7 +3732,7 @@ func check_standing_orders() -> void:
 	check("with an empty purse Bink has nothing to point at", b.town.standing_ready() == "" and not BinkHints.due(b).any(func(h: Dictionary) -> bool: return h.id == "standing"))
 	b.town.t.pennies = 500
 	b.s.lessons.append("cart")
-	check("with enough for one she names it", BinkHints.due(b).any(func(h: Dictionary) -> bool: return h.id == "standing" and String(h.with.thing) == "Lamp Oil"))
+	check("with enough for one she names it", BinkHints.due(b).any(func(h: Dictionary) -> bool: return h.id == "standing" and String(h.with.thing) == "Beeswax Candles"))
 	check("and she has the words for it", Game.text.bink_hints.has("standing"))
 
 

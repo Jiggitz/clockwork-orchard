@@ -66,7 +66,7 @@ static func fill(hud: Hud) -> void:
 	# Standing Orders: lasting things, where a heavy purse goes.
 	if tw.cart_open() and not tw.standing().is_empty():
 		hud.panel_body.add_child(hud.label("Standing Orders", 19, Hud.TEAL, true))
-		hud.panel_body.add_child(hud.para("Pay Marrow once and he brings it for good. A Standing Order is kept through every Prune, and each one can be raised.", 420, 15))
+		hud.panel_body.add_child(hud.para("Pay Marrow once and he brings it for good. A Standing Order is kept through every Prune, and each one can be raised by paying again.", 420, 15))
 		for d: Dictionary in tw.standing():
 			var id: String = d.id
 			var rank := tw.standing_rank(id)
