@@ -28,6 +28,7 @@ var heart: OmniLight3D
 var core_mat: StandardMaterial3D
 var ring: MeshInstance3D
 var hatch_pos := Vector3(3.2, 0.1, 4.6)
+var coil: CoilLook                ## Bell's coil on the tree (0.1.2.02), unseen until it is built
 var storm_cart: StormCart        ## the tinkers' handcart and the storm it comes in (0.1.2.01's ending)
 var hatch_lid: Node3D           ## its lid, turning about the hinge on the far edge
 var hillside: Hillside           ## the terraced plots below the glasshouse (0.0.1.07)
@@ -114,6 +115,7 @@ var _facing := false
 var _pitch_goal := 0.15
 var _zoom_goal := 1.0
 var _size := 0.0
+var _tall := 0.0
 var _t := 0.0
 var _flow := 0.0
 var _thaw := 24.0
@@ -226,6 +228,8 @@ func _ready() -> void:
 	town.build(self)
 	tree = ClockTree.new()
 	add_child(tree)
+	coil = CoilLook.new(tree)
+	tree.add_child(coil)
 	bink = BinkBody.new()
 	add_child(bink)
 	_build_particles()
@@ -1510,12 +1514,13 @@ func advance(dt: float) -> void:
 	heart.light_energy = look.get("heart", 2.0) * (1.0 + 0.12 * sin(_t * 2.0))
 	core_mat.emission_energy_multiplier = 2.6 + 0.8 * sin(_t * 2.0)
 	_hatch_light.light_energy = 0.5 + 0.25 * maxf(0.0, sin(_t * TAU * 0.5))
-	_petals.position = tree.fork + Vector3(0, 2.6 * tree.size(), 0)
+	_petals.position = tree.fork + Vector3(0, 2.6 * tree.size() * tree.big, 0)
 	_petals.amount_ratio = clampf(tree.size() * 1.2 - 0.3, 0.0, 1.0) * _petal_share
 	_advance_fruit(dt)
 	catcher.advance(dt)
 	hillside.advance(dt)
 	storm_cart.advance(dt, hillside._lamp)
+	coil.advance(dt)
 	hillside.sway(dt)
 	_advance_cam(dt)
 	bink.advance(dt, cam.global_position)
@@ -1658,6 +1663,9 @@ func _advance_cam(dt: float) -> void:
 			_facing = false
 	pitch = lerpf(pitch, _pitch_goal, 1.0 - exp(-dt * 8.0))
 	zoom = lerpf(zoom, _zoom_goal, 1.0 - exp(-dt * 6.0))
+	# The great tree (past Ring 50) is looked at higher up and through a wider lens, since the
+	# glass keeps the camera from standing further back.
+	_tall = lerpf(_tall, tree.tall(), 1.0 - exp(-dt * 0.9))
 	var target := Vector3(0, lerpf(2.45, 4.75, _size), 0)
 	var dist := lerpf(7.4, 14.6, _size) * zoom
 	dist = minf(dist, 15.2)
@@ -1665,6 +1673,8 @@ func _advance_cam(dt: float) -> void:
 	var p := pitch
 	var pos := target + Vector3(sin(y) * cos(p), sin(p), cos(y) * cos(p)) * dist
 	pos.y = maxf(pos.y, 0.7)
+	# The camera stays down among the lanterns and looks up into the great tree.
+	target.y += 3.5 * _tall
 	_drift = move_toward(_drift, 1.0 if drifting else 0.0, dt * 0.7)
 	if _drift > 0.0:
 		# Round the glasshouse from outside, the dome off to the right of the menu. Going in
@@ -1754,6 +1764,8 @@ func _advance_cam(dt: float) -> void:
 	target += _pan
 	if view == 0 and _pan != Vector3.ZERO:
 		pos.y = maxf(pos.y, 0.5)
+	if _tall > 0.001 and not photo and close_up == Vector3.ZERO:
+		cam.fov = lerpf(42.0, 56.0, _tall * (1.0 - hk) * (1.0 - tk) * (1.0 - smoothstep(0.0, 1.0, _drift)) * (1.0 - smoothstep(0.0, 1.0, _sweep_k)) * (1.0 - smoothstep(0.0, 1.0, _desk)))
 	# A look up at the roof: the camera stays where it is, turns up to the place and draws it near.
 	if roof_look != Vector3.ZERO:
 		if _roof_k <= 0.0:
@@ -1816,6 +1828,7 @@ func photo_zoom(f: float) -> void:
 
 func snap_cam() -> void:
 	_size = tree.size()
+	_tall = tree.tall()
 	_advance_cam(0.0)
 
 

@@ -204,7 +204,7 @@ func _petal_pos(i: int) -> Vector3:
 	var a := float(p.seed) * TAU
 	var from := Vector3(cos(a), 0, sin(a)) * 3.5
 	var to := -from
-	var mid := world.tree.fork + Vector3(0, 1.4 * world.tree.size(), 0)
+	var mid := world.tree.fork + Vector3(0, 1.4 * world.tree.size() * world.tree.big, 0)
 	return mid + from.lerp(to, k) + Vector3(0, 0.5 * sin(k * TAU + a), 0)
 
 
