@@ -420,13 +420,13 @@
     ],
     "card_share": 0.7,
     "cards": [
-      { "id": "bellows", "name": "When frost bites, pump the Bellows", "when": "frost", "at": 0.5,
+      { "id": "bellows", "name": "Auto Bellows", "when": "frost", "at": 0.5,
         "text": "Once any branch is half frosted, the Bellows clear it, if they are carried and rested." },
-      { "id": "oil",     "name": "When the Oil is there, oil the gears", "when": "oil", "at": 1.5,
+      { "id": "oil",     "name": "Auto Oiler", "when": "oil", "at": 1.5,
         "text": "Oils the gears whenever there is Oil to spare. A carded oiling lasts 70% as long as one by hand." },
-      { "id": "fork",    "name": "When autumn begins, strike the Tuning Fork", "when": "autumn", "at": 0,
+      { "id": "fork",    "name": "Auto Tuning Fork", "when": "autumn", "at": 0,
         "text": "Strikes the Tuning Fork as autumn opens, if it is carried and rested. It lasts 70% as long as a strike by hand." },
-      { "id": "bud",     "name": "When a Graft Bud swells, pick it", "when": "bud", "at": 120,
+      { "id": "bud",     "name": "Auto Picking", "when": "bud", "at": 120,
         "text": "Picks the Graft Bud two minutes after it is ready. Your own hand is quicker." }
     ],
     "seed_parts": [

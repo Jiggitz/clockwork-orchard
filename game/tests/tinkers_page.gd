@@ -23,21 +23,37 @@ func run(t: Node, sim: Sim, hud: Hud) -> void:
 	t.check("the stall's Lesson is heard with the Hillside open", "stall" in sim.s.lessons and hud.panel_open == "hillside")
 	t.check("the page shows the blueprint for sale", _has(hud, "stall_blueprint"))
 	var pennies := int(sim.town.t.pennies)
-	await t.press(hud.targets["stall_blueprint"])
-	await t.wait(0.4)
-	t.check("pressed, the blueprint is bought for Pennies", sim.coil.blueprint() and int(sim.town.t.pennies) < pennies)
-	t.check("and is no longer for sale", not _has(hud, "stall_blueprint"))
-	hud.toggle_panel("")
-	await t.wait(0.4)
-
-	# The blueprint is built at the Workbench.
 	for y: String in sim.coil.build_cost():
 		sim.s["yield"][y] = maxf(float(sim.s["yield"].get(y, 0.0)), float(sim.coil.build_cost()[y]) * 50.0)
-	await _hear(t, hud, "coil")
+	# Buying the blueprint is the Keeper's own doing, so Bink tells of it at once (Rob's rule
+	# for what the player sets off), over the open Hillside page.
+	hud.lesson_gap = 0.0
+	hud._seen.erase("coil")
+	await t.press(hud.targets["stall_blueprint"])
+	await t.wait(1.2)
+	t.check("pressed, the blueprint is bought for Pennies", sim.coil.blueprint() and int(sim.town.t.pennies) < pennies)
+	t.check("Bink tells of the blueprint at once, with no wait and no offer", hud.lesson.visible and String(hud._talk.get("id", "")) == "coil" and not hud.offering)
+	await _through(t, hud)
 	t.check("the blueprint's Lesson is heard with the Workbench open", "coil" in sim.s.lessons and hud.panel_open == "workbench" and _has(hud, "coil_build"))
+	hud.toggle_panel("hillside")
+	await t.wait(2.5)
+	t.check("and the blueprint is no longer for sale", hud.panel_open == "hillside" and not _has(hud, "stall_blueprint"))
+	hud.toggle_panel("workbench")
+	await t.wait(0.6)
+
+	# Built at the Workbench. With Bink busy, the new branch's card waits for her word...
 	await t.press(hud.targets["coil_build"])
 	await t.wait(0.6)
-	t.check("pressed, the Spark Coil is built, and its card opens beside the tree like a branch's", sim.coil.built() and hud.selected == SparkCoil.CARD and hud.card.visible and hud.panel_open == "")
+	t.check("pressed, the Spark Coil is built", sim.coil.built())
+	t.check("its card is not to be had before Bink has told of it", hud.selected != SparkCoil.CARD and not hud.told_of("coilcard"))
+	hud.select(SparkCoil.CARD)
+	t.check("nor by clicking the coil", hud.selected != SparkCoil.CARD)
+	# ...and she gives it at once, since the Keeper built it: the card opens with her Lesson.
+	hud._seen.erase("coil_throw")
+	await t.wait(1.2)
+	t.check("Bink tells of the Spark Coil at once", hud.lesson.visible and String(hud._talk.get("id", "")) == "coil_throw" and not hud.offering)
+	await _through(t, hud)
+	t.check("her Lesson opens its card beside the tree like a branch's", "coil_throw" in sim.s.lessons and hud.selected == SparkCoil.CARD and hud.card.visible and hud.panel_open == "")
 	t.check("the card has its Rings, its gauge and both throws", _on_card(hud, "grow") and _on_card(hud, "gauge") and _on_card(hud, "burst") and _on_card(hud, "fruit"))
 	hud.select("")
 	await t.wait(0.3)
@@ -51,9 +67,10 @@ func run(t: Node, sim: Sim, hud: Hud) -> void:
 	hud.select("")
 	await t.wait(0.3)
 
-	# How it works: Bink opens the card and points at each part of it.
-	await _hear(t, hud, "coil_throw")
-	t.check("the coil's Lesson is heard through, on its card", "coil_throw" in sim.s.lessons and hud.selected == SparkCoil.CARD)
+	# Told of, the card opens from the tree as any branch's does.
+	hud.select(SparkCoil.CARD)
+	await t.wait(0.3)
+	t.check("once told of, the card opens whenever it is asked for", hud.selected == SparkCoil.CARD and hud.card.visible)
 	t.check("an empty coil can't be thrown", (hud.card_w["burst"] as Button).disabled)
 	var rings := sim.coil.rings()
 	await t.press(hud.card_w["grow"])
@@ -95,6 +112,17 @@ func _on_card(hud: Hud, key: String) -> bool:
 
 func _has(hud: Hud, key: String) -> bool:
 	return hud.targets.has(key) and is_instance_valid(hud.targets[key]) and (hud.targets[key] as Control).is_visible_in_tree()
+
+
+## Hears out the talk that is up, doing what Bink's ring asks.
+func _through(t: Node, hud: Hud) -> void:
+	for i in 80:
+		if not hud.lesson.visible:
+			return
+		await t.step()
+		await t.wait(0.15)
+		if hud.panel_open in ["hillside", "workbench"] and i < 3:
+			await t.wait(2.0)
 
 
 func _hear(t: Node, hud: Hud, id: String) -> void:

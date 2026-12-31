@@ -144,6 +144,11 @@ func run_queue(t: Node, sim: Sim, hud: Hud) -> void:
 
 	# The sap lines and the Pipe Wrench.
 	hud.toggle_panel("")
+	# (The sky is set by hand below. The rain owed to a new pond, 0.1.2.01, would bring the
+	# koi's Lesson up in the middle of this one, so that first rain counts as seen.)
+	pond.js().rain_seen = 1
+	sim.skies.k.sky = "clear"
+	sim.skies.k.sky_left = 600.0
 	pond.js().made = float(t.talk("saplines").target) + 1.0
 	await _turn(t, sim, hud, func() -> bool: return pond.lines_ready())
 	await t.wait(Hud.MENU_BEAT + 1.0)

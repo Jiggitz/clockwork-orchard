@@ -154,8 +154,8 @@ var _medal_size := MEDAL
 func _fit_docks() -> void:
 	# Too narrow when the medallions would reach the centred ribbon.
 	var medals_w := 0.0
-	for id: String in medals:
-		if medals[id].b.visible:
+	for m: Dictionary in _strip_buttons():
+		if m.b.visible:
 			medals_w += 68.0
 	var ribbon_w := ribbon.size.x if ribbon else 760.0
 	var tight := root.size.x * 0.5 + ribbon_w * 0.5 + medals_w + 36.0 > root.size.x
@@ -173,15 +173,15 @@ func _fit_docks() -> void:
 			want = clampf(floorf((root.size.x - 20.0 - edge - BINK_ROOM + 10.0) / n - 10.0), MEDAL_LEAST, MEDAL)
 	if not is_equal_approx(want, _medal_size):
 		_medal_size = want
-		for id: String in medals:
-			var b: Button = medals[id].b
+		for m: Dictionary in _strip_buttons():
+			var b: Button = m.b
 			b.custom_minimum_size = Vector2(want, want)
 			b.size = Vector2(want, want)
 			var ic: Control = b.get_child(0)
 			ic.custom_minimum_size = Vector2(want, want) * 0.5
 			ic.position = Vector2(want, want) * 0.25
 			ic.size = Vector2(want, want) * 0.5
-			(medals[id].badge as Control).position = Vector2(want - 20.0, -8.0)
+			(m.badge as Control).position = Vector2(want - 20.0, -8.0)
 
 
 ## A bottom strip that keeps its content aligned as parts appear and vanish.
@@ -311,31 +311,120 @@ var keeping_view: KeepingView ## set by main: where the Seed-Works' cradle is
 var bink_chat: BinkChat       ## what can be asked of Bink when she is clicked
 
 
+## The corner's medallions are kept in three groups, so the corner is never crowded (Rob,
+## 0.1.2.01: "Bottom right bar is crowded"). A group folds its menus away behind one medallion
+## and unfolds them beside it on a click. Settings stands on its own.
+const GROUPS := [
+	["tree", "Tree", ["shears", "orchard", "seedworks"]],
+	["travel", "Travel", ["hillside", "town", "board"]],
+	["keeper", "Keeper", ["movement", "workbench", "satchel", "almanac"]]]
+const MEDAL_NAMES := {"shears": "Prune the tree", "orchard": "The Graft Sapling", "seedworks": "The Seed-Works", "hillside": "The Hillside", "town": "Hollowmere", "board": "The Commission Board", "movement": "The Movement", "workbench": "The Workbench", "satchel": "Bink's Satchel", "almanac": "The Almanac", "settings": "The Apprentice's Ledger"}
+var groups: Dictionary = {}   ## group id -> {b, badge, tray, members, open}
+
+
+func _medal_button(icon: String, tip: String, on_press: Callable, group := false) -> Dictionary:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.tooltip_text = tip
+	b.custom_minimum_size = Vector2(60, 60)
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	for st: String in ["normal", "hover", "pressed"]:
+		# A group's medallion wears a teal rim, so it reads as a drawer and not a menu.
+		var rim := (TEAL if group else BRASS) if st == "normal" else Color(1, 0.86, 0.52)
+		b.add_theme_stylebox_override(st, box(Color(0.20, 0.125, 0.06, 0.96) if st == "normal" else Color(0.36, 0.23, 0.10, 0.98), rim, 30, 2, 0))
+	b.pressed.connect(on_press)
+	var ic := Icon.make(icon, 30)
+	ic.position = Vector2(15, 15)
+	ic.size = Vector2(30, 30)
+	b.add_child(ic)
+	var badge := label("", 13, INK, true)
+	badge.add_theme_stylebox_override("normal", box(Color(0.50, 0.90, 0.78), Color(0.1, 0.3, 0.25), 10, 1, 6))
+	badge.position = Vector2(40, -8)
+	badge.visible = false
+	b.add_child(badge)
+	return {"b": b, "badge": badge}
+
+
 func _build_medals() -> void:
 	var h := HBoxContainer.new()
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for m: Array in [["shears", "Prune the tree"], ["hillside", "The Hillside"], ["orchard", "The Graft Sapling"], ["workbench", "The Workbench"], ["board", "The Commission Board"], ["town", "Hollowmere"], ["movement", "The Movement"], ["satchel", "Bink's Satchel"], ["almanac", "The Almanac"], ["settings", "The Apprentice's Ledger"]]:
-		var id: String = m[0]
-		var b := Button.new()
-		b.focus_mode = Control.FOCUS_NONE
-		b.tooltip_text = m[1]
-		b.custom_minimum_size = Vector2(60, 60)
-		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		for st: String in ["normal", "hover", "pressed"]:
-			b.add_theme_stylebox_override(st, box(Color(0.20, 0.125, 0.06, 0.96) if st == "normal" else Color(0.36, 0.23, 0.10, 0.98), BRASS if st == "normal" else Color(1, 0.86, 0.52), 30, 2, 0))
-		b.pressed.connect(func() -> void: toggle_panel(id))
-		var ic := Icon.make(id, 30)
-		ic.position = Vector2(15, 15)
-		ic.size = Vector2(30, 30)
-		b.add_child(ic)
-		var badge := label("", 13, INK, true)
-		badge.add_theme_stylebox_override("normal", box(Color(0.50, 0.90, 0.78), Color(0.1, 0.3, 0.25), 10, 1, 6))
-		badge.position = Vector2(40, -8)
-		badge.visible = false
-		b.add_child(badge)
-		h.add_child(b)
-		medals[id] = {"b": b, "badge": badge}
+	for g: Array in GROUPS:
+		var gid: String = g[0]
+		# The group's medallion and, to its left, its menus: one tray, plated while it is open.
+		var tray := PanelContainer.new()
+		tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tray.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tray.add_child(row)
+		for id: String in g[2]:
+			var mid := id
+			medals[id] = _medal_button(id, MEDAL_NAMES[id], func() -> void: toggle_panel(mid))
+			medals[id].group = gid
+			medals[id].b.visible = false
+			row.add_child(medals[id].b)
+		groups[gid] = _medal_button(gid, g[1], func() -> void: toggle_group(gid), true)
+		groups[gid].merge({"tray": tray, "members": g[2], "open": false})
+		groups[gid].b.visible = false
+		row.add_child(groups[gid].b)
+		h.add_child(tray)
+	medals["settings"] = _medal_button("settings", MEDAL_NAMES["settings"], func() -> void: toggle_panel("settings"))
+	medals["settings"].group = ""
+	h.add_child(medals["settings"].b)
 	medal_strip = _dock(h, BoxContainer.ALIGNMENT_END)
+
+
+## Every medallion in the corner: the menus' own and the groups'.
+func _strip_buttons() -> Array:
+	return medals.values() + groups.values()
+
+
+## Is this menu's medallion there to be had: due, and told of by Bink? (It may still be
+## folded away in its group; `medals[id].b.visible` says whether it is drawn right now.)
+func medal_on(id: String) -> bool:
+	return bool(medals[id].get("due", false)) and introduced(id)
+
+
+## Shows each medallion where it belongs: a group with two menus or more stands as one
+## medallion until it is opened, and a group with a single menu shows that menu itself.
+func _lay_medals() -> void:
+	for gid: String in groups:
+		var g: Dictionary = groups[gid]
+		var on: Array = (g.members as Array).filter(medal_on)
+		var grouped := on.size() >= 2
+		if not grouped:
+			g.open = false
+		g.b.visible = grouped
+		var n := 0
+		var marks := 0
+		for id: String in g.members:
+			medals[id].b.visible = id in on and (g.open or not grouped)
+			if id in on and int(medals[id].get("n", 0)) > 0:
+				n += int(medals[id].n)
+				marks += 1 if bool(medals[id].get("mark", false)) else 0
+		g.badge.visible = grouped and not g.open and n > 0
+		g.badge.text = "!" if marks == n else str(n)
+		var open_now: bool = g.open
+		if open_now != bool(g.get("plated", false)):
+			g.plated = open_now
+			(g.tray as PanelContainer).add_theme_stylebox_override("panel", box(Color(0.10, 0.065, 0.035, 0.82), Color(0.36, 0.68, 0.62, 0.9), 34, 1, 4) if open_now else StyleBoxEmpty.new())
+	medals["settings"].b.visible = medal_on("settings")
+
+
+## Opens a group's drawer of menus, or folds it away again. Only one stands open at a time.
+func toggle_group(gid: String, open = null) -> void:
+	var want: bool = (not groups[gid].open) if open == null else bool(open)
+	for other: String in groups:
+		groups[other].open = want and other == gid
+	if want:
+		Game.sfx.note(12, 0.12)
+	_lay_medals()
+	_fit_docks()
+
+
+## The group a menu is kept in ("" for one that stands on its own).
+func group_of(id: String) -> String:
+	return String(medals[id].get("group", "")) if medals.has(id) else ""
 
 
 # --- The branch card -----------------------------------------------------------------
@@ -354,7 +443,8 @@ const CARD_W := 500.0          ## the right side bar, shared by the branch cards
 func select(id: String) -> void:
 	# The Spark Coil is a branch of its own kind (Act II): its card opens once it is built.
 	if id == SparkCoil.CARD:
-		if sim.coil == null or not sim.coil.built() or not txt.has("coil"):
+		# (Not before Bink has told of it: she does so as soon as it is built.)
+		if sim.coil == null or not sim.coil.built() or not txt.has("coil") or not told_of("coilcard"):
 			id = ""
 	elif id != "" and not sim.bud_open(id):
 		id = ""
@@ -603,6 +693,9 @@ func toggle_panel(id: String) -> void:
 		id = ""
 	if id != "" and not introduced(id):
 		return   # Bink has not told of it yet
+	# A drawer folds away again when the menu opened from it is shut.
+	if id == "" and group_of(panel_open) != "" and groups[group_of(panel_open)].open:
+		toggle_group(group_of(panel_open), false)
 	# ...and a menu closes the branch's card.
 	if id != "" and selected != "":
 		select("")
@@ -655,6 +748,7 @@ func _fill_panel() -> void:
 		"board": Board.fill(self)
 		"town": TownPanel.fill(self)
 		"orchard": OrchardPanel.fill(self)
+		"seedworks": KeepingPanel.fill_seedworks(self)
 		"hillside": HillsidePanel.fill(self)
 		"movement": _panel_movement()
 		"satchel": _panel_satchel()
@@ -1212,7 +1306,10 @@ func face(who: String, mood := "neutral") -> Texture2D:
 	var key := who + "/" + mood
 	if not _faces.has(key):
 		var path := "res://art/portraits/%s.png" % key
-		_faces[key] = load(path) if ResourceLoader.exists(path) else face(who)
+		# People who come after Act I are drawn in the folder the demo leaves out.
+		if not ResourceLoader.exists(path) and Game.full():
+			path = "res://art/later/portraits/%s.png" % key
+		_faces[key] = load(path) if ResourceLoader.exists(path) else (face(who) if mood != "neutral" else null)
 	return _faces[key]
 
 
@@ -1753,8 +1850,10 @@ static func menu_of(at: String) -> String:
 			return "hillside"
 		"prune", "lean":
 			return "shears"
-		"join", "cradle", "bind":
+		"join", "bind":
 			return "orchard"
+		"cradle":
+			return "seedworks"
 		"moment", "page":
 			return "town"
 	return ""
@@ -1859,7 +1958,7 @@ func start_talk(l: Dictionary, then := Callable(), replay := false) -> void:
 	# left nothing to ring yet, and the Lesson passed itself over as done.
 	for id: String in MEDAL_LESSON:
 		if MEDAL_LESSON[id] == String(l.id):
-			medals[id].b.visible = medals[id].get("due", false) and introduced(id)
+			_lay_medals()
 	_next_line()
 
 
@@ -2095,7 +2194,7 @@ func _build_toasts() -> void:
 
 ## Words that belong to a menu. A notice that uses one before Bink has told of that menu speaks
 ## of something the Keeper can't see yet, so it is not shown: her Lesson brings the news.
-const MENU_WORDS := {"Hollowmere": "town", "the market": "town", "Workbench": "workbench", "the Movement": "movement", "Hillside": "hillside", "Commission Board": "board", "Almanac": "almanac", "Graft Sapling": "orchard", "Grafting Bench": "orchard"}
+const MENU_WORDS := {"Hollowmere": "town", "the market": "town", "Workbench": "workbench", "the Movement": "movement", "Hillside": "hillside", "Commission Board": "board", "Almanac": "almanac", "Graft Sapling": "orchard", "Grafting Bench": "orchard", "Seed-Works": "seedworks"}
 
 
 func ahead_of_bink(s: String) -> bool:
@@ -2397,7 +2496,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			toast("Punch Card: %s" % d.name, SOFT)
 		"seed_part":
 			toast("The Seed-Works: %s is mended, %d of 4" % [_lower_the(String(d.name)), d.n], KeepingPanel.GOLD)
-			if panel_open == "orchard":
+			if panel_open == "seedworks":
 				_fill_panel()
 		"lean_rank":
 			toast("The Leaning toward %s deepens: rank %d" % [d.name, d.rank], KeepingPanel.TINTS.get(String(sim.keeping.k.leaning), CREAM))
@@ -2405,7 +2504,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 				_fill_panel()
 		"ripening":
 			toast("A Heartseed has set in the Cradle. It ripens in a Year.", KeepingPanel.GOLD)
-			if panel_open == "orchard":
+			if panel_open == "seedworks":
 				_fill_panel()
 		"heartseed":
 			toast("The first Heartseed has grown", KeepingPanel.GOLD)
@@ -2416,7 +2515,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			if panel_open in ["orchard", "shears"]:
 				_fill_panel.call_deferred()
 		"card_set", "bind_open", "seed_found", "lean_open":
-			if panel_open in ["workbench", "orchard", "shears"]:
+			if panel_open in ["workbench", "orchard", "seedworks", "shears"]:
 				_fill_panel()
 		"grow", "fitting", "brushed", "oiled":
 			_refresh_card()
@@ -2676,8 +2775,8 @@ func advance(dt: float) -> void:
 ## The parts Bink's speech bubble must stay off, as they stand now.
 func _solid_parts() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	for id: String in medals:
-		out.append(_solid(medals[id].b))
+	for m: Dictionary in _strip_buttons():
+		out.append(_solid(m.b))
 	for c: Control in [watch_panel, year_panel, ribbon, harvest, boosts_box, panel, card, toasts, tools_bar]:
 		out.append(_solid(c))
 	if hands_view != null and hands_view.night != null and hands_view.night.visible:
@@ -2869,6 +2968,7 @@ func refresh() -> void:
 		ready_n += 1
 	_medal("hillside", sim.orchard.hillside_open(), 0)
 	_medal("orchard", sim.orchard.planted(), OrchardPanel.ready_count(sim))
+	_medal("seedworks", bool(sim.keeping.k.seed_found), 0)
 	harvest.refresh()
 	_medal("workbench", sim.s.total.blossoms > 0.0, ready_n)
 	_medal("board", sim.hands.board_open(), Board.ready_count(sim))
@@ -2880,6 +2980,7 @@ func refresh() -> void:
 	_medal("satchel", int(sim.s.boxes_got) > 0 or not sim.s.items.is_empty() or sim.begun(), boxes)
 	_medal("almanac", sim.begun(), sim.valley.keeps_unseen() + sim.strays.ready_count())
 	_medal("settings", not _arriving, 0)
+	_lay_medals()
 	if card.visible:
 		_refresh_card()
 	if panel_open != "":
@@ -2916,12 +3017,12 @@ static func _lower_the(name: String) -> String:
 
 ## The Lesson that introduces each menu. A menu stays shut until Bink has told of it, so
 ## nothing opens ahead of its Lesson (Rob, 0.0.1.14: the Commission Board, the Movement).
-const MEDAL_LESSON := {"almanac": "almanac", "board": "board", "movement": "jewel", "workbench": "workbench", "town": "town", "orchard": "sapling", "hillside": "hillside", "shears": "prune"}
+const MEDAL_LESSON := {"almanac": "almanac", "board": "board", "movement": "jewel", "workbench": "workbench", "town": "town", "orchard": "sapling", "seedworks": "seedworks", "hillside": "hillside", "shears": "prune"}
 
 
 ## The Lesson that introduces a thing on the screen that is not a menu. It stays out of sight
 ## until Bink has told of it, like the menus above (Rob, 0.0.1.17: still not quite in step).
-const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach", "pond": "pond", "saplines": "saplines", "koi": "koi", "stall": "stall", "coil": "coil"}
+const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach", "pond": "pond", "saplines": "saplines", "koi": "koi", "stall": "stall", "coil": "coil", "coilcard": "coil_throw"}
 
 
 ## Has Bink told of this thing yet (or is she telling of it now)? Always yes with Lessons skipped.
@@ -2943,7 +3044,8 @@ func introduced(id: String) -> bool:
 
 func _medal(id: String, on: bool, n: int, mark := false) -> void:
 	medals[id].due = on
-	medals[id].b.visible = on and introduced(id)
+	medals[id].n = n
+	medals[id].mark = mark
 	medals[id].badge.visible = n > 0
 	medals[id].badge.text = "!" if mark else str(n)
 
@@ -3019,7 +3121,15 @@ func _step_done(st: Dictionary, base: float) -> bool:
 	return false
 
 
+var _ringing := false   ## true while the ring itself is being placed (and not a Lesson only asking)
+
 func _guide_tick(dt: float) -> void:
+	_ringing = true
+	_guide_place(dt)
+	_ringing = false
+
+
+func _guide_place(dt: float) -> void:
 	# A Gilded Gear hangs in the air while Bink is telling of it, so it can't land mid-sentence.
 	if lesson.visible and String(_talk.get("id", "")) == "gilded" and not _replay and sim.hands.gilded >= 0.0:
 		sim.hands.gilded = maxf(sim.hands.gilded, 3.0)
@@ -3185,7 +3295,8 @@ func _resolve(at: String) -> Dictionary:
 				return {"gone": true}
 			if panel_open == "workbench" and targets.has("benchjob"):
 				return _ctl(targets["benchjob"])
-			if world.town_view:
+			# (Out on the hillside too: the glint is in the glasshouse, like Bink's other things there.)
+			if world.town_view or world.hill_view:
 				toggle_panel("")
 				return {}
 			if world.cam.is_position_behind(BenchView.AT):
@@ -3286,6 +3397,15 @@ func _resolve(at: String) -> Dictionary:
 				return {}
 			return {"shape": {"c": world.cam.unproject_position(sp), "r": maxf(30.0, _pixel_radius(sp, 0.5) + 8.0)}}
 		"medal":
+			if not medal_on(p[1]):
+				return {"gone": true}
+			# Folded away in its group: Bink's ring opens the drawer, and until then it
+			# rests on the group's medallion.
+			var gid := group_of(p[1])
+			if gid != "" and groups[gid].b.visible and not groups[gid].open:
+				if not _ringing:
+					return _ctl(groups[gid].b)
+				toggle_group(gid, true)
 			return _ctl(medals[p[1]].b) if medals[p[1]].b.visible else {"gone": true}
 		"coil":
 			# The Spark Coil on the tree, or with a key ("coil:gauge") a thing on its card:
@@ -3296,16 +3416,17 @@ func _resolve(at: String) -> Dictionary:
 				toggle_panel("")
 				return {}
 			if p.size() > 1:
-				if selected != SparkCoil.CARD:
+				# (A Lesson only asking whether the thing is there opens nothing.)
+				if selected != SparkCoil.CARD and _ringing:
 					select(SparkCoil.CARD)
 				return _ctl(card_w[p[1]]) if card_w.has(p[1]) and is_instance_valid(card_w[p[1]]) else {}
 			if world.has_method("coil_pos"):
 				var cp: Vector3 = world.call("coil_pos")
 				if not world.cam.is_position_behind(cp):
 					return {"shape": {"c": world.cam.unproject_position(cp), "r": maxf(34.0, _pixel_radius(cp, 0.5) + 8.0)}}
-			if selected != SparkCoil.CARD:
+			if selected != SparkCoil.CARD and _ringing:
 				select(SparkCoil.CARD)
-			return _ctl(card)
+			return _ctl(card) if card.visible else {}
 		"in":
 			# "in:<menu>:<key>": something a menu's page has named in `targets`: the menu's
 			# medallion while it is shut, then the thing itself.
@@ -3321,7 +3442,7 @@ func _resolve(at: String) -> Dictionary:
 		"year_card":
 			return _ctl(targets["year_card"]) if veil.visible and targets.has("year_card") and is_instance_valid(targets["year_card"]) else _resolve("year_pick")
 		"wind", "schematic", "dial", "prune", "join", "lean", "card", "cradle", "bind":
-			var home: String = {"wind": "satchel", "schematic": "workbench", "dial": "movement", "prune": "shears", "join": "orchard", "lean": "shears", "card": "workbench", "cradle": "orchard", "bind": "orchard"}[p[0]]
+			var home: String = {"wind": "satchel", "schematic": "workbench", "dial": "movement", "prune": "shears", "join": "orchard", "lean": "shears", "card": "workbench", "cradle": "seedworks", "bind": "orchard"}[p[0]]
 			if p[0] == "dial" and int(sim.s.jewels) <= 0:
 				return {"gone": true}
 			if p[0] == "join":

@@ -191,8 +191,8 @@ func _process(dt: float) -> void:
 ## Whether the card, put there, would lie over a medallion of the menu.
 func _covers(at: Vector2) -> bool:
 	var r := Rect2(at, size).grow(4.0)
-	for id: String in hud.medals:
-		var b: Control = hud.medals[id].b
+	for m: Dictionary in hud._strip_buttons():
+		var b: Control = m.b
 		if b.is_visible_in_tree() and r.intersects(b.get_global_rect()):
 			return true
 	return false

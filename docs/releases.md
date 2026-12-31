@@ -19,6 +19,17 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 - From 0.0.1.18 the installer is never seen: the game stays open under "Updating now" while the installer puts the new version beside it (`/VERYSILENT /UPDATE=2`), then closes for the swap and opens again. How the two speak is told at the top of game/scripts/updater.gd, so keep that file and installer/clockwork-orchard.iss in step. An installer must go on answering every `/UPDATE` number an earlier version sends: 0.0.1.15 to 0.0.1.17 close first and send `/SILENT /UPDATE=1`, which shows the installer's progress window.
 - For Steam, add the custom feature `steam` to its export preset. That build then never looks, since Steam does the updating.
 
+## Pre Release Beta 0.1.2.02: The Tinkers
+
+Interface (Game Density, from Rob's 0.1.2.01 play notes):
+
+- **The corner's medallions are grouped (Rob: "Bottom right bar is crowded"):** three groups, Tree (Prune, Graft Sapling, Seed-Works), Travel (Hillside, Hollowmere, Commission Board) and Keeper (Movement, Workbench, Satchel, Almanac), with the Ledger on its own (`Hud.GROUPS`). A group's medallion wears a teal rim; a click unfolds its menus beside it on a plate, one group at a time, and the drawer folds away when the menu opened from it is shut. A folded group counts what waits inside it. A group with a single menu so far shows that menu itself. Bink's ring opens a folded drawer by itself (`_resolve("medal:…")` while `_ringing`); a Lesson that only asks whether a medallion is there leaves it shut. `Hud.medal_on(id)` says a menu is there to be had; `medals[id].b.visible` only says it is drawn now. No pinned favorites (Rob: skip for now).
+- **The Seed-Works has a menu of its own (Rob):** medallion `seedworks` in the Tree group, out with its Lesson; clicking the cradle opens it. The Graft Sapling menu keeps the Graft Bud, the Grafting Bench and Binding (Binding is about hybrids, and Bink's lines send the Keeper there).
+- **Punch Cards have short names (Rob):** Auto Bellows, Auto Oiler, Auto Tuning Fork, Auto Picking. What each does is written out once under the Punch Cards heading at the Workbench, and stays in the tooltip.
+- **The Sap drop Lesson comes when a drop can be caught (Rob):** it is due on `drop_ready` (a drop glowing) and not on the Sap Tap's first Ring, half a minute earlier.
+- **The Spark Coil's Lessons come at once (Rob's rule for what the player sets off):** "coil" (Bell's blueprint bought) and "coil_throw" (the coil built) are `"now"` and `"event"`, so neither waits its turn or for an offer. The coil's card stays shut until Bink has told of it (`THING_LESSON` "coilcard", asked in `Hud.select`). A Lesson that only asks whether a thing on the card is there no longer opens the card (`_ringing`). Storm (event) and stall (passive) were already right.
+- Tests: `check_groups` in `--only=fit` (each text size, and a 1024 wide window); `press_medal(id)` opens a group before clicking a menu in it. tests/willow_page.gd no longer fails now and then on the rain owed to a new pond.
+
 ## Pre Release Beta 0.1.2.01: The Copper Willow
 
 Windows file version 0.1.2.1. The first update of Act II, built on `claude/beta-0.1.2.01`. It

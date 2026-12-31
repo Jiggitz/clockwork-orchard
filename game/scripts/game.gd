@@ -110,8 +110,21 @@ func _notification(what: int) -> void:
 
 
 func quit() -> void:
-	save()
+	if slot == STORY_SLOT:
+		clear_story_check()
+	else:
+		save()
 	get_tree().quit()
+
+
+## The story check keeps nothing between uses (Rob, 0.1.2.02): every use is a new run from
+## the start. This removes its own save folder and nothing else. The path is written out
+## here, never worked out from a slot number, so a real orchard can not be reached by it.
+func clear_story_check() -> void:
+	var d := home + "saves/story-check"
+	for f: String in [d, d + " overwritten"]:
+		if f.begins_with(home + "saves/story-check"):
+			_wipe(f)
 
 
 # --- Orchards --------------------------------------------------------------------
@@ -523,6 +536,9 @@ func acts_open() -> int:
 ## already past an act (a save brought from another computer) opens its tracks quietly.
 func _follow_act(entered := true) -> void:
 	if not playing or sim == null or sim.act() <= int(opts.read("audio", "act_reached")):
+		return
+	if slot == STORY_SLOT:
+		music()   # the story check plays the act's track and opens nothing for the real orchards
 		return
 	opts.change("audio", "act_reached", sim.act())
 	if entered:
