@@ -1,7 +1,7 @@
 {
   "_note": "Act II numbers, laid over balance.json by the full game only (scripts/data.gd). The demo's export leaves this folder out. Contract: docs/act2-interfaces.md. The Willow's costs, bases, growth and Prune are Game Pacing's, sized against hours 6 to 8 (about 100,000 to 150,000 Gears and 3,000 Oil a second at hour 6): a first Prune (a branch at Ring 12: the Bole alone is about 149 million Gears, and with the Withes at Ring 8 about 308 million, some 40 minutes of the orchard's Gears) fits before scene 2.2.",
   "pace": {
-    "_note": "Player Progression: the Willow's own turns in the line of unlocks (StoryPace). Game Pacing's frost from the roots ('roots') takes its turn after 'saplines', and comes with its Lesson. Scene 2.2 (the twins arrive in the first storm) waits for the Willow. A 'must' point holds it back for good; each 'should' point missing adds pace.slow (4 minutes), up to pace.slow_most (20). Story Progression asks sim.pace.ready(\"twins\") when the storm is due. The beat is over at Turning Point 2 ('done'); when scene 2.2 is built (0.1.2.02) it should name the scene's talks instead. While a point is missing Bink says its line (text_act2.json bink_hints pace_<point>). The beat that opens Act II (balance.json pace.beats, merged by id) is restated here whole (an item with the same id replaces the first) with Bink's first talk of the act, which it holds until its 'must' points are met.",
+    "_note": "Player Progression: the Willow's own turns in the line of unlocks (StoryPace). Game Pacing's frost from the roots ('roots') takes its turn after 'saplines', and comes with its Lesson. Scene 2.2 (the twins arrive in the first storm) waits for the Willow. A 'must' point holds it back for good; each 'should' point missing adds pace.slow (4 minutes), up to pace.slow_most (20). Story Progression asks sim.pace.ready(\"twins\") when the storm is due. The beat is over at Turning Point 2 ('done'); when scene 2.2 is built (0.1.2.02) it should name the scene's talks instead. While a point is missing Bink says its line (text_act2.json bink_hints pace_<point>). The beat that opens Act II (balance.json pace.beats, merged by id) is restated here whole (an item with the same id replaces the first) with Bink's first talk of the act, which it holds until its 'must' points are met. Act II itself is entered when Act I's last beat is over and the act2 beat's 'enters' points are met (StoryPace.entered); planting the Willow no longer opens it.",
     "unlocks": [
       {
         "id": "willow",
@@ -126,6 +126,10 @@
         ],
         "talks": [
           "heartseed_ripe"
+        ],
+        "enters": [
+          "visitor_talk",
+          "brass_bees"
         ]
       }
     ]
@@ -133,7 +137,13 @@
   "skies": {
     "_note": "Player Progression: the Pipe Wrench, a Pocket Tool that comes with the sap lines (Willow.wrench), and with it the third slot.",
     "owed": [
-      { "_note": "Game Pacing: the first season to begin after the Withes' first Ring brings rain for certain, half a season of it, so the koi are met in the Willow's first quarter hour and not left to luck.", "sky": "rain", "when": "tree:willow:rings:withes", "until": "tree:willow:rain_seen", "len": 0.5 }
+      {
+        "_note": "Game Pacing: the first season to begin after the Withes' first Ring brings rain for certain, half a season of it, so the koi are met in the Willow's first quarter hour and not left to luck.",
+        "sky": "rain",
+        "when": "tree:willow:rings:withes",
+        "until": "tree:willow:rain_seen",
+        "len": 0.5
+      }
     ],
     "tools": [
       {
@@ -142,6 +152,19 @@
         "text": "Tighten every joint on the sap lines: for 60 seconds they help every tree's Sap and Oil twice as much. Then the Wrench rests for 5 minutes.",
         "cool": 300,
         "need": "saplines"
+      }
+    ],
+    "kinds": [
+      {
+        "id": "storm",
+        "name": "Storm",
+        "act": 2,
+        "fx": {},
+        "mark": "storm",
+        "short": "Click a strike: 2× Gears",
+        "text": "Lightning finds the copper rod. Click a strike for 2× Gears.",
+        "need": "planted:willow",
+        "_note": "Restated whole (an item with the same id replaces the first). Act II begins before the Willow is in; the storms wait for it, as they did in 0.1.2.01."
       }
     ]
   },

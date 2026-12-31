@@ -109,7 +109,7 @@ def draw(face, plain):
 
 if __name__ == "__main__":
     root = Path(sys.argv[1])
-    face = Image.open(root / "docs/concept/characters/ai/bink-transparent.png")
+    face = Image.open(root / "docs/concept/characters/portraits/bink-transparent.png")
     full, plain = draw(face, False), draw(face, True)
     sizes = {s: (plain if s <= 48 else full).resize((s, s), Image.LANCZOS) for s in (16, 24, 32, 48, 64, 128, 256)}
     for s in (16, 24, 32, 48):

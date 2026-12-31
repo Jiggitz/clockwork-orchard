@@ -968,7 +968,7 @@ func _panel_settings() -> void:
 	targets["sill"] = sill_b
 	panel_body.add_child(button("Settings", func() -> void: menu_wanted.emit("settings")))
 	panel_body.add_child(ghost(button("Main menu, saves and quitting", func() -> void: menu_wanted.emit("pause"))))
-	panel_body.add_child(para("%s. Character portraits were made with AI tools." % Game.BUILD, 420, 14))
+	panel_body.add_child(para("%s." % Game.BUILD, 420, 14))
 
 
 # --- Arriving, and the Apprentice's Ledger -------------------------------------------------

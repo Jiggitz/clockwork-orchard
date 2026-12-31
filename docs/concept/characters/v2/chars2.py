@@ -1,5 +1,5 @@
 import math, random, sys
-sys.path.insert(0, '/home/claude/chars')
+sys.path.insert(0, '/home/user/chars')
 from chars import frame_and_bg
 
 EXTRA_DEFS = '''
@@ -309,7 +309,7 @@ def page(inner, name, sub, bg=("#f3d7a0", "#c98a4a")):
     h = frame_and_bg(inner, name, sub, bg)
     return h.replace("<defs>", "<defs>" + EXTRA_DEFS + '<linearGradient id="bronze2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2b866"/><stop offset=".5" stop-color="#9a6a2c"/><stop offset="1" stop-color="#5d3c16"/></linearGradient>', 1)
 
-out = '/home/claude/chars/out2/'
+out = '/home/user/chars/out2/'
 import os; os.makedirs(out, exist_ok=True)
 open(out+'ottilie-warm.html','w').write(page(ottilie("warm"), "Ottilie Vane", "Clockmaker · warm"))
 open(out+'ottilie-determined.html','w').write(page(ottilie("determined"), "Ottilie Vane", "Clockmaker · determined"))

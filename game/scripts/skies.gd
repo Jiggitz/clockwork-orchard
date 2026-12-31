@@ -60,7 +60,7 @@ func kind(id: String) -> Dictionary:
 ## Skies that can come now. They return with the story.
 func open_kinds() -> Array:
 	return cfg.kinds.filter(func(d: Dictionary) -> bool:
-		return sim.act() >= int(d.act) and int(sim.s.thaw) >= int(d.get("need_thaw", 0)))
+		return sim.act() >= int(d.act) and int(sim.s.thaw) >= int(d.get("need_thaw", 0)) and (not d.has("need") or sim.stat_of(String(d.need)) >= 1.0))
 
 
 func _tick_sky(dt: float) -> void:
