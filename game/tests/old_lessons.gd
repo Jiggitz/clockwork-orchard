@@ -13,6 +13,11 @@ const WAITS := {
 	"heartseed_ripe": "the first Heartseed ripe and Act I's story told",
 	"page_luck": "the Copper Willow planted",
 	"cart_on_path": "the Willow planted and its pond Lesson heard",
+	"twins": "the thunder, and the handcart on the path",
+	"crate": "the morning after the twins arrive",
+	"page_governor": "the twins' crate opened",
+	"page_swallows": "the page \"The swallows\" read",
+	"river_ice": "the end of the Tinkers' story",
 	"short_winter3": "a third Thaw Ring, which Act II brings",
 	"short_winter4": "a fourth Thaw Ring, which Act III brings",
 	"earned": "a Schematic that is earned by hand",
@@ -32,6 +37,10 @@ const WAITS := {
 	"pond": "the Willow's first Ring of Withes",
 	"saplines": "the Willow's first Water",
 	"koi": "rain over the Willow's pond",
+	"storm": "the first Storm (Act II)",
+	"stall": "the twins come up the path",
+	"coil": "Bell's blueprint bought at the stall",
+	"coil_throw": "the Spark Coil built",
 	"shelf2": "the Willow planted, and a Prune that offers from the second shelf",
 }
 

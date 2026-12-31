@@ -6,6 +6,8 @@ extends Node
 ##   night    the Night Visitor's visit, as a sheet of frames
 ##   emblem   the Leaning's emblem on the trunk, from the front, the side, above and behind: --trunk=rings --lean=
 ##   forks    the Branch Fork emblems (--side=a|b, --size= rings on every branch), front and side
+##   twins    Bell and Bram at their handcart (full game): --scene=arrive|crate|open|vouch|alone|stall,
+##            --inside looks from the glasshouse, --px= --dist= --yaw= --pitch= frame it, --n= --step= the shots
 ##   visit    the same visit at its real pace, to sit and watch: --times=, --lead= seconds before it
 
 
@@ -33,6 +35,11 @@ func _ready() -> void:
 			await _emblem(main, world, sim)
 		"forks":
 			await _forks(world, sim)
+		"twins":
+			if str(Game.args.get("scene", "")) == "real":
+				await _twins_real(main, world, sim)
+			else:
+				await _twins(main, world, sim)
 	get_tree().quit()
 
 
@@ -65,6 +72,147 @@ func _forks(world: World, sim: Sim) -> void:
 					await get_tree().process_frame
 				await _shot("forks-%s-%s-%d" % [b, v[0], i])
 				RenderingServer.render_loop_enabled = false
+
+
+## Scenes 2.2 to 2.4 with the real talks: the Hud itself speaks them and drives the stage.
+## --road=vouch|open|alone picks the answer over the crate; one shot per line.
+func _twins_real(main: Node, world: World, sim: Sim) -> void:
+	load("res://tests/act2_start.gd").apply(sim, Game.text, true)
+	var hud = main.hud
+	var st: Dictionary = sim.s.story
+	st.ends = ["0.1.2.01"]
+	world.storm_cart.arrive(false)
+	# The film tool starts with every talk heard, to keep the Hud quiet: these are still to come.
+	for id: String in ["twins", "crate", "page_governor", "page_swallows", "river_ice"]:
+		sim.s.lessons.erase(id)
+	print("at the start: heard %s, hud lesson showing %s" % [["twins", "crate", "page_governor"].filter(func(x: String) -> bool: return x in sim.s.lessons), hud.lesson.visible])
+	for id: String in ["cart_on_path", "marrow"]:
+		if not id in sim.s.lessons:
+			sim.s.lessons.append(id)
+	var stage: TwinsStage = world.twins
+	stage.setup(sim)
+	world.hill_view = not Game.args.has("inside")
+	hud.root.visible = not Game.args.has("nohud")
+	hud.close_modal()
+	var road := "crate_" + str(Game.args.get("road", "open"))
+	var skip: PackedStringArray = str(Game.args.get("skip", "")).split(",")
+	RenderingServer.render_loop_enabled = false
+	await get_tree().create_timer(2.0).timeout
+	for id: String in ["twins", "crate", "page_governor"]:
+		hud._seen[id] = true
+		var l: Dictionary = hud.lesson_by(id)
+		if id == "crate":
+			sim.s.lantern = 0.0
+			sim.s.season_t = sim.dusk_at() + 1.0
+			sim.tick(0.1)
+			sim.s.season_t = 5.0
+			sim.tick(0.1)
+			print("morning: ends %s, crate due %s, marrow shown %s" % [st.ends, sim.stat_of(String(l.stat)), stage.marrow.visible])
+			await get_tree().create_timer(2.5).timeout
+		if id == "page_governor":
+			sim.tick(0.1)
+			if not "crate_opened" in st.ends:
+				print("not opened yet (%s): on to dusk" % road)
+				await _line_shot(stage, "wait-" + road, 2.0)
+				sim.s.season_t = sim.dusk_at() + 1.0
+				sim.tick(0.1)
+			print("opened: ends %s, pages has governor %s, due %s" % [st.ends, "governor" in sim.s.pages, sim.stat_of(String(l.stat))])
+			await get_tree().create_timer(2.5).timeout
+		var quiet := id in skip
+		hud.start_talk(l)
+		var n := 0
+		while hud.lesson.visible and hud._talk.get("id", "") == id and n < 40:
+			if not quiet:
+				await _line_shot(stage, "%s-%s-%02d-%s" % [id, road.trim_prefix("crate_"), n, hud._speaker], float(Game.args.get("step", "3.0")))
+			else:
+				await get_tree().process_frame
+			n += 1
+			hud._next_line()
+			if hud.reply_box.visible:
+				var pick: Dictionary = hud._replies[0]
+				for r: Dictionary in hud._replies:
+					if r.get("flag", "") == road or (id == "twins" and r.get("flag", "") == "twins_bink"):
+						pick = r
+				hud._reply(pick)
+			else:
+				var was: String = hud.lesson_text.text
+				hud._next_line()
+				if hud.reply_box.visible and hud.lesson_text.text == was:
+					continue
+		print("%s heard: %s, answers %s" % [id, id in sim.s.lessons, sim.s.answers])
+		if not quiet:
+			await _line_shot(stage, "%s-%s-after" % [id, road.trim_prefix("crate_")], 3.0)
+
+
+func _line_shot(stage: TwinsStage, name: String, wait: float) -> void:
+	await get_tree().create_timer(wait).timeout
+	# Pages the prepared save turns up would cover the scene; in play they wait for the talk.
+	get_parent().hud.close_modal()
+	RenderingServer.render_loop_enabled = true
+	for j in 4:
+		await get_tree().process_frame
+	await _shot("real-" + name)
+	RenderingServer.render_loop_enabled = false
+	print("%s: bell %s, bram %s, tarp %.2f lid %.2f, marrow %s, look %s" % [name, stage.bell.act, stage.bram.act, stage.cart.tarp, stage.cart.lid, stage.marrow.visible, stage.look != Vector3.ZERO])
+
+
+## Scenes 2.2 to 2.4 as the stage plays them, driven the way Hud drives it (the talks' words
+## are not needed): a row of shots a few seconds apart.
+func _twins(main: Node, world: World, sim: Sim) -> void:
+	load("res://tests/act2_start.gd").apply(sim, Game.text, true)
+	var st: Dictionary = sim.s.story
+	st.ends = ["0.1.2.01"]
+	world.storm_cart.arrive(false)
+	var scene := str(Game.args.get("scene", "arrive"))
+	var stage: TwinsStage = world.twins
+	# script: [seconds, call, args...]
+	var plan: Array = []
+	match scene:
+		"arrive":
+			plan = [[0.0, "talk_began", "twins"], [0.1, "speak", "bell", "eager"], [5.0, "speak", "bram", "exhausted"], [8.0, "speak", "bell", "happy"], [10.5, "speak", "bram", "annoyed"], [13.0, "speak", "bink", "happy"], [15.5, "speak", "bram", "neutral"], [18.0, "speak", "bell", "sad"], [20.5, "talk_ended", "twins"]]
+		"crate":
+			sim.s.lessons.append("twins")
+			st.ends.append("crate_morning")
+			plan = [[2.0, "talk_began", "crate"], [2.1, "speak", "marrow", "annoyed"], [5.0, "speak", "bell", "annoyed"], [7.5, "speak", "bram", "sad"], [10.0, "replied", "crate_open"], [10.1, "speak", "bell", "eager"], [13.0, "speak", "marrow", "neutral"]]
+		"open", "vouch", "alone":
+			sim.s.lessons.append_array(["twins", "crate"])
+			st.ends.append_array(["crate_morning", "crate_opened"])
+			sim.s.answers["crate"] = "crate_" + scene
+			plan = [[2.0, "talk_began", "page_governor"], [2.1, "speak", "bell" if scene != "alone" else "bink", "eager"], [6.0, "speak", "bram" if scene != "alone" else "bink", "annoyed"], [9.0, "speak", "bell" if scene != "alone" else "bink", "annoyed"]]
+		"stall":
+			sim.s.lessons.append_array(["twins", "crate", "page_governor"])
+			st.ends.append_array(["crate_morning", "crate_opened"])
+	stage.setup(sim)
+	stage.watch = scene == "stall"
+	world.hill_view = not Game.args.has("inside")
+	if Game.args.has("dist"):
+		world.photo = true
+		world.photo_dist = float(Game.args.dist)
+		world.photo_yaw = deg_to_rad(float(Game.args.get("yaw", "200")))
+		world.photo_pitch = float(Game.args.get("pitch", "0.25"))
+	RenderingServer.render_loop_enabled = false
+	await get_tree().create_timer(float(Game.args.get("lead", "3.0"))).timeout
+	var n := int(Game.args.get("n", "6"))
+	var step := float(Game.args.get("step", "3.5"))
+	var t := 0.0
+	var shot := 0
+	var from := float(Game.args.get("from", "1.5"))
+	while shot < n:
+		while not plan.is_empty() and float(plan[0][0]) <= t:
+			var c: Array = plan.pop_front()
+			stage.callv(c[1], c.slice(2))
+		if world.photo:
+			world.photo_target = world.storm_cart.cart.global_position + world.storm_cart.up_hill * 1.5 + Vector3(0, 1.2, 0)
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if t >= from + shot * step:
+			RenderingServer.render_loop_enabled = true
+			for j in 4:
+				await get_tree().process_frame
+			await _shot("twins-%s-%d" % [scene, shot])
+			RenderingServer.render_loop_enabled = false
+			print("shot %d at %.1f s: bell %s %s, bram %s %s, tarp %.2f lid %.2f, marrow %s" % [shot, t, stage.bell.act, stage.bell.position.snappedf(0.1), stage.bram.act, stage.bram.position.snappedf(0.1), stage.cart.tarp, stage.cart.lid, stage.marrow.visible])
+			shot += 1
 
 
 ## The Leaning's emblem (--lean=Industry|Seasons|Warmth) hangs on the trunk: is it held to the

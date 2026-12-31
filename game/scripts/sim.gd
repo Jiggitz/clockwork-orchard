@@ -28,6 +28,8 @@ var story: StoryBook           ## the Almanac's Story chapter: hints found, and 
 var grove: Grove               ## Strays on the orchard's planted trees
 var strays: Strays             ## limbs that sprout by themselves from Knots in the Trunk
 var trees: Trees               ## the other kinds of tree: the Willow and those after it
+var coil: SparkCoil            ## Bell's Spark Coil on the first tree (0.1.2.02)
+var stall: TinkerStall         ## the twins' stall: blueprints and parts for Pennies
 var tale: Tale                 ## the story's hidden numbers, Turning Points and the ending they lead to
 var _share := 1.0              ## how much of the tick rate holds while away
 
@@ -64,6 +66,8 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 	grove = Grove.new(self)
 	story = StoryBook.new(self)
 	trees = Trees.new(self)
+	coil = SparkCoil.new(self)
+	stall = TinkerStall.new(self)
 	tale = Tale.new(self)
 	for y in yields_all():
 		net[y] = 0.0
@@ -89,6 +93,8 @@ func let_go() -> void:
 	grove = null
 	story = null
 	trees = null
+	coil = null
+	stall = null
 	tale = null
 	pace = null
 
@@ -107,7 +113,7 @@ func fresh_state() -> Dictionary:
 		"ledger": Ledger.blank(), "tempo": "true_seasons", "fresh_cut": false,
 		"lessons_mode": "", "learned": [], "lesson_gifts": [], "trinkets": [], "gifted": [],
 		"free_ring": 0, "extra_choice": 0,
-		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story": {}, "pace": {}, "trees": {}, "story_beat": 0, "demo_end": false, "later_end": "",
+		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story": {}, "pace": {}, "trees": {}, "coil": {}, "stall": {}, "story_beat": 0, "demo_end": false, "later_end": "",
 		# Hidden for now (Act I Turning Point 1, 0.0.1.12); the endings read them later.
 		"overwind": 0, "bink_trust": 0,
 		# The rest of the story's hidden numbers (docs/script/README.md, "What the game saves").
@@ -199,6 +205,8 @@ func recalc() -> void:
 			_apply({k.stat: 1.0 + float(k.per) * r})
 	if s.get("town", {}).has("medals"):
 		_apply(s.town.medals)
+	if town:
+		_apply(town.fx())
 	if orchard:
 		_apply(orchard.fx())
 		_apply(orchard.fork_fx())
@@ -210,6 +218,8 @@ func recalc() -> void:
 		_apply(strays.fx())
 	if trees:
 		_apply(trees.fx())
+	if coil:
+		_apply(coil.fx())
 
 
 ## The Brass Apple's five Yields, and after them any that another kind of tree makes (Water).
@@ -382,6 +392,7 @@ func tick(dt: float) -> void:
 	strays.tick(dt)
 	grove.tick(dt)
 	trees.tick(dt)
+	coil.tick(dt)
 	pace.tick(dt)
 	if not away:
 		_tick_frost(dt)
@@ -859,7 +870,7 @@ func catch_fruit(golden: bool) -> float:
 	gain("fruit", n)
 	if golden:
 		give_box("tin")
-	town.add_fruit(skies.marks_now())
+	town.add_fruit(coil.mark_fruit(skies.marks_now()))
 	return n
 
 
@@ -1293,10 +1304,14 @@ func stat_of(k: String) -> float:
 		return float(s.rings.get(k.trim_prefix("regrown:"), 0)) if int(s.prunes) > 0 else 0.0
 	if k.begins_with("meeting:"):
 		return valley.hearth.stat(k)
-	if k.begins_with("page_found:") or k.begins_with("story_end:"):
+	if k.begins_with("page_found:") or k.begins_with("story_end:") or k == "story_storm_owed":
 		return story.stat(k)
 	if k.begins_with("planted:") or k.begins_with("tree:"):
 		return trees.stat(k)
+	if k.begins_with("coil:") or k.begins_with("storm:"):
+		return coil.stat(k)
+	if k.begins_with("stall:"):
+		return stall.stat(k)
 	if k.begins_with("tp:"):
 		return 1.0 if tale.tp_done(int(k.trim_prefix("tp:"))) else 0.0
 	if k.begins_with("offer_shelf:"):   # a Prune's offer holds a trait from this shelf or a later one
@@ -1318,6 +1333,9 @@ func stat_of(k: String) -> float:
 				if f.has("earn") and not f.id in s.schematics and schematic_known(f):
 					return 1.0
 			return 0.0
+		# The Sap Tap's drop glows, ready to be caught (Rob, 0.1.2.01: its Lesson came with the
+		# branch, half a minute before there was a drop to click).
+		"drop_ready": return 1.0 if hands.drop >= 1.0 else 0.0
 		"sapling": return 1.0 if orchard.planted() else 0.0
 		"lean_open": return 1.0 if keeping.k.lean_open else 0.0
 		"year_offer": return 1.0 if keeping.year_choice_waits() else 0.0
@@ -1350,7 +1368,8 @@ func stat_of(k: String) -> float:
 			return n
 	if k.contains(":"):
 		var p := k.split(":")
-		return float(s[p[0]].get(p[1], 0.0))
+		# A stat nothing keeps yet (a later update's) reads as nothing, not as an error.
+		return float(s[p[0]].get(p[1], 0.0)) if s.get(p[0]) is Dictionary else 0.0
 	match k:
 		"always": return 1.0
 		"fittings": return s.fittings.size()

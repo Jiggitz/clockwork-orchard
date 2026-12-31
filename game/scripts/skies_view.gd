@@ -204,7 +204,7 @@ func _petal_pos(i: int) -> Vector3:
 	var a := float(p.seed) * TAU
 	var from := Vector3(cos(a), 0, sin(a)) * 3.5
 	var to := -from
-	var mid := world.tree.fork + Vector3(0, 1.4 * world.tree.size(), 0)
+	var mid := world.tree.fork + Vector3(0, 1.4 * world.tree.size() * world.tree.big, 0)
 	return mid + from.lerp(to, k) + Vector3(0, 0.5 * sin(k * TAU + a), 0)
 
 
@@ -303,6 +303,9 @@ func _on_event(kind: String, d: Dictionary) -> void:
 					world.sparks(world.tree.canopy_point(), Color(1.0, 0.85, 0.6))
 		"sold":
 			hud.toast("+%s" % TownPanel.pennies(int(d.pennies)) + (" for your Marked Fruit, at the Prune" if d.get("prune", false) else ""), TownPanel.COPPER)
+			Game.sfx.note(19, 0.15)
+		"standing_bought":
+			hud.toast("Marrow has written it in his book: %s, for good." % d.name, TownPanel.COPPER)
 			Game.sfx.note(19, 0.15)
 		"bought":
 			hud.toast("Bought: " + d.name, TownPanel.COPPER)

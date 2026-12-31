@@ -1,6 +1,6 @@
 # Clockwork Orchard: active play
 
-Version 0.1, December 2026. Approved by Rob on December 17, 2026. This is the spec for everything the player does with their hands, beyond waiting: winding, branch actions, events, the Skies and Marks, the shops, puzzles, collections and the orchard's links between trees. The orchard's own rules (tending slots, Maturing, each tree's role) are in [progression.md](progression.md#layer-3-the-orchard). The research behind it is in the Claude Doc "Clockwork Orchard: making play more active".
+Version 0.1, December 2026. Approved by Rob on December 17, 2026. This is the spec for everything the player does with their hands, beyond waiting: winding, branch actions, events, the Skies and Marks, the shops, puzzles, collections and the orchard's links between trees. The orchard's own rules (tending slots, Maturing, each tree's role) are in [progression.md](progression.md#layer-3-the-orchard). The research behind it is in the research document "Clockwork Orchard: making play more active".
 
 All numbers here are first values for True Seasons (Normal). They live in `game/data/balance.json` once built and will be tuned in playtests. One tick is one second; a season is 3 minutes and a Year 12 minutes in Act I.
 

@@ -51,6 +51,8 @@ static func fill(hud: Hud) -> void:
 	_trees(hud)
 	# The Willow has its own part of this page once the first Heartseed is ripe (Act II).
 	WillowPanel.section(hud)
+	# The twins' stall at the foot of the path (Act II).
+	TinkersPanel.stall(hud)
 
 	# The chosen spot.
 	if spot >= 0:

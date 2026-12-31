@@ -91,7 +91,7 @@ PART 2: THE FIRST LESSONS
 [L0034] (on-screen hint) Hold the Trunk's gear down, and let go in the gold
 
 --- The Sap drop ---
-[L0035] BINK (happy): See the drop swelling under the Sap Tap? When it glows, click it. A full drop is a good splash of Sap.
+[L0035] BINK (happy): See the drop glowing under the Sap Tap? Click it for a good splash of Sap. If you leave a drop to swell, it holds three times as much, but one left too long will burst.
 [L0036] (on-screen hint) Click the drop when it glows
 
 --- Fittings ---

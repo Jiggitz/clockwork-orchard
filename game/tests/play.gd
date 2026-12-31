@@ -62,6 +62,11 @@ func _play() -> void:
 		hud._arriving = false
 		main.world.at_desk = false
 		load("res://tests/act2_start.gd").apply(sim, Game.text)
+		# (The prepared orchard marks every beat as long due. Act II's own beats come due in
+		# play here, so that their waits are the ones a player would meet.)
+		for b: Dictionary in sim.pace.cfg().beats:
+			if int(b.get("act", 1)) >= 2 and not b.has("opens_act"):
+				sim.pace.p.due.erase(b.id)
 		sim.pace.p.open = sim.pace.p.open.filter(func(id: String) -> bool: return not id in ACT2_OPENS)
 		sim.s.lessons_mode = "skip" if Game.args.has("skip") else "teach"
 		main.world.tree.set_rings(sim.s.rings, true)
@@ -176,7 +181,7 @@ func _heard(kind: String, d: Dictionary) -> void:
 ## Notes when each menu and Chime shows, and when each Lesson's moment comes.
 func _watch(sim: Sim, hud: Hud) -> void:
 	for id: String in hud.medals:
-		if hud.medals[id].b.visible and not shown.has(id):
+		if hud.medal_on(id) and not shown.has(id):
 			shown[id] = true
 			note("menu opens: %s%s" % [id, " (with '%s')" % hud._talk.id if hud.lesson.visible else ""])
 			if Hud.MEDAL_LESSON.has(id) and not Hud.MEDAL_LESSON[id] in sim.s.lessons and not (hud.lesson.visible and hud._talk.id == Hud.MEDAL_LESSON[id]):
@@ -322,11 +327,46 @@ func _keep_act2(sim: Sim, hud: Hud) -> void:
 				job.catch_koi(0)
 	if act2 and not sim.hands.roots.is_empty() and not hud.lesson.visible:
 		sim.hands.quench_roots()
+	_keep_tinkers(sim, hud)
 	for id: String in sim.s.pages:
 		sim.s.read[id] = 1
+	for id: String in sim.s.story.get("ends", []):
+		if not id in _ends_seen:
+			_ends_seen.append(id)
+			note("STORY moment '%s'" % id)
 	if String(sim.s.get("later_end", "")) != "" and act2_end < 0.0:
 		act2_end = float(sim.s.time)
 		note("THE ENDING of this update is shown")
+
+
+var _ends_seen: Array = []
+
+
+## The Tinkers (0.1.2.02): buys what the twins' stall sells once Bink has spoken of it, builds
+## the Spark Coil, grows it, and throws its charge, into Fruit when it can.
+func _keep_tinkers(sim: Sim, hud: Hud) -> void:
+	if sim.get("stall") == null or sim.get("coil") == null:
+		return
+	if sim.stall.open() and (hasty or hud.told_of("stall")):
+		for w: Dictionary in sim.stall.wares():
+			# (The blueprint first: nothing else is bought while it is being saved for.)
+			if not w.has("blueprint") and sim.stall.left("coil_blueprint") > 0:
+				continue
+			if sim.stall.can_buy(String(w.id)) and sim.stall.buy(String(w.id)):
+				note("BOUGHT '%s' at the stall" % w.id)
+	var coil = sim.coil
+	if not (hasty or hud.told_of("coil")):
+		return
+	if not coil.built():
+		if coil.can_build() and coil.build():
+			note("BUILT the Spark Coil")
+		return
+	if coil.can_grow():
+		coil.grow()
+	if coil.can_throw() and (coil.charge() >= 1.0 or coil.at_peak()):
+		var kind := "fruit" if int(coil.c.throws) % 2 == 0 else "burst"
+		if coil.throw(kind):
+			note("THREW the Coil's charge (%s), throws %d" % [kind, int(coil.c.throws)])
 
 
 func _sum_act2(sim: Sim, hud: Hud) -> void:

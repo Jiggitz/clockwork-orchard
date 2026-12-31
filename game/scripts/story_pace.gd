@@ -125,7 +125,10 @@ func missing(b: Dictionary, need: String) -> Array:
 func done(b: Dictionary) -> bool:
 	if b.has("done"):
 		return met(String(b.done))
-	if b.has("opens_act"):
+	# The beat that opens an act is over when that act is entered. One that also carries
+	# talks (Act II's: Bink on the ripe Heartseed) goes on holding them, since the act
+	# itself begins earlier, at the last beat of the act before (0.1.2.02).
+	if b.has("opens_act") and (sim.act() < int(b.opens_act) or b.get("talks", []).is_empty()):
 		return sim.act() >= int(b.opens_act)
 	for t: String in b.get("talks", []):
 		if not t in sim.s.lessons:
@@ -148,7 +151,9 @@ func ready(id: String) -> bool:
 		p.due[id] = now()
 	if not missing(b, "must").is_empty():
 		return false
-	return now() >= float(p.due[id]) + wait(b)
+	# "least": seconds of play a beat always waits past the moment it came due, so two
+	# scenes of the story never come back to back however ready the Keeper is.
+	return now() >= float(p.due[id]) + wait(b) + float(b.get("least", 0.0))
 
 
 func talk_ready(talk: String) -> bool:
@@ -288,6 +293,19 @@ func _tick_unlocks() -> void:
 		return
 
 
+## Whether the act a beat opens begins now: the act before has played its last beat and
+## the points in the beat's "enters" are met (Rob, 0.1.2.02: Act II and its music begin at
+## the end of Act I's story, not at the planting of the Willow). Only a beat that names
+## "enters" can do it, and those are in the later acts' data, so the demo stays in Act I.
+func entered(b: Dictionary) -> bool:
+	if not b.has("enters") or int(b.get("opens_act", 0)) != sim.act() + 1:
+		return false
+	var before := beat(String(b.get("after", "")))
+	if not before.is_empty() and not done(before):
+		return false
+	return (b.enters as Array).all(func(id: String) -> bool: return met(id))
+
+
 ## Whether the story of an act may begin. Act I is always open.
 func act_ready(act: int) -> bool:
 	for b: Dictionary in cfg().beats:
@@ -341,5 +359,8 @@ func tick(dt: float) -> void:
 		# A beat with its own "when" starts counting the moment that is reached.
 		if b.has("when") and not p.due.has(b.id) and _stat(String(b.when.stat)) >= float(b.when.get("target", 1)):
 			ready(String(b.id))
-		if int(b.get("opens_act", 0)) == sim.act() + 1 and not p.due.has(b.id) and met(String(b.after)):
+		if b.has("opens_act") and int(b.opens_act) <= sim.act() + 1 and not p.due.has(b.id) and met(String(b.after)):
 			ready(String(b.id))
+		if entered(b):
+			sim.s.act = int(b.opens_act)
+			sim.event.emit("act", {"act": int(b.opens_act)})

@@ -3,7 +3,8 @@ extends Node
 ## Dev code "2026storyonly": walks the story beat by beat with no gameplay needed.
 ## A bar at the top says which beat is next; "Next beat" sets up whatever the beat
 ## needs (a Prune, a Thaw ring, a Favor, winter) and plays it. Runs in its own save
-## (Game.STORY_SLOT), so a real orchard is never touched.
+## (Game.STORY_SLOT), so a real orchard is never touched, and that save is removed before
+## and after each use (Game.clear_story_check), so every use is a new run from the start.
 
 var sim: Sim
 var hud: Hud
@@ -41,8 +42,16 @@ func setup(s: Sim, h: Hud, w: World) -> void:
 			# The visitor backs away the usual way, leaving its page.
 			if not sim.hands.visitor.is_empty():
 				sim.hands._visitor_ends()},
-		{"title": "The end of the demo's story", "end": true},
 	]
+	# What comes after Act I is told in the words the demo leaves out (text "story_check": a
+	# list of beats with "title" and any of "talk", "page", "mark", "plant", "heartseed",
+	# "end"). Every new part of the story is added there (Rob, a standing rule).
+	var later: Array = Game.text.get("story_check", []) if Game.full() else []
+	if later.is_empty():
+		beats.append({"title": "The end of the demo's story", "end": true})
+	for b: Dictionary in later:
+		beats.append(b)
+	sim.story.held = true   # the beats bring the story's moments themselves
 	# The beats play their own conversations, so the usual triggers leave them be.
 	for b: Dictionary in beats:
 		if b.has("talk"):
@@ -72,7 +81,7 @@ func _process(_dt: float) -> void:
 		sim.s.lessons_mode = "skip"
 	var i := int(sim.s.story_beat)
 	_label.text = "Beat %d of %d: %s" % [mini(i + 1, beats.size()), beats.size(), beats[mini(i, beats.size() - 1)].title]
-	_next.disabled = i >= beats.size() - 1 or hud.lesson.visible or hud.veil.visible or not sim.s.ledger.signed
+	_next.disabled = i >= beats.size() or hud.lesson.visible or hud.veil.visible or not sim.s.ledger.signed
 
 
 func next_beat() -> void:
@@ -95,6 +104,15 @@ func _play(b: Dictionary, again := false) -> void:
 	if b.get("visitor", false):
 		sim.hands.h.visitor_done = false
 		sim.hands._visitor_starts(true)
+	if not again:
+		if b.get("heartseed", false):
+			sim.keeping.k.heartseed = true
+		if b.has("plant") and not sim.trees.planted(String(b.plant)):
+			sim.keeping.k.heartseed = true
+			sim.trees.plant(String(b.plant))
+		if b.has("mark") and not String(b.mark) in sim.story.st.ends:
+			sim.story.st.ends.append(String(b.mark))
+			sim.event.emit("story_end", {"id": String(b.mark)})
 	if b.has("page"):
 		sim.find_page(b.page)
 		sim.s.read[b.page] = 1
@@ -105,7 +123,11 @@ func _play(b: Dictionary, again := false) -> void:
 					sim.s.lessons.append(l.id)
 				hud.start_talk(l, Callable(), again)
 	if b.get("end", false):
-		hud.show_demo_end()
+		if Game.full():
+			sim.s.later_end = ""
+			hud.show_later_end()
+		else:
+			hud.show_demo_end()
 
 
 func _season(n: int) -> void:

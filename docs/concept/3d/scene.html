@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clockwork Orchard 3D concept</title>
-<meta name="claude:search" content="A real-time 3D concept scene for an idle game: a brass and glass clockwork tree with turning gears inside a glasshouse, a small clockwork sparrow, and a game interface laid over it. Drag to orbit, switch between autumn and winter, and click a branch gear. Steampunk, warm brass light, glowing glass leaves.">
+<meta name="description" content="A real-time 3D concept scene for an idle game: a brass and glass clockwork tree with turning gears inside a glasshouse, a small clockwork sparrow, and a game interface laid over it. Drag to orbit, switch between autumn and winter, and click a branch gear. Steampunk, warm brass light, glowing glass leaves.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Spectral:wght@400;500;600&display=swap">
 <style>
@@ -105,7 +105,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 {
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const params = new URLSearchParams(location.search);
-let season = (params.get('season') || window.claude?.hot?.data?.season || 'autumn');
+let season = (params.get('season') || 'autumn');
 
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, preserveDrawingBuffer:true});
@@ -361,7 +361,6 @@ function applySeason(s){
   for(const id of ['spring','autumn','winter']) document.getElementById('s-'+id).setAttribute('aria-pressed', String(id===s));
   document.querySelector('#watch span').textContent = s==='winter' ? 'Survive the winter' : 'Thaw the second Ring';
   document.querySelector('#card .note').textContent = s==='winter' ? 'Frozen: tend it to thaw' : 'Slowest link in your chain';
-  window.claude?.hot?.snapshot?.(() => ({season}));
 }
 for(const id of ['spring','autumn','winter']) document.getElementById('s-'+id).addEventListener('click', () => applySeason(id));
 
@@ -421,7 +420,6 @@ function frame(){
   composer.render();
   requestAnimationFrame(frame);
 }
-window.claude?.hot?.ready?.(d => { if(d?.season) applySeason(d.season); });
 frame();
 }
 </script>
