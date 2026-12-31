@@ -63,6 +63,23 @@ static func fill(hud: Hud) -> void:
 					hud._fill_panel())
 			hud._row(tw.item_name(id), tw.item_text(id), b)
 			hud._live.append(func() -> void: b.disabled = int(tw.t.pennies) < int(d.price))
+	# Standing Orders: lasting things, where a heavy purse goes.
+	if tw.cart_open() and not tw.standing().is_empty():
+		hud.panel_body.add_child(hud.label("Standing Orders", 19, Hud.TEAL, true))
+		hud.panel_body.add_child(hud.para("Pay Marrow once and he brings it for good. A Standing Order is kept through every Prune, and each one can be raised.", 420, 15))
+		for d: Dictionary in tw.standing():
+			var id: String = d.id
+			var rank := tw.standing_rank(id)
+			var price := tw.standing_price(id)
+			var title := "%s  (%d of %d)" % [d.name, rank, d.prices.size()]
+			if price < 0:
+				hud._row("%s  (kept in full)" % d.name, d.text)
+				continue
+			var b := hud.button(pennies(price), func() -> void:
+				if tw.buy_standing(id):
+					hud._fill_panel())
+			hud._row(title, d.text, b)
+			hud._live.append(func() -> void: b.disabled = not tw.can_stand(id))
 	# Bink's Errands.
 	hud.panel_body.add_child(hud.label("Bink's Errands", 19, Hud.TEAL, true))
 	if not tw.t.errand.is_empty():

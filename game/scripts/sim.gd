@@ -199,6 +199,8 @@ func recalc() -> void:
 			_apply({k.stat: 1.0 + float(k.per) * r})
 	if s.get("town", {}).has("medals"):
 		_apply(s.town.medals)
+	if town:
+		_apply(town.fx())
 	if orchard:
 		_apply(orchard.fx())
 		_apply(orchard.fork_fx())
