@@ -1,4 +1,4 @@
-"""Turns the raw TRELLIS model of Bink into the rigged one the game used up to 0.0.1.12.
+"""Turns the raw model of Bink into the rigged one the game used up to 0.0.1.12.
 
 Since 0.0.1.13 the game uses a different, sculpted model with its own textures inside
 bink.glb, so this script is kept for the record only.
