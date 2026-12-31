@@ -18,7 +18,7 @@ Player Progression's piece of "The Tinkers". Contract with the other pieces:
 | --- | --- | --- |
 | `stall` | the talk named by `stall.after_talk` (`twins`) is heard (`stall:ready`) | the stall on the Hillside page |
 | `coil` (after `stall`) | Bell's blueprint is owned (`coil:blueprint`), Lesson `coil` | building the coil at the Workbench |
-| | the coil is built (`coil:built`), Lesson `sparks` | (how the gauge and the two throws work) |
+| | the coil is built (`coil:built`), Lesson `coil_throw` | (how the gauge and the two throws work) |
 
 Lesson `storm` is an event Lesson: it comes while a Storm is in the sky (`storm:now`).
 
@@ -73,4 +73,4 @@ not away (`Hands.settle_hallmarks`, event `hallmark_jewels`). Test: `-s tests/ha
 
 - The coil's look on the tree and a switch to click there (Landscape; the page's buttons work).
 - No Schematic throws the switch for you. A later update may add one, as for the sluices.
-- The dev codes for full resources and items do not know the coil's charge yet.
+- With the dev code for full resources on, the coil is held at its peak.

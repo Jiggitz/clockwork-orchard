@@ -54,7 +54,7 @@
       },
       {
         "id": "coil",
-        "lessons": ["coil", "sparks"],
+        "lessons": ["coil", "coil_throw"],
         "after": ["stall"]
       }
     ],

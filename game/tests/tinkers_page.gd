@@ -42,8 +42,8 @@ func run(t: Node, sim: Sim, hud: Hud) -> void:
 	await t.wait(0.4)
 
 	# How it works, and a throw of each kind.
-	await _hear(t, hud, "sparks")
-	t.check("the coil's Lesson is heard through", "sparks" in sim.s.lessons)
+	await _hear(t, hud, "coil_throw")
+	t.check("the coil's Lesson is heard through", "coil_throw" in sim.s.lessons)
 	if hud.panel_open != "workbench":
 		hud.toggle_panel("workbench")
 		await t.wait(0.4)
@@ -73,7 +73,7 @@ func run(t: Node, sim: Sim, hud: Hud) -> void:
 	await _hear(t, hud, "storm")
 	t.check("Bink tells of the Storm", "storm" in sim.s.lessons)
 	var short := true
-	for id: String in ["stall", "coil", "sparks", "storm"]:
+	for id: String in ["stall", "coil", "coil_throw", "storm"]:
 		short = short and not (t.talk(id).get("brief", []) as Array).is_empty()
 	t.check("each of the four has its short line for skipped Lessons", short)
 	t.release_lessons(held)
