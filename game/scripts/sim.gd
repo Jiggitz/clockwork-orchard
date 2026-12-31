@@ -1318,6 +1318,9 @@ func stat_of(k: String) -> float:
 				if f.has("earn") and not f.id in s.schematics and schematic_known(f):
 					return 1.0
 			return 0.0
+		# The Sap Tap's drop glows, ready to be caught (Rob, 0.1.2.01: its Lesson came with the
+		# branch, half a minute before there was a drop to click).
+		"drop_ready": return 1.0 if hands.drop >= 1.0 else 0.0
 		"sapling": return 1.0 if orchard.planted() else 0.0
 		"lean_open": return 1.0 if keeping.k.lean_open else 0.0
 		"year_offer": return 1.0 if keeping.year_choice_waits() else 0.0

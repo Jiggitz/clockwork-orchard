@@ -703,9 +703,9 @@ func _click(mouse: Vector2) -> void:
 			var line := hud.bink_line(true)
 			hud.say(line, clampf(line.length() * 0.06, 4.0, 9.0))
 	elif hit == "k:cradle":
-		# The Seed-Works is mended in the Graft Sapling menu.
-		if hud.introduced("orchard") and hud.panel_open != "orchard":
-			hud.toggle_panel("orchard")
+		# The Seed-Works has a menu of its own.
+		if hud.introduced("seedworks") and hud.panel_open != "seedworks":
+			hud.toggle_panel("seedworks")
 		Game.sfx.note(19, 0.15)
 	elif hit == "hatch":
 		sim.click_hatch()
