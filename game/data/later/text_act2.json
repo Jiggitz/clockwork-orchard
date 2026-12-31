@@ -464,6 +464,8 @@
     {
       "id": "coil",
       "act": 2,
+      "now": true,
+      "event": true,
       "title": "Bell's blueprint",
       "who": "bink",
       "teach": true,
@@ -498,6 +500,8 @@
     {
       "id": "coil_throw",
       "act": 2,
+      "now": true,
+      "event": true,
       "title": "The Spark Coil",
       "who": "bink",
       "teach": true,
