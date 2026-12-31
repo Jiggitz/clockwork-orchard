@@ -32,6 +32,10 @@ const WAITS := {
 	"pond": "the Willow's first Ring of Withes",
 	"saplines": "the Willow's first Water",
 	"koi": "rain over the Willow's pond",
+	"storm": "the first Storm (Act II)",
+	"stall": "the twins come up the path",
+	"coil": "Bell's blueprint bought at the stall",
+	"sparks": "the Spark Coil built",
 	"shelf2": "the Willow planted, and a Prune that offers from the second shelf",
 }
 
