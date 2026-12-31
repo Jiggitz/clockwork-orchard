@@ -34,7 +34,8 @@ static func stall(hud: Hud) -> void:
 			row.modulate = Color(1, 1, 1, 0.6)
 
 
-## The Spark Coil: build it from the blueprint, grow it, read its gauge, throw its switch.
+## The Spark Coil at the Workbench: Bell's blueprint is built here. Once built it is a branch
+## of the tree, worked from its own card there (`card`), and this section only shows the way.
 static func coil(hud: Hud) -> void:
 	var sim := hud.sim
 	if sim.coil == null or not hud.txt.has("coil") or not sim.coil.blueprint() or not hud.told_of("coil"):
@@ -42,50 +43,79 @@ static func coil(hud: Hud) -> void:
 	var w: Dictionary = hud.txt.coil
 	var k := sim.coil
 	hud.panel_body.add_child(hud.label(w.head, 19, Hud.TEAL, true))
-	if not k.built():
-		var b := hud.button(w.build, func() -> void:
-			if k.build():
-				Game.sfx.tune([0, 7, 12, 19], 0.08, 0.35)
-				hud._fill_panel())
-		hud.targets["coil_build"] = b
-		var row := hud._row(w.build_head, "", b)
-		var note: Label = (row.get_child(0).get_child(0) as VBoxContainer).get_child(1)
-		hud._live.append(func() -> void:
-			b.disabled = not k.can_build()
-			note.text = w.build_text % _cost(hud, k.build_cost()))
+	if k.built():
+		var show := hud.button(w.show, func() -> void: hud.select(SparkCoil.CARD))
+		hud.targets["coil_show"] = show
+		hud._row(w.built_head, w.built_text, show)
 		return
-	hud.panel_body.add_child(hud.para(w.about, 420, 15))
+	var b := hud.button(w.build, func() -> void:
+		if k.build():
+			Game.sfx.tune([0, 7, 12, 19], 0.08, 0.35)
+			# The new branch's card opens on the tree.
+			hud.select(SparkCoil.CARD))
+	hud.targets["coil_build"] = b
+	var row := hud._row(w.build_head, "", b)
+	var note: Label = (row.get_child(0).get_child(0) as VBoxContainer).get_child(1)
+	hud._live.append(func() -> void:
+		b.disabled = not k.can_build()
+		note.text = w.build_text % _cost(hud, k.build_cost()))
+
+
+## The Spark Coil's card, beside the tree like any branch's: its Rings, its gauge and the
+## switch, thrown one of two ways. `v` is the card's column (Hud._rebuild_card).
+static func card(hud: Hud, v: VBoxContainer) -> void:
+	var sim := hud.sim
+	var w: Dictionary = hud.txt.coil
+	var k := sim.coil
+	var wide := Hud.CARD_W - 40.0
+	var top := HBoxContainer.new()
+	v.add_child(top)
+	var name_l := hud.title(w.head, 24)
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(name_l)
+	top.add_child(hud.ghost(hud.button(w.close, func() -> void: hud.select(""))))
+	var ring := hud.label("", 16, Hud.SOFT)
+	v.add_child(ring)
+	v.add_child(hud.para(w.about, wide, 15, Hud.TEAL))
 	# Its Rings.
-	var grow := hud.button(w.grow, func() -> void:
-		if k.grow():
-			hud._fill_panel())
-	hud.targets["coil_grow"] = grow
-	var rr := hud._row(w.ring % k.rings(), "", grow)
-	var rnote: Label = (rr.get_child(0).get_child(0) as VBoxContainer).get_child(1)
-	hud._live.append(func() -> void:
-		grow.disabled = not k.can_grow()
-		rnote.text = w.ring_text % [Sim.clock(k.fill_seconds()), _cost(hud, k.ring_cost())])
+	var grow := hud.button("", func() -> void: k.grow())
+	grow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(grow)
+	var cost := hud.label("", 15, Hud.SOFT)
+	v.add_child(cost)
+	v.add_child(_line())
 	# The gauge.
-	var gauge := hud.label("", 18, Hud.TEAL, true)
-	hud.panel_body.add_child(gauge)
-	hud.targets["coil_gauge"] = gauge
-	var state := hud.para("", 420, 15)
-	hud.panel_body.add_child(state)
-	# The two throws.
-	var burst := hud.button(w.throw, func() -> void:
-		if k.throw(SparkCoil.BURST):
-			hud._fill_panel())
-	hud.targets["coil_burst"] = burst
-	var br := hud._row(w.burst_head, "", burst)
-	var bnote: Label = (br.get_child(0).get_child(0) as VBoxContainer).get_child(1)
-	var fruit := hud.button(w.throw, func() -> void:
-		if k.throw(SparkCoil.FRUIT):
-			hud._fill_panel())
-	hud.targets["coil_fruit"] = fruit
-	var fr := hud._row(w.fruit_head, "", fruit)
-	var fnote: Label = (fr.get_child(0).get_child(0) as VBoxContainer).get_child(1)
-	hud._live.append(func() -> void:
+	var gauge := hud.label("", 18, Hud.CREAM, true)
+	v.add_child(gauge)
+	var bar := ProgressBar.new()
+	bar.min_value = 0.0
+	bar.max_value = 1.0
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(wide, 14.0)
+	v.add_child(bar)
+	var state := hud.para("", wide, 15)
+	v.add_child(state)
+	v.add_child(_line())
+	# The switch, two ways.
+	v.add_child(hud.label(w.switch_head, 16, Hud.CREAM, true))
+	var burst := hud.button(w.burst_head, func() -> void: k.throw(SparkCoil.BURST))
+	burst.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(burst)
+	var bnote := hud.para("", wide, 15)
+	v.add_child(bnote)
+	var fruit := hud.button(w.fruit_head, func() -> void: k.throw(SparkCoil.FRUIT))
+	fruit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(fruit)
+	var fnote := hud.para("", wide, 15)
+	v.add_child(fnote)
+	hud.card_w = {"grow": grow, "gauge": bar, "burst": burst, "fruit": fruit}
+	hud._live_card.append(func() -> void:
+		ring.text = w.ring % [k.rings(), Sim.clock(k.fill_seconds())]
+		grow.text = w.grow
+		grow.disabled = not k.can_grow()
+		cost.text = w.ring_cost % _cost(hud, k.ring_cost())
 		gauge.text = w.gauge % roundi(k.charge() * 100.0)
+		bar.value = k.charge()
 		if k.at_peak():
 			state.text = w.at_peak % maxi(2, ceili(k.peak_left()))
 		elif k.charging_fast():
@@ -101,9 +131,16 @@ static func coil(hud: Hud) -> void:
 		if k.burst_left() > 0.0:
 			bnote.text += " " + w.burst_on % Sim.clock(k.burst_left())
 		var wf := k.would(SparkCoil.FRUIT)
-		fnote.text = w.fruit_text % maxi(2, int(wf.count)) if int(wf.count) > 1 else w.fruit_one
+		fnote.text = w.fruit_text % int(wf.count) if int(wf.count) > 1 else w.fruit_one
 		if k.charged_left() > 0:
 			fnote.text += " " + w.fruit_on % k.charged_left())
+
+
+static func _line() -> ColorRect:
+	var line := ColorRect.new()
+	line.color = Color(0.79, 0.63, 0.29, 0.35)
+	line.custom_minimum_size.y = 1
+	return line
 
 
 static func _cost(hud: Hud, cost: Dictionary) -> String:

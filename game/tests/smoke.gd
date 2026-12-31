@@ -5631,6 +5631,11 @@ func check_rings(sim: Sim, world: World, hud: Hud) -> void:
 	fill_almanac(sim)
 	if not sim.orchard.planted():
 		sim.orchard.on_prune()
+	# Bell's Spark Coil stands on the tree (Act II), so its card can be ringed.
+	if sim.coil.known():
+		sim.coil.c.blueprint = true
+		sim.coil.c.built = true
+		sim.coil.c.rings = maxi(1, sim.coil.rings())
 	sim.s.items["seed_packet"] = 1
 	# The Night Visitor has been and gone, so Bink has found the Seed-Works in the crown.
 	sim.hands.h.visitor_done = true
