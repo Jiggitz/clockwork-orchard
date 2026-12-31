@@ -425,7 +425,8 @@
           "text": "Watch for lightning on the rod. Click a strike before it fades and the Trunk makes 2× Gears for a while. Fruit caught in a Storm can come down Storm-charged too, and those are worth a lot.",
           "look": "sky"
         }
-      ]
+      ],
+      "first": "twins"
     },
     {
       "id": "stall",
@@ -542,6 +543,320 @@
           "look": "coil:grow"
         }
       ]
+    },
+    {
+      "id": "twins",
+      "act": 2,
+      "title": "The tinkers",
+      "who": "bell",
+      "stat": "story_end:0.1.2.01",
+      "target": 1,
+      "first": "cart_on_path",
+      "lines": [
+        {
+          "who": "bell",
+          "mood": "eager",
+          "text": "I told you! I told you it was ticking! You can hear it from the mill road!"
+        },
+        {
+          "who": "bram",
+          "mood": "exhausted",
+          "text": "She's told me every quarter mile. Bram. This is my sister. I apologize in advance."
+        },
+        {
+          "who": "bell",
+          "mood": "happy",
+          "text": "Bell. We're tinkers. We fix what's broken, and I improve what isn't."
+        },
+        {
+          "who": "bram",
+          "mood": "annoyed",
+          "text": "And then I fix that."
+        },
+        {
+          "who": "bell",
+          "mood": "eager",
+          "text": "You're the apprentice? You're the one who got it going? What's the escapement ratio on the Trunk?"
+        }
+      ],
+      "replies": [
+        {
+          "flag": "twins_teeth",
+          "tone": "kind",
+          "text": "Come in and count the teeth yourself.",
+          "answer": [
+            {
+              "who": "bell",
+              "mood": "happy",
+              "text": "Oh, I like this one. Bram, I like this one."
+            }
+          ]
+        },
+        {
+          "flag": "twins_bink",
+          "tone": "teasing",
+          "text": "Ask Bink. She keeps the numbers.",
+          "answer": [
+            {
+              "who": "bink",
+              "mood": "happy",
+              "text": "Forty to one, and I'll thank you not to touch it."
+            },
+            {
+              "who": "bell",
+              "mood": "eager",
+              "text": "It TALKS."
+            }
+          ]
+        },
+        {
+          "flag": "twins_learning",
+          "tone": "honest",
+          "text": "I'm still learning it myself.",
+          "answer": [
+            {
+              "who": "bram",
+              "mood": "happy",
+              "text": "You're honest. That's rare up a hill. We'll get on."
+            }
+          ]
+        }
+      ],
+      "after": [
+        {
+          "who": "bram",
+          "mood": "neutral",
+          "text": "We walked out over the hills with the rest of the valley when the gray came. You could feel it in your boots first, like wading. Anyone who kept walking got clear of it."
+        },
+        {
+          "who": "bell",
+          "mood": "sad",
+          "text": "The things we left behind didn't. Our kettle is still pouring."
+        },
+        {
+          "who": "bram",
+          "mood": "happy",
+          "text": "We'll set up a stall at the foot of the path. We sell blueprints, parts and the odd miracle, at fair prices."
+        },
+        {
+          "who": "bell",
+          "mood": "annoyed",
+          "text": "His prices. Mine would be fairer."
+        }
+      ]
+    },
+    {
+      "id": "crate",
+      "act": 2,
+      "title": "The crate",
+      "who": "marrow",
+      "tp": 2,
+      "stat": "story_end:crate_morning",
+      "target": 1,
+      "lines": [
+        {
+          "who": "marrow",
+          "mood": "annoyed",
+          "text": "Come and look at this, {lad}. Come and look what your new friends wheeled in."
+        },
+        {
+          "who": "marrow",
+          "mood": "annoyed",
+          "text": "Her name on the lid. Her papers inside. And every page that turns up around here has a piece torn out of it."
+        },
+        {
+          "who": "bell",
+          "mood": "annoyed",
+          "text": "We FOUND it. In the shed by the mill, under a foot of frost. We saved it!"
+        },
+        {
+          "who": "bram",
+          "mood": "sad",
+          "text": "We did find it. I can't prove it. I know how it looks."
+        },
+        {
+          "who": "marrow",
+          "mood": "annoyed",
+          "text": "It looks like two strangers and a box of a missing woman's secrets. Send them back down the road."
+        }
+      ],
+      "replies": [
+        {
+          "flag": "crate_vouch",
+          "tone": "kind",
+          "text": "They pulled it out of the frost. That's more than anyone else did. They stay.",
+          "answer": [
+            {
+              "who": "bram",
+              "mood": "happy",
+              "text": "...Thank you. I didn't expect that."
+            },
+            {
+              "who": "marrow",
+              "mood": "annoyed",
+              "text": "It's on your head, then. I'll be watching the both of them."
+            }
+          ]
+        },
+        {
+          "flag": "crate_open",
+          "tone": "honest",
+          "text": "Then we open it here, now, with everyone watching.",
+          "answer": [
+            {
+              "who": "bell",
+              "mood": "eager",
+              "text": "Yes! Finally, someone sensible. Bram, the crowbar."
+            },
+            {
+              "who": "marrow",
+              "mood": "neutral",
+              "text": "Hm. That's fair. I'll hold the lid."
+            }
+          ]
+        },
+        {
+          "flag": "crate_alone",
+          "tone": "guarded",
+          "add": {
+            "overwind": 1
+          },
+          "text": "Leave it with me tonight. I'll go through it alone.",
+          "answer": [
+            {
+              "who": "marrow",
+              "mood": "neutral",
+              "text": "Aye. It's best if one pair of eyes sees it first."
+            },
+            {
+              "who": "bink",
+              "mood": "worried",
+              "text": "Just you? ...I can hold the lamp. If you want. I don't have to read anything."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_governor",
+      "act": 2,
+      "title": "What was in the crate",
+      "who": "bink",
+      "stat": "page_found:governor",
+      "target": 1,
+      "lines": [
+        {
+          "who": "bell",
+          "mood": "eager",
+          "text": "That's not a clock. Clocks tell the time. That thing's built to hold it.",
+          "if": "not:crate_alone"
+        },
+        {
+          "who": "bram",
+          "mood": "annoyed",
+          "text": "Bell. Don't.",
+          "if": "not:crate_alone"
+        },
+        {
+          "who": "bell",
+          "mood": "annoyed",
+          "text": "I'm only looking!",
+          "if": "not:crate_alone"
+        },
+        {
+          "who": "bink",
+          "mood": "worried",
+          "text": "That's not a clock, is it. Are we telling the others?",
+          "if": "flag:crate_alone"
+        },
+        {
+          "who": "bink",
+          "mood": "sad",
+          "text": "In the drawer, then. With the other things we don't say.",
+          "if": "flag:crate_alone"
+        }
+      ]
+    },
+    {
+      "id": "page_swallows",
+      "act": 2,
+      "title": "The swallows",
+      "who": "bink",
+      "stat": "read:swallows",
+      "target": 1,
+      "warm_ask": true,
+      "lines": [
+        {
+          "who": "bink",
+          "mood": "sad",
+          "text": "I remember the swallows. They sat on that wire all through the long summers, and they were still sitting there when the gray came. It caught them where they sat, and one of them in the air."
+        },
+        {
+          "who": "bink",
+          "mood": "worried",
+          "text": "She knew by then. She knew something was wrong, and she kept winding. Why would you keep winding?"
+        }
+      ],
+      "replies": [
+        {
+          "flag": "winding_twice",
+          "tone": "kind",
+          "warm": true,
+          "text": "Because stopping meant losing him twice.",
+          "answer": [
+            {
+              "who": "bink",
+              "mood": "sad",
+              "text": "...Yes. That's it. That's exactly the shape of it."
+            }
+          ]
+        },
+        {
+          "flag": "winding_nobody",
+          "tone": "honest",
+          "text": "Because nobody told her to stop.",
+          "answer": [
+            {
+              "who": "bink",
+              "mood": "neutral",
+              "text": "Nobody asked. She said so herself, on the very first page."
+            }
+          ]
+        },
+        {
+          "flag": "winding_worked",
+          "tone": "firm",
+          "text": "Because it was working. You don't stop what works.",
+          "answer": [
+            {
+              "who": "bink",
+              "mood": "worried",
+              "text": "That's what she said. Out loud. To a room with only me in it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "river_ice",
+      "act": 2,
+      "now": true,
+      "title": "The river",
+      "who": "bink",
+      "stat": "story_end:0.1.2.02",
+      "target": 1,
+      "lines": [
+        {
+          "who": "bink",
+          "mood": "worried",
+          "text": "Hush a moment, {name}. Do you hear that? It's coming from down at the river."
+        },
+        {
+          "who": "bink",
+          "mood": "neutral",
+          "text": "That's the ice. It's been groaning since the lamps were lit, and it has never done that before. I think the Thaw has reached the water."
+        }
+      ]
     }
   ],
   "bink_hints": {
@@ -573,24 +888,40 @@
       "mood": "happy",
       "title": "Luck",
       "body": "Six weeks without a frost on the hill, and the graft has held.\n\nAldous calls it luck. He kissed the top of my head and called it luck."
+    },
+    "governor": {
+      "mood": "determined",
+      "title": "Governor assembly",
+      "body": "(A machine drawing in Ottilie's hand. A wheel inside a wheel inside a wheel.)\n\nGOVERNOR ASSEMBLY, for the R\n\n(The rest of the title is torn off.)\n\nIn the margin: \"It must never be allowed to hurry. It must never be allowed to stop.\""
+    },
+    "bells": {
+      "mood": "happy",
+      "title": "The bells",
+      "body": "They rang the bells for the ninth harvest and carried me around the square on a chair.\n\nI let them. God help me, I waved."
+    },
+    "swallows": {
+      "mood": "worried",
+      "title": "The swallows",
+      "body": "The swallows did not leave this year.\n\nI watched them line up on the wire as they always do. Then they looked at one another, and stayed. There was nowhere for the year to send them."
+    },
+    "aldous_say": {
+      "mood": "sad",
+      "title": "What Aldous would say",
+      "body": "I know exactly what he would say. He would say a tree wants its winter.\n\nHe is not here to say it. That is the whole of my argument, and I am keeping it."
     }
   },
   "later_end": {
-    "id": "0.1.2.01",
-    "talk": "cart_on_path",
+    "id": "0.1.2.02",
+    "talk": "river_ice",
     "when": [
-      "planted:willow>=1",
-      "lesson:page_luck",
-      "lesson:pond",
-      "lesson:saplines",
-      "lesson:koi",
-      "lesson:roots",
-      "tree:willow:wrenched>=1",
-      "tree:willow:prunes>=1"
+      "lesson:page_swallows",
+      "read:aldous_say>=1",
+      "coil:built>=1",
+      "coil:throws>=1"
     ],
     "title": "To be continued",
     "text": [
-      "Thunder over the hills, and a handcart on the path.",
+      "The ice on the river is groaning.",
       "The story continues in the next update.",
       "Until then, the orchard is yours. Keep it growing."
     ],
@@ -598,12 +929,44 @@
   },
   "story": {
     "drops": {
-      "tree_planted:willow": "luck"
+      "tree_planted:willow": "luck",
+      "story_end:crate_opened": "governor",
+      "story_end:page_bells": "bells",
+      "story_end:page_swallows": "swallows",
+      "story_end:page_aldous_say": "aldous_say"
     },
     "recap_more": [
       {
         "when": "page:luck",
         "text": "The Heartseed ripened, and we planted it on the one plot of the hillside that had always been frozen hard. A Copper Willow came up, a kind of tree that was never here before. A page fell out of the husk. Ottilie was happy when she wrote it."
+      },
+      {
+        "when": "lesson:twins",
+        "text": "Two tinkers came up the path in the first storm, pulling a handcart. They are Bell and her brother Bram. They walked out over the hills when the gray came, and now they keep the Tinker Stall at the foot of the path."
+      },
+      {
+        "when": "lesson:crate",
+        "text": "There was a crate on their cart with Ottilie's name on the lid. They say they found it in the shed by the mill, under a foot of frost. Marrow wanted them sent back down the road."
+      },
+      {
+        "when": "answer:crate_vouch",
+        "text": "You said they stay. The twins opened the crate for you themselves that evening."
+      },
+      {
+        "when": "answer:crate_open",
+        "text": "You had the crate opened then and there, with everyone watching."
+      },
+      {
+        "when": "answer:crate_alone",
+        "text": "You kept the crate for the night and went through it alone. I held the lamp."
+      },
+      {
+        "when": "page:governor",
+        "text": "Inside the crate was a machine drawing in Ottilie's hand: a wheel inside a wheel inside a wheel. Its title is torn off after \"for the R\"."
+      },
+      {
+        "when": "lesson:page_swallows",
+        "text": "The storms have been shaking pages out of the tree. They are from the proud years, when the swallows stopped leaving and Ottilie kept winding."
       }
     ],
     "hints_more": {
@@ -612,6 +975,44 @@
           "ref": "page:luck:1",
           "hint": "A page is folded inside the first Heartseed's husk.",
           "after": "heartseed>=1"
+        }
+      ],
+      "torn": [
+        {
+          "ref": "lesson:crate:1",
+          "hint": "Marrow has something to say about the tinkers' handcart.",
+          "where": "at the handcart",
+          "after": "lesson:twins"
+        },
+        {
+          "ref": "page:governor:2",
+          "hint": "Something in the tinkers' crate is torn as well.",
+          "after": "lesson:crate"
+        }
+      ],
+      "summers": [
+        {
+          "ref": "page:bells:0",
+          "hint": "Catch a Storm-charged Fruit.",
+          "after": "lesson:page_governor"
+        },
+        {
+          "ref": "page:swallows:1",
+          "hint": "Bring in a Storm-charged harvest from a second storm.",
+          "after": "page:bells"
+        },
+        {
+          "ref": "page:aldous_say:0",
+          "hint": "Bring in a Storm-charged harvest from a third storm.",
+          "after": "page:swallows"
+        }
+      ],
+      "gone": [
+        {
+          "ref": "lesson:twins:5",
+          "hint": "The tinkers tell how they left the valley.",
+          "where": "at the handcart",
+          "after": "lesson:cart_on_path"
         }
       ]
     },
@@ -633,8 +1034,170 @@
             "hint": "Ask Bink straight out whether it was luck."
           }
         ]
+      },
+      {
+        "id": "crate",
+        "ask": "How did a crate of Ottilie's papers end up in a shed by the mill?",
+        "hints": [
+          {
+            "ref": "lesson:crate:2",
+            "hint": "Bell says where the crate came from.",
+            "where": "at the handcart"
+          },
+          {
+            "ref": "lesson:crate:3",
+            "hint": "Bram says what he can and can't prove.",
+            "where": "at the handcart"
+          },
+          {
+            "ref": "lesson:crate:4",
+            "hint": "Marrow says how it looks to him.",
+            "where": "at the handcart"
+          }
+        ]
+      },
+      {
+        "id": "governor",
+        "ask": "What is the Governor assembly for?",
+        "hints": [
+          {
+            "ref": "page:governor:0",
+            "hint": "Open the tinkers' crate."
+          },
+          {
+            "ref": "page:governor:1",
+            "hint": "Open the tinkers' crate."
+          },
+          {
+            "ref": "page:governor:3",
+            "hint": "Open the tinkers' crate."
+          },
+          {
+            "ref": "lesson:page_governor:0",
+            "when": [
+              "lesson:page_governor",
+              "not:answer:crate_alone"
+            ],
+            "hint": "Look at the drawing from the crate.",
+            "or": {
+              "ref": "lesson:page_governor:3",
+              "when": [
+                "lesson:page_governor",
+                "answer:crate_alone"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "winding",
+        "ask": "Why did Ottilie keep winding when she knew something was wrong?",
+        "hints": [
+          {
+            "ref": "page:swallows:0",
+            "hint": "Bring in a Storm-charged harvest from a second storm."
+          },
+          {
+            "ref": "lesson:page_swallows:0",
+            "hint": "Listen to what Bink remembers about the swallows."
+          },
+          {
+            "ref": "lesson:page_swallows:1",
+            "hint": "Listen to what Bink remembers about the swallows."
+          },
+          {
+            "ref": "page:aldous_say:1",
+            "hint": "Bring in a Storm-charged harvest from a third storm."
+          },
+          {
+            "ref": "reply:page_swallows:0",
+            "hint": "Answer Bink when she asks why Ottilie kept winding.",
+            "or": {
+              "ref": "reply:page_swallows:1",
+              "or": {
+                "ref": "reply:page_swallows:2"
+              }
+            }
+          }
+        ]
       }
-    ]
+    ],
+    "_note": "Story Progression. 'moments' are the story's own beats (StoryBook.tick): each is kept in sim.s.story.ends under its mark once its 'when' holds and its hour ('at': dusk, dawn or now) has come, and told once as sim.event('story_end', {id}). '0.1.2.01' is how that update ended (thunder, the handcart on the path) and stays the twins' cue; Game Pacing owns its 'when'. 'storms': while the story waits on Storm-charged harvests a storm is owed every 'gap' seasons (balance_act2.json skies.owed reads story_storm_owed).",
+    "moments": [
+      {
+        "id": "0.1.2.01",
+        "when": [
+          "planted:willow>=1",
+          "lesson:page_luck",
+          "lesson:pond",
+          "lesson:saplines",
+          "lesson:koi",
+          "lesson:roots",
+          "tree:willow:wrenched>=1",
+          "tree:willow:prunes>=1"
+        ],
+        "at": "dusk",
+        "sky": "storm",
+        "sky_len": 0.5,
+        "beat": "twins"
+      },
+      {
+        "id": "crate_morning",
+        "when": [
+          "lesson:twins",
+          "lesson:marrow"
+        ],
+        "at": "dawn"
+      },
+      {
+        "id": "crate_now",
+        "mark": "crate_opened",
+        "when": [
+          "answer:crate_open"
+        ],
+        "at": "now"
+      },
+      {
+        "id": "crate_evening",
+        "mark": "crate_opened",
+        "when": [
+          "lesson:crate"
+        ],
+        "at": "dusk"
+      },
+      {
+        "id": "page_bells",
+        "when": [
+          "lesson:page_governor",
+          "storm:charged>=1"
+        ],
+        "at": "now"
+      },
+      {
+        "id": "page_swallows",
+        "when": [
+          "read:bells>=1",
+          "storm:charged>=2"
+        ],
+        "at": "now"
+      },
+      {
+        "id": "page_aldous_say",
+        "when": [
+          "lesson:page_swallows",
+          "storm:charged>=3"
+        ],
+        "at": "now"
+      }
+    ],
+    "storms": {
+      "stat": "storm:charged",
+      "most": 3,
+      "gap": 4,
+      "when": [
+        "lesson:page_governor"
+      ]
+    }
   },
   "stall": {
     "_note": "Player Progression: every word of the twins' stall on the Hillside page (scripts/tinkers_panel.gd). The wares' own names and texts are in balance_act2.json 'stall'.",
@@ -679,5 +1242,71 @@
     "note_burst": "A burst runs through every branch for %d seconds.",
     "note_fruit": "The next %d Fruit you catch are Storm-charged.",
     "note_fruit_one": "The next Fruit you catch is Storm-charged."
-  }
+  },
+  "people": {
+    "bell": "Bell",
+    "bram": "Bram"
+  },
+  "twins": {
+    "_note": "Story Progression: words the twins' staging needs (3D Animations' TwinsStage). The crate's stencil.",
+    "crate_label": "O. VANE"
+  },
+  "story_check": [
+    {
+      "title": "The first Heartseed is ripe",
+      "talk": "heartseed_ripe",
+      "heartseed": true
+    },
+    {
+      "title": "The Copper Willow is planted, and the page in the husk",
+      "plant": "willow",
+      "page": "luck",
+      "talk": "page_luck"
+    },
+    {
+      "title": "Thunder, and a handcart on the path",
+      "mark": "0.1.2.01",
+      "talk": "cart_on_path"
+    },
+    {
+      "title": "The twins arrive",
+      "talk": "twins"
+    },
+    {
+      "title": "Turning Point 2: the crate",
+      "mark": "crate_morning",
+      "talk": "crate"
+    },
+    {
+      "title": "What was in the crate",
+      "mark": "crate_opened",
+      "page": "governor",
+      "talk": "page_governor"
+    },
+    {
+      "title": "The proud years: \"The bells\"",
+      "mark": "page_bells",
+      "page": "bells"
+    },
+    {
+      "title": "\"The swallows\", and what Bink remembers",
+      "mark": "page_swallows",
+      "page": "swallows",
+      "talk": "page_swallows"
+    },
+    {
+      "title": "\"What Aldous would say\"",
+      "mark": "page_aldous_say",
+      "page": "aldous_say"
+    },
+    {
+      "title": "The ice on the river",
+      "mark": "0.1.2.02",
+      "talk": "river_ice"
+    },
+    {
+      "title": "The end of this update's story",
+      "end": true
+    }
+  ]
 }

@@ -379,8 +379,9 @@ func _on_chosen(what: String, slot: int) -> void:
 				menu.show_backups(slot)
 		"story":
 			# Dev code 2026storyonly: its own save, never one of the real slots.
-			if not Game.open_slot(Game.STORY_SLOT):
-				Game.new_orchard(Game.STORY_SLOT)
+			# Every use is a new run from the start: what the last one left is removed first.
+			Game.clear_story_check()
+			Game.new_orchard(Game.STORY_SLOT)
 			_enter()
 		"resume":
 			_resume()
@@ -389,7 +390,10 @@ func _on_chosen(what: String, slot: int) -> void:
 		"benchmark":
 			_benchmark(true)
 		"leave":
-			Game.save()
+			if Game.slot == Game.STORY_SLOT:
+				Game.clear_story_check()
+			else:
+				Game.save()
 			_to_menu()
 		"quit":
 			Game.quit()
