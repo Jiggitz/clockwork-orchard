@@ -81,7 +81,7 @@ func _process(_dt: float) -> void:
 		sim.s.lessons_mode = "skip"
 	var i := int(sim.s.story_beat)
 	_label.text = "Beat %d of %d: %s" % [mini(i + 1, beats.size()), beats.size(), beats[mini(i, beats.size() - 1)].title]
-	_next.disabled = i >= beats.size() - 1 or hud.lesson.visible or hud.veil.visible or not sim.s.ledger.signed
+	_next.disabled = i >= beats.size() or hud.lesson.visible or hud.veil.visible or not sim.s.ledger.signed
 
 
 func next_beat() -> void:

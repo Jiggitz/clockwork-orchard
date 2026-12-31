@@ -209,6 +209,8 @@ func _initialize() -> void:
 	c.s.lessons.append("page_governor")
 	var gread: Array = gq.hints.filter(c.story.found).map(func(h: Dictionary) -> String: return String(c.story.read(h).text))
 	check("the Story tab files what was said on the road taken, and not the other", gread.has("That's not a clock, is it. Are we telling the others?") and not gread.has("That's not a clock. Clocks tell the time. That thing's built to hold it.") and gread.size() == 4)
+	var wq: Dictionary = sb.questions().filter(func(x: Dictionary) -> bool: return x.id == "winding")[0]
+	check("a hint for a road not taken never stays missing: one place is filled by whichever was", gq.hints.size() == 4 and wq.hints.size() == 5 and not c.story.found(wq.hints[-1]))
 
 	# 2.5: one page for each storm that brings a Storm-charged harvest.
 	var job: Dictionary = sim.trees.st("willow").job
@@ -232,6 +234,7 @@ func _initialize() -> void:
 	sim.s.lessons.append("page_swallows")
 	sim.answer("page_swallows", swal.replies[0], swal)
 	sim.tick(0.1)
+	check("her answer is filed in the one place kept for it", sb.found(wq.hints[-1]) and String(sb.read(wq.hints[-1]).text).begins_with("...Yes. That's it.") and sb.found_in(wq) == 5)
 	check("the third page follows her talk", "aldous_say" in sim.s.pages and sim.tale.flag("winding_twice") and int(sim.s.warm) == 1 and int(sim.s.warm_asked) == 2)
 	var unread2: Array = []
 	var found2 := 0

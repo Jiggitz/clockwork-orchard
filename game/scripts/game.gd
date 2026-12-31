@@ -515,6 +515,9 @@ func acts_open() -> int:
 func _follow_act(entered := true) -> void:
 	if not playing or sim == null or sim.act() <= int(opts.read("audio", "act_reached")):
 		return
+	if slot == STORY_SLOT:
+		music()   # the story check plays the act's track and opens nothing for the real orchards
+		return
 	opts.change("audio", "act_reached", sim.act())
 	if entered:
 		opts.change("audio", "music_track", "story")

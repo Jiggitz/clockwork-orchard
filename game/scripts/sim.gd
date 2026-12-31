@@ -1350,7 +1350,8 @@ func stat_of(k: String) -> float:
 			return n
 	if k.contains(":"):
 		var p := k.split(":")
-		return float(s[p[0]].get(p[1], 0.0))
+		# A stat nothing keeps yet (a later update's) reads as nothing, not as an error.
+		return float(s[p[0]].get(p[1], 0.0)) if s.get(p[0]) is Dictionary else 0.0
 	match k:
 		"always": return 1.0
 		"fittings": return s.fittings.size()

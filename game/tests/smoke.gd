@@ -1195,7 +1195,9 @@ func check_data() -> void:
 			wants.append(r.get("if", ""))
 		for n: Dictionary in lines:
 			wants.append(n.get("if", ""))
-			if not ResourceLoader.exists("res://art/portraits/%s/%s.png" % [n.get("who", l.who), n.get("mood", "none")]):
+			var pic := "%s/%s.png" % [n.get("who", l.who), n.get("mood", "none")]
+			# People who come after Act I are drawn in the folder the demo leaves out.
+			if not ResourceLoader.exists("res://art/portraits/" + pic) and not (Game.full() and ResourceLoader.exists("res://art/later/portraits/" + pic)):
 				missing.append(n.text)
 	for id: String in Game.text.pages:
 		if not ResourceLoader.exists("res://art/portraits/ottilie/%s.png" % Game.text.pages[id].get("mood", "none")):
@@ -1205,7 +1207,7 @@ func check_data() -> void:
 	for f: String in flags:
 		unique[f] = 1
 	check("every reply has its own flag", unique.size() == flags.size())
-	check("every remembered answer exists", wants.all(func(w: String) -> bool: return w == "" or w in flags or (w.begins_with("page:") and Game.text.pages.has(w.trim_prefix("page:")))))
+	check("every remembered answer exists", wants.all(func(w: String) -> bool: return w == "" or w in flags or ((w.begins_with("flag:") or w.begins_with("not:")) and w.get_slice(":", 1) in flags) or (w.begins_with("page:") and Game.text.pages.has(w.trim_prefix("page:")))))
 
 
 ## Moods, replies and Roots, each path on its own fresh Sim.
@@ -2135,8 +2137,17 @@ func check_dev() -> void:
 	line.text_submitted.emit(line.text)
 	await wait(0.2)
 	check("2026storyonly turns on, and the menu offers the story check", "2026storyonly" in Game.dev_codes and in_menu("Story check (dev)") != null)
+	# What an earlier use left behind is gone before the next one begins (Rob, 0.1.2.02).
+	var sc_dir: String = Game._abs(Game.slot_dir(Game.STORY_SLOT))
+	DirAccess.make_dir_recursive_absolute(sc_dir + "/turning")
+	for f: String in ["/current.save", "/backup-1.save", "/turning/tp01.json"]:
+		var fa := FileAccess.open(sc_dir + f, FileAccess.WRITE)
+		fa.store_string("left over")
+		fa.close()
+	var real_before: Array = [1, 2, 3].map(func(n: int) -> String: return FileAccess.get_md5(Game._abs(Game.slot_path(n))))
 	await press(in_menu("Story check (dev)"))
 	await wait(0.5)
+	check("every use of the story check is a new run: the last one's save is removed first", not FileAccess.file_exists(sc_dir + "/backup-1.save") and not FileAccess.file_exists(sc_dir + "/turning/tp01.json") and Game.sim.s.lessons.is_empty() and int(Game.sim.s.story_beat) == 0)
 	check("the story check opens in its own save", Game.slot == Game.STORY_SLOT and Game.slot_path(Game.slot).ends_with("story-check/current.save") and main.hud != null)
 	var sc: StoryCheck = main.find_children("*", "StoryCheck", true, false)[0] if not main.find_children("*", "StoryCheck", true, false).is_empty() else null
 	check("with its beat bar", sc != null)
@@ -2154,6 +2165,17 @@ func check_dev() -> void:
 		played.append(hud._talk.get("id", "") if hud.lesson.visible else "")
 		await wait(0.2)
 	var all_played: bool = int(sim.s.story_beat) == sc.beats.size() and "marrow3" in played and "tp1" in played and int(sim.s.thaw) >= 2 and (not sim.hands.visitor.is_empty() or "frost_print" in sim.s.pages)
+	if Game.full():
+		check("the story check walks Act II as well: the Willow, the twins, the crate and the river %s" % [played.slice(12)], all_played and ["heartseed_ripe", "page_luck", "cart_on_path", "twins", "crate", "page_governor", "page_swallows", "river_ice"].all(func(id: String) -> bool: return id in played) and sim.trees.planted("willow") and ["luck", "governor", "bells", "swallows", "aldous_say"].all(func(id: String) -> bool: return id in sim.s.pages))
+		check("its last beat is the update's closing message", hud.veil.visible and find_text(hud.modal, "The story continues in the next update."))
+		check("the Next button is not shut before the last beat", sc.beats[-1].get("end", false))
+		hud.close_modal()
+		hud.show_demo_end()
+	Game.save()
+	var kept: bool = FileAccess.file_exists(sc_dir + "/current.save")
+	Game.clear_story_check()
+	check("the story check opens no music for the real orchards", int(Game.opts.read("audio", "act_reached")) == 1)
+	check("leaving the story check removes its save and nothing else", kept and not DirAccess.dir_exists_absolute(sc_dir) and real_before == [1, 2, 3].map(func(n: int) -> String: return FileAccess.get_md5(Game._abs(Game.slot_path(n)))) and DirAccess.dir_exists_absolute(Game._abs(Game.home + "saves")))
 	check("the last beat is the end-of-demo message, with this build's name", hud.veil.visible and find_text(hud.modal, "Congratulations!") and find_text(hud.modal, "You have reached the end of %s." % Game.BUILD.replace(" ", "\u00a0")) and find_text(hud.modal, "Thank you!"))
 	await wait(0.5)
 	await shot("0-demo-end")
@@ -3679,21 +3701,75 @@ func check_act2_story(sim: Sim, hud: Hud) -> void:
 	await wait(0.3)
 	check("the Story tab shows Bink's new question", find_text(hud.panel_body, "Was it only luck that kept the frost off the hill that autumn?"))
 	hud.toggle_panel("almanac")
-	for id: String in ["page_luck", "pond", "cart_on_path"]:
-		if not id in sim.s.lessons:
-			sim.s.lessons.append(id)
-	sim.s.season_t = sim.dusk_at() + 1.0
-	sim.tick(0.1)
-	check("the ending waits for the rest of the update: sap lines, koi, root frost, Wrench and a Willow Prune", not sim.story.end_told() and sim.s.story.ends.is_empty())
-	for id: String in ["saplines", "koi", "roots"]:
+	for id: String in ["page_luck", "pond", "saplines", "koi", "roots"]:
 		if not id in sim.s.lessons:
 			sim.s.lessons.append(id)
 	sim.trees.st("willow").prunes = 1
 	sim.trees.st("willow").job.wrenched = 1
+	sim.s.season_t = sim.dusk_at() + 1.0
 	sim.tick(0.1)
+	check("thunder at dusk: the handcart's moment is kept and the first storm breaks", "0.1.2.01" in sim.s.story.ends and String(sim.skies.k.sky) == "storm" and not sim.story.end_told())
+	# The tinkers speak with their own names and faces.
+	var twins := hud.lesson_by("twins")
+	check("the Hud knows the twins' talk, and their names", not twins.is_empty() and hud.txt.people.get("bell", "") == "Bell" and hud.txt.people.get("bram", "") == "Bram")
+	check("Bell and Bram have faces of their own, in every mood they speak in", hud.face("bell", "eager") != null and hud.face("bell", "eager") != hud.face("bell") and hud.face("bram", "exhausted") != null and hud.face("bram", "exhausted") != hud.face("bram") and hud.face("bell") != hud.face("bink"))
+	hud._seen["cart_on_path"] = true
+	hud._seen["twins"] = true
+	sim.s.lessons.append("cart_on_path")
+	hud.start_talk(twins)
+	await wait(0.2)
+	check("Bell speaks first", hud.lesson.visible and hud.lesson_name.text == "Bell" and hud._speaker == "bell")
+	hud._next_line()
+	hud._next_line()
+	await wait(0.1)
+	check("then Bram", hud.lesson_name.text == "Bram")
+	for i in 12:
+		hud._next_line()
+	await wait(0.1)
+	check("three replies are offered", hud.reply_box.visible and hud.reply_box.get_child_count() == 3)
+	hud._reply(twins.replies[1])
+	await wait(0.1)
+	check("Bink answers for the numbers, and the talk goes on after the reply", hud.lesson_name.text == "Bink" and hud.lesson.visible)
+	for i in 16:
+		hud._next_line()
+	await wait(0.1)
+	check("and ends, heard, with the reply kept", hud._talk.get("id", "") != "twins" or not hud.lesson.visible)
+	check("the twins' talk is heard and the reply kept", "twins" in sim.s.lessons and sim.tale.flag("twins_bink"))
+	# The crate, the next morning.
+	if not "marrow" in sim.s.lessons:
+		sim.s.lessons.append("marrow")
+	sim.s.lantern = 0.0
+	sim.tick(0.1)
+	sim.s.season_t = 5.0
+	sim.tick(0.1)
+	var crate := hud.lesson_by("crate")
+	check("the next morning Marrow is at the handcart", "crate_morning" in sim.s.story.ends and sim.stat_of(String(crate.stat)) >= 1.0)
+	hud._seen["crate"] = true
+	hud.start_talk(crate)
+	for i in 12:
+		hud._next_line()
+	await wait(0.1)
+	hud._reply(crate.replies[1])
+	for i in 8:
+		hud._next_line()
+	await wait(0.1)
+	sim.tick(0.1)
+	check("Turning Point 2 is answered and kept, and the crate is opened then and there", sim.tale.tp_done(2) and sim.tale.flag("crate_open") and "crate_opened" in sim.s.story.ends and "governor" in sim.s.pages)
+	await wait(0.5)
+	hud.close_modal()
+	AlmanacPanel.open(hud, "story")
+	await wait(0.3)
+	check("the Story tab asks about the drawing", find_text(hud.panel_body, "What is the Governor assembly for?"))
+	hud.toggle_panel("almanac")
+	# The ending.
+	for id: String in ["page_governor", "page_swallows", "river_ice"]:
+		hud._seen[id] = true
+		if not id in sim.s.lessons:
+			sim.s.lessons.append(id)
+	sim.s.story.ends.append("0.1.2.02")
 	check("the ending is due", sim.story.end_told())
 	hud.lesson.visible = false
-	check("the closing message is shown once", hud.show_later_end() and find_text(hud.veil, "The story continues in the next update.") and not hud.show_later_end())
+	check("the closing message is shown once", hud.show_later_end() and find_text(hud.veil, "The ice on the river is groaning.") and find_text(hud.veil, "The story continues in the next update.") and not hud.show_later_end())
 	hud.close_modal()
 
 

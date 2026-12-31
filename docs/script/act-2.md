@@ -56,7 +56,7 @@ BELL (sad): The things we left behind didn't. Our kettle is still pouring.
 BRAM (happy): We'll set up a stall at the foot of the path. We sell blueprints, parts and the odd miracle, at fair prices.
 BELL (annoyed): His prices. Mine would be fairer.
 
-*The Tinker Stall opens. On the handcart, under a tarpaulin, is a crate stencilled O. VANE.*
+*The Tinker Stall opens. On the handcart, under a tarpaulin, is a crate stenciled O. VANE.*
 
 ## 2.3 The crate (Turning Point 2)
 

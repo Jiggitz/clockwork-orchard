@@ -774,7 +774,7 @@
     ],
     "title": "To be continued",
     "text": [
-      "The ice is breaking on the river.",
+      "The ice on the river is groaning.",
       "The story continues in the next update.",
       "Until then, the orchard is yours. Keep it growing."
     ],
@@ -795,7 +795,7 @@
       },
       {
         "when": "lesson:twins",
-        "text": "Two tinkers came up the path in the first storm, pulling a handcart. They are Bell and her brother Bram. They walked out over the hills when the gray came, and now they keep a stall at the foot of the path."
+        "text": "Two tinkers came up the path in the first storm, pulling a handcart. They are Bell and her brother Bram. They walked out over the hills when the gray came, and now they keep the Tinker Stall at the foot of the path."
       },
       {
         "when": "lesson:crate",
@@ -815,7 +815,7 @@
       },
       {
         "when": "page:governor",
-        "text": "Inside the crate was a machine drawing in Ottilie's hand, a wheel inside a wheel inside a wheel. Its title is torn off after \"for the R\"."
+        "text": "Inside the crate was a machine drawing in Ottilie's hand: a wheel inside a wheel inside a wheel. Its title is torn off after \"for the R\"."
       },
       {
         "when": "lesson:page_swallows",
@@ -911,7 +911,7 @@
       },
       {
         "id": "governor",
-        "ask": "What was the Governor assembly built for?",
+        "ask": "What is the Governor assembly for?",
         "hints": [
           {
             "ref": "page:governor:0",
@@ -931,16 +931,14 @@
               "lesson:page_governor",
               "not:answer:crate_alone"
             ],
-            "hint": "Let Bell see the drawing.",
-            "where": "at the handcart"
-          },
-          {
-            "ref": "lesson:page_governor:3",
-            "when": [
-              "lesson:page_governor",
-              "answer:crate_alone"
-            ],
-            "hint": "Look at the drawing with only Bink beside you."
+            "hint": "Look at the drawing from the crate.",
+            "or": {
+              "ref": "lesson:page_governor:3",
+              "when": [
+                "lesson:page_governor",
+                "answer:crate_alone"
+              ]
+            }
           }
         ]
       },
@@ -965,12 +963,14 @@
             "hint": "Bring in a Storm-charged harvest from a third storm."
           },
           {
-            "ref": "reply:page_swallows:1",
-            "hint": "Tell Bink that nobody told Ottilie to stop."
-          },
-          {
-            "ref": "reply:page_swallows:2",
-            "hint": "Tell Bink that you don't stop what works."
+            "ref": "reply:page_swallows:0",
+            "hint": "Answer Bink when she asks why Ottilie kept winding.",
+            "or": {
+              "ref": "reply:page_swallows:1",
+              "or": {
+                "ref": "reply:page_swallows:2"
+              }
+            }
           }
         ]
       }

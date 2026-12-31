@@ -184,6 +184,8 @@ static func _line(lines: Array, k: int, who := "bink") -> Dictionary:
 
 ## What a hint says: {"who", "where", "text", "kind"}. Empty when its ref points at nothing.
 func read(h: Dictionary) -> Dictionary:
+	if h.has("or") and not _found_own(h) and found(h["or"]):
+		return read(h["or"])
 	var p := String(h.ref).split(":")
 	var n := int(p[2]) if p.size() > 2 else 0
 	var tv: Dictionary = words().valley
@@ -244,7 +246,13 @@ func read(h: Dictionary) -> Dictionary:
 
 # --- Questions ----------------------------------------------------------------------------
 
+## A hint may carry "or": another hint that fills the same place, where the story forks and
+## only one road can be taken (what was said over the crate, the answer given to Bink).
 func found(h: Dictionary) -> bool:
+	return _found_own(h) or (h.has("or") and found(h["or"]))
+
+
+func _found_own(h: Dictionary) -> bool:
 	return met(h.when) if h.has("when") else met(String(h.ref))
 
 
