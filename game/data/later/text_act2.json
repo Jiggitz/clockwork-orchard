@@ -878,6 +878,15 @@
     ],
     "pace_wrench_used": [
       "You haven't tried the Pipe Wrench yet, {name}. It's with your Pocket Tools. Give the joints on the sap lines a turn and see what happens."
+    ],
+    "pace_stall_bought": [
+      "The twins came a long way with that cart, {name}. Open the Hillside and buy something from their stall."
+    ],
+    "pace_coil_built": [
+      "Bell's Spark Coil isn't built yet. Buy her blueprint at the Tinker Stall, then build it at the Workbench."
+    ],
+    "pace_coil_thrown": [
+      "The Spark Coil's switch has never been thrown. Click the coil on the tree, wait for the gauge to fill, and throw the switch."
     ]
   },
   "second_shelf": "The second shelf has opened. Its traits cost more Grafts and give more back.",
@@ -1151,7 +1160,8 @@
           "lesson:twins",
           "lesson:marrow"
         ],
-        "at": "dawn"
+        "at": "dawn",
+        "beat": "crate"
       },
       {
         "id": "crate_now",
@@ -1175,7 +1185,8 @@
           "lesson:page_governor",
           "storm:charged>=1"
         ],
-        "at": "now"
+        "at": "now",
+        "beat": "proud1"
       },
       {
         "id": "page_swallows",
@@ -1183,7 +1194,8 @@
           "read:bells>=1",
           "storm:charged>=2"
         ],
-        "at": "now"
+        "at": "now",
+        "beat": "proud2"
       },
       {
         "id": "page_aldous_say",
@@ -1191,13 +1203,14 @@
           "lesson:page_swallows",
           "storm:charged>=3"
         ],
-        "at": "now"
+        "at": "now",
+        "beat": "proud3"
       }
     ],
     "storms": {
       "stat": "storm:charged",
       "most": 3,
-      "gap": 4,
+      "gap": 2,
       "when": [
         "lesson:page_governor"
       ]

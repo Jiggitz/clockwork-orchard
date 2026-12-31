@@ -1,7 +1,7 @@
 {
   "_note": "Act II numbers, laid over balance.json by the full game only (scripts/data.gd). The demo's export leaves this folder out. Contract: docs/act2-interfaces.md. The Willow's costs, bases, growth and Prune are Game Pacing's, sized against hours 6 to 8 (about 100,000 to 150,000 Gears and 3,000 Oil a second at hour 6): a first Prune (a branch at Ring 12: the Bole alone is about 149 million Gears, and with the Withes at Ring 8 about 308 million, some 40 minutes of the orchard's Gears) fits before scene 2.2.",
   "pace": {
-    "_note": "Player Progression: the Willow's own turns in the line of unlocks (StoryPace). Game Pacing's frost from the roots ('roots') takes its turn after 'saplines', and comes with its Lesson. Scene 2.2 (the twins arrive in the first storm) waits for the Willow. A 'must' point holds it back for good; each 'should' point missing adds pace.slow (4 minutes), up to pace.slow_most (20). Story Progression asks sim.pace.ready(\"twins\") when the storm is due. The beat is over at Turning Point 2 ('done'); when scene 2.2 is built (0.1.2.02) it should name the scene's talks instead. While a point is missing Bink says its line (text_act2.json bink_hints pace_<point>). The beat that opens Act II (balance.json pace.beats, merged by id) is restated here whole (an item with the same id replaces the first) with Bink's first talk of the act, which it holds until its 'must' points are met. Act II itself is entered when Act I's last beat is over and the act2 beat's 'enters' points are met (StoryPace.entered); planting the Willow no longer opens it.",
+    "_note": "Player Progression: the Willow's own turns in the line of unlocks (StoryPace). Game Pacing's frost from the roots ('roots') takes its turn after 'saplines', and comes with its Lesson. Scene 2.2 (the twins arrive in the first storm) waits for the Willow. A 'must' point holds it back for good; each 'should' point missing adds pace.slow (4 minutes), up to pace.slow_most (20). Story Progression asks sim.pace.ready(\"twins\") when the storm is due. The beat is over at Turning Point 2 ('done'); when scene 2.2 is built (0.1.2.02) it should name the scene's talks instead. While a point is missing Bink says its line (text_act2.json bink_hints pace_<point>). The beat that opens Act II (balance.json pace.beats, merged by id) is restated here whole (an item with the same id replaces the first) with Bink's first talk of the act, which it holds until its 'must' points are met. Act II itself is entered when Act I's last beat is over and the act2 beat's 'enters' points are met (StoryPace.entered); planting the Willow no longer opens it. Game Pacing (0.1.2.02): the beats 'crate', 'proud1', 'proud2' and 'proud3' space the Tinkers' story. Each is asked by a story moment (text_act2.json story.moments, 'beat') and waits 'least' seconds of play past the moment it came due, plus pace.slow for each 'should' still missing, so the crate comes 20 to 32 minutes after the twins and Ottilie's three pages come at least 10 minutes apart (the first needs a Storm-charged harvest, so it follows the Fruit season, which is what really sets the length) however fast the Storm-charged harvests are.",
     "unlocks": [
       {
         "id": "willow",
@@ -98,6 +98,36 @@
         "id": "twins_done",
         "act": 2,
         "stat": "tp:2"
+      },
+      {
+        "id": "stall_bought",
+        "act": 2,
+        "stat": "stall:spent"
+      },
+      {
+        "id": "coil_built",
+        "act": 2,
+        "stat": "coil:built"
+      },
+      {
+        "id": "coil_thrown",
+        "act": 2,
+        "stat": "coil:throws"
+      },
+      {
+        "id": "bells_found",
+        "act": 2,
+        "stat": "page_found:bells"
+      },
+      {
+        "id": "swallows_found",
+        "act": 2,
+        "stat": "page_found:swallows"
+      },
+      {
+        "id": "aldous_say_found",
+        "act": 2,
+        "stat": "page_found:aldous_say"
       }
     ],
     "beats": [
@@ -144,6 +174,38 @@
           "visitor_talk",
           "brass_bees"
         ]
+      },
+      {
+        "id": "crate",
+        "act": 2,
+        "talks": [
+          "crate"
+        ],
+        "least": 1200,
+        "must": [],
+        "should": [
+          "stall_bought",
+          "coil_built",
+          "coil_thrown"
+        ]
+      },
+      {
+        "id": "proud1",
+        "act": 2,
+        "done": "bells_found",
+        "least": 300
+      },
+      {
+        "id": "proud2",
+        "act": 2,
+        "done": "swallows_found",
+        "least": 600
+      },
+      {
+        "id": "proud3",
+        "act": 2,
+        "done": "aldous_say_found",
+        "least": 600
       }
     ]
   },
@@ -414,21 +476,21 @@
     }
   ],
   "stall": {
-    "_note": "Player Progression: the twins' stall (scripts/tinker_stall.gd), a Pennies sink. It opens once the talk 'after_talk' is heard and its turn ('stall' in pace.unlocks) has come. A ware is a blueprint (sold once) or an item with a 'stock' for each Year. Prices are first guesses for Game Pacing to size.",
+    "_note": "Player Progression: the twins' stall (scripts/tinker_stall.gd), a Pennies sink. It opens once the talk 'after_talk' is heard and its turn ('stall' in pace.unlocks) has come. A ware is a blueprint (sold once) or an item with a 'stock' for each Year. Prices are first guesses for Game Pacing to size. Priced by Game Pacing against a purse of 600 to 900 Pennies an hour at hours 8 to 11: Bell's blueprint is 300 so that a thin purse (a keeper who has just paid for a Standing Order) still reaches the Spark Coil within one Prune, since the story's ending needs it; the lasting sink is the parts, 940 a Year.",
     "after_talk": "twins",
     "wares": [
       {
         "id": "coil_blueprint",
         "name": "Bell's blueprint: the Spark Coil",
         "text": "A new branch for the Brass Apple. It gathers charge, and gathers it fastest in a Storm.",
-        "price": 150,
+        "price": 300,
         "blueprint": "coil"
       },
       {
         "id": "stall_spring",
         "name": "Spare Spring",
         "text": "Bram winds them himself.",
-        "price": 45,
+        "price": 120,
         "item": "spare_spring",
         "stock": 2
       },
@@ -436,7 +498,7 @@
         "id": "stall_flask",
         "name": "Oil Flask",
         "text": "Bell swears by it.",
-        "price": 60,
+        "price": 150,
         "item": "oil_flask",
         "stock": 2
       },
@@ -444,14 +506,14 @@
         "id": "stall_hour",
         "name": "Borrowed Hour",
         "text": "The odd miracle. One a Year, and no questions.",
-        "price": 120,
+        "price": 400,
         "item": "borrowed_hour",
         "stock": 1
       }
     ]
   },
   "coil": {
-    "_note": "Player Progression: the Spark Coil (scripts/spark_coil.gd, docs/spark-coil.md). First guesses, for Game Pacing to size. 'build' is paid once at the Workbench; 'cost' is the second Ring's, times 'growth' for each Ring after. 'charge_seconds' fills the gauge in clear weather ('ring_charge' quicker for each Ring), drawing 'draw' of the Trunk's Gears a second; a Storm fills it 'storm_mul' times as fast and draws nothing; a strike caught on the rod adds 'strike'. Full, it holds 'peak_seconds' and then arcs away 'arc' of its charge. A throw needs 'least' charge and is scaled by the charge held. burst: every branch 'mul' for 'seconds' (times 'peak_mul' at the peak; 'ring_mul' more of the bonus for each Ring). fruit: 'count' Fruit ripen Storm-charged (one more for every 'ring_every' Rings, 'peak_extra' more at the peak).",
+    "_note": "Player Progression: the Spark Coil (scripts/spark_coil.gd, docs/spark-coil.md). First guesses, for Game Pacing to size. 'build' is paid once at the Workbench; 'cost' is the second Ring's, times 'growth' for each Ring after. 'charge_seconds' fills the gauge in clear weather ('ring_charge' quicker for each Ring), drawing 'draw' of the Trunk's Gears a second; a Storm fills it 'storm_mul' times as fast and draws nothing; a strike caught on the rod adds 'strike'. Full, it holds 'peak_seconds' and then arcs away 'arc' of its charge. A throw needs 'least' charge and is scaled by the charge held. burst: every branch 'mul' for 'seconds' (times 'peak_mul' at the peak; 'ring_mul' more of the bonus for each Ring). fruit: 'count' Fruit ripen Storm-charged (one more for every 'ring_every' Rings, 'peak_extra' more at the peak). Sized by Game Pacing (0.1.2.02): thrown at the peak in clear weather the burst is worth about a fifth more of everything (3x for 68 seconds in every 10 minutes) against a twentieth of the Trunk's Gears while it charges; the peak holds 45 seconds so it can be met without staring at the gauge.",
     "build": {
       "gears": 50000000,
       "water": 400
@@ -465,14 +527,14 @@
     "charge_seconds": 600,
     "ring_charge": 0.03,
     "draw": 0.05,
-    "storm_mul": 5,
+    "storm_mul": 4,
     "strike": 0.15,
-    "peak_seconds": 20,
-    "arc": 0.4,
+    "peak_seconds": 45,
+    "arc": 0.3,
     "least": 0.25,
     "burst": {
-      "mul": 1.5,
-      "seconds": 30,
+      "mul": 3.0,
+      "seconds": 45,
       "peak_mul": 1.5,
       "ring_mul": 0.02
     },
