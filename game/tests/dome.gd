@@ -209,8 +209,6 @@ func _ready() -> void:
 			_season("summer"); _dusk(0.0); _big(150); world.photo = true; world.photo_target = world.tree.fork + Vector3(0, 0.6, 0); world.photo_yaw = 0.47; world.photo_pitch = 0.1; world.photo_dist = 6.0,
 		"coil": func() -> void:
 			_season("summer"); _dusk(0.0); _coil(40, 0.6, false, false, 0.0, 4.2, 0.3, 0.12),
-		"coil-2": func() -> void:
-			_season("summer"); _dusk(0.0); _coil(40, 1.0, true, false, 0.0, 2.6, -0.29, 0.2),
 		"coil-storm": func() -> void:
 			_season("summer"); _dusk(0.8); _coil(40, 0.8, false, true, 0.0, 6.5, -0.1, 0.0),
 		"coil-burst": func() -> void:

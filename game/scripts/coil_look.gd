@@ -272,7 +272,7 @@ func advance(dt: float) -> void:
 		var lit := clampf(live * 3.0 - i, 0.0, 1.0)
 		var shake := 1.0 + (0.25 * sin(_t * 31.0 + i * 2.1) if peak or bursting else 0.06 * sin(_t * 7.0 + i))
 		_valves[i].emission_energy_multiplier = (0.1 + 1.6 * lit) * shake + 2.0 * _flash
-	_ring_mat.set_shader_parameter("glow_power", 0.22 * live * live + (0.2 if peak else 0.0) + 1.2 * _flash + (0.45 if bursting else 0.0))
+	_ring_mat.set_shader_parameter("glow_power", 0.03 * live + (0.03 if peak else 0.0) + 0.6 * _flash + (0.1 if bursting else 0.0))
 	_arc_t -= dt
 	if _arc_t <= 0.0:
 		_arc_t = _rng.randf_range(0.045, 0.085)
@@ -327,7 +327,7 @@ func _draw_arcs(live: float, bursting: bool) -> void:
 		_ribbon(st, path, 0.014 * k, 1.6)
 		any = true
 	# A storm draws a long streamer up out of the ball, toward the glass.
-	if storm and _rng.randf() < 0.55:
+	if storm and _rng.randf() < 0.8:
 		var from := mid + Vector3(0, 0.34, 0) * k
 		var path: Array = [from]
 		_bolt(from, from + Vector3(_rng.randf_range(-0.8, 0.8), _rng.randf_range(1.6, 3.2), _rng.randf_range(-0.8, 0.8)) * k, 0.16, 5, path)
@@ -346,14 +346,11 @@ func _draw_arcs(live: float, bursting: bool) -> void:
 				continue
 			for n in int(round(3 * share)):
 				var sg: ClockTree.Seg = l.segs[_rng.randi() % l.segs.size()]
-				if sg.s < 0.5:
+				if sg.s < 0.5 or sg.depth < 1:
 					continue
 				var to: Vector3 = l.node.position - position + sg.end
 				var path: Array = [mid]
-				# By way of the fork's own boughs: first to the limb's root, then out along it.
-				var root: Vector3 = l.node.position - position + l.segs[0].end
-				_bolt(mid, root, 0.2, 4, path)
-				_bolt(root, to, 0.13, 4, path)
+				_bolt(mid, to, 0.13, 5, path)
 				_ribbon(st, path, 0.022 * k, 1.5)
 				any = true
 	_arcs.mesh = st.commit() if any else null

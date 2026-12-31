@@ -1858,7 +1858,7 @@ func show_ring(id: String) -> void:
 		# The gold ring lies round the coil's crown ring, flat as the ring is.
 		ring.visible = true
 		ring.position = to_local(coil.crown())
-		ring.basis = Basis(Vector3.RIGHT, -PI * 0.5) * Basis.from_scale(Vector3.ONE * coil.crown_radius())
+		ring.basis = Basis.from_scale(Vector3.ONE * coil.crown_radius())
 		return
 	if id == "" or not tree.limbs.has(id) and id != "trunk":
 		ring.visible = false

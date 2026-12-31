@@ -243,6 +243,8 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			await check_rings(sim, world, hud)
 		"valley":
 			await check_valley(sim, world, hud)
+		"bigtree":
+			await check_bigtree(sim, world, hud)
 		"willow":
 			# Two checks share this name: with --from_act2, the Copper Willow's page and Lessons
 			# in the running game; without it, the Willow's look.
@@ -6673,3 +6675,125 @@ func check_willow(sim: Sim, world: World, _hud: Hud) -> void:
 	again.advance(0.016)
 	check("after a load the cart is back on the path with no storm, and the tree stands grown", cart.here and cart._storm < 0.0 and tree.stage == 3 and tree._grow >= 1.0)
 	again.queue_free()
+
+
+# --- The great tree and Bell's coil (--only=bigtree): growth past Ring 50, inside the glass ---
+
+func check_bigtree(sim: Sim, world: World, hud: Hud) -> void:
+	var tree: ClockTree = world.tree
+	var held := hold_lessons()
+	var was: Dictionary = sim.s.rings.duplicate()
+	var grow := func(n: int) -> void:
+		for b: String in ["trunk", "sap_tap", "refinery", "bloom"]:
+			sim.s.rings[b] = n
+		tree.set_rings(sim.s.rings, true)
+		tree.advance(0.016, 0.0)
+	# How far the boughs reach: the highest end, and how near any end comes to the glass.
+	var reach := func() -> Array:
+		var top := 0.0
+		var gap := INF
+		for id: String in ClockTree.LIMBS:
+			var l: ClockTree.Limb = tree.limbs[id]
+			for sg: ClockTree.Seg in l.segs:
+				var p: Vector3 = l.node.position + sg.end
+				top = maxf(top, p.y)
+				var a := asin(clampf((p.y - 1.3) / 14.6, 0.0, 1.0))
+				gap = minf(gap, Glasshouse.R * pow(maxf(cos(a), 0.0), 0.62) - Vector2(p.x, p.z).length())
+		return [top, gap]
+	grow.call(50)
+	var at50: Array = reach.call()
+	check("at Ring 50 the tree is the full tree it was (%.1f high)" % at50[0], is_equal_approx(tree.big, 1.0) and tree.tall() == 0.0 and is_equal_approx(tree.trunk_len(), 2.35))
+	grow.call(100)
+	var at100: Array = reach.call()
+	grow.call(150)
+	var at150: Array = reach.call()
+	check("it goes on growing: taller at Ring 100 (%.1f), taller still at 150 (%.1f)" % [at100[0], at150[0]], at100[0] > at50[0] + 1.5 and at150[0] > at100[0] + 1.5)
+	check("at Ring 150 its crown stands under the rose window (the glass begins at 15.3)", at150[0] > 12.5 and at150[0] < 14.3 and is_equal_approx(tree.tall(), 1.0))
+	check("and no bough comes within a pace of the glass (nearest %.1f)" % at150[1], at150[1] > 1.2)
+	grow.call(400)
+	var at400: Array = reach.call()
+	check("Rings past 150 are counted but the tree grows no bigger", is_equal_approx(at400[0], at150[0]) and int(sim.s.rings.trunk) == 400)
+	grow.call(150)
+	check("the foot of the Trunk leaves Bink her planter", tree.trunk_rad() < 0.6 and tree.trunk_rad() > 0.47)
+	world.hill_view = false
+	world.town_view = false
+	await wait(4.0)
+	check("the keeper's view widens to take the great tree in", world.cam.fov > 54.0 and world.plain_view())
+	var on_screen := true
+	var picked := true
+	for b: String in ["trunk", "sap_tap", "refinery", "bloom"]:
+		var at := world.cam.unproject_position(tree.gear_pos(b))
+		on_screen = on_screen and get_viewport().get_visible_rect().has_point(at) and not world.cam.is_position_behind(tree.gear_pos(b))
+		picked = picked and main._pick(at) != ""
+	check("every part's big gear is still in the picture", on_screen)
+	check("and still under the mouse", picked)
+	var fruit := tree.canopy_point()
+	check("fruit hangs out on the far boughs (%.1f up)" % fruit.y, fruit.y > tree.fork.y)
+	if main.strays_view:
+		var knot: Vector3 = main.strays_view.knot_at(0)
+		check("the Knots keep their places on the taller Trunk", knot.y > ClockTree.BASE.y and knot.y < tree.fork.y and Vector2(knot.x, knot.z).length() < tree.trunk_rad() + 0.05)
+	# Bell's coil: a branch of its own on the fork.
+	var look: CoilLook = world.coil
+	var view: CoilView = main.coil_view
+	view.hold = true
+	look.built = false
+	look.settle()
+	look.advance(0.016)
+	check("before it is built no coil stands on the tree", not look.visible and main._pick(world.cam.unproject_position(world.coil_pos())) != "c:coil")
+	look.built = true
+	look.grown = 0.1
+	look.advance(0.016)
+	check("built, it rises out of the fork rather than appearing", look.visible and look._body.scale.x < 0.1)
+	look.settle()
+	look.advance(0.016)
+	var small := look._body.scale.x
+	look.grown = 1.0
+	look.advance(0.016)
+	check("it grows with its Rings", look._body.scale.x > small * 1.3)
+	check("it stands clear of the Trunk, on the keeper's side", Vector2(look.crown().x, look.crown().z).length() > tree.trunk_rad() + 1.0 and look.crown().y > tree.fork.y and look.crown().dot(ClockTree.FRONT) > 0.0)
+	look.charge = 0.0
+	look.advance(0.2)
+	var dark: float = look._valves[2].emission_energy_multiplier
+	look.charge = 1.0
+	look.peak = true
+	look.advance(0.2)
+	check("its valves light as it charges, and sparks crawl on the crown ring when it is full", look._valves[2].emission_energy_multiplier > dark + 1.0 and look._arcs.mesh != null)
+	look.charge = 0.0
+	look.peak = false
+	look.advance(0.2)
+	check("empty, it is quiet", look._arcs.mesh == null)
+	look.storm = true
+	var streamer := false
+	for i in 12:
+		look.advance(0.2)
+		streamer = streamer or look._arcs.mesh != null
+	check("a storm draws a streamer up out of it", streamer)
+	look.storm = false
+	look.burst = 5.0
+	look.advance(0.2)
+	check("in a burst arcs run out along the boughs", look._arcs.mesh != null and look._arcs.mesh.get_aabb().size.length() > 5.0)
+	look.burst = 0.0
+	look.throw_switch()
+	look.advance(0.1)
+	check("the switch's blade snaps down when it is thrown", look._switch.rotation.x > 0.5)
+	if sim.get("coil") != null and Game.full():
+		view.hold = false
+		sim.s.coil.built = true
+		sim.s.coil.rings = 20
+		sim.s.coil.charge = 0.5
+		view.advance(0.016)
+		await wait(0.3)
+		check("the look follows the orchard's own coil", look.built and absf(look.charge - float(sim.coil.charge())) < 0.02 and look.charge > 0.3 and look.grown > 0.5)
+		var at := world.cam.unproject_position(world.coil_pos())
+		check("the coil is in the picture and under the mouse", get_viewport().get_visible_rect().has_point(at) and main._pick(at) == "c:coil")
+		hud.select("coil")
+		check("the gold ring lies round its crown when its card is open, or stays away while the card is shut", world.ring.visible == (hud.selected == "coil"))
+		hud.select("")
+		sim.s.coil.built = false
+		sim.s.coil.rings = 0
+		sim.s.coil.charge = 0.0
+		view.advance(0.016)
+	for b: String in was:
+		sim.s.rings[b] = was[b]
+	tree.set_rings(sim.s.rings, true)
+	release_lessons(held)
