@@ -1,5 +1,5 @@
 import math, random, sys
-sys.path.insert(0, '/home/claude/chars')
+sys.path.insert(0, '/home/user/chars')
 import chars2
 from chars2 import page, bokeh
 
@@ -151,7 +151,7 @@ def ottilie(expr="warm"):
     s += '</g></g>'
     return s
 
-out = '/home/claude/chars/out2/'
+out = '/home/user/chars/out2/'
 open(out+'ottilie-warm.html','w').write(page(ottilie("warm"), "Ottilie Vane", "Clockmaker · confident"))
 open(out+'ottilie-determined.html','w').write(page(ottilie("determined"), "Ottilie Vane", "Clockmaker · determined"))
 print("ok")
