@@ -151,7 +151,9 @@ func ready(id: String) -> bool:
 		p.due[id] = now()
 	if not missing(b, "must").is_empty():
 		return false
-	return now() >= float(p.due[id]) + wait(b)
+	# "least": seconds of play a beat always waits past the moment it came due, so two
+	# scenes of the story never come back to back however ready the Keeper is.
+	return now() >= float(p.due[id]) + wait(b) + float(b.get("least", 0.0))
 
 
 func talk_ready(talk: String) -> bool:

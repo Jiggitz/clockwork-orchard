@@ -349,3 +349,14 @@ func _unlocks(cfg: Dictionary, talks: Array) -> void:
 	check("a story wait is not used up by hours away", owed > 0.0 and not gone.pace.talk_ready("marrow"))
 	gone.pace.tick(owed + 1.0)
 	check("and runs out in time actually played", gone.pace.talk_ready("marrow"))
+
+	# A beat's "least" is a wait nothing shortens (Act II's crate and Ottilie's pages).
+	var slow = _new()
+	var cr: Dictionary = slow.pace.beat("crate")
+	check("the crate and the three pages each keep a least wait", not cr.is_empty() and float(cr.get("least", 0.0)) >= 600.0 and ["proud1", "proud2", "proud3"].all(func(id: String) -> bool: return float(slow.pace.beat(id).get("least", 0.0)) >= 300.0))
+	slow.pace.ready("crate")
+	var held_for: float = float(cr.get("least", 0.0)) + slow.pace.wait(cr)
+	slow.pace.tick(held_for - 5.0)
+	check("a least wait holds its beat even when nothing is missing", not slow.pace.ready("crate"))
+	slow.pace.tick(10.0)
+	check("and lets it go after that much play", slow.pace.ready("crate"))
