@@ -456,7 +456,7 @@
         },
         {
           "mood": "neutral",
-          "text": "They take Pennies, so the market finally has somewhere to send yours. The parts come back every Year. The blueprint is sold once, and it's the one I'd save for.",
+          "text": "They take Pennies, so yours finally have somewhere to go. The parts come back every Year. The blueprint is sold once, and it's the one I'd save for.",
           "look": "in:hillside:stall_blueprint"
         }
       ]
@@ -490,7 +490,7 @@
         },
         {
           "mood": "determined",
-          "text": "I can build it right onto the tree. It takes Gears and some of the Willow's Water. Press the button when you have enough, and I'll get my wrench.",
+          "text": "I can build it right onto the tree. It takes Gears and some of the Willow's Water. Click \"Build it\" when you have enough, and I'll get my wrench.",
           "look": "in:workbench:coil_build"
         }
       ]
@@ -539,7 +539,7 @@
         },
         {
           "mood": "happy",
-          "text": "And this one saves the charge for the Fruit. The next few you catch come down Storm-charged, with no storm needed. The coil grows Rings too, and a Prune takes it back to its first.",
+          "text": "And this one saves the charge for the Fruit. The next few you catch come down Storm-charged, with no Storm needed. The coil grows Rings too, and a Prune takes it back to its first Ring.",
           "look": "in:workbench:coil_fruit"
         }
       ]
@@ -667,8 +667,8 @@
     "burst_text": "Every branch makes %s× as much for %d seconds.",
     "burst_on": "A burst is running: %s left.",
     "fruit_head": "Storm-charge the Fruit",
-    "fruit_text": "The next %d Fruit you catch are Storm-charged, with no storm needed.",
-    "fruit_one": "The next Fruit you catch is Storm-charged, with no storm needed.",
+    "fruit_text": "The next %d Fruit you catch are Storm-charged, with no Storm needed.",
+    "fruit_one": "The next Fruit you catch is Storm-charged, with no Storm needed.",
     "fruit_on": "Still to come: %d.",
     "note_built": "The Spark Coil is built. It has begun to charge.",
     "note_peak": "The Spark Coil is at its peak. Throw the switch at the Workbench.",
