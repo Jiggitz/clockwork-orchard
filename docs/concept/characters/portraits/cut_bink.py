@@ -93,7 +93,7 @@ def shrink(im, box, size):
 
 if __name__ == "__main__":
     src, root = Path(sys.argv[1]), Path(sys.argv[2])
-    docs = root / "docs/concept/characters/ai"
+    docs = root / "docs/concept/characters/portraits"
     game = root / "game/art/portraits/bink"
     game.mkdir(parents=True, exist_ok=True)
     for k, mood in MOODS.items():
