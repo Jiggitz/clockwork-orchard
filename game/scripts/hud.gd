@@ -680,6 +680,8 @@ func _row(heading: String, text: String, b: Button = null) -> PanelContainer:
 func _panel_workbench() -> void:
 	panel_title.text = "The Workbench"
 	panel_body.add_child(para("Schematics for contraptions and comforts, paid for with what the tree makes. Bink builds one at a time on the Workbench. They stay when you Prune.", 420))
+	# Bell's Spark Coil is built and worked here once its blueprint is owned (Act II).
+	TinkersPanel.coil(self)
 	# What stands on the bench now, and the small job that waits on it.
 	if sim.bench_busy():
 		var on: Dictionary = sim.schematic_by(sim.s.bench.id)
@@ -2535,6 +2537,21 @@ func _on_event(kind: String, d: Dictionary) -> void:
 					toast(txt.willow.note_caught % [Sim.fmt(float(d.water)), int(d.craft)], TEAL)
 				if panel_open == "hillside":
 					_fill_panel()
+		# The twins' stall and the Spark Coil (Act II; their words are with the later acts' text).
+		"stall_bought", "coil_blueprint", "coil_built", "coil_ring", "coil_peak", "coil_arc", "coil_throw", "coil_burst_end":
+			if txt.has("coil"):
+				var cw: Dictionary = txt.coil
+				match kind:
+					"coil_built": toast(cw.note_built, TEAL)
+					"coil_peak": toast(cw.note_peak, TEAL)
+					"coil_arc": toast(cw.note_arc, TEAL)
+					"coil_throw":
+						if String(d.kind) == SparkCoil.BURST:
+							toast(cw.note_burst % maxi(2, roundi(float(d.seconds))), TEAL)
+						else:
+							toast((cw.note_fruit % int(d.count)) if int(d.count) > 1 else cw.note_fruit_one, TEAL)
+				if (panel_open == "workbench" and kind != "stall_bought") or (panel_open == "hillside" and kind == "stall_bought"):
+					_fill_panel.call_deferred()
 		"stray_fruit":
 			toast("The Strays have borne fruit. It is in Bink's Satchel.", STRAY)
 			if panel_open == "satchel":
@@ -2888,7 +2905,7 @@ const MEDAL_LESSON := {"almanac": "almanac", "board": "board", "movement": "jewe
 
 ## The Lesson that introduces a thing on the screen that is not a menu. It stays out of sight
 ## until Bink has told of it, like the menus above (Rob, 0.0.1.17: still not quite in step).
-const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach", "pond": "pond", "saplines": "saplines", "koi": "koi"}
+const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach", "pond": "pond", "saplines": "saplines", "koi": "koi", "stall": "stall", "coil": "coil"}
 
 
 ## Has Bink told of this thing yet (or is she telling of it now)? Always yes with Lessons skipped.

@@ -47,6 +47,15 @@
         "after": [
           "saplines"
         ]
+      },
+      {
+        "id": "stall",
+        "lessons": ["stall"]
+      },
+      {
+        "id": "coil",
+        "lessons": ["coil", "sparks"],
+        "after": ["stall"]
       }
     ],
     "points": [
@@ -361,6 +370,33 @@
       "text": "+50% Warmth and +25% Blossoms."
     }
   ],
+  "stall": {
+    "_note": "Player Progression: the twins' stall (scripts/tinker_stall.gd), a Pennies sink. It opens once the talk 'after_talk' is heard and its turn ('stall' in pace.unlocks) has come. A ware is a blueprint (sold once) or an item with a 'stock' for each Year. Prices are first guesses for Game Pacing to size.",
+    "after_talk": "twins",
+    "wares": [
+      { "id": "coil_blueprint", "name": "Bell's blueprint: the Spark Coil", "text": "A new working part for the Brass Apple. It gathers charge, and gathers it fastest in a Storm.", "price": 150, "blueprint": "coil" },
+      { "id": "stall_spring", "name": "Spare Spring", "text": "Bram winds them himself.", "price": 45, "item": "spare_spring", "stock": 2 },
+      { "id": "stall_flask", "name": "Oil Flask", "text": "Bell swears by it.", "price": 60, "item": "oil_flask", "stock": 2 },
+      { "id": "stall_hour", "name": "Borrowed Hour", "text": "The odd miracle. One a Year, and no questions.", "price": 120, "item": "borrowed_hour", "stock": 1 }
+    ]
+  },
+  "coil": {
+    "_note": "Player Progression: the Spark Coil (scripts/spark_coil.gd, docs/spark-coil.md). First guesses, for Game Pacing to size. 'build' is paid once at the Workbench; 'cost' is the second Ring's, times 'growth' for each Ring after. 'charge_seconds' fills the gauge in clear weather ('ring_charge' quicker for each Ring), drawing 'draw' of the Trunk's Gears a second; a Storm fills it 'storm_mul' times as fast and draws nothing; a strike caught on the rod adds 'strike'. Full, it holds 'peak_seconds' and then arcs away 'arc' of its charge. A throw needs 'least' charge and is scaled by the charge held. burst: every branch 'mul' for 'seconds' (times 'peak_mul' at the peak; 'ring_mul' more of the bonus for each Ring). fruit: 'count' Fruit ripen Storm-charged (one more for every 'ring_every' Rings, 'peak_extra' more at the peak).",
+    "build": { "gears": 50000000, "water": 400 },
+    "cost": { "gears": 30000000, "water": 300 },
+    "growth": 1.3,
+    "start": 1,
+    "charge_seconds": 600,
+    "ring_charge": 0.03,
+    "draw": 0.05,
+    "storm_mul": 5,
+    "strike": 0.15,
+    "peak_seconds": 20,
+    "arc": 0.4,
+    "least": 0.25,
+    "burst": { "mul": 1.5, "seconds": 30, "peak_mul": 1.5, "ring_mul": 0.02 },
+    "fruit": { "count": 3, "ring_every": 10, "peak_extra": 1 }
+  },
   "hands": {
     "root_frost": {
       "_note": "Act II: once a winter frost climbs from the roots, 'at' seconds into a plain winter, taking 'rise_seconds' to reach the top and laying 'frost' on each branch it reaches. Answered with Water worth 'water_ticks' seconds of what the 'water_from' tree branch makes, or Oil worth 'oil_ticks' seconds of the Refinery. 'need' names a stat that must be 1 first.",
