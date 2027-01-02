@@ -36,7 +36,7 @@ func _running() -> bool:
 
 
 func _on_event(kind: String, d: Dictionary) -> void:
-	if hold or kind != "setpiece" or String(d.get("id", "")) != ID:
+	if hold or not Game.full() or kind != "setpiece" or String(d.get("id", "")) != ID:
 		return
 	match String(d.get("state", "")):
 		"begin":
@@ -61,6 +61,8 @@ func advance(dt: float) -> void:
 			look.crowd = 1
 	else:
 		look.frost = 0.0
+		if look.crowd == 1:
+			look.disperse()     # the night is over (or was left): nobody is kept standing
 	if _first:
 		_first = false
 		if on:
