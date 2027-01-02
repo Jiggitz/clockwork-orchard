@@ -365,6 +365,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 ##   "at": "dusk" (the usual)   the next evening
 ##         "dawn"               the morning after: an evening must pass first
 ##         "now"                at once
+##         "winter_dusk"        the next evening that falls in winter
 ## "sky" starts that sky with it (the storm the tinkers arrive in), for "sky_len" of a season.
 ## A later moment with a mark that is already kept is passed over, so one mark can be
 ## reached by two roads. Nothing is kept while the Keeper is away.
@@ -388,6 +389,9 @@ func tick() -> void:
 			"dusk":
 				if not sim.evening():
 					continue
+			"winter_dusk":
+				if not sim.evening() or sim.season() != "winter":
+					continue
 			"dawn":
 				if sim.evening():
 					st.nights[id] = 1
@@ -396,6 +400,9 @@ func tick() -> void:
 					continue
 		st.nights.erase(id)
 		keep(mark)
+		# "begin": the moment sets a set piece going (the Long Night).
+		if m.has("begin") and sim.get("setpiece") != null:
+			sim.setpiece.begin(String(m.begin))
 		if m.has("sky"):
 			sim.skies.start_sky(String(m.sky), sim.season_len() * float(m.get("sky_len", 0.5)))
 
