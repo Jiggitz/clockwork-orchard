@@ -980,6 +980,9 @@
     "pace_coil_built": [
       "Bell's Spark Coil isn't built yet. Buy her blueprint at the Tinker Stall, then build it at the Workbench."
     ],
+    "pace_river_ice_heard": [
+      "The Thaw has Warmth enough for a third Ring, {name}, but the river has to wake first. Keep bringing in Storm-charged harvests until all of Ottilie's pages have turned up."
+    ],
     "pace_coil_thrown": [
       "The Spark Coil's switch has never been thrown. Click the coil on the tree, wait for the gauge to fill, and throw the switch."
     ]

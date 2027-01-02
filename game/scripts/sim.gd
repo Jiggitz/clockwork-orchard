@@ -1448,7 +1448,9 @@ func thaw_radius() -> float:
 	for i in t.rings.size():
 		# A Ring held back by its time floor holds the color back with it.
 		if s.warmth < thaw_ask(i) or i >= int(s.thaw):
-			return lerpf(lo_r, float(t.ring_radius[i]), clampf((s.warmth - lo_w) / (thaw_ask(i) - lo_w), 0.0, 1.0))
+			# (A Ring the story holds back stops short of its line until it opens.)
+			var most := 1.0 if String(t.get("beats", []).get(i) if i < t.get("beats", []).size() else "") == "" else float(t.get("held_at", 0.85))
+			return lerpf(lo_r, float(t.ring_radius[i]), clampf((s.warmth - lo_w) / (thaw_ask(i) - lo_w), 0.0, most))
 		lo_w = thaw_ask(i)
 		lo_r = float(t.ring_radius[i])
 	return lo_r
@@ -1458,7 +1460,7 @@ func thaw_radius() -> float:
 ## orchard that reached Ring 1 quickly is asked for more, up to thaw.fast_most times as much.
 func thaw_ask(i: int) -> float:
 	var ask := float(bal.thaw.rings[i])
-	return ask * float(s.thaw_scale) if i >= 1 else ask
+	return ask * float(s.thaw_scale) if i >= 1 and i < int(bal.thaw.get("plain_from", 99)) else ask
 
 
 ## A Tempo may hold a Thaw Ring back until the orchard has been kept a while (Sunday Garden),
@@ -1468,8 +1470,15 @@ func thaw_floor(i: int) -> float:
 	return float(f[i]) if i < f.size() else 0.0
 
 
+## A Thaw Ring may wait on the story (thaw.beats names a StoryPace beat for a Ring): the Warmth
+## is banked, and the Ring opens when that beat's own needs and waits are met.
+func thaw_told(i: int) -> bool:
+	var b: Array = bal.thaw.get("beats", [])
+	return i >= b.size() or String(b[i]) == "" or pace.ready(String(b[i]))
+
+
 func _check_progress() -> void:
-	while int(s.thaw) < bal.thaw.rings.size() and s.warmth >= thaw_ask(int(s.thaw)) and float(s.time) >= thaw_floor(int(s.thaw)):
+	while int(s.thaw) < bal.thaw.rings.size() and s.warmth >= thaw_ask(int(s.thaw)) and float(s.time) >= thaw_floor(int(s.thaw)) and thaw_told(int(s.thaw)):
 		if int(s.thaw) == 0:
 			# Sunday Garden is held by its time floor instead, so its Ring 2 stays plain.
 			if thaw_floor(1) <= 0.0:
