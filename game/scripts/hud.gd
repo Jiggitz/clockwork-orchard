@@ -787,6 +787,7 @@ func _fill_panel() -> void:
 		"satchel": _panel_satchel()
 		"almanac": AlmanacPanel.fill(self)
 		"pinboard": PinboardPanel.fill(self)
+		"night": NightPanel.fill(self)
 		"shears": _panel_prune()
 		"settings": _panel_settings()
 	panel_tabs.visible = panel_tabs.get_child_count() > 0
@@ -1553,6 +1554,8 @@ func _check_lessons() -> void:
 	# Nothing new opens (StoryPace) until Bink is ready to tell of it, so the thing and its
 	# Lesson arrive together.
 	sim.pace.set("hold", looking or resting or lesson.visible)
+	# No wave of a set piece runs its clock under a talk or a page (the frame waits).
+	sim.setpiece.waiting = sim.setpiece.running() and (lesson.visible or veil.visible or _queue.any(_event))
 	# A first-ever event (a Gilded Gear, a squeak) waits for a moment when Bink is free to
 	# tell of it at once (Hands.busy), so its Lesson is never told after the thing is gone.
 	# (Nor while a menu is open: the Keeper's eyes are elsewhere, and the first of anything
@@ -2751,6 +2754,11 @@ func _on_event(kind: String, d: Dictionary) -> void:
 				toast(txt.pollen.note_sent if kind == "pollen_sent" else txt.pollen.note_cutting, TEAL)
 			if panel_open == "hillside":
 				_fill_panel.call_deferred()
+		# A set piece (the Long Night): its card is brought out at each wave, and once more in
+		# the morning with what the night gave.
+		"setpiece", "long_night_over":
+			if kind == "long_night_over" or String(d.get("state", "")) in ["wave", "wave_end"]:
+				show_setpiece.call_deferred()
 		"tuned":
 			if txt.has("tuning"):
 				toast(txt.tuning.note % roundi((float(d.bonus) - 1.0) * 100.0), TEAL)
@@ -3095,6 +3103,17 @@ const MEDAL_LESSON := {"almanac": "almanac", "board": "board", "movement": "jewe
 ## The Lesson that introduces a thing on the screen that is not a menu. It stays out of sight
 ## until Bink has told of it, like the menus above (Rob, 0.0.1.17: still not quite in step).
 const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach", "pond": "pond", "saplines": "saplines", "koi": "koi", "stall": "stall", "coil": "coil", "coilcard": "coil_throw", "river": "river", "ferry": "ferry", "fork2": "fork2", "rain_bell": "rain_bell", "errand2": "errand2", "tuning": "tuning", "pollen": "pollen", "index": "index"}
+
+
+## Brings out the card of the set piece that is running (the Long Night's), or of the one
+## that has just ended, and fills it afresh if it is already out.
+func show_setpiece() -> void:
+	if not txt.has("long_night") or sim.night == null or (not sim.night.running() and sim.night.n.last.is_empty()):
+		return
+	if panel_open == "night":
+		_fill_panel()
+	else:
+		toggle_panel("night")
 
 
 ## Has Bink told of this thing yet (or is she telling of it now)? Always yes with Lessons skipped.

@@ -2234,6 +2234,41 @@
           "look": "tab:journal"
         }
       ]
+    },
+    {
+      "id": "fog",
+      "act": 2,
+      "now": true,
+      "event": true,
+      "title": "Fog",
+      "who": "bink",
+      "teach": true,
+      "stat": "fog:seen",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "worried",
+          "text": "That's Fog, {name}. Frost creeps in faster under it. One pump of the Bellows blows it off the hill.",
+          "look": "sky"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "worried",
+          "text": "That's Fog, {name}. It came up from the river after the Long Night, and I don't think it's going to stop coming.",
+          "look": "sky"
+        },
+        {
+          "mood": "neutral",
+          "text": "Frost creeps in faster while the Fog sits on the hill, so keep an eye on the branches.",
+          "look": "sky"
+        },
+        {
+          "mood": "determined",
+          "text": "One pump of the Bellows blows it away, and a Fog always leaves a Copper Music Box behind.",
+          "look": "tool:bellows"
+        }
+      ]
     }
   ],
   "bink_hints": {
@@ -3332,5 +3367,46 @@
       "Wren has written your name in the Archive's visitor book.",
       "Wren keeps a chair for you at the Archive desk."
     ]
+  },
+  "long_night": {
+    "_note": "Player Progression: every word of the Long Night's card (scripts/night_panel.gd). The story's own lines for the night are Story Progression's talks.",
+    "title": "The Long Night",
+    "waves": {
+      "one": "The first wave",
+      "two": "The second wave",
+      "three": "The third wave"
+    },
+    "guard": "The frost is coming up the hill. Choose one tree and one home to guard through this wave.",
+    "slots": {
+      "tree": "A tree to guard",
+      "home": "A home to guard"
+    },
+    "names": {
+      "none": "nothing",
+      "apple": "The Brass Apple",
+      "willow": "The Copper Willow",
+      "marrow": "Marrow's Apiary",
+      "twins": "The Tinker Stall",
+      "hesk": "Hesk's landing",
+      "wren": "The Archive"
+    },
+    "strengthen": "Strengthen the guard",
+    "ward_head": "Frost Wards",
+    "ward": "Set a Frost Ward",
+    "ward_text": "Set on this guard: %d of %d. You hold %d.",
+    "lend": "Lend it",
+    "lent": "Lent to this guard.",
+    "tool_ready": "Rested and ready. Lending it leaves it resting, as if it had been used.",
+    "tool_resting": "Still resting.",
+    "strength": "This guard's strength: %d in 100.",
+    "no_loss": "Nothing can be lost tonight. What you leave unguarded is frosted, and thaws by itself in the morning.",
+    "go": "Hold the line",
+    "holding": "Guarding: %s and %s.",
+    "holding_none": "Nothing is guarded in this wave.",
+    "wind": "The frost is on the glass. Wind the Trunk. Every Clean Strike pushes it back.",
+    "strikes": "Clean Strikes: %d of %d.",
+    "morning": "Morning",
+    "reward": "The night is over, and everything frosted has thawed. For the night's work: %d Craft and %d Pennies.",
+    "reward_homes": "You guarded: %s."
   }
 }

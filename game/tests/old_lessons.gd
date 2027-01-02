@@ -32,6 +32,7 @@ const WAITS := {
 	"rain_bell": "the Rain Bell bought at the Tinker Stall",
 	"errand2": "the river open to the bend",
 	"tuning": "a Prune in Act II",
+	"fog": "the first Fog, after the Long Night",
 	"pollen": "the Copper Willow planted and Marrow's bees come",
 	"short_winter3": "a third Thaw Ring, which Act II brings",
 	"short_winter4": "a fourth Thaw Ring, which Act III brings",
