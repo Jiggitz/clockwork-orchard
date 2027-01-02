@@ -3425,6 +3425,10 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 	for l: Dictionary in Game.text.lessons:
 		if not l.id in sim.s.lessons:
 			sim.s.lessons.append(l.id)
+	# Every talk is heard, so every moment the story hands to the Keeper is done with too (the
+	# brass ruler): left waiting, its card lies over the whole screen and takes every click.
+	while sim.story.hands_on() != "":
+		sim.story.keep_hands_on(sim.story.hands_on())
 	# The Keeper's choices, all open at once.
 	var kp := sim.keeping
 	kp.k.leaning = "Seasons"
