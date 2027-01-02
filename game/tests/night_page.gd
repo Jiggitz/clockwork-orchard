@@ -53,6 +53,8 @@ func run(t: Node, sim: Sim, hud: Hud) -> void:
 		await _press(t, hud, hud.targets["night_tool_" + id])
 		await t.wait(0.3)
 		t.check("a Pocket Tool is lent from the card", id in nt.n.tools)
+	var go_b: Control = hud.targets["night_go"]
+	t.check("\"Hold the line\" stands below the part that scrolls, whole on the card", not hud.panel_scroll.is_ancestor_of(go_b) and hud.panel.get_global_rect().encloses(go_b.get_global_rect()) and go_b.get_global_rect().position.y >= hud.panel_scroll.get_global_rect().end.y - 1.0)
 	await _shots(t, hud, "choices")
 	var strength := nt.strength()
 	await _press(t, hud, hud.targets["night_go"])

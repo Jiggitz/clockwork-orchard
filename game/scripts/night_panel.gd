@@ -69,15 +69,17 @@ static func fill(hud: Hud) -> void:
 		hud.targets["night_tool_" + id] = tb
 		hud._row(String(sim.skies.tool(id).name), w.lent if id in nt.n.tools else (w.tool_ready if id in nt.tools_ready() else w.tool_resting), tb)
 		tb.visible = not id in nt.n.tools
-	var strength := hud.para(w.strength % roundi(nt.strength() * 100.0), 420, 15)
-	hud.panel_body.add_child(strength)
-	hud.targets["night_strength"] = strength
 	hud.panel_body.add_child(hud.para(w.no_loss, 420, 14, Hud.SOFT))
+	# The guard's strength and "Hold the line" stay in view below the part that scrolls, at
+	# every text size: nobody should have to hunt for the button in the act's finale.
+	var strength := hud.para(w.strength % roundi(nt.strength() * 100.0), 420, 15)
+	hud.panel_foot.add_child(strength)
+	hud.targets["night_strength"] = strength
 	var go := hud.button(w.go, func() -> void:
 		if nt.go():
 			hud._fill_panel())
 	hud.targets["night_go"] = go
-	hud.panel_body.add_child(go)
+	hud.panel_foot.add_child(go)
 
 
 ## Morning: what the night gave.
