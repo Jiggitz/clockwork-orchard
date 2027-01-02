@@ -30,6 +30,7 @@ var ring: MeshInstance3D
 var hatch_pos := Vector3(3.2, 0.1, 4.6)
 var coil: CoilLook                ## Bell's coil on the tree (0.1.2.02), unseen until it is built
 var twins: TwinsStage            ## Bell and Bram about their handcart (Act II; nothing in the demo)
+var riverside: Riverside          ## the landing, the ferryman's house, the footbridge and the Archive (0.1.2.03)
 var storm_cart: StormCart        ## the tinkers' handcart and the storm it comes in (0.1.2.01's ending)
 var hatch_lid: Node3D           ## its lid, turning about the hinge on the far edge
 var hillside: Hillside           ## the terraced plots below the glasshouse (0.0.1.07)
@@ -98,6 +99,7 @@ var _drift := 0.0
 var _petal_share := 1.0
 var rain_level := 2              ## the Rain setting, 0 to 2, for SkiesView, which owns the rain
 var close_up := Vector3.ZERO      ## screenshots: a camera offset from Bink, or zero
+var photo_from := Vector3.ZERO  ## photo mode: stand exactly here instead of circling the target
 var roof_look := Vector3.ZERO   ## a place on the roof to look up at for a moment: the Night Visitor arriving
 var _roof_k := 0.0
 var _roof_at := Vector3.ZERO
@@ -232,6 +234,9 @@ func _ready() -> void:
 	town = Hollowmere.new()
 	add_child(town)
 	town.build(self)
+	riverside = Riverside.new()
+	add_child(riverside)
+	riverside.build(self)
 	tree = ClockTree.new()
 	add_child(tree)
 	coil = CoilLook.new(tree)
@@ -935,7 +940,7 @@ func _build_valley() -> void:
 	# No tree stands in a road. (Taken out after the dice are thrown, so the rest stay put.)
 	for kind in 2:
 		for k in 3:
-			spots[kind][k] = (spots[kind][k] as Array).filter(func(t: Transform3D) -> bool: return roads.near(t.origin.x, t.origin.z) > 2.6)
+			spots[kind][k] = (spots[kind][k] as Array).filter(func(t: Transform3D) -> bool: return roads.near(t.origin.x, t.origin.z) > 2.6 and not Riverside.clears(self, t.origin.x, t.origin.z, 1.5))
 	for kind in 2:
 		var mat := ShaderMaterial.new()
 		mat.shader = preload("res://shaders/woods.gdshader")
@@ -984,7 +989,7 @@ func _build_valley() -> void:
 	# inside the Mill). Those are left out here, after the dice are thrown, so that every
 	# other cottage and all that is scattered after them stays where it was.
 	homes = homes.filter(func(h: Transform3D) -> bool:
-		return Vector2(h.origin.x + 13.0, h.origin.z + 42.0).length() > 22.0 and roads.near(h.origin.x, h.origin.z) > 4.5)
+		return Vector2(h.origin.x + 13.0, h.origin.z + 42.0).length() > 22.0 and roads.near(h.origin.x, h.origin.z) > 4.5 and not Riverside.clears(self, h.origin.x, h.origin.z, 4.0))
 	_scatter(walls.commit(), homes, _valley_mat(Color(0.82, 0.72, 0.56)))
 	_scatter(roofs.commit(), homes, _valley_mat(Color(0.50, 0.22, 0.13)))
 	_windows = StandardMaterial3D.new()
@@ -1510,9 +1515,12 @@ func advance(dt: float) -> void:
 	_flow += dt * intro_flow * (1.0 - look.get("snow", 0.0) * 0.7)
 	if hillside:
 		hillside.garden.set_thaw(_thaw)
+	riverside.advance(dt, _dusked(look).get("lamp", 1.0) if not look.is_empty() else 1.0)
+	var river_ice := riverside.water()
 	for m in _valley:
 		m.set_shader_parameter("thaw", _thaw)
 		m.set_shader_parameter("flow", _flow)
+		m.set_shader_parameter("river_ice", river_ice)
 	_windows.emission_energy_multiplier = smoothstep(34.0, 48.0, _thaw) * (0.7 + look.get("lamp", 1.0))
 	tree.season_life = lerpf(1.0, 0.45, look.get("snow", 0.0))
 	tree.advance(dt, _t)
@@ -1798,6 +1806,8 @@ func _advance_cam(dt: float) -> void:
 		target = photo_target
 		pos = target + Vector3(sin(photo_yaw) * cos(photo_pitch), sin(photo_pitch), cos(photo_yaw) * cos(photo_pitch)) * photo_dist
 		pos.y = maxf(pos.y, height(pos.x, pos.z) + 0.35)
+		if photo_from != Vector3.ZERO:
+			pos = photo_from          # a picture from an exact place (the Archive's reading room lies under the ground)
 	elif close_up != Vector3.ZERO and follow:
 		# Screenshots: a close look at someone out on the hill.
 		var fb: Node3D = follow.get("_body")
@@ -1846,6 +1856,23 @@ func snap_cam() -> void:
 	_size = tree.size()
 	_tall = tree.tall()
 	_advance_cam(0.0)
+
+
+## Where the ferryman stands at the landing, the step before the Archive's door, and the
+## middle of the footbridge: for staging and for Bink's rings. More places, and the Archive's
+## reading room, come from stage_spots().
+func landing_pos() -> Vector3:
+	return riverside.hesk_spot().origin
+
+func archive_pos() -> Vector3:
+	return riverside.archive_door()
+
+func footbridge_pos() -> Vector3:
+	return riverside.bridge_mid()
+
+## Named places at "landing", "archive" (the reading room) and "archive_outside": see Riverside.spots.
+func stage_spots(place: String) -> Dictionary:
+	return riverside.spots(place)
 
 
 ## Where Bell's coil stands, for a Lesson's ring and for clicks.
