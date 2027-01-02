@@ -110,9 +110,8 @@ func _play(b: Dictionary, again := false) -> void:
 		if b.has("plant") and not sim.trees.planted(String(b.plant)):
 			sim.keeping.k.heartseed = true
 			sim.trees.plant(String(b.plant))
-		if b.has("mark") and not String(b.mark) in sim.story.st.ends:
-			sim.story.st.ends.append(String(b.mark))
-			sim.event.emit("story_end", {"id": String(b.mark)})
+		if b.has("mark"):
+			sim.story.keep(String(b.mark))
 	if b.has("hands_on"):
 		RulerMoment.open(hud, String(b.hands_on))
 	if b.has("page"):

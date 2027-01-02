@@ -361,6 +361,19 @@
         "text": "Lightning finds the copper rod. Click a strike for 2× Gears.",
         "need": "story_end:0.1.2.01",
         "_note": "Restated whole (an item with the same id replaces the first). Story Progression: no storm comes before the one the twins arrive in. That first storm is started by the story's moment '0.1.2.01' (text_act2.json story.moments, 'sky'); from then on storms come like any sky."
+      },
+      {
+        "id": "fog",
+        "name": "Fog",
+        "act": 2,
+        "fx": {
+          "frost": 1.3
+        },
+        "mark": "",
+        "short": "Frost creeps in faster",
+        "text": "Fog. Frost creeps in 30% faster.",
+        "need": "story_end:night_over",
+        "_note": "Restated whole. Story Progression: no fog comes before the dawn after the Long Night. That first fog is started by the story's moment 'dawn_after' (text_act2.json story.moments, 'sky')."
       }
     ],
     "marks": [

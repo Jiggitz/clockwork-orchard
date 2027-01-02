@@ -1,5 +1,5 @@
 extends SceneTree
-## Act II's story as far as 0.1.2.03 tells it (Story Progression): scenes 2.1 to 2.9 word for
+## Act II's story, all of it (Story Progression): scenes 2.1 to 2.11 word for
 ## word from docs/script/act-2.md, their pages, Turning Point 2, the Story tab's new entries,
 ## the story check's beats, and the update's last beat (the ice on the river).
 ## Run: godot --headless --path game -s tests/act2_story.gd
@@ -97,7 +97,7 @@ func _initialize() -> void:
 	# --- Thunder: how 0.1.2.01 ended is now the twins' cue, and brings the first storm ---
 	var cart: Dictionary = text.story.moments.filter(func(m: Dictionary) -> bool: return m.id == "0.1.2.01")[0]
 	var e: Dictionary = text.later_end
-	check("the closing message has its words", e.id == "0.1.2.03" and e.title != "" and e.text.size() == 3 and e.button != "" and not _talk(text, String(e.talk)).is_empty())
+	check("the closing message has its words", e.id == "0.1.2.04" and e.title != "" and e.text.size() == 3 and e.button != "" and not _talk(text, String(e.talk)).is_empty())
 	sim.s.season_t = sim.dusk_at() + 1.0
 	sim.tick(0.1)
 	check("the thunder waits for the Willow's pond Lesson", sim.s.story.ends.is_empty() and "lesson:pond" in cart.when)
@@ -392,9 +392,69 @@ func _initialize() -> void:
 	sim.tick(0.1)
 	check("then every lamp in Hollowmere: the beat comes once and Bink's talk is due", heard == ["0.1.2.03"] and sim.stat_of(String(_talk(text, "lamps_lit").stat)) == 1.0 and not sb.end_told())
 	sim.s.lessons.append("lamps_lit")
-	check("the closing message follows her talk", sb.end_told())
+	check("no closing message yet: the story goes on into the Long Night", not sb.end_told())
+
+	# --- Scenes 2.10 and 2.11: the Long Night and the dawn after (0.1.2.04) ---
+	var night := script.substr(script.find("## 2.10 "))
+	var said4: Array = []
+	for tid: String in ["night_one", "night_two", "night_three", "night_voice", "dawn"]:
+		var tk := _talk(text, tid)
+		for l: Dictionary in tk.get("lines", []) + tk.get("after", []):
+			said4.append(l)
+		for r: Dictionary in tk.get("replies", []):
+			said4.append({"text": "\"%s\"" % r.text, "who": "you"})
+			said4.append_array(r.answer)
+	var off4: Array = said4.filter(func(l: Dictionary) -> bool:
+		var who := String(l.get("who", "")).to_upper()
+		if who == "VOICE":
+			return not night.contains("OTTILIE'S VOICE: %s" % l.text)
+		return not night.contains(String(l.text)) or (who != "YOU" and not night.contains("%s (%s): %s" % [who, l.mood, l.text])))
+	check("every line and reply of scenes 2.10 and 2.11 is the script's, word for word, by the same speaker in the same mood (%d lines) %s" % [said4.size(), off4.map(func(l: Dictionary) -> String: return String(l.text).left(30))], said4.size() == 27 and off4.is_empty())
+	var dawn := _talk(text, "dawn")
+	var dark: Dictionary = text.pages.get("torn_dark", {})
+	check("the dawn is Turning Point 4, and \"Torn in the dark\" is the script's, broken off where it was torn", int(dawn.get("tp", 0)) == 4 and dawn.replies.map(func(r: Dictionary) -> String: return r.flag) == ["tp4_promise", "tp4_dontknow", "tp4_wind"] and dark.get("title", "") == "Torn in the dark" and Array(String(dark.get("body", "")).split("\n\n")).all(func(p: String) -> bool: return night.contains("> " + p)) and String(dark.body).ends_with("after I am"))
+	check("the voice through the glass has a name and no face of anyone", text.people.get("voice", "") == "Ottilie's voice" and not ResourceLoader.exists("res://art/portraits/voice/neutral.png"))
+	if sim.setpiece.piece("long_night").is_empty():   # (until the Long Night's own numbers are in)
+		sim.bal["setpieces"] = sim.bal.get("setpieces", []) + [{"id": "long_night", "waves": [
+			{"id": "one", "kind": "guard", "slots": ["tree", "home"], "seconds": 5},
+			{"id": "two", "kind": "guard", "slots": ["tree", "home"], "seconds": 5},
+			{"id": "three", "kind": "wind", "strikes": 3, "seconds": 60}]}]
+	heard.clear()
+	var twins_roots := int(sim.s.roots.get("bell", 0)) + int(sim.s.roots.get("bram", 0))
+	check("nothing of the night is due before it", ["night_one", "night_two", "night_three", "night_voice", "dawn"].all(func(id: String) -> bool: return sim.stat_of(String(_talk(text, id).stat)) == 0.0))
+	sim.setpiece.begin("long_night")
+	check("the Long Night begins: Bink's cry is due, and nothing of the later waves", heard == ["night_one"] and sim.stat_of("story_end:night_one") == 1.0 and sim.stat_of("story_end:night_two") == 0.0)
+	sim.setpiece.go()
+	sim.tick(6.0)
+	check("wave two brings the torn page and Marrow's apology", heard == ["night_one", "night_two"] and int(sim.s.roots.get("bell", 0)) + int(sim.s.roots.get("bram", 0)) == twins_roots)
+	sim.setpiece.go()
+	sim.tick(6.0)
+	check("when it ends the twins are cleared and Roots with both rise; then the shape comes to the glass", heard == ["night_one", "night_two", "twins_cleared", "night_three"] and int(sim.s.roots.get("bell", 0)) > 0 and int(sim.s.roots.get("bram", 0)) > 0 and int(sim.s.roots.get("bell", 0)) + int(sim.s.roots.get("bram", 0)) > twins_roots)
+	for i in 3:
+		sim.setpiece.strike()
+	check("the last Clean Strike ends the night, and the voice is due", not sim.setpiece.running() and heard[-1] == "night_over" and sim.stat_of(String(_talk(text, "night_voice").stat)) == 1.0 and sim.stat_of(String(dawn.stat)) == 0.0)
+	check("no fog before the voice has spoken", not sim.skies.open_kinds().any(func(x: Dictionary) -> bool: return x.id == "fog") or sim.stat_of("story_end:night_over") == 1.0)
+	for id: String in ["night_one", "night_two", "night_three", "night_voice"]:
+		sim.s.lessons.append(id)
+	sim.tick(0.1)
+	check("after the voice comes the dawn, under the first fog", heard[-1] == "dawn_after" and sim.stat_of(String(dawn.stat)) == 1.0 and String(sim.s.skies.sky) == "fog" and "fog" in sim.s.skies.seen)
+	var wound4 := int(sim.s.overwind)
+	var w4 = load("res://scripts/sim.gd").new(D.balance(), JSON.parse_string(JSON.stringify(sim.s)))
+	w4.answer("dawn", dawn.replies[2], dawn)
+	check("calling it wind winds the spring one turn", w4.tale.flag("tp4_wind") and w4.tale.tp_done(4) and int(w4.s.overwind) == wound4 + 1)
+	sim.answer("dawn", dawn.replies[0], dawn)
+	check("the promise is kept as Turning Point 4 and winds nothing", sim.tale.tp_done(4) and sim.tale.flag("tp4_promise") and int(sim.s.overwind) == wound4)
+	check("Hesk is the last out, whatever was answered", dawn.after.size() == 1 and dawn.after[0].who == "hesk" and String(dawn.after[0].text).begins_with("It was a long night."))
+	sim.s.lessons.append("dawn")
+	sim.tick(0.1)
+	check("the torn page lies on the path at dawn", heard[-1] == "torn_dark" and "torn_dark" in sim.s.pages and not sb.end_told())
+	sim.s.read["torn_dark"] = 1
+	sim.tick(0.1)
+	check("once it is read, Act II ends", heard[-1] == "0.1.2.04" and sb.end_told())
+	var order: Dictionary = sb.questions().filter(func(x: Dictionary) -> bool: return x.id == "order")[0]
+	check("the Story tab asks what the one order was, with the voice's words and the page filed under it", order.hints.size() == 3 and order.hints.all(func(h: Dictionary) -> bool: return sb.found(h)) and String(sb.read(order.hints[0]).text) == "Keep it wound.")
 	var again = load("res://scripts/sim.gd").new(D.balance(), JSON.parse_string(JSON.stringify(sim.s)))
-	check("and all of it is saved", again.story.end_told() and again.tale.tp_done(3) and again.tale.flag("tp3_stand") and "ruler_done" in again.s.story.ends and "fragment" in again.s.pages and "luck" in again.s.pages and again.tale.flag("luck_ask") and again.tale.flag("crate_vouch") and again.tale.tp_done(2) and "crate_opened" in again.s.story.ends)
+	check("and all of it is saved", again.story.end_told() and again.tale.tp_done(4) and again.tale.flag("tp4_promise") and "twins_cleared" in again.s.story.ends and "torn_dark" in again.s.pages and again.tale.tp_done(3) and again.tale.flag("tp3_stand") and "ruler_done" in again.s.story.ends and "fragment" in again.s.pages and "luck" in again.s.pages and again.tale.flag("luck_ask") and again.tale.flag("crate_vouch") and again.tale.tp_done(2) and "crate_opened" in again.s.story.ends)
 
 	# --- The story check walks all of it ---
 	var beats: Array = text.get("story_check", [])
@@ -407,9 +467,9 @@ func _initialize() -> void:
 			marks.append(bt.mark)
 	var story_talks: Array = ["heartseed_ripe", "page_luck", "cart_on_path", "twins", "crate", "page_governor", "page_swallows", "river_ice", "hesk", "hesk_lamp", "hesk_collar", "wren", "key", "ruler", "ruler_after"]
 	# (Before the ending: the Favors of Act II and the third Bell Meeting, Game Density.)
-	story_talks.append_array(["bell_jar_ask", "bell_jar", "bell_sign_ask", "bell_sign", "bram_sturdy_ask", "bram_sturdy", "bram_chairs_ask", "bram_chairs", "hesk_oarlocks_ask", "hesk_oarlocks", "hesk_light_ask", "hesk_light", "marrow_queen_ask", "marrow_queen", "meeting3", "wren_shelf_ask", "wren_shelf", "lamps_lit"])
-	check("the story check plays every talk and page of Act II so far, in order, and ends on the closing message", walked == story_talks and beats.filter(func(x: Dictionary) -> bool: return x.has("page")).map(func(x: Dictionary) -> String: return x.page) == ["luck", "governor", "bells", "swallows", "aldous_say", "fragment"] and beats.any(func(x: Dictionary) -> bool: return x.get("hands_on", "") == "ruler") and beats[-1].get("end", false) and beats.all(func(x: Dictionary) -> bool: return String(x.get("title", "")) != ""))
-	check("and every moment it brings is one the story knows", marks.all(func(m: String) -> bool: return text.story.moments.any(func(x: Dictionary) -> bool: return String(x.get("mark", x.id)) == m) or m == e.id or text.story.hands_on.any(func(x: Dictionary) -> bool: return x.mark == m)))
+	story_talks.append_array(["bell_jar_ask", "bell_jar", "bell_sign_ask", "bell_sign", "bram_sturdy_ask", "bram_sturdy", "bram_chairs_ask", "bram_chairs", "hesk_oarlocks_ask", "hesk_oarlocks", "hesk_light_ask", "hesk_light", "marrow_queen_ask", "marrow_queen", "meeting3", "wren_shelf_ask", "wren_shelf", "lamps_lit", "night_one", "night_two", "night_three", "night_voice", "dawn"])
+	check("the story check plays every talk and page of Act II so far, in order, and ends on the closing message", walked == story_talks and beats.filter(func(x: Dictionary) -> bool: return x.has("page")).map(func(x: Dictionary) -> String: return x.page) == ["luck", "governor", "bells", "swallows", "aldous_say", "fragment", "torn_dark"] and beats.any(func(x: Dictionary) -> bool: return x.get("hands_on", "") == "ruler") and beats[-1].get("end", false) and beats.all(func(x: Dictionary) -> bool: return String(x.get("title", "")) != ""))
+	check("and every moment it brings is one the story knows", marks.all(func(m: String) -> bool: return text.story.moments.any(func(x: Dictionary) -> bool: return String(x.get("mark", x.id)) == m) or m == e.id or text.story.setpieces.long_night.values().has(m) or text.story.hands_on.any(func(x: Dictionary) -> bool: return x.mark == m)))
 	check("the demo's story check has none of it", not demo.has("story_check") and not demo.story.has("moments"))
 	load("res://scripts/storybook.gd")._words = {}
 

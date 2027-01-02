@@ -292,8 +292,8 @@ WREN (tearful): That's a page. Somebody's tearing a page, right now, out there.
 MARROW (neutral): ...
 BRAM (neutral): I've counted heads twice. Everybody in the valley is under this glass.
 MARROW (sad): And the pair of them are standing right here. Where I can see them.
-BRAM (exhausted): We've been telling you that for nine hours of every day.
-MARROW (sad): Aye. You have. I was wrong, {lad}. Both of you. I was wrong.
+BRAM (exhausted): We've been telling you that nine times a day since we got here.
+MARROW (sad): Aye. You have. I was wrong about the both of you. I was wrong.
 
 *The twins are cleared. Roots with both rise.*
 
