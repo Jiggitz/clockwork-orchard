@@ -1951,6 +1951,7 @@ func start_talk(l: Dictionary, then := Callable(), replay := false) -> void:
 	_replay = replay
 	if not replay:
 		world.twins.talk_began(String(l.id))
+		world.river_stage.talk_began(String(l.id))
 	_lines = l.lines.duplicate() if replay else l.lines.filter(sim.fits)
 	_replies = [] if replay else l.get("replies", []).filter(sim.fits)
 	reply_box.visible = false
@@ -1994,6 +1995,7 @@ func _next_line() -> void:
 	_speaker = who
 	if not _replay:
 		world.twins.speak(who, mood)
+		world.river_stage.speak(who, mood)
 	world.bink.feel(mood if who == "bink" else "neutral")
 	lesson_text.text = tx(line.text)
 	lesson_text.visible_ratio = 0.0
@@ -2074,6 +2076,7 @@ func _reply(r: Dictionary) -> void:
 		Game.snap(int(_talk.tp))   # the orchard as it stood before this choice
 	sim.answer(_talk.id, r, _talk)
 	world.twins.replied(String(r.get("flag", "")))
+	world.river_stage.replied(String(r.get("flag", "")))
 	if r.has("lessons"):
 		sim.begin_lessons(r.lessons)
 	_lines = r.get("answer", []).filter(sim.fits) + _talk.get("after", []).filter(sim.fits)
@@ -2089,6 +2092,7 @@ func _end_talk() -> void:
 	_look = ""
 	_speaker = ""
 	world.twins.talk_ended(String(_talk.id))
+	world.river_stage.talk_ended(String(_talk.id))
 	world.bink.feel("neutral")
 	lesson_hint.visible = false
 	guide.clear()
@@ -2672,6 +2676,17 @@ func _on_event(kind: String, d: Dictionary) -> void:
 							toast((cw.note_fruit % int(d.count)) if int(d.count) > 1 else cw.note_fruit_one, TEAL)
 				if (panel_open == "workbench" and kind != "stall_bought") or (panel_open == "hillside" and kind == "stall_bought"):
 					_fill_panel.call_deferred()
+		# The river gauge and the Ferry trader (Act II; their words are with the later acts' text).
+		"river_bend", "river_race", "ferry_in", "ferry_out", "ferry_bought":
+			if kind == "river_bend" and txt.has("river"):
+				Game.sfx.tune([12, 7, 12, 7, 12], 0.22, 0.4)
+				toast(txt.river.note_bend, TEAL)
+			elif kind == "ferry_in" and txt.has("ferry"):
+				toast(txt.ferry.note_in, TEAL)
+			elif kind == "ferry_out" and txt.has("ferry"):
+				toast(txt.ferry.note_out, SOFT)
+			if panel_open == "town":
+				_fill_panel.call_deferred()
 		"stray_fruit":
 			toast("The Strays have borne fruit. It is in Bink's Satchel.", STRAY)
 			if panel_open == "satchel":
@@ -3027,7 +3042,7 @@ const MEDAL_LESSON := {"almanac": "almanac", "board": "board", "movement": "jewe
 
 ## The Lesson that introduces a thing on the screen that is not a menu. It stays out of sight
 ## until Bink has told of it, like the menus above (Rob, 0.0.1.17: still not quite in step).
-const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach", "pond": "pond", "saplines": "saplines", "koi": "koi", "stall": "stall", "coil": "coil", "coilcard": "coil_throw"}
+const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach", "pond": "pond", "saplines": "saplines", "koi": "koi", "stall": "stall", "coil": "coil", "coilcard": "coil_throw", "river": "river", "ferry": "ferry"}
 
 
 ## Has Bink told of this thing yet (or is she telling of it now)? Always yes with Lessons skipped.

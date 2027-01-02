@@ -26,7 +26,7 @@ func _go() -> void:
 	await process_frame
 	if arg.do == "all":
 		var bad := 0
-		for id: String in ["bell", "bram"]:
+		for id: String in ["bell", "bram", "hesk", "wren"]:
 			var b := _body(id)
 			root.add_child(b)
 			var ok: bool = b._sk.get_bone_count() == TwinBody.BONES.size()
