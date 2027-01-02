@@ -236,6 +236,7 @@ func _enter() -> void:
 	coil_view.setup(sim, world, hud)
 	world.twins.walker = orchard_view.walker if orchard_view else null
 	world.twins.setup(sim)       # after the cart is put back, so the twins stand by it
+	world.river_stage.setup(sim)
 	keeping_view = KeepingView.new()
 	add_child(keeping_view)
 	keeping_view.setup(sim, world)
@@ -604,6 +605,8 @@ func _hits(at: Vector3, r: float, mouse: Vector2, slack := 8.0) -> float:
 func _pick(mouse: Vector2) -> String:
 	if world.sweeping():
 		return ""
+	if world.river_stage.pick(mouse) != "":
+		return "r:hesk"
 	if world.town_view:
 		# Down in Hollowmere nothing of the glasshouse is in reach.
 		var t := valley_view.pick(mouse) if valley_view else ""
@@ -684,7 +687,12 @@ func _click(mouse: Vector2) -> void:
 		sim.hands.not_bink()
 	if hit != "bink":
 		hud.bink_chat.shut()
-	if hit.begins_with("v:"):
+	if hit == "r:hesk":
+		# Asked again to go upriver: he says no, once more (scene 2.6).
+		var again: Dictionary = (Game.text.get("hesk", {}) as Dictionary).get("again", {})
+		if not again.is_empty() and not hud.lesson.visible:
+			hud.start_talk({"id": "hesk_again", "who": "hesk", "lines": [again]}, Callable(), true)
+	elif hit.begins_with("v:"):
 		valley_view.click(hit.trim_prefix("v:"))
 	elif hit.begins_with("w:"):
 		bench_view.click(hit.trim_prefix("w:"))

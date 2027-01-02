@@ -35,6 +35,8 @@ func _ready() -> void:
 			await _emblem(main, world, sim)
 		"forks":
 			await _forks(world, sim)
+		"river":
+			await _river(main, world, sim)
 		"binkfar":
 			# Bink after "Give me the collar": round to the far side of the Trunk, and sat there.
 			load("res://tests/act2_start.gd").apply(sim, Game.text, true)
@@ -87,6 +89,84 @@ func _forks(world: World, sim: Sim) -> void:
 					await get_tree().process_frame
 				await _shot("forks-%s-%s-%d" % [b, v[0], i])
 				RenderingServer.render_loop_enabled = false
+
+
+## Scenes 2.6 to 2.9 as the river stage plays them, driven the way Hud drives it.
+## --scene=hesk|wren|key|ruler|rest ; --road=stand|ask|collar for "key". Where Landscape has
+## not given the place yet (World.stage_spots), a stand-in on the hillside is used.
+func _river(main: Node, world: World, sim: Sim) -> void:
+	load("res://tests/act2_start.gd").apply(sim, Game.text, true)
+	main.hud.root.visible = false
+	var st: Dictionary = sim.s.story
+	var stage: RiverStage = world.river_stage
+	var scene := str(Game.args.get("scene", "hesk"))
+	var place := "landing" if scene in ["hesk", "rest_hesk"] else "archive"
+	if not world.has_method("stage_spots") or Game.args.has("standin"):
+		var c: Vector3 = world.storm_cart.cart.global_position + world.storm_cart.up_hill * 7.0
+		var r: Vector3 = world.storm_cart.up_hill.cross(Vector3.UP).normalized()
+		var g := func(p: Vector3) -> Vector3: return Vector3(p.x, world.height(p.x, p.z), p.z)
+		var s := 1.9
+		var desk_at: Vector3 = g.call(c) + Vector3(0, 0.42 * s, 0)
+		var desk := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(1.3, 0.05, 0.7) * s / 1.9 * 1.6
+		desk.mesh = bm
+		world.add_child(desk)
+		desk.global_position = desk_at - Vector3(0, 0.025 * s, 0)
+		desk.rotation.y = atan2(r.x, r.z) + PI / 2
+		desk.visible = place == "archive"
+		stage.test_spots = {
+			"landing": {"hesk": g.call(c), "face": g.call(c - r * 6.0), "hill": world.cam.global_position, "scale": s,
+				"look_from": g.call(c + world.storm_cart.up_hill * 5.5 + r * 1.5) + Vector3(0, 1.6, 0), "look": g.call(c) + Vector3(0, 1.1, 0)},
+			"archive": {"wren": g.call(c - world.storm_cart.up_hill * 0.75), "desk": desk_at, "doorway": g.call(c - world.storm_cart.up_hill * 0.4 + r * 2.6),
+				"bink": desk_at + r * 0.55, "scale": s,
+				"look_from": g.call(c + world.storm_cart.up_hill * 5.0 - r * 0.5) + Vector3(0, 1.9, 0), "look": desk_at + Vector3(0, 0.5, 0)},
+		}
+	var plan: Array = []
+	match scene:
+		"hesk":
+			st.ends.append("landing_bell")
+			plan = [[1.0, "talk_began", "hesk"], [1.1, "speak", "hesk", "warm"], [4.0, "speak", "hesk", "warm"], [6.5, "speak", "hesk", "neutral"], [9.0, "speak", "bink", "happy"], [11.5, "speak", "hesk", "sad"], [14.0, "speak", "hesk", "serious"], [16.5, "talk_ended", "hesk"]]
+		"wren":
+			st.ends.append("archive_open")
+			plan = [[1.0, "talk_began", "wren"], [1.1, "speak", "wren", "amazed"], [4.0, "speak", "wren", "laughing"], [6.5, "speak", "wren", "teasing"], [9.0, "speak", "bink", "happy"], [11.5, "speak", "wren", "tender"], [14.0, "speak", "wren", "worried"]]
+		"key":
+			st.ends.append_array(["archive_open", "fragment"])
+			sim.s.lessons.append("wren")
+			plan = [[1.0, "talk_began", "key"], [1.1, "speak", "marrow", "annoyed"], [4.0, "speak", "bink", "worried"], [6.5, "speak", "wren", "worried"], [9.0, "replied", "tp3_" + str(Game.args.get("road", "collar"))], [9.1, "speak", "bink", "sad"], [12.0, "speak", "marrow", "annoyed"]]
+		"ruler":
+			st.ends.append_array(["archive_open", "fragment"])
+			sim.s.lessons.append_array(["wren", "key"])
+			plan = [[1.0, "talk_began", "ruler"], [1.1, "speak", "wren", "worried"], [4.0, "talk_ended", "ruler"], [5.0, "talk_began", "ruler_after"], [5.1, "speak", "wren", "amazed"], [8.0, "speak", "bink", "worried"], [10.5, "speak", "wren", "worried"]]
+		"rest_hesk":
+			st.ends.append("landing_bell")
+			sim.s.lessons.append("hesk")
+		"rest":
+			st.ends.append_array(["archive_open", "fragment"])
+			sim.s.lessons.append_array(["wren", "key"])
+	stage.setup(sim)
+	stage.watch = place if scene.begins_with("rest") else ""
+	world.hill_view = true
+	RenderingServer.render_loop_enabled = false
+	await get_tree().create_timer(2.0).timeout
+	var n := int(Game.args.get("n", "6"))
+	var step := float(Game.args.get("step", "2.5"))
+	var t := 0.0
+	var shot := 0
+	while shot < n:
+		while not plan.is_empty() and float(plan[0][0]) <= t:
+			var c2: Array = plan.pop_front()
+			stage.callv(c2[1], c2.slice(2))
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if t >= float(Game.args.get("from", "2.5")) + shot * step:
+			RenderingServer.render_loop_enabled = true
+			for j in 4:
+				await get_tree().process_frame
+			await _shot("river-%s-%d" % [scene, shot])
+			RenderingServer.render_loop_enabled = false
+			print("shot %d at %.1f s: hesk %s %s, wren %s %s, marrow %s, bink %s, look %s" % [shot, t, stage.hesk.visible, stage.hesk.act, stage.wren.visible, stage.wren.act, stage.marrow.visible, stage.bink_seat.visible, stage.look != Vector3.ZERO])
+			shot += 1
 
 
 ## Scenes 2.2 to 2.4 with the real talks: the Hud itself speaks them and drives the stage.
