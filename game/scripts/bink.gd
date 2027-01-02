@@ -20,6 +20,10 @@ const FEET := -0.376          ## the soles, in the model's own space
 const STAND := -0.46          ## the ground, below this node
 const EYE := 0.60             ## her glass eyes, against the old model's
 const TURN := -0.5            ## she stands three-quarter on, and turns her head to you
+## After the collar was asked of her (Turning Point 3, "Give me the collar") she keeps to the far
+## side of the Trunk, half hidden from the room, with her back to it, until the act ends.
+const FAR_SPOTS := [5.5, 5.15, 5.85]
+const FAR_TURN := 2.6
 
 ## Colours taken from the portraits.
 const GOLD := Color(0.95, 0.66, 0.27)
@@ -46,6 +50,7 @@ const MOODS := {
 var angle := 2.35            ## which way from the trunk Bink is
 var talking := false         ## set by the HUD while her words are being typed out
 var motion := BinkMotion.new()
+var far := false              ## keeping to the far side of the Trunk (main sets it from the story)
 var perch = null              ## something she is on besides the floor and her planter
 var _plan: Array[Callable] = []   ## what she does next, one movement after another
 var _wait := 8.0
@@ -394,7 +399,7 @@ func leap_down(to: Vector3, hurry := false) -> void:
 ## Up onto the planter, coming round in the air to land along it.
 func leap_home(spot: float, you: float, hurry := false) -> void:
 	var out := atan2(cos(spot), sin(spot))
-	var want := you + TURN
+	var want := _facing(you)
 	var along := out + PI * 0.5
 	if absf(angle_difference(along, want)) > PI * 0.5:
 		along = out - PI * 0.5
@@ -402,30 +407,60 @@ func leap_home(spot: float, you: float, hurry := false) -> void:
 	_plan = [motion.jump.bind(_spot(spot), 0.36, 0.26 if hurry else 0.5, along), func() -> void: angle = spot, motion.turn.bind(want)]
 
 
+## Her spots on the planter now, and the way she stands on them.
+func spots() -> Array:
+	return FAR_SPOTS if far else SPOTS
+
+
+func _facing(you: float) -> float:
+	return you + (FAR_TURN if far else TURN)
+
+
+## Round the planter's rim to the other side of the Trunk, a few steps at a time (a leap would
+## go through the Trunk).
+func _go_round(spot: float, you: float) -> void:
+	_off = 0.0
+	_seated = false
+	_plan = []
+	var n := maxi(1, ceili(absf(spot - angle) / 0.45))
+	for i in range(1, n + 1):
+		_plan.append(motion.walk.bind(_spot(lerpf(angle, spot, float(i) / n)), 0.75))
+	_plan.append(func() -> void: angle = spot)
+	_plan.append(motion.turn.bind(_facing(you)))
+	_plan.append(func() -> void: _seated = far)
+
+
 ## Every so often she goes to another spot, sits down, or gets up.
 func _wander(dt: float, you: float) -> void:
 	if moving() or _rear > 0.0:
 		return
+	if not spots().any(func(p: float) -> bool: return is_equal_approx(p, angle)):
+		if _sit > 0.0:
+			_seated = false
+		else:
+			_go_round(spots()[0], you)
+			_wait = randf_range(14.0, 24.0)
+		return
 	# The view has moved round to her side: she steps round to face it again.
-	_off = _off + dt if absf(angle_difference(motion.yaw, you + TURN)) > 0.7 else 0.0
+	_off = _off + dt if absf(angle_difference(motion.yaw, _facing(you))) > 0.7 else 0.0
 	_wait -= dt
 	if _off > 1.5:
 		if _sit > 0.0:
 			_seated = false
 		else:
 			_off = 0.0
-			motion.turn(you + TURN)
+			motion.turn(_facing(you))
 		return
 	if _wait > 0.0:
 		return
 	if _seated:
 		_seated = false
 		_wait = randf_range(4.0, 8.0)
-	elif randf() < 0.55:
+	elif randf() < (0.85 if far else 0.55):
 		_seated = true
 		_wait = randf_range(12.0, 22.0)
 	elif _sit <= 0.0:
-		_go_to(SPOTS.filter(func(p: float) -> bool: return not is_equal_approx(p, angle)).pick_random(), you)
+		_go_to(spots().filter(func(p: float) -> bool: return not is_equal_approx(p, angle)).pick_random(), you)
 		_wait = randf_range(7.0, 13.0)
 
 
@@ -437,7 +472,7 @@ func _go_to(spot: float, you: float) -> void:
 	else:
 		_plan = [motion.jump.bind(_spot(spot), 0.20, 0.5)]
 	_plan.append(func() -> void: angle = spot)
-	_plan.append(motion.turn.bind(you + TURN))
+	_plan.append(motion.turn.bind(_facing(you)))
 
 
 ## Screenshots: stays put in one spot, sitting or standing.
@@ -494,7 +529,7 @@ func _advance(dt: float, look_at_pos: Vector3) -> void:
 	var you := atan2(to.x, to.z)
 	if not _placed:
 		_placed = true
-		motion.put(_spot(angle), you + TURN)
+		motion.put(_spot(angle), _facing(you))
 	if play:
 		play.tick(dt, you)
 		if away and play.running != "":

@@ -360,3 +360,23 @@ func _unlocks(cfg: Dictionary, talks: Array) -> void:
 	check("a least wait holds its beat even when nothing is missing", not slow.pace.ready("crate"))
 	slow.pace.tick(10.0)
 	check("and lets it go after that much play", slow.pace.ready("crate"))
+
+	# The third Thaw Ring waits on the story, however much Warmth is banked (0.1.2.03).
+	var th = _new()
+	var tb: Dictionary = th.pace.beat("thaw3")
+	check("Thaw Ring 3 exists only in the full game's numbers, unscaled, with its own beat", th.bal.thaw.rings.size() == 3 and th.bal.thaw.ring_radius.size() == 3 and not tb.is_empty() and String(th.bal.thaw.beats[2]) == "thaw3")
+	th.s.thaw = 2
+	th.s.thaw_scale = 4.0
+	check("the quick-start scale sizes Ring 2 and leaves Ring 3 alone", is_equal_approx(th.thaw_ask(1), float(th.bal.thaw.rings[1]) * 4.0) and is_equal_approx(th.thaw_ask(2), float(th.bal.thaw.rings[2])))
+	th.s.warmth = th.thaw_ask(2) * 2.0
+	th._check_progress()
+	check("banked Warmth does not open it before the story is there", int(th.s.thaw) == 2 and th.pace.p.due.has("thaw3"))
+	for id: String in tb.must:
+		var pt: Dictionary = th.pace.point(id)
+		if pt.has("heard"):
+			th.s.lessons.append(String(pt.heard))
+	th._check_progress()
+	check("nor at once when it is", int(th.s.thaw) == 2)
+	th.pace.tick(float(tb.least) + th.pace.wait(tb) + 1.0)
+	th._check_progress()
+	check("it opens after the wait, and winter's quarter follows at the next spring", int(th.s.thaw) == 3 and is_equal_approx(float(th.bal.winter.steps[3]), 0.25) and th.pace.done(tb))

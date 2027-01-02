@@ -559,6 +559,39 @@ func _rebuild_card() -> void:
 			fork_name.text = "Ring %d: the branch can fork" % orc.fork_ring()
 			fork_text.text = "%s\n%s\nA Prune clears the fork, so you can try the other side next time." % [orc.fork_info(id, "a").text, orc.fork_info(id, "b").text])
 
+	# The second fork (Act II): at Ring 50 the form the branch took forks once more. Its words
+	# are with the later acts' text ("fork2").
+	if orc.fork2_ring() > 0 and txt.has("fork2"):
+		var w2: Dictionary = txt.fork2
+		var f2_name := label("", 16, CREAM, true)
+		v.add_child(f2_name)
+		var f2_text := para("", CARD_W - 40.0, 15)
+		v.add_child(f2_text)
+		var f2_row := HBoxContainer.new()
+		v.add_child(f2_row)
+		for side: String in ["a", "b"]:
+			var fb := button("", func() -> void: orc.choose_fork2(id, side))
+			fb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			f2_row.add_child(fb)
+			card_w["fork2_" + side] = fb
+		_live_card.append(func() -> void:
+			var f := orc.fork2_of(id)
+			var ready := orc.can_fork2(id) and told_of("fork2")
+			f2_row.visible = ready
+			f2_name.visible = f != "" or ready
+			f2_text.visible = f != "" or ready
+			if f != "":
+				var info := orc.fork2_info(id, f)
+				f2_name.text = w2.chosen % String(info.name)
+				f2_text.text = String(info.text) + " " + w2.lasts
+			elif ready:
+				f2_name.text = w2.ready % orc.fork2_ring()
+				f2_text.text = "%s\n%s\n%s" % [orc.fork2_info(id, "a").text, orc.fork2_info(id, "b").text, w2.clears]
+				for side: String in ["a", "b"]:
+					var info := orc.fork2_info(id, side)
+					(card_w["fork2_" + side] as Button).text = String(info.get("name", ""))
+					(card_w["fork2_" + side] as Button).tooltip_text = String(info.get("text", "")))
+
 	var line := ColorRect.new()
 	line.color = Color(0.79, 0.63, 0.29, 0.35)
 	line.custom_minimum_size.y = 1
@@ -1453,6 +1486,11 @@ var _talk_ended := -1000000      ## when the last talk ended, in ticks
 func _check_lessons() -> void:
 	if _arriving or (sill != null and sill.on):
 		return
+	# A moment the story hands to the Keeper (the brass ruler) follows the talk that asks
+	# for it at once, whatever else is waiting, and is laid out again after a load.
+	if sim.story.hands_on() != "" and not lesson.visible and not veil.visible and _pages_waiting == 0:
+		RulerMoment.open(self, sim.story.hands_on())
+		return
 	for l: Dictionary in txt.lessons:
 		if l.id in sim.s.lessons or _seen.has(l.id):
 			continue
@@ -1946,6 +1984,7 @@ func start_talk(l: Dictionary, then := Callable(), replay := false) -> void:
 	_replay = replay
 	if not replay:
 		world.twins.talk_began(String(l.id))
+		world.river_stage.talk_began(String(l.id))
 	_lines = l.lines.duplicate() if replay else l.lines.filter(sim.fits)
 	_replies = [] if replay else l.get("replies", []).filter(sim.fits)
 	reply_box.visible = false
@@ -1989,6 +2028,7 @@ func _next_line() -> void:
 	_speaker = who
 	if not _replay:
 		world.twins.speak(who, mood)
+		world.river_stage.speak(who, mood)
 	world.bink.feel(mood if who == "bink" else "neutral")
 	lesson_text.text = tx(line.text)
 	lesson_text.visible_ratio = 0.0
@@ -2069,6 +2109,7 @@ func _reply(r: Dictionary) -> void:
 		Game.snap(int(_talk.tp))   # the orchard as it stood before this choice
 	sim.answer(_talk.id, r, _talk)
 	world.twins.replied(String(r.get("flag", "")))
+	world.river_stage.replied(String(r.get("flag", "")))
 	if r.has("lessons"):
 		sim.begin_lessons(r.lessons)
 	_lines = r.get("answer", []).filter(sim.fits) + _talk.get("after", []).filter(sim.fits)
@@ -2084,6 +2125,7 @@ func _end_talk() -> void:
 	_look = ""
 	_speaker = ""
 	world.twins.talk_ended(String(_talk.id))
+	world.river_stage.talk_ended(String(_talk.id))
 	world.bink.feel("neutral")
 	lesson_hint.visible = false
 	guide.clear()
@@ -2671,6 +2713,17 @@ func _on_event(kind: String, d: Dictionary) -> void:
 							toast((cw.note_fruit % int(d.count)) if int(d.count) > 1 else cw.note_fruit_one, TEAL)
 				if (panel_open == "workbench" and kind != "stall_bought") or (panel_open == "hillside" and kind == "stall_bought"):
 					_fill_panel.call_deferred()
+		# The river gauge and the Ferry trader (Act II; their words are with the later acts' text).
+		"river_bend", "river_race", "ferry_in", "ferry_out", "ferry_bought":
+			if kind == "river_bend" and txt.has("river"):
+				Game.sfx.tune([12, 7, 12, 7, 12], 0.22, 0.4)
+				toast(txt.river.note_bend, TEAL)
+			elif kind == "ferry_in" and txt.has("ferry"):
+				toast(txt.ferry.note_in, TEAL)
+			elif kind == "ferry_out" and txt.has("ferry"):
+				toast(txt.ferry.note_out, SOFT)
+			if panel_open == "town":
+				_fill_panel.call_deferred()
 		"stray_fruit":
 			toast("The Strays have borne fruit. It is in Bink's Satchel.", STRAY)
 			if panel_open == "satchel":
@@ -2691,6 +2744,9 @@ func _on_event(kind: String, d: Dictionary) -> void:
 				toast("The Chime Fig has rung in the evening of all four seasons. A Copper Music Box drops out of its leaves.", STRAY)
 			elif int(d.note) > 0:
 				toast("The Chime Fig rings. %d of 4 seasons have heard it this Year." % int(d.note), STRAY)
+		"forked2":
+			if txt.has("fork2"):
+				toast(txt.fork2.note % [sim.bal.branches[d.branch].name, d.name], TEAL)
 		"forked":
 			toast("The %s forks: the %s" % [sim.bal.branches[d.branch].name, d.name], TEAL)
 			_rebuild_card()
@@ -3026,7 +3082,7 @@ const MEDAL_LESSON := {"almanac": "almanac", "board": "board", "movement": "jewe
 
 ## The Lesson that introduces a thing on the screen that is not a menu. It stays out of sight
 ## until Bink has told of it, like the menus above (Rob, 0.0.1.17: still not quite in step).
-const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach", "pond": "pond", "saplines": "saplines", "koi": "koi", "stall": "stall", "coil": "coil", "coilcard": "coil_throw", "index": "index"}
+const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach", "pond": "pond", "saplines": "saplines", "koi": "koi", "stall": "stall", "coil": "coil", "coilcard": "coil_throw", "river": "river", "ferry": "ferry", "fork2": "fork2", "rain_bell": "rain_bell", "errand2": "errand2", "index": "index"}
 
 
 ## Has Bink told of this thing yet (or is she telling of it now)? Always yes with Lessons skipped.
@@ -3230,7 +3286,7 @@ func _scroll_to_look(lk: Dictionary) -> Dictionary:
 ## Something out in the glasshouse that Bink is pointing at, and the view is turned away
 ## from: the view comes round to it once, and the Keeper can still turn it as they like.
 ## Things Bink can point at that are in the glasshouse itself, not on the screen's frame.
-const IN_GLASSHOUSE := ["limb", "hand", "bink", "hatch", "shelf", "pinboard", "sapling", "bud", "stray", "fruit", "frosted", "benchjob", "fork"]
+const IN_GLASSHOUSE := ["limb", "hand", "bink", "hatch", "shelf", "pinboard", "sapling", "bud", "stray", "fruit", "frosted", "benchjob", "fork", "fork2"]
 
 
 ## Out on the Hillside or down in the Spyglass View, nothing of the glasshouse can be seen.
@@ -3261,7 +3317,7 @@ func _face_look() -> void:
 			var vv: ValleyView = get_tree().get_first_node_in_group("valley_view")
 			if vv and vv.pins.spots.has("pin"):
 				at = vv.pins.spots.pin.at
-		"limb", "hand", "stray", "fruit", "frosted", "fork":
+		"limb", "hand", "stray", "fruit", "frosted", "fork", "fork2":
 			# Something on the tree that the view is too close in to show: it draws back.
 			_faced = _look
 			world.frame_tree()
@@ -3592,4 +3648,16 @@ func _resolve(at: String) -> Dictionary:
 			if selected != b or not card_w.has("fork_a"):
 				return _resolve("limb:" + b)
 			return _ctl(card_w.fork_a)
+		"fork2":
+			var b := p[1]
+			if b == "any":
+				for id: String in sim.bal.branch_order:
+					if sim.orchard.can_fork2(id):
+						b = id
+						break
+			if not sim.orchard.can_fork2(b):
+				return {"gone": true}
+			if selected != b or not card_w.has("fork2_a"):
+				return _resolve("limb:" + b)
+			return _ctl(card_w.fork2_a)
 	return {}

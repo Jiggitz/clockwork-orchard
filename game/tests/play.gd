@@ -291,6 +291,10 @@ func _do(hud: Hud, id: String) -> void:
 ## The Act II keeper: plants the Willow once Bink has spoken of the Heartseed, grows it, keeps
 ## the pond in its band, sends water up the hill, catches koi, prunes it, reads the new page.
 func _keep_act2(sim: Sim, hud: Hud) -> void:
+	# (The Thaw's Warmth every half hour, for sizing the Thaw Rings of Act II.)
+	if int(float(sim.s.time) / 1800.0) > _warm_seen:
+		_warm_seen = int(float(sim.s.time) / 1800.0)
+		note("WARMTH %s, Thaw Ring %d, scale %.2f, Water made %s" % [Sim.fmt(float(sim.s.warmth)), int(sim.s.thaw), float(sim.s.thaw_scale), Sim.fmt(float(sim.s.total.get("water", 0.0)))])
 	var tr: Trees = sim.trees
 	for k: Dictionary in tr.kinds():
 		var id := String(k.id)
@@ -329,6 +333,7 @@ func _keep_act2(sim: Sim, hud: Hud) -> void:
 		sim.hands.quench_roots()
 	_keep_tinkers(sim, hud)
 	_keep_index(sim, hud)
+	_keep_river(sim, hud)
 	for id: String in sim.s.pages:
 		sim.s.read[id] = 1
 	for id: String in sim.s.story.get("ends", []):
@@ -382,6 +387,25 @@ func _keep_index(sim: Sim, hud: Hud) -> void:
 		sim.index.file(id)
 
 
+## The River (0.1.2.03): once Bink has told of the gauge the hill race is opened and a bucket
+## goes down whenever one can, and the Ferry trader's crates are bought from when it is in.
+func _keep_river(sim: Sim, hud: Hud) -> void:
+	if sim.get("river") == null or sim.get("ferry") == null:
+		return
+	var rv = sim.river
+	if rv.open() and not rv.full() and (hasty or hud.told_of("river")):
+		if not rv.race():
+			rv.set_race(true)
+		if rv.can_pour():
+			rv.pour()
+		if rv.full():
+			note("THE RIVER is open to the bend")
+	if sim.ferry.here() and (hasty or hud.told_of("ferry")):
+		for w: Dictionary in sim.ferry.wares():
+			if sim.ferry.can_buy(String(w.id)) and sim.ferry.buy(String(w.id)):
+				note("BOUGHT '%s' from the Ferry trader" % w.id)
+
+
 func _sum_act2(sim: Sim, hud: Hud) -> void:
 	var m := func(t: float) -> String: return "%.1f min in" % ((t - act2_from) / 60.0)
 	print("--- Act II, Lessons %s ---" % sim.s.lessons_mode)
@@ -410,6 +434,7 @@ const ACT2_MUST := ["heartseed_ripe", "willow", "pond", "page_luck", "cart_on_pa
 var act2 := false
 var act2_from := 0.0
 var act2_end := -1.0
+var _warm_seen := 0
 
 
 ## An attentive keeper. Leaves alone every menu Bink has not told of.

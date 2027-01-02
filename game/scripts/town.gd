@@ -338,9 +338,24 @@ func errand_def(id: String) -> Dictionary:
 	return {}
 
 
+## An errand with a "need" (a stat that must be 1 or more) is there once that holds: this is
+## what brings its Lesson due. One with an "unlock" also waits its turn in the line of unlocks.
+func errand_ready(d: Dictionary) -> bool:
+	return not d.is_empty() and (not d.has("need") or sim.stat_of(String(d.need)) >= 1.0)
+
+
+func errand_open(d: Dictionary) -> bool:
+	return errand_ready(d) and (not d.has("unlock") or sim.pace.may_open(String(d.unlock)))
+
+
+## The errands Bink can be sent on now.
+func errands() -> Array:
+	return cfg.errands.filter(errand_open)
+
+
 func send(id: String) -> bool:
 	var d := errand_def(id)
-	if d.is_empty() or not t.errand.is_empty() or not market_open():
+	if d.is_empty() or not t.errand.is_empty() or not market_open() or not errand_open(d):
 		return false
 	t.errand = {"id": id, "left": float(d.hours) * 3600.0}
 	sim.hands.note_errand(id)
