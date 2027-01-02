@@ -202,6 +202,8 @@ func speak(who: String, mood: String) -> void:
 		hesk.act = "idle"
 	if who == "wren":
 		wren.feel(mood)
+		if talk in ["ruler", "ruler_after"] and wren.act == "hang":
+			wren.act = "lean"       # worried over the torn edges, she stays bent to them
 	else:
 		wren.act = "lean" if talk in ["ruler", "ruler_after"] else "idle"
 

@@ -36,7 +36,10 @@ func _ready() -> void:
 		"forks":
 			await _forks(world, sim)
 		"river":
-			await _river(main, world, sim)
+			if str(Game.args.get("scene", "")) == "real":
+				await _river_real(main, world, sim)
+			else:
+				await _river(main, world, sim)
 		"binkfar":
 			# Bink after "Give me the collar": round to the far side of the Trunk, and sat there.
 			load("res://tests/act2_start.gd").apply(sim, Game.text, true)
@@ -168,6 +171,77 @@ func _river(main: Node, world: World, sim: Sim) -> void:
 			RenderingServer.render_loop_enabled = false
 			print("shot %d at %.1f s: hesk %s %s, wren %s %s, marrow %s, bink %s, look %s" % [shot, t, stage.hesk.visible, stage.hesk.act, stage.wren.visible, stage.wren.act, stage.marrow.visible, stage.bink_seat.visible, stage.look != Vector3.ZERO])
 			shot += 1
+
+
+## Scenes 2.6 to 2.9 with the real talks: the Hud itself speaks them and drives the stage.
+## --road=stand|ask|collar is the answer at Turning Point 3; --pick=0|1|2 the answer elsewhere;
+## --skip=hesk,wren leaves those unfilmed. A picture and a line of facts per spoken line.
+func _river_real(main: Node, world: World, sim: Sim) -> void:
+	load("res://tests/act2_start.gd").apply(sim, Game.text, true)
+	var hud = main.hud
+	var st: Dictionary = sim.s.story
+	var stage: RiverStage = world.river_stage
+	var talks := ["hesk", "hesk_lamp", "wren", "key", "ruler", "ruler_after"]
+	var needs := {"hesk": ["landing_bell"], "hesk_lamp": ["hesk_lamp"], "wren": ["hesk_after", "archive_open"], "key": ["fragment"], "ruler": ["ruler_due"], "ruler_after": ["ruler_done"]}
+	for id: String in talks + ["hesk_collar", "lamps_lit"]:
+		sim.s.lessons.erase(id)
+	if not "river_ice" in sim.s.lessons:
+		sim.s.lessons.append("river_ice")
+	stage.setup(sim)
+	world.hill_view = true
+	hud.root.visible = not Game.args.has("nohud")
+	hud.close_modal()
+	var road := "tp3_" + str(Game.args.get("road", "collar"))
+	var want := int(Game.args.get("pick", "0"))
+	var skip: PackedStringArray = str(Game.args.get("skip", "")).split(",")
+	RenderingServer.render_loop_enabled = false
+	await get_tree().create_timer(2.0).timeout
+	for id: String in talks:
+		for e: String in needs[id]:
+			if not e in st.ends:
+				st.ends.append(e)
+				sim.event.emit("story_end", {"id": e})
+		if id == "key" and not "hesk_collar" in sim.s.lessons:
+			sim.s.lessons.append("hesk_collar")
+		hud._seen[id] = true
+		var l: Dictionary = hud.lesson_by(id)
+		print("before %s: due %s, hesk %s, wren %s" % [id, sim.stat_of(String(l.stat)), stage.hesk.visible, stage.wren.visible])
+		var quiet := id in skip
+		hud.start_talk(l)
+		var n := 0
+		while hud.lesson.visible and hud._talk.get("id", "") == id and n < 40:
+			await _river_line("%s-%s-%02d-%s" % [id, road.trim_prefix("tp3_"), n, hud._speaker], 0.2 if quiet else float(Game.args.get("step", "3.0")), quiet)
+			n += 1
+			hud._next_line()
+			if hud.reply_box.visible:
+				var pick: Dictionary = hud._replies[mini(want, hud._replies.size() - 1)]
+				for r: Dictionary in hud._replies:
+					if r.get("flag", "") == road:
+						pick = r
+				print("  answered %s" % pick.get("flag", "?"))
+				hud._reply(pick)
+			else:
+				var was: String = hud.lesson_text.text
+				hud._next_line()
+				if hud.reply_box.visible and hud.lesson_text.text == was:
+					continue
+		print("%s heard: %s; flags stand %s ask %s collar %s; bink far %s" % [id, id in sim.s.lessons, sim.tale.flag("tp3_stand"), sim.tale.flag("tp3_ask"), sim.tale.flag("tp3_collar"), world.bink.far])
+		await _river_line("%s-%s-after" % [id, road.trim_prefix("tp3_")], 0.2 if quiet else 3.0, quiet)
+	print("pick on Hesk at screen middle: %s" % stage.pick(get_viewport().get_visible_rect().size * 0.5))
+
+
+func _river_line(name: String, wait: float, quiet: bool) -> void:
+	await get_tree().create_timer(wait).timeout
+	var hud = get_parent().hud
+	var stage: RiverStage = get_parent().world.river_stage
+	hud.close_modal()
+	if not quiet:
+		RenderingServer.render_loop_enabled = true
+		for j in 4:
+			await get_tree().process_frame
+		await _shot("river-" + name)
+		RenderingServer.render_loop_enabled = false
+	print("%s: hesk %s %s, wren %s %s, marrow %s, bink %s away %s, look %s, mood %s" % [name, stage.hesk.visible, stage.hesk.act, stage.wren.visible, stage.wren.act, stage.marrow.visible, stage.bink_seat.visible, stage._bink_away, stage.look != Vector3.ZERO, hud._mood if "_mood" in hud else "?"])
 
 
 ## Scenes 2.2 to 2.4 with the real talks: the Hud itself speaks them and drives the stage.
