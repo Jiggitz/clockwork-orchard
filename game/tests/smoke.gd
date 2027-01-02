@@ -3449,6 +3449,9 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 	# brass ruler): left waiting, its card lies over the whole screen and takes every click.
 	while sim.story.hands_on() != "":
 		sim.story.keep_hands_on(sim.story.hands_on())
+	# And no later moment of the story begins while the menus are measured (with every talk
+	# heard the Long Night would begin at the next winter dusk, and its card takes the clicks).
+	sim.story.held = true
 	# The Keeper's choices, all open at once.
 	var kp := sim.keeping
 	kp.k.leaning = "Seasons"
