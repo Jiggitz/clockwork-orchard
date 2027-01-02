@@ -358,6 +358,23 @@ trader, cross-pollination, escapement tuning, the Rain Bell, Ring 50 forks or Wr
 | Lessons | every unlock above has a Lesson of its id; Bink's rings lead through the icon groups (Travel for the landing, the Archive and the Ferry trader; Keeper for the Index and tuning) | Game Density, after the rules land |
 | The play-through keeper | `tests/play.gd` `_keep_act2` and `_keep_tinkers`; each thread that adds a thing the ending waits for teaches the keeper to do it | owner of the thing |
 
+**Landscape's places (as built).** The look is `world.riverside` (`scripts/riverside.gd`, class
+`Riverside`), told what to show by `main.river_view` (`scripts/river_view.gd`): `iced` (Act II),
+`open` (`river:gauge`, 1 once `river:bend`), `hesk_home` (`river:bend`), `trader`
+(`sim.ferry.here()`), `archive_open` (`thaw>=3`). `World.landing_pos()` is where Hesk stands by
+the bell, `World.archive_pos()` the step before the Archive's door outside, `World.footbridge_pos()`
+the middle of the bridge. `World.stage_spots(place)` gives named points and `scale`: `"landing"`
+(hesk, face, bell, boat, door, trader, look, look_from; scale 1.2, the town's measure),
+`"archive"` (the reading room, an inside of its own under the valley floor, drawn only while the
+camera is below y -20: wren, wren_face, desk, doorway, doorway_face, bink, look, look_from; scale
+1.9) and `"archive_outside"`. On the desk: `world.riverside.lay_scrap(bool)`, `lay_pages(0 to 3)`,
+`set_ruler(shown, 0 to 1)`, `page_at(i)`. The bell: `world.riverside.ring()` (rung by itself on
+`river_bend`). The ice lies wherever the gray lies in Act II; the gauge's water runs through it
+from below the town to the first bend (z 106). The Archive stands 99 from the hill, so the third
+Thaw Ring needs a radius of 112 or more (124 today). A winter at `winter.steps` of a quarter or
+less lies thin (`World.winter_thin`). Check: `--test --only=riverside`. Pictures: `--dome=dir
+--only=landing,landing-stage,landing-dusk,trader,hesk-house,hesk-frost,footbridge,archive,archive-dusk,room,room-desk,room-pages,room-door,river-ice,river-bend,winter-full,winter-quarter`.
+
 **What can run side by side.** Start now, needing nothing from each other: the river gauge
 (Player Progression), the rigs for Hesk and Wren (3D Animations), the landing, far bank,
 footbridge and Archive (Landscape), the talks and pages from the script (Story Progression),
