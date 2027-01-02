@@ -66,6 +66,24 @@
         "after": [
           "stall"
         ]
+      },
+      {
+        "id": "meeting3",
+        "lessons": [
+          "meeting3"
+        ],
+        "after": [
+          "hesk"
+        ]
+      },
+      {
+        "id": "index",
+        "lessons": [
+          "index"
+        ],
+        "after": [
+          "key"
+        ]
       }
     ],
     "points": [
@@ -561,6 +579,175 @@
       "oil_ticks": 120,
       "oil_least": 400,
       "craft": 20
+    }
+  },
+  "met": {
+    "_note": "Game Density: who is met by which talk, where it is not a talk of their own name. Bell and Bram arrive together.",
+    "bell": "twins",
+    "bram": "twins"
+  },
+  "favors": [
+    {
+      "id": "bell_jar",
+      "who": "bell",
+      "name": "Lightning in a jar",
+      "ask": "bell_jar_ask",
+      "stat": "tally:caught_storm",
+      "target": 3,
+      "box": "copper",
+      "text": "Catch %s Storm-charged Fruit for Bell, counted from when she asked."
+    },
+    {
+      "id": "bell_sign",
+      "who": "bell",
+      "name": "Not the twins' stall",
+      "ask": "bell_sign_ask",
+      "need_favor": "bell_jar",
+      "needs": [
+        "stall:open"
+      ],
+      "stat": "tally:stall_buys",
+      "target": 3,
+      "box": "copper",
+      "text": "Buy %s things at the Tinker Stall, counted from when Bell asked."
+    },
+    {
+      "id": "bram_sturdy",
+      "who": "bram",
+      "name": "Sturdy ones",
+      "ask": "bram_sturdy_ask",
+      "stat": "tally:crates_sold",
+      "target": 10,
+      "box": "copper",
+      "text": "Sell %s crates of plain Fruit at the market, counted from when Bram asked."
+    },
+    {
+      "id": "bram_chairs",
+      "who": "bram",
+      "name": "The wrong chairs",
+      "ask": "bram_chairs_ask",
+      "need_favor": "bram_sturdy",
+      "stat": "tally:placed_bench",
+      "target": 2,
+      "box": "copper",
+      "text": "Set %s Keeper's Benches on the hillside, counted from when Bram asked."
+    },
+    {
+      "id": "marrow_queen",
+      "who": "marrow",
+      "name": "A queen from the Woven Hives",
+      "ask": "marrow_queen_ask",
+      "need_thaw": 1,
+      "need_tier": 1,
+      "need_favor": "marrow_blossoms",
+      "needs": [
+        "heard:hesk",
+        "settled:bees"
+      ],
+      "stat": "tally:fed_bees",
+      "target": 3,
+      "box": "brass",
+      "text": "Set out sugar water at the Woven Hives %s times, counted from when Marrow asked."
+    },
+    {
+      "id": "hesk_oarlocks",
+      "who": "hesk",
+      "name": "Something for the oarlocks",
+      "ask": "hesk_oarlocks_ask",
+      "stat": "season_oil",
+      "season": true,
+      "branch": "refinery",
+      "ticks": 90,
+      "least": 5000,
+      "box": "copper",
+      "text": "Make %s Oil in one season for Hesk's oarlocks."
+    },
+    {
+      "id": "hesk_light",
+      "who": "hesk",
+      "name": "A light on the landing",
+      "ask": "hesk_light_ask",
+      "need_favor": "hesk_oarlocks",
+      "stat": "tally:placed_lantern",
+      "target": 3,
+      "box": "copper",
+      "text": "Set %s Hillside Lanterns on the hillside walks, counted from when Hesk asked."
+    },
+    {
+      "id": "wren_shelf",
+      "who": "wren",
+      "name": "Shelf marks",
+      "ask": "wren_shelf_ask",
+      "needs": [
+        "heard:index"
+      ],
+      "stat": "tally:filed",
+      "target": 5,
+      "box": "copper",
+      "text": "File %s journal pages in Wren's Index, counted from when she asked."
+    }
+  ],
+  "index": {
+    "_note": "Game Density: Wren's Index in the Almanac's Journal (scripts/wren_index.gd). Out once 'after_talk' is answered and 'index' in pace.unlocks has had its turn. 'torn' are the pages Wren is handed (stat wren:pages; scene 2.9 waits for all of them). 'mark' is how a shelf mark's number is written.",
+    "after_talk": "key",
+    "torn": [
+      "note",
+      "governor",
+      "fragment"
+    ],
+    "give_craft": 12,
+    "file_craft": 3,
+    "mark": "%d"
+  },
+  "valley": {
+    "hearth": {
+      "_note_act2": "Game Density: the Bell Meeting and the Kitchen seat the people of Act II. Meeting 3 is over two town works, not two buildings: the chosen one is done at once, the other 'work_wait' seconds of play later. First guesses for Game Pacing to size.",
+      "work_wait": 1800,
+      "meetings": [
+        {
+          "id": "3",
+          "works": true,
+          "needs": [
+            "heard:hesk",
+            "heard:twins"
+          ],
+          "pair": [
+            "landing_steps",
+            "stall_awning"
+          ],
+          "voices": {
+            "landing_steps": "hesk",
+            "stall_awning": [
+              "bell",
+              "bram"
+            ]
+          }
+        }
+      ],
+      "works": [
+        {
+          "id": "landing_steps",
+          "name": "The Landing Steps",
+          "fx": {
+            "pennies": 1.05
+          },
+          "perk": "The market pays 5% more Pennies, because your crates reach the ferry without a spill."
+        },
+        {
+          "id": "stall_awning",
+          "name": "The Stall's Awning",
+          "fx": {
+            "tend": 1.05
+          },
+          "perk": "Winding pays 5% more, because the twins can keep your winding key tuned in any weather."
+        }
+      ],
+      "favorites": {
+        "bell": "storm_cider",
+        "bram": "jam",
+        "hesk": "rain_cider",
+        "wren": "moon_cordial"
+      }
     }
   }
 }

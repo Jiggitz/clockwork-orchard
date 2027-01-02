@@ -498,6 +498,7 @@ func place(i: int, id: String) -> bool:
 		return false
 	sim.town.t.pennies = int(sim.town.t.pennies) - int(d.cost)
 	o.dressing[str(i)] = id
+	sim.tally("placed_" + id)
 	sim.recalc()
 	sim.event.emit("dressed", {"name": d.name, "spot": i})
 	return true

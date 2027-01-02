@@ -86,6 +86,7 @@ func buy(id: String) -> bool:
 			t.sold = {}
 		t.sold[id] = int(t.sold.get(id, 0)) + 1
 		sim.give_item(String(d.item))
+	sim.tally("stall_buys")
 	sim.event.emit("stall_bought", {"id": id, "name": d.name})
 	return true
 

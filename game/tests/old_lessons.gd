@@ -42,6 +42,17 @@ const WAITS := {
 	"coil": "Bell's blueprint bought at the stall",
 	"coil_throw": "the Spark Coil built",
 	"shelf2": "the Willow planted, and a Prune that offers from the second shelf",
+	# The Favors of Act II (0.1.2.03): each is asked once its owner has arrived, and thanked when done.
+	"bell_jar_ask": "the twins come up the path", "bell_jar": "Bell's first Favor done",
+	"bell_sign_ask": "Bell's first Favor done", "bell_sign": "Bell's second Favor done",
+	"bram_sturdy_ask": "the twins come up the path", "bram_sturdy": "Bram's first Favor done",
+	"bram_chairs_ask": "Bram's first Favor done", "bram_chairs": "Bram's second Favor done",
+	"marrow_queen_ask": "Hesk's arrival and the swarm home for good", "marrow_queen": "Marrow's third Favor done",
+	"hesk_oarlocks_ask": "Hesk's arrival", "hesk_oarlocks": "Hesk's first Favor done",
+	"hesk_light_ask": "Hesk's first Favor done", "hesk_light": "Hesk's second Favor done",
+	"wren_shelf_ask": "Wren's Index told of", "wren_shelf": "Wren's Favor done",
+	"meeting3": "Hesk's arrival (the third Bell Meeting)",
+	"index": "Turning Point 3 answered (Wren's Index)",
 }
 
 var fails := 0

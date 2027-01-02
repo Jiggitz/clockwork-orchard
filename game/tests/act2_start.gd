@@ -59,7 +59,7 @@ static func apply(sim, text: Dictionary, planted := false) -> void:
 		s.read[id] = 1
 	s.roots.marrow = maxi(int(s.roots.get("marrow", 0)), int(sim.bal.roots.tiers[1].at))
 	for f: Dictionary in sim.bal.favors:
-		if f.who == "marrow" and not f.id in s.favors:
+		if f.who == "marrow" and not f.has("ask") and not f.id in s.favors:   # (Act I's two; Act II's are asked in person)
 			s.favors.append(f.id)
 	sim.hands.h.visitor_done = true
 	sim.hands.h.visitors = maxi(int(sim.hands.h.visitors), 1)

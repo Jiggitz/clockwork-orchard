@@ -57,7 +57,7 @@ func _initialize() -> void:
 	early.s.lessons.append("marrow")
 	check("and it is once he has", early.favor_open(fav))
 	for f: Dictionary in early.bal.favors:
-		check("%s is asked by someone with a first talk of their own" % f.id, String(f.who) in talks)
+		check("%s is asked by someone with a first talk of their own" % f.id, String(early.bal.get("met", {}).get(f.who, f.who)) in talks)   # (Bell and Bram arrive in "twins")
 
 	# How a beat is held, tried on Marrow's with the first Prune as its "must".
 	# (These orchards have the valley let open already; the turn-taking is checked below.)
