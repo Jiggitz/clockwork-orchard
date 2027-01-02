@@ -100,6 +100,14 @@ var _drift := 0.0
 var _petal_share := 1.0
 var rain_level := 2              ## the Rain setting, 0 to 2, for SkiesView, which owns the rain
 var close_up := Vector3.ZERO      ## screenshots: a camera offset from Bink, or zero
+## How thin winter lies, 0 the deep white winter to 1 a bare dusting: a winter that passes in a
+## quarter of its time or less (Thaw Ring 3 on) leaves the grass showing through the snow.
+var winter_thin := 0.0:
+	set(v):
+		if not is_equal_approx(v, winter_thin):
+			winter_thin = v
+			if is_node_ready() and not look.is_empty():
+				_apply_look()
 var thaw_hold := false           ## pictures and tests: the Thaw stays where set_thaw(r, true) last put it
 var photo_from := Vector3.ZERO  ## photo mode: stand exactly here instead of circling the target
 var roof_look := Vector3.ZERO   ## a place on the roof to look up at for a moment: the Night Visitor arriving
@@ -1446,6 +1454,11 @@ func settle(s: Sim) -> void:
 	set_thaw(MENU_THAW if drifting and menu_showcase else s.thaw_radius(), true)
 
 
+## How much snow lies on the ground in this look.
+func _snow_lie(l: Dictionary) -> float:
+	return float(l.get("snow", 0.0)) * (1.0 - 0.5 * winter_thin)
+
+
 func _apply_look() -> void:
 	var l := _dusked(look)
 	for k: String in ["top", "mid", "bot", "clouds"]:
@@ -1465,7 +1478,7 @@ func _apply_look() -> void:
 			m.set_shader_parameter("grass", l.grass)
 			m.set_shader_parameter("field", l.field)
 			m.set_shader_parameter("far_col", l.far)
-		m.set_shader_parameter("snow", l.snow)
+		m.set_shader_parameter("snow", _snow_lie(l))
 	glasshouse.set_look(l, SKY_SUN)
 	_floor.set_shader_parameter("frost", l.frost)
 	_floor.set_shader_parameter("sun_glass", clampf(float(l.sun_e) / 1.9, 0.0, 1.0) * _glass_light)
@@ -1476,7 +1489,7 @@ func _apply_look() -> void:
 	if hillside:
 		hillside.set_lamp(float(l.lamp), dusk)
 	if town:
-		town.set_look(_thaw, float(l.snow), float(l.lamp))
+		town.set_look(_thaw, _snow_lie(l), float(l.lamp))
 	((_motes.process_material) as ParticleProcessMaterial).color = l.mote
 
 
@@ -1534,7 +1547,7 @@ func advance(dt: float) -> void:
 			_thaw = move_toward(_thaw, _thaw_goal, dt * _sweep_rate)
 	else:
 		_thaw = move_toward(_thaw, _thaw_goal, dt * maxf(0.4, absf(_thaw_goal - _thaw) * 0.5))
-	town.set_look(_thaw, look.get("snow", 0.0), _dusked(look).get("lamp", 1.0) if not look.is_empty() else 1.0)
+	town.set_look(_thaw, _snow_lie(look), _dusked(look).get("lamp", 1.0) if not look.is_empty() else 1.0)
 	town.advance(dt, _town > 0.01 or photo or _sweep > 0.0 or drifting or intro)
 	_flow += dt * intro_flow * (1.0 - look.get("snow", 0.0) * 0.7)
 	if hillside:

@@ -452,6 +452,8 @@ func _process(dt: float) -> void:
 		world.tree.set_bud(id, sim.bud_open(id) and int(sim.s.rings[id]) == 0)
 	if not world.intro and (not world.drifting or not world.menu_showcase):
 		world.set_thaw(sim.thaw_radius())
+	# A winter that passes in a quarter of its time lies thin (Thaw Ring 3 on).
+	world.winter_thin = smoothstep(0.5, 0.15, sim.season_share("winter")) if Game.full() else 0.0
 	# Bink is out while an errand runs. Opening the game mid-errand, she is already gone.
 	var out: bool = not sim.town.t.errand.is_empty()
 	if out and not _bink_seen and not world.bink.away:

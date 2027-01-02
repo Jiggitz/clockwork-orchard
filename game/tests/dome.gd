@@ -407,6 +407,14 @@ func _ready() -> void:
 		# The river, the landing and the Archive (0.1.2.03).
 		"landing": func() -> void:
 			_season("summer"); _dusk(0.0); _river(0.0, true, false, false, 92.0); _photo(world.landing_pos() + Vector3(-2, 1, 0), 15.0, 0.9, 0.3),
+		"ring3": func() -> void:
+			_season("summer"); _dusk(0.0); _river(1.0, true, false, true, 124.0); _photo(Vector3(-24.0, -4.0, -62.0), 64.0, 0.5, 0.42),
+		"ring3-town": func() -> void:
+			_season("summer"); _dusk(0.25); _river(1.0, true, true, true, 124.0); _photo(Vector3(-30.0, -6.0, -78.0), 34.0, 0.75, 0.3),
+		"winter-full": func() -> void:
+			_season("winter"); _dusk(0.0); _river(1.0, true, false, true, 124.0); Game.sim.s.winter_step = 0; _photo(Vector3(-30.0, -6.0, -78.0), 34.0, 0.75, 0.3),
+		"winter-quarter": func() -> void:
+			_season("winter"); _dusk(0.0); _river(1.0, true, false, true, 124.0); Game.sim.s.winter_step = 3; _photo(Vector3(-30.0, -6.0, -78.0), 34.0, 0.75, 0.3),
 		"landing-stage": func() -> void:
 			_season("summer"); _dusk(0.0); _river(1.0, true, false, false, 92.0); world.photo = true; world.photo_target = world.stage_spots("landing").look; world.photo_from = world.stage_spots("landing").look_from,
 		"landing-close": func() -> void:

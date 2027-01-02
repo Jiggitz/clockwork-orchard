@@ -387,6 +387,17 @@ func _keep_river(sim: Sim, hud: Hud) -> void:
 			rv.pour()
 		if rv.full():
 			note("THE RIVER is open to the bend")
+	# The rest of 0.1.2.03's own things: the escapement tuned once per Prune (set where the
+	# weight starts, as a Keeper in a hurry would), the bees sent each Year, the second forks.
+	if sim.get("tuning") != null and sim.tuning.can_begin() and (hasty or hud.told_of("tuning")):
+		if sim.tuning.begin() and sim.tuning.set_it():
+			note("TUNED the escapement")
+	if sim.get("pollen") != null and sim.pollen.can_send() and (hasty or hud.told_of("pollen")):
+		if sim.pollen.send():
+			note("SENT the bees on their round")
+	for b: String in sim.bal.branch_order:
+		if sim.orchard.can_fork2(b) and (hasty or hud.told_of("fork2")) and sim.orchard.choose_fork2(b, "a"):
+			note("FORKED the %s a second time" % b)
 	if sim.ferry.here() and (hasty or hud.told_of("ferry")):
 		for w: Dictionary in sim.ferry.wares():
 			if sim.ferry.can_buy(String(w.id)) and sim.ferry.buy(String(w.id)):

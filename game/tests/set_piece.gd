@@ -47,6 +47,10 @@ func _initialize() -> void:
 	check("it goes with one slot empty", sp.go() and not sp.choose("home", "marrow"))
 	sim.tick(15.0)
 	check("and runs its seconds", is_equal_approx(sp.progress(), 0.5))
+	sp.waiting = true
+	sim.tick(60.0)
+	check("its clock does not run while somebody speaks", is_equal_approx(sp.progress(), 0.5))
+	sp.waiting = false
 	sim.tick(16.0)
 	check("then the next wave begins, its slots empty", String(sp.wave().id) == "two" and sp.chosen("tree") == "")
 	sp.go()
