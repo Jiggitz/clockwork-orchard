@@ -103,6 +103,14 @@ func run_queue(t: Node, sim: Sim, hud: Hud) -> void:
 	sim.skies.cfg.spell_chance = 0.0
 	sim.skies.cfg.year_sky_chance = 0.0
 	await t.hear_out()
+	# Only the Willow's Lessons are looked at here. The later Lessons of Act II (escapement
+	# tuning and the rest) come long after these in play, by their own turns in the line: in
+	# this prepared orchard they would be due at once and stand ahead of the pond's.
+	var own := ["willow", "pond", "saplines", "koi", "shelf2", "roots", "page_luck"]
+	for l: Dictionary in Game.text.lessons:
+		if int(l.get("act", 1)) >= 2 and bool(l.get("teach", false)) and not String(l.id) in own and not String(l.id) in sim.s.lessons:
+			sim.s.lessons.append(String(l.id))
+	hud._queue = hud._queue.filter(func(l: Dictionary) -> bool: return not String(l.id) in sim.s.lessons)
 	# The Willow's own turns in the line are still to come.
 	sim.pace.p.open = sim.pace.p.open.filter(func(id: String) -> bool: return not id in ["willow", "pond", "saplines", "koi", "roots"])
 	sim.s.offer = []
