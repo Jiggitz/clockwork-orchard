@@ -861,6 +861,1379 @@
           "text": "That's the ice. It's been groaning since the lamps were lit, and it has never done that before. I think the Thaw has reached the water."
         }
       ]
+    },
+    {
+      "id": "river",
+      "act": 2,
+      "title": "The river gauge",
+      "who": "bink",
+      "teach": true,
+      "stat": "river:ready",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "neutral",
+          "text": "The Willow's Water can open the frozen river, {name}. There's a gauge for it on the Hollowmere page.",
+          "look": "medal:town"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "neutral",
+          "text": "You heard the ice on the river, {name}. The Willow's Water is warmer than that ice. Open Hollowmere and I'll show you what I mean.",
+          "do": [
+            {
+              "at": "medal:town",
+              "until": "panel:town",
+              "hint": "Open Hollowmere"
+            }
+          ]
+        },
+        {
+          "mood": "happy",
+          "text": "This gauge shows how far the river is open. It fills as we send Water down the hill, and when it's full the river runs free to the first bend.",
+          "look": "in:town:river_gauge"
+        },
+        {
+          "mood": "neutral",
+          "text": "Send a bucket whenever you hold some Water. Try one now.",
+          "do": [
+            {
+              "at": "in:town:river_pour",
+              "stat": "river:pours",
+              "more": 1,
+              "hint": "Send a bucket of Water"
+            }
+          ]
+        },
+        {
+          "mood": "neutral",
+          "text": "Or open the hill race, and the Water you hold runs down by itself. The sap lines drink from the same Water, so shut the race when the trees look thirsty.",
+          "look": "in:town:river_race"
+        },
+        {
+          "mood": "happy",
+          "text": "There's an old bell at the ferry landing. Nobody has rung it since the river froze. I'd like to hear it.",
+          "look": "in:town:river_head"
+        }
+      ]
+    },
+    {
+      "id": "ferry",
+      "act": 2,
+      "title": "The Ferry Trader",
+      "who": "bink",
+      "teach": true,
+      "stat": "ferry:ready",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "happy",
+          "text": "A ferry trader calls at the landing every few Years now, {name}. The crates are on the Hollowmere page while the ferry is in.",
+          "look": "medal:town"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "happy",
+          "text": "With the river open, Hesk's ferry can bring a trader up from downriver, {name}. Open Hollowmere and look for the landing.",
+          "do": [
+            {
+              "at": "medal:town",
+              "until": "panel:town",
+              "hint": "Open Hollowmere"
+            }
+          ]
+        },
+        {
+          "mood": "neutral",
+          "text": "The ferry ties up for one season, then it's gone for a few Years. The trader takes Pennies, and whatever you leave comes back on a later trip.",
+          "look": "in:town:ferry_head"
+        },
+        {
+          "mood": "happy",
+          "text": "So there's no need to buy it all at once. Save for the things that are sold only once.",
+          "look": "in:town:ferry_head"
+        }
+      ]
+    },
+    {
+      "id": "fork2",
+      "act": 2,
+      "now": true,
+      "event": true,
+      "title": "The second fork",
+      "who": "bink",
+      "teach": true,
+      "stat": "forks2_ready",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "happy",
+          "text": "A forked branch at Ring 50 can fork again, {name}. Choose between its two new forms on the branch's card.",
+          "look": "fork2:any"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "happy",
+          "text": "Ring 50! A forked branch this size can fork a second time, {name}. The two new forms grow out of the one you picked at Ring 25.",
+          "do": [
+            {
+              "at": "fork2:any",
+              "stat": "forks2",
+              "more": 1,
+              "hint": "Choose the second fork on the branch's card"
+            }
+          ]
+        },
+        {
+          "mood": "neutral",
+          "text": "A Prune clears both forks with the branch. So the first choice decides which two you're offered here, and there are four ways to grow each branch in all.",
+          "look": "limb:trunk"
+        }
+      ]
+    },
+    {
+      "id": "rain_bell",
+      "act": 2,
+      "now": true,
+      "event": true,
+      "title": "The Rain Bell",
+      "who": "bink",
+      "teach": true,
+      "stat": "stall:has:rain_bell",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "happy",
+          "text": "The Rain Bell is a Pocket Tool, {name}. Ring it under a clear sky and a rain spell comes in.",
+          "look": "tool:rain_bell"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "happy",
+          "text": "You bought the twins' Rain Bell, {name}! It's a Pocket Tool, so it goes in a slot with the others.",
+          "look": "tool:rain_bell"
+        },
+        {
+          "mood": "neutral",
+          "text": "Ring it under a clear sky and rain comes in for five minutes. Rain is good for the Sap, and it's when the koi rise in the Willow's pond.",
+          "look": "tool:rain_bell"
+        },
+        {
+          "mood": "neutral",
+          "text": "It won't ring while it's already raining, or during a Storm. After each ring it hangs quiet for twenty minutes.",
+          "look": "tool:rain_bell"
+        }
+      ]
+    },
+    {
+      "id": "errand2",
+      "act": 2,
+      "title": "A new errand",
+      "who": "bink",
+      "teach": true,
+      "stat": "errand_ready:bend",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "happy",
+          "text": "With the river open I can run an errand down to the first bend, {name}. Click me and ask.",
+          "look": "bink"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "happy",
+          "text": "The river's open as far as the first bend, {name}, so there's a new errand I can run for you.",
+          "look": "bink"
+        },
+        {
+          "mood": "neutral",
+          "text": "It's four hours there and back. I'll bring Pennies, a Graft Cutting or two, and something rare from the water's edge. Click me and ask, or send me from the market.",
+          "look": "bink"
+        }
+      ]
+    },
+    {
+      "id": "hesk",
+      "act": 2,
+      "title": "The ferryman",
+      "who": "hesk",
+      "stat": "story_end:landing_bell",
+      "target": 1,
+      "lines": [
+        {
+          "who": "hesk",
+          "mood": "warm",
+          "text": "Ahoy the hill! Is that brass I hear ticking, or have I finally gone soft in the head?"
+        },
+        {
+          "who": "hesk",
+          "mood": "warm",
+          "text": "Hesk. I've had the ferry on this river since before your teacher could reach a workbench. It's been fifty years, near enough."
+        },
+        {
+          "who": "hesk",
+          "mood": "neutral",
+          "text": "And how's the little cat? Is she still wound? Has she still got her collar on?"
+        },
+        {
+          "who": "bink",
+          "mood": "happy",
+          "text": "I'm right here. I can hear you."
+        },
+        {
+          "who": "hesk",
+          "mood": "warm",
+          "text": "So you are. So you can. Good. That's good."
+        }
+      ],
+      "replies": [
+        {
+          "flag": "hesk_knows_bink",
+          "tone": "honest",
+          "text": "You know Bink?",
+          "answer": [
+            {
+              "who": "hesk",
+              "mood": "warm",
+              "text": "I rowed her mistress's brass up this river for years. Every cog in that cat came over my gunwale."
+            }
+          ]
+        },
+        {
+          "flag": "hesk_aldous",
+          "tone": "kind",
+          "text": "Fifty years? You must have known Aldous.",
+          "answer": [
+            {
+              "who": "hesk",
+              "mood": "sad",
+              "text": "Aye. I knew Aldous. ...There's a trader waiting on the far bank who'll want to meet you. Shall I fetch him?"
+            }
+          ]
+        },
+        {
+          "flag": "hesk_upriver",
+          "tone": "firm",
+          "text": "Can you take me upriver?",
+          "answer": [
+            {
+              "who": "hesk",
+              "mood": "serious",
+              "text": "I can take you as far as the bend, but not past it. The boat doesn't like the water past the bend."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hesk_lamp",
+      "act": 2,
+      "title": "The lamp at the landing",
+      "who": "hesk",
+      "stat": "story_end:hesk_lamp",
+      "target": 1,
+      "lines": [
+        {
+          "who": "bink",
+          "mood": "worried",
+          "text": "Mr. Hesk. There was a lantern lit on your ferry while the river was still frozen. And Ottilie bought a flask of lamp oil every week and had it left at your landing."
+        },
+        {
+          "who": "hesk",
+          "mood": "warm",
+          "text": "You've sharp eyes, little cat. That was her doing. She paid for the landing lamp herself, every week, for years. \"So that anyone coming home can find the river,\" she said."
+        },
+        {
+          "who": "hesk",
+          "mood": "neutral",
+          "text": "I never left, you see. Somebody had to keep the lamp. The gray takes a thing in a blink, but it's slow with people, and it's slower still with a man who sits close to a flame. I sat close."
+        },
+        {
+          "who": "hesk",
+          "mood": "warm",
+          "text": "That was my window you saw across the water, and my lantern out on the ice. I'm sorry if an old man gave you a fright."
+        }
+      ],
+      "replies": [
+        {
+          "flag": "hesk_alone",
+          "tone": "kind",
+          "text": "You stayed out there alone, all that time?",
+          "answer": [
+            {
+              "who": "hesk",
+              "mood": "sad",
+              "text": "Somebody had to be here when they came back. It might as well be the one with nowhere else to go."
+            }
+          ]
+        },
+        {
+          "flag": "hesk_hill",
+          "tone": "honest",
+          "text": "Why didn't you come up the hill?",
+          "answer": [
+            {
+              "who": "hesk",
+              "mood": "neutral",
+              "text": "A ferryman doesn't leave his landing, {lad}. And I had no wish to trouble her apprentice."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hesk_collar",
+      "act": 2,
+      "title": "What Hesk asked",
+      "who": "bink",
+      "stat": "story_end:hesk_after",
+      "target": 1,
+      "lines": [
+        {
+          "who": "bink",
+          "mood": "neutral",
+          "text": "That's the oil explained, then. ...A whole flask, every week, for one lamp. It must be a thirsty lamp.",
+          "if": "story_end:hesk_lamp>=1"
+        },
+        {
+          "who": "bink",
+          "mood": "neutral",
+          "text": "He asked about my collar. Did you notice? Not my key. My collar."
+        }
+      ]
+    },
+    {
+      "id": "wren",
+      "act": 2,
+      "title": "The archivist",
+      "who": "wren",
+      "stat": "story_end:archive_open",
+      "target": 1,
+      "lines": [
+        {
+          "who": "wren",
+          "mood": "amazed",
+          "text": "It's all still here. Every shelf. I thought the frost would have had the lot."
+        },
+        {
+          "who": "wren",
+          "mood": "laughing",
+          "text": "Sorry! Wren. I keep the archive. I kept it, and then I kept the idea of it all through the gray, which is harder."
+        },
+        {
+          "who": "wren",
+          "mood": "teasing",
+          "text": "You're {name}. I know because that cat of yours has been pushing pages under my door all morning, and not one of them came with a covering note."
+        },
+        {
+          "who": "bink",
+          "mood": "happy",
+          "text": "I signed them. Paw print, bottom left."
+        }
+      ],
+      "replies": [
+        {
+          "flag": "wren_written",
+          "tone": "kind",
+          "text": "I should have written. I didn't know anyone was reading.",
+          "answer": [
+            {
+              "who": "wren",
+              "mood": "tender",
+              "text": "Somebody's always reading. That's the entire point of me."
+            }
+          ]
+        },
+        {
+          "flag": "wren_cat",
+          "tone": "teasing",
+          "text": "The cat does my correspondence.",
+          "answer": [
+            {
+              "who": "wren",
+              "mood": "laughing",
+              "text": "She has better handwriting than the mayor did."
+            }
+          ]
+        },
+        {
+          "flag": "wren_pages",
+          "tone": "honest",
+          "text": "What have you made of the pages?",
+          "answer": [
+            {
+              "who": "wren",
+              "mood": "worried",
+              "text": "That somebody doesn't want them read. Look at this. It came in with the frost this morning."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "key",
+      "act": 2,
+      "title": "The one with the key",
+      "who": "marrow",
+      "tp": 3,
+      "stat": "page_found:fragment",
+      "target": 1,
+      "lines": [
+        {
+          "who": "marrow",
+          "mood": "annoyed",
+          "text": "Well. There's only one thing in this valley that walks about with a key in its back."
+        },
+        {
+          "who": "bink",
+          "mood": "worried",
+          "text": "I didn't. I wouldn't. {name}, I don't even know what I'd have done!"
+        },
+        {
+          "who": "marrow",
+          "mood": "neutral",
+          "text": "I'm not saying she means harm. I'm saying Ottilie wrote that, and Ottilie raised her. Take the key out. Just till we know. She'll keep."
+        },
+        {
+          "who": "wren",
+          "mood": "worried",
+          "text": "Marrow, she'd run down. She'd stop."
+        },
+        {
+          "who": "marrow",
+          "mood": "annoyed",
+          "text": "She'd keep."
+        }
+      ],
+      "replies": [
+        {
+          "flag": "tp3_stand",
+          "tone": "kind",
+          "add": {
+            "bink_trust": 2
+          },
+          "text": "Nobody touches her key.",
+          "answer": [
+            {
+              "who": "bink",
+              "mood": "sad",
+              "text": "...Thank you. I don't know what I'm keeping, {name}. I only know I promised."
+            },
+            {
+              "who": "marrow",
+              "mood": "annoyed",
+              "text": "Then it's on you if she's what that page says."
+            }
+          ]
+        },
+        {
+          "flag": "tp3_ask",
+          "tone": "honest",
+          "text": "Bink, what's in your collar? Tell me and this ends.",
+          "answer": [
+            {
+              "who": "bink",
+              "mood": "worried",
+              "text": "I can't. I open my mouth and there's frost where the words should be. I'm not hiding it. It's hidden from me."
+            },
+            {
+              "who": "marrow",
+              "mood": "neutral",
+              "text": "That's convenient."
+            },
+            {
+              "who": "wren",
+              "mood": "tender",
+              "text": "Or cruel. Depending who did it to her."
+            }
+          ]
+        },
+        {
+          "flag": "tp3_collar",
+          "tone": "firm",
+          "add": {
+            "overwind": 1
+          },
+          "text": "Give me the collar, Bink. Just until we know.",
+          "answer": [
+            {
+              "who": "bink",
+              "mood": "sad",
+              "text": "No."
+            },
+            {
+              "who": "bink",
+              "mood": "sad",
+              "text": "I'm sorry. I'd give you anything else. My key, even. Not that. I promised her, and it's the only thing I remember promising."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ruler",
+      "act": 2,
+      "title": "The brass ruler",
+      "who": "wren",
+      "stat": "story_end:ruler_due",
+      "target": 1,
+      "lines": [
+        {
+          "who": "wren",
+          "mood": "worried",
+          "text": "Humor me. Lay the ruler across the tear. Now the next page. Now the next."
+        }
+      ]
+    },
+    {
+      "id": "ruler_after",
+      "act": 2,
+      "title": "A hand's width",
+      "who": "wren",
+      "stat": "story_end:ruler_done",
+      "target": 1,
+      "lines": [
+        {
+          "who": "wren",
+          "mood": "amazed",
+          "text": "They're the same, to the hair. A hand's width between the scratches, every time."
+        },
+        {
+          "who": "wren",
+          "mood": "worried",
+          "text": "Teeth wander. A knife wanders. This is one edge, very long, very hard, used by something that does not get tired."
+        },
+        {
+          "who": "bink",
+          "mood": "worried",
+          "text": "A beak."
+        },
+        {
+          "who": "wren",
+          "mood": "worried",
+          "text": "A beak. And nothing in Hollowmere has a beak that long. Nothing alive."
+        }
+      ],
+      "replies": [
+        {
+          "flag": "ruler_twins",
+          "tone": "kind",
+          "text": "Then the twins couldn't have done it.",
+          "answer": [
+            {
+              "who": "wren",
+              "mood": "tender",
+              "text": "No. But \"couldn't\" won't satisfy Marrow. He'll want to see it."
+            }
+          ]
+        },
+        {
+          "flag": "ruler_bink",
+          "tone": "honest",
+          "text": "Then Bink couldn't have done it.",
+          "answer": [
+            {
+              "who": "bink",
+              "mood": "happy",
+              "text": "I haven't got a beak. I've checked."
+            },
+            {
+              "who": "wren",
+              "mood": "worried",
+              "text": "She couldn't have torn them. The page doesn't say she tore them. It says don't trust her. Those are different sentences."
+            }
+          ]
+        },
+        {
+          "flag": "ruler_beak",
+          "tone": "guarded",
+          "text": "What has a beak and isn't alive?",
+          "answer": [
+            {
+              "who": "wren",
+              "mood": "worried",
+              "text": "I keep an archive, {name}. Not a bestiary. But I'd lock the glasshouse tonight."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lamps_lit",
+      "act": 2,
+      "now": true,
+      "title": "Every lamp",
+      "who": "bink",
+      "stat": "story_end:0.1.2.03",
+      "target": 1,
+      "lines": [
+        {
+          "who": "bink",
+          "mood": "worried",
+          "text": "Look down at Hollowmere, {name}. Every lamp in the town is lit, and it isn't dark yet."
+        },
+        {
+          "who": "bink",
+          "mood": "neutral",
+          "text": "Nobody told them to do it. They can feel something coming, the same as I can."
+        }
+      ]
+    },
+    {
+      "id": "tuning",
+      "act": 2,
+      "title": "Escapement tuning",
+      "who": "bink",
+      "teach": true,
+      "stat": "tuning:ready",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "neutral",
+          "text": "Once after each Prune you can tune the Trunk's escapement at the Workbench, {name}. A close match gives every branch more Torque until the next Prune.",
+          "look": "medal:workbench"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "neutral",
+          "text": "Listen to the Trunk, {name}. After a Prune its escapement never beats quite true. Bram showed me how to tune it, and I watched his hands the whole time. Open the Workbench.",
+          "do": [
+            {
+              "at": "medal:workbench",
+              "until": "panel:workbench",
+              "hint": "Open the Workbench"
+            }
+          ]
+        },
+        {
+          "mood": "happy",
+          "text": "You get one tuning after each Prune. Start it here when you have a quiet minute.",
+          "look": "in:workbench:tuning_head"
+        },
+        {
+          "mood": "neutral",
+          "text": "Two pendulums will swing. The pale one keeps the beat the tree wants. Slide the weight on the brass one until they swing together, then set it. Raising the weight makes it quicker.",
+          "look": "in:workbench:tuning_head"
+        },
+        {
+          "mood": "happy",
+          "text": "Even a rough tuning helps every branch until the next Prune, and a true one helps three times as much. You can't make it worse.",
+          "look": "in:workbench:tuning_head"
+        }
+      ]
+    },
+    {
+      "id": "pollen",
+      "act": 2,
+      "title": "Cross-pollination",
+      "who": "bink",
+      "teach": true,
+      "stat": "pollen:ready",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "happy",
+          "text": "Marrow's bees can carry pollen between your trees, {name}. Send them from the Hillside page once a Year, in spring or summer.",
+          "look": "medal:hillside"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "happy",
+          "text": "Marrow's new queen has a strong hive, {name}, and bees don't care whose tree is whose. Open the Hillside.",
+          "do": [
+            {
+              "at": "medal:hillside",
+              "until": "panel:hillside",
+              "hint": "Open the Hillside"
+            }
+          ]
+        },
+        {
+          "mood": "neutral",
+          "text": "Once a Year, while the Blossoms are open, you can send the bees on a round between the trees. Spring or summer, not later.",
+          "look": "in:hillside:pollen_send"
+        },
+        {
+          "mood": "happy",
+          "text": "For the rest of that Year, some of the Fruit you catch comes Cross-pollinated. That's a new Mark for the Almanac, it sells well, and every third one holds a Graft Cutting.",
+          "look": "in:hillside:pollen_head"
+        },
+        {
+          "mood": "neutral",
+          "text": "The more trees on the hill, the more often it happens. So the grafted trees you plant out help too.",
+          "look": "in:hillside:pollen_head"
+        }
+      ]
+    },
+    {
+      "id": "bell_jar_ask",
+      "act": 2,
+      "title": "Lightning in a jar",
+      "who": "bell",
+      "stat": "favor_ready:bell_jar",
+      "target": 1,
+      "lines": [
+        {
+          "who": "bell",
+          "mood": "eager",
+          "text": "Storm-charged! I need one! Possibly six! I have a theory about what's inside, and Bram says it's \"not a theory, it's a wish\"."
+        }
+      ]
+    },
+    {
+      "id": "bell_jar",
+      "act": 2,
+      "title": "Lightning in a jar",
+      "who": "bell",
+      "stat": "favor:bell_jar",
+      "target": 1,
+      "lines": [
+        {
+          "who": "bell",
+          "mood": "eager",
+          "text": "It's buzzing! Feel that? That's stored weather! That's a whole thunderclap just sitting in an apple!"
+        },
+        {
+          "who": "bell",
+          "mood": "annoyed",
+          "text": "Bram's already drawing a safe way to hold it. I had the idea and he'll have the patent."
+        }
+      ],
+      "replies": [
+        {
+          "flag": "bell_idea",
+          "tone": "kind",
+          "roots": {
+            "bell": 4
+          },
+          "text": "You had the idea. That's the hard part.",
+          "answer": [
+            {
+              "who": "bell",
+              "mood": "happy",
+              "text": "It IS the hard part! Thank you! Say it louder, he's just there."
+            }
+          ]
+        },
+        {
+          "flag": "bell_both",
+          "tone": "honest",
+          "roots": {
+            "bell": 2
+          },
+          "text": "It sounds like you need each other.",
+          "answer": [
+            {
+              "who": "bell",
+              "mood": "annoyed",
+              "text": "Everyone says that. Nobody says it like it's a compliment to me."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bell_sign_ask",
+      "act": 2,
+      "title": "Not the twins' stall",
+      "who": "bell",
+      "stat": "favor_ready:bell_sign",
+      "target": 1,
+      "lines": [
+        {
+          "who": "bell",
+          "mood": "happy",
+          "text": "See the sign? \"B. & B. TINKERS.\" I painted it. I've been thinking I'd like one that just says B. Trouble is, so would he, and it'd be the same sign."
+        }
+      ]
+    },
+    {
+      "id": "bell_sign",
+      "act": 2,
+      "title": "Not the twins' stall",
+      "who": "bell",
+      "stat": "favor:bell_sign",
+      "target": 1,
+      "lines": [
+        {
+          "who": "bell",
+          "mood": "sad",
+          "text": "Do you know, nobody's ever said my name without his after it. Bell-and-Bram. Like salt-and-pepper. Like it's one word."
+        },
+        {
+          "who": "bell",
+          "mood": "eager",
+          "text": "I want to make a thing that he never touches. Not improves, not mends, not makes safe. One thing. So I know which of us I am."
+        }
+      ],
+      "replies": [
+        {
+          "flag": "bell_which",
+          "tone": "kind",
+          "roots": {
+            "bell": 4
+          },
+          "text": "I know which you are. You're the one who asked about the escapement before you said hello.",
+          "answer": [
+            {
+              "who": "bell",
+              "mood": "smitten",
+              "text": "You remember that?"
+            },
+            {
+              "who": "bell",
+              "mood": "annoyed",
+              "text": "Of course you remember that, it was only... never mind. Forget I went red."
+            }
+          ]
+        },
+        {
+          "flag": "bell_what",
+          "tone": "honest",
+          "roots": {
+            "bell": 3
+          },
+          "text": "What would it be? The one thing.",
+          "answer": [
+            {
+              "who": "bell",
+              "mood": "eager",
+              "text": "I don't know yet! That's the brilliant part! It could be anything!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bram_sturdy_ask",
+      "act": 2,
+      "title": "Sturdy ones",
+      "who": "bram",
+      "stat": "favor_ready:bram_sturdy",
+      "target": 1,
+      "lines": [
+        {
+          "who": "bram",
+          "mood": "happy",
+          "text": "Everyone wants the fancy Fruit. Gilded, Moonlit, struck by lightning. I like a plain one. It does its job. It doesn't explode."
+        }
+      ]
+    },
+    {
+      "id": "bram_sturdy",
+      "act": 2,
+      "title": "Sturdy ones",
+      "who": "bram",
+      "stat": "favor:bram_sturdy",
+      "target": 1,
+      "lines": [
+        {
+          "who": "bram",
+          "mood": "happy",
+          "text": "A crate of plain apples and not one bad one. That's craft. People don't see it because nothing went wrong."
+        },
+        {
+          "who": "bram",
+          "mood": "sad",
+          "text": "That's my whole trade, mind. Nothing going wrong. You never get thanked for the fire that didn't start."
+        }
+      ],
+      "replies": [
+        {
+          "flag": "bram_thanks",
+          "tone": "kind",
+          "roots": {
+            "bram": 4
+          },
+          "text": "Then thank you, Bram. For all the fires.",
+          "answer": [
+            {
+              "who": "bram",
+              "mood": "cute",
+              "text": "...I wasn't fishing. All right, I was fishing a bit."
+            }
+          ]
+        },
+        {
+          "flag": "bram_list",
+          "tone": "teasing",
+          "roots": {
+            "bram": 3
+          },
+          "text": "Somebody ought to keep a list.",
+          "answer": [
+            {
+              "who": "bram",
+              "mood": "happy",
+              "text": "I keep a list. It's four hundred and six. Four hundred and four are Bell."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bram_chairs_ask",
+      "act": 2,
+      "title": "The wrong chairs",
+      "who": "bram",
+      "stat": "favor_ready:bram_chairs",
+      "target": 1,
+      "lines": [
+        {
+          "who": "bram",
+          "mood": "exhausted",
+          "text": "I mended every chair in the old town hall the week before the gray came. Forty chairs. Then the frost took the hall, and nobody ever sat on them. I'd like to know something I fixed got sat on."
+        }
+      ]
+    },
+    {
+      "id": "bram_chairs",
+      "act": 2,
+      "title": "The wrong chairs",
+      "who": "bram",
+      "stat": "favor:bram_chairs",
+      "target": 1,
+      "lines": [
+        {
+          "who": "bram",
+          "mood": "happy",
+          "text": "Marrow's on one. He's been there an hour. He told me it \"would do\", which from Marrow is a sonnet."
+        },
+        {
+          "who": "bram",
+          "mood": "sad",
+          "text": "Bell makes things nobody's seen before. I make things you've seen a hundred times, so they work when you're not looking. I used to think that was the lesser job."
+        }
+      ],
+      "replies": [
+        {
+          "flag": "bram_trust",
+          "tone": "kind",
+          "roots": {
+            "bram": 4
+          },
+          "text": "I've sat on your bench and I've stood next to Bell's Spark Coil. I know which I'd trust.",
+          "answer": [
+            {
+              "who": "bram",
+              "mood": "smitten",
+              "text": "That's... you can't just say that to a person."
+            }
+          ]
+        },
+        {
+          "flag": "bram_both",
+          "tone": "honest",
+          "roots": {
+            "bram": 3
+          },
+          "text": "A valley needs both. It's had too much of the first kind lately.",
+          "answer": [
+            {
+              "who": "bram",
+              "mood": "happy",
+              "text": "Hah. Don't let her hear. No, do. Let her hear."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marrow_queen_ask",
+      "act": 2,
+      "title": "A queen from the Woven Hives",
+      "who": "marrow",
+      "stat": "favor_ready:marrow_queen",
+      "target": 1,
+      "lines": [
+        {
+          "who": "marrow",
+          "mood": "neutral",
+          "text": "That wild swarm of yours, by my Apiary. Hesk says they sat out the gray in a hollow trunk in Aldous's old rows, the stubborn little madams. They came over the river when they smelled your Blossoms."
+        },
+        {
+          "who": "marrow",
+          "mood": "annoyed",
+          "text": "I don't want them. I've said so. I'm only saying that a swarm in a woven hive won't last a real winter, and there's an empty box on my stand. If the cat happened to be passing with a queen..."
+        },
+        {
+          "who": "bink",
+          "mood": "determined",
+          "text": "She'll only come out for sugar water, {name}. Set some out at the Woven Hives a few times, and I'll do the passing."
+        }
+      ]
+    },
+    {
+      "id": "marrow_queen",
+      "act": 2,
+      "title": "A queen from the Woven Hives",
+      "who": "bink",
+      "stat": "favor:marrow_queen",
+      "target": 1,
+      "lines": [
+        {
+          "who": "bink",
+          "mood": "happy",
+          "text": "I've got her! I've got the queen! She's in my Satchel and she is FURIOUS."
+        },
+        {
+          "who": "marrow",
+          "mood": "sad",
+          "text": "Give her here. Gently. Gently, cat."
+        },
+        {
+          "who": "marrow",
+          "mood": "sad",
+          "text": "Look at her. Look at the gold on her. I'd forgotten they were warm."
+        }
+      ],
+      "replies": [
+        {
+          "flag": "queen_want",
+          "tone": "kind",
+          "roots": {
+            "marrow": 4
+          },
+          "text": "You're allowed to want them, Marrow.",
+          "answer": [
+            {
+              "who": "marrow",
+              "mood": "annoyed",
+              "text": "I know what I'm allowed. ...I didn't, though. Thank you."
+            }
+          ]
+        },
+        {
+          "flag": "queen_brass",
+          "tone": "honest",
+          "roots": {
+            "marrow": 3
+          },
+          "text": "Brass doesn't die. I understand why you built them.",
+          "answer": [
+            {
+              "who": "marrow",
+              "mood": "sad",
+              "text": "Brass doesn't die. It doesn't know you, either. I hadn't noticed I minded."
+            }
+          ]
+        },
+        {
+          "flag": "queen_furious",
+          "tone": "teasing",
+          "roots": {
+            "marrow": 3
+          },
+          "text": "She's furious. She takes after you.",
+          "answer": [
+            {
+              "who": "marrow",
+              "mood": "happy",
+              "text": "Ha! She does. I'll call her after my mother."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hesk_oarlocks_ask",
+      "act": 2,
+      "title": "Something for the oarlocks",
+      "who": "hesk",
+      "stat": "favor_ready:hesk_oarlocks",
+      "target": 1,
+      "lines": [
+        {
+          "who": "hesk",
+          "mood": "warm",
+          "text": "My oarlocks are screaming like gulls. A can of your good Oil and I'll row you anywhere on this river. Anywhere this side of the bend."
+        }
+      ]
+    },
+    {
+      "id": "hesk_oarlocks",
+      "act": 2,
+      "title": "Something for the oarlocks",
+      "who": "hesk",
+      "stat": "favor:hesk_oarlocks",
+      "target": 1,
+      "lines": [
+        {
+          "who": "hesk",
+          "mood": "warm",
+          "text": "Listen to that. Not a squeak. You could row up behind a heron and tap it on the shoulder."
+        },
+        {
+          "who": "hesk",
+          "mood": "neutral",
+          "text": "Not that you'd want to."
+        }
+      ],
+      "replies": [
+        {
+          "flag": "hesk_herons",
+          "tone": "honest",
+          "roots": {
+            "hesk": 3
+          },
+          "text": "Do you see many herons out there?",
+          "answer": [
+            {
+              "who": "hesk",
+              "mood": "neutral",
+              "text": "One. Tall fellow. Keeps to himself. I'd leave him be, if I were you."
+            }
+          ]
+        },
+        {
+          "flag": "hesk_bend",
+          "tone": "firm",
+          "roots": {
+            "hesk": 2
+          },
+          "text": "Why not past the bend, Hesk?",
+          "answer": [
+            {
+              "who": "hesk",
+              "mood": "serious",
+              "text": "Because I've been past it. Once was plenty."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hesk_light_ask",
+      "act": 2,
+      "title": "A light on the landing",
+      "who": "hesk",
+      "stat": "favor_ready:hesk_light",
+      "target": 1,
+      "lines": [
+        {
+          "who": "hesk",
+          "mood": "warm",
+          "text": "There used to be a lamp lit on this hill every night. You could steer by it from a mile down. I'd like to steer by it again."
+        }
+      ]
+    },
+    {
+      "id": "hesk_light",
+      "act": 2,
+      "title": "A light on the landing",
+      "who": "hesk",
+      "stat": "favor:hesk_light",
+      "target": 1,
+      "lines": [
+        {
+          "who": "hesk",
+          "mood": "sad",
+          "text": "There it is, in the same place. Aldous hung the first one. He said a ferryman ought to be able to see where he's wanted."
+        },
+        {
+          "who": "hesk",
+          "mood": "warm",
+          "text": "I row at night a fair bit. It's an old habit. It'll be a comfort."
+        },
+        {
+          "who": "bink",
+          "mood": "neutral",
+          "text": "Why do you row at night?"
+        },
+        {
+          "who": "hesk",
+          "mood": "neutral",
+          "text": "Fish bite better. Your cat asks a lot of questions, {lad}. She's sharper than she looks."
+        }
+      ]
+    },
+    {
+      "id": "wren_shelf_ask",
+      "act": 2,
+      "title": "Shelf marks",
+      "who": "wren",
+      "stat": "favor_ready:wren_shelf",
+      "target": 1,
+      "lines": [
+        {
+          "who": "wren",
+          "mood": "teasing",
+          "text": "I'll make you a bargain. You find them, I'll file them, and neither of us reads ahead. I'm lying. I always read ahead."
+        }
+      ]
+    },
+    {
+      "id": "wren_shelf",
+      "act": 2,
+      "title": "Shelf marks",
+      "who": "wren",
+      "stat": "favor:wren_shelf",
+      "target": 1,
+      "lines": [
+        {
+          "who": "wren",
+          "mood": "laughing",
+          "text": "Five! In order! You have no idea how rare a person you are."
+        },
+        {
+          "who": "wren",
+          "mood": "tender",
+          "text": "I had the whole archive in my head, you know, while it was under the frost. I used to walk the shelves in the dark and say the titles so I wouldn't lose any. I lost some. I don't know which, and that's the worst of it."
+        }
+      ],
+      "replies": [
+        {
+          "flag": "wren_together",
+          "tone": "kind",
+          "roots": {
+            "wren": 4
+          },
+          "text": "Then we'll find out which, together.",
+          "answer": [
+            {
+              "who": "wren",
+              "mood": "flustered",
+              "text": "Together. Yes. That's... yes. Good."
+            }
+          ]
+        },
+        {
+          "flag": "wren_wise",
+          "tone": "honest",
+          "roots": {
+            "wren": 3
+          },
+          "text": "You can't lose what you never had the chance to keep.",
+          "answer": [
+            {
+              "who": "wren",
+              "mood": "tender",
+              "text": "That's very wise, and I resent it slightly."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meeting3",
+      "act": 2,
+      "title": "The Bell Meeting",
+      "who": "bink",
+      "stat": "meeting:3",
+      "target": 1,
+      "lines": [
+        {
+          "mood": "determined",
+          "text": "That's the meeting bell, {name}, and this time nothing has thawed. The town has two jobs it wants done, and hands enough for one."
+        },
+        {
+          "who": "hesk",
+          "mood": "warm",
+          "text": "The steps at the landing are rotten through. Mend them, and I can carry your crates down to the boat without swimming after them."
+        },
+        {
+          "who": "bell",
+          "mood": "eager",
+          "text": "Or an awning for the stall! We can't solder in the rain! I tried! It went badly!"
+        },
+        {
+          "who": "bram",
+          "mood": "neutral",
+          "text": "It went very badly. I'd like the awning."
+        }
+      ],
+      "replies": [
+        {
+          "flag": "meet3_steps",
+          "tone": "kind",
+          "meet": [
+            "3",
+            "landing_steps"
+          ],
+          "text": "The Landing Steps first. Hesk shouldn't have to swim for my Fruit.",
+          "answer": [
+            {
+              "who": "hesk",
+              "mood": "warm",
+              "text": "Then I'll have the boat ready, {lad}. Mind the third step until it's done."
+            },
+            {
+              "who": "bell",
+              "mood": "annoyed",
+              "text": "Fine. I'll solder under the cart."
+            }
+          ]
+        },
+        {
+          "flag": "meet3_awning",
+          "tone": "honest",
+          "meet": [
+            "3",
+            "stall_awning"
+          ],
+          "text": "The awning first. Nobody should solder in the rain.",
+          "answer": [
+            {
+              "who": "bell",
+              "mood": "happy",
+              "text": "Yes! Bram, get the poles!"
+            },
+            {
+              "who": "hesk",
+              "mood": "neutral",
+              "text": "Those steps have been rotten a good while. They'll hold a little longer. Probably."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "index",
+      "act": 2,
+      "now": true,
+      "event": true,
+      "title": "Wren's Index",
+      "who": "bink",
+      "teach": true,
+      "stat": "index:ready",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "neutral",
+          "text": "Wren has started an Index of Ottilie's journal, {name}. It's in the Almanac, under Journal. File the pages you've read, and give her the torn ones.",
+          "look": "tab:journal"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "neutral",
+          "text": "Wren has started an Index of Ottilie's journal, {name}. She works fast. It's already in the Almanac, under Journal.",
+          "do": [
+            {
+              "at": "medal:almanac",
+              "until": "panel:almanac",
+              "hint": "Open the Almanac"
+            }
+          ]
+        },
+        {
+          "mood": "determined",
+          "text": "She wants to see every torn page we have. Those come first. Click \"Give to Wren\" on each one, and she'll keep it at the Archive.",
+          "look": "tab:journal"
+        },
+        {
+          "mood": "happy",
+          "text": "Every other page you've read can be filed. Each one gets a shelf mark, and Wren gets very happy. I've seen it. It's alarming.",
+          "look": "tab:journal"
+        }
+      ]
     }
   ],
   "bink_hints": {
@@ -884,6 +2257,15 @@
     ],
     "pace_coil_built": [
       "Bell's Spark Coil isn't built yet. Buy her blueprint at the Tinker Stall, then build it at the Workbench."
+    ],
+    "pace_river_bend": [
+      "The river is still iced over below the town, {name}. Open Hollowmere and send the Willow's Water down the hill until the river is open to the first bend."
+    ],
+    "pace_hesk_collar_heard": [
+      "The Thaw has Warmth enough for a third Ring, {name}, but I have something to say about the ferryman first. Click me when you have a moment."
+    ],
+    "pace_thaw3_open": [
+      "The Archive is on the far side of town, past the footbridge, and the Thaw hasn't crossed it yet. Keep the Blossoms and Fruit coming until the third Thaw Ring opens."
     ],
     "pace_coil_thrown": [
       "The Spark Coil's switch has never been thrown. Click the coil on the tree, wait for the gauge to fill, and throw the switch."
@@ -921,20 +2303,22 @@
       "mood": "sad",
       "title": "What Aldous would say",
       "body": "I know exactly what he would say. He would say a tree wants its winter.\n\nHe is not here to say it. That is the whole of my argument, and I am keeping it."
+    },
+    "fragment": {
+      "mood": "worried",
+      "title": "A fragment",
+      "body": "Don't trust the one with the key"
     }
   },
   "later_end": {
-    "id": "0.1.2.02",
-    "talk": "river_ice",
+    "id": "0.1.2.03",
+    "talk": "lamps_lit",
     "when": [
-      "lesson:page_swallows",
-      "read:aldous_say>=1",
-      "coil:built>=1",
-      "coil:throws>=1"
+      "lesson:ruler_after"
     ],
     "title": "To be continued",
     "text": [
-      "The ice on the river is groaning.",
+      "Every lamp in Hollowmere is lit.",
       "The story continues in the next update.",
       "Until then, the orchard is yours. Keep it growing."
     ],
@@ -946,7 +2330,8 @@
       "story_end:crate_opened": "governor",
       "story_end:page_bells": "bells",
       "story_end:page_swallows": "swallows",
-      "story_end:page_aldous_say": "aldous_say"
+      "story_end:page_aldous_say": "aldous_say",
+      "story_end:fragment": "fragment"
     },
     "recap_more": [
       {
@@ -980,6 +2365,38 @@
       {
         "when": "lesson:page_swallows",
         "text": "The storms have been shaking pages out of the tree. They are from the proud years, when the swallows stopped leaving and Ottilie kept winding."
+      },
+      {
+        "when": "lesson:hesk",
+        "text": "The river thawed as far as the first bend, and a bell rang at the landing. It was Hesk, who has had the ferry for fifty years. He will take us as far as the bend and no farther."
+      },
+      {
+        "when": "story:hesk_lamp",
+        "text": "The lamp at the landing was Hesk's. He never left. He sat close to its flame all through the gray, and Ottilie paid for the oil."
+      },
+      {
+        "when": "lesson:wren",
+        "text": "The Thaw reached the Archive on the far side of town. Wren keeps it, and every shelf is still there."
+      },
+      {
+        "when": "page:fragment",
+        "text": "Wren had a scrap in Ottilie's hand, torn top and bottom. It says not to trust the one with the key. Marrow looked straight at the key in my back."
+      },
+      {
+        "when": "answer:tp3_stand",
+        "text": "Marrow wanted my key taken out. You said nobody touches it."
+      },
+      {
+        "when": "answer:tp3_ask",
+        "text": "Marrow wanted my key taken out. You asked me what is in my collar, and I could not tell you."
+      },
+      {
+        "when": "answer:tp3_collar",
+        "text": "Marrow wanted my key taken out. You asked me for my collar instead, and I said no."
+      },
+      {
+        "when": "lesson:ruler_after",
+        "text": "Wren had you lay a brass ruler across three torn pages. Every tear is a hand's width, the same each time. She says it was one long, hard edge. I said a beak."
       }
     ],
     "hints_more": {
@@ -1001,6 +2418,23 @@
           "ref": "page:governor:2",
           "hint": "Something in the tinkers' crate is torn as well.",
           "after": "lesson:crate"
+        },
+        {
+          "ref": "page:fragment:0",
+          "hint": "Wren has a scrap of Ottilie's writing.",
+          "after": "lesson:hesk"
+        },
+        {
+          "ref": "lesson:ruler_after:0",
+          "hint": "Measure the tears with Wren's brass ruler.",
+          "where": "at the Archive",
+          "after": "lesson:key"
+        },
+        {
+          "ref": "lesson:ruler_after:1",
+          "hint": "Measure the tears with Wren's brass ruler.",
+          "where": "at the Archive",
+          "after": "lesson:key"
         }
       ],
       "summers": [
@@ -1026,6 +2460,64 @@
           "hint": "The tinkers tell how they left the valley.",
           "where": "at the handcart",
           "after": "lesson:cart_on_path"
+        },
+        {
+          "ref": "lesson:hesk_lamp:1",
+          "hint": "Ask the ferryman about his lantern.",
+          "where": "at the landing",
+          "after": "lesson:river_ice"
+        }
+      ],
+      "walker": [
+        {
+          "ref": "lesson:ruler_after:3",
+          "hint": "Measure the tears with Wren's brass ruler.",
+          "where": "at the Archive",
+          "after": "lesson:key"
+        }
+      ],
+      "lamp": [
+        {
+          "ref": "lesson:hesk_lamp:2",
+          "hint": "Ask the ferryman about his lantern. You will need to have seen it first, or to have tied the right thread on the Pinboard.",
+          "where": "at the landing",
+          "after": "lesson:river_ice"
+        },
+        {
+          "ref": "curio:barrels:6",
+          "hint": "Look at the Sap barrels after the ferryman has called.",
+          "side": true,
+          "after": "lesson:hesk"
+        }
+      ],
+      "bink": [
+        {
+          "ref": "lesson:hesk:2",
+          "hint": "The ferryman asks after me.",
+          "where": "at the landing",
+          "after": "lesson:river_ice"
+        },
+        {
+          "ref": "lesson:hesk_collar:1",
+          "hint": "Listen to what I say after the ferryman has gone."
+        },
+        {
+          "ref": "page:fragment:0",
+          "hint": "Wren has a scrap of Ottilie's writing.",
+          "after": "lesson:hesk"
+        },
+        {
+          "ref": "reply:key:0",
+          "hint": "Answer Marrow when he asks for my key to be taken out.",
+          "or": {
+            "ref": "reply:key:1",
+            "or": {
+              "ref": "reply:key:2",
+              "where": "at the Archive"
+            },
+            "where": "at the Archive"
+          },
+          "where": "at the Archive"
         }
       ]
     },
@@ -1133,6 +2625,17 @@
             }
           }
         ]
+      },
+      {
+        "id": "bend",
+        "ask": "Why won't Hesk's boat go past the bend?",
+        "hints": [
+          {
+            "ref": "reply:hesk:2",
+            "hint": "Ask the ferryman to take you upriver.",
+            "where": "at the landing"
+          }
+        ]
       }
     ],
     "_note": "Story Progression. 'moments' are the story's own beats (StoryBook.tick): each is kept in sim.s.story.ends under its mark once its 'when' holds and its hour ('at': dusk, dawn or now) has come, and told once as sim.event('story_end', {id}). '0.1.2.01' is how that update ended (thunder, the handcart on the path) and stays the twins' cue; Game Pacing owns its 'when'. 'storms': while the story waits on Storm-charged harvests a storm is owed every 'gap' seasons (balance_act2.json skies.owed reads story_storm_owed).",
@@ -1205,6 +2708,82 @@
         ],
         "at": "now",
         "beat": "proud3"
+      },
+      {
+        "id": "0.1.2.02",
+        "when": [
+          "lesson:page_swallows",
+          "read:aldous_say>=1",
+          "coil:built>=1",
+          "coil:throws>=1"
+        ],
+        "at": "dusk"
+      },
+      {
+        "id": "landing_bell",
+        "when": [
+          "river:bend>=1",
+          "lesson:river_ice"
+        ],
+        "at": "now"
+      },
+      {
+        "id": "lamp_seen",
+        "mark": "hesk_lamp",
+        "when": [
+          "lesson:hesk",
+          "sighting:ferry"
+        ],
+        "at": "now"
+      },
+      {
+        "id": "lamp_tied",
+        "mark": "hesk_lamp",
+        "when": [
+          "lesson:hesk",
+          "thread:oil"
+        ],
+        "at": "now"
+      },
+      {
+        "id": "hesk_after_lamp",
+        "mark": "hesk_after",
+        "when": [
+          "lesson:hesk_lamp"
+        ],
+        "at": "now"
+      },
+      {
+        "id": "hesk_after_plain",
+        "mark": "hesk_after",
+        "when": [
+          "lesson:hesk",
+          "not:story:hesk_lamp"
+        ],
+        "at": "now"
+      },
+      {
+        "id": "archive_open",
+        "when": [
+          "thaw>=3",
+          "lesson:hesk_collar"
+        ],
+        "at": "now"
+      },
+      {
+        "id": "fragment",
+        "when": [
+          "lesson:wren"
+        ],
+        "at": "now"
+      },
+      {
+        "id": "ruler_due",
+        "when": [
+          "lesson:key",
+          "wren:pages>=3"
+        ],
+        "at": "now"
       }
     ],
     "storms": {
@@ -1214,7 +2793,15 @@
       "when": [
         "lesson:page_governor"
       ]
-    }
+    },
+    "hands_on": [
+      {
+        "id": "ruler",
+        "after": "ruler",
+        "mark": "ruler_done"
+      }
+    ],
+    "places": {}
   },
   "stall": {
     "_note": "Player Progression: every word of the twins' stall on the Hillside page (scripts/tinkers_panel.gd). The wares' own names and texts are in balance_act2.json 'stall'.",
@@ -1262,7 +2849,9 @@
   },
   "people": {
     "bell": "Bell",
-    "bram": "Bram"
+    "bram": "Bram",
+    "hesk": "Hesk",
+    "wren": "Wren"
   },
   "twins": {
     "_note": "Story Progression: words the twins' staging needs (3D Animations' TwinsStage). The crate's stencil.",
@@ -1322,8 +2911,432 @@
       "talk": "river_ice"
     },
     {
+      "title": "Hesk and the bend",
+      "mark": "landing_bell",
+      "talk": "hesk"
+    },
+    {
+      "title": "The lamp at the landing (only if the lantern was seen or the oil was tied)",
+      "mark": "hesk_lamp",
+      "talk": "hesk_lamp"
+    },
+    {
+      "title": "What Hesk asked about",
+      "mark": "hesk_after",
+      "talk": "hesk_collar"
+    },
+    {
+      "title": "Wren and the Archive",
+      "mark": "archive_open",
+      "talk": "wren"
+    },
+    {
+      "title": "Turning Point 3: the one with the key",
+      "mark": "fragment",
+      "page": "fragment",
+      "talk": "key"
+    },
+    {
+      "title": "Wren asks for the ruler",
+      "mark": "ruler_due",
+      "talk": "ruler"
+    },
+    {
+      "title": "The brass ruler",
+      "hands_on": "ruler"
+    },
+    {
+      "title": "A hand's width",
+      "mark": "ruler_done",
+      "talk": "ruler_after"
+    },
+    {
+      "title": "Bell asks a Favor: \"Lightning in a jar\"",
+      "talk": "bell_jar_ask"
+    },
+    {
+      "title": "Bell's thanks",
+      "talk": "bell_jar"
+    },
+    {
+      "title": "Bell asks again: \"Not the twins' stall\"",
+      "talk": "bell_sign_ask"
+    },
+    {
+      "title": "Bell's thanks, and what she wants",
+      "talk": "bell_sign"
+    },
+    {
+      "title": "Bram asks a Favor: \"Sturdy ones\"",
+      "talk": "bram_sturdy_ask"
+    },
+    {
+      "title": "Bram's thanks",
+      "talk": "bram_sturdy"
+    },
+    {
+      "title": "Bram asks again: \"The wrong chairs\"",
+      "talk": "bram_chairs_ask"
+    },
+    {
+      "title": "Bram's thanks, and the lesser job",
+      "talk": "bram_chairs"
+    },
+    {
+      "title": "Hesk asks a Favor: \"Something for the oarlocks\"",
+      "talk": "hesk_oarlocks_ask"
+    },
+    {
+      "title": "Hesk's thanks, and the heron",
+      "talk": "hesk_oarlocks"
+    },
+    {
+      "title": "Hesk asks again: \"A light on the landing\"",
+      "talk": "hesk_light_ask"
+    },
+    {
+      "title": "Hesk's thanks, and why he rows at night",
+      "talk": "hesk_light"
+    },
+    {
+      "title": "Marrow asks a third Favor: \"A queen from the Woven Hives\"",
+      "talk": "marrow_queen_ask"
+    },
+    {
+      "title": "The queen",
+      "talk": "marrow_queen"
+    },
+    {
+      "title": "The third Bell Meeting",
+      "talk": "meeting3"
+    },
+    {
+      "title": "Wren asks a Favor: \"Shelf marks\"",
+      "talk": "wren_shelf_ask"
+    },
+    {
+      "title": "Wren's thanks",
+      "talk": "wren_shelf"
+    },
+    {
+      "title": "Every lamp in Hollowmere",
+      "mark": "0.1.2.03",
+      "talk": "lamps_lit"
+    },
+    {
       "title": "The end of this update's story",
       "end": true
     }
-  ]
+  ],
+  "river": {
+    "_note": "Player Progression: every word of the river gauge on the Hollowmere page (scripts/river_panel.gd).",
+    "head": "The river",
+    "about": "The river is frozen from the town to the first bend. The Copper Willow's Water can open it. Send Water down the hill by the bucket, or open the hill race and let it run.",
+    "state": "%s of %s Water sent. You hold %s.",
+    "pour": "Send a bucket",
+    "race_open": "Open the hill race",
+    "race_shut": "Shut the hill race",
+    "race_off": "The hill race is shut. While it is open, the Water you hold runs down the hill by itself.",
+    "race_on": "The hill race is open. The Water you hold is running down the hill.",
+    "race_dry": "The hill race is open, but you hold no Water. Keep the Willow's pond in the green band.",
+    "full": "The river is open to the first bend. The ferry bell has rung.",
+    "note_bend": "The river is open to the first bend. Down at the landing, the ferry bell is ringing."
+  },
+  "ferry": {
+    "_note": "Player Progression: every word of the Ferry trader on the Hollowmere page (scripts/river_panel.gd). The wares' own names and texts are in balance_act2.json 'ferry'.",
+    "head": "The Ferry Trader",
+    "about": "The ferry is tied up at the landing. The trader sells rare goods for Pennies. Anything you leave comes back on a later trip.",
+    "stays": "It stays for %d more seasons.",
+    "last": "It casts off when the season turns.",
+    "soon": "The ferry is on its way. It ties up when the season turns.",
+    "away": "The ferry is downriver. It comes back in %d seasons.",
+    "price": "%d Pennies",
+    "once": "It is sold once.",
+    "sold": "You own it.",
+    "left": "Left this trip: %d.",
+    "none_left": "Sold out this trip.",
+    "note_in": "The ferry has tied up at the landing. The trader's crates are open on the Hollowmere page.",
+    "note_out": "The ferry has cast off. It will be back in a few Years."
+  },
+  "fork2": {
+    "_note": "Player Progression: the words of the second fork on a branch's card (scripts/hud.gd). The forms' own names and texts are in balance_act2.json 'orchard'.forks2.",
+    "ready": "Ring %d: the branch can fork again",
+    "chosen": "Second fork: the %s",
+    "lasts": "It lasts until the next Prune.",
+    "clears": "A Prune clears both forks, so you can try another way next time.",
+    "note": "The %s forks again: the %s"
+  },
+  "hesk": {
+    "_note": "Story Progression: Hesk's answer if he is asked again to go upriver, at any time before scene 3.4 (for whoever builds a click on him or his landing).",
+    "again": {
+      "who": "hesk",
+      "mood": "serious",
+      "text": "I said the boat doesn't like it. Leave it there, {lad}."
+    }
+  },
+  "curios": {
+    "_note": "Story Progression: a curio's list is replaced whole by the merge, so the Sap barrels' Act I lines are restated in their places and the line of scene 2.6 is added after them.",
+    "barrels": [
+      {
+        "who": "bink",
+        "text": "Ottilie's last batch of Sap. Still warm, somehow."
+      },
+      {
+        "who": "bink",
+        "text": "The bung's been chewed. Mites don't chew wood. Do they?",
+        "if": "mites"
+      },
+      {
+        "who": "marrow",
+        "text": "Smells like the old orchard. Like before the gray came. Don't let it go to waste.",
+        "if": "marrow"
+      },
+      {
+        "who": "bink",
+        "text": "Someone scratched a tally on the lid. Ninety-one marks. Then they stop."
+      },
+      {
+        "who": "bink",
+        "text": "Ninety-two marks on the lid now. It was ninety-one. I counted twice.",
+        "if": "hands:visitors>=1"
+      },
+      {
+        "who": "bink",
+        "text": "Frost on the inside of the barrel, not the outside. That's the wrong way around.",
+        "if": "thaw>=1"
+      },
+      {
+        "who": "bink",
+        "text": "Ninety-three. Somebody was in here. The marks are fresh, and there's river mud on the lid.",
+        "if": "hesk_collar"
+      }
+    ]
+  },
+  "hill_walk_after": {
+    "_note": "Story Progression: what a walker says in place of a pool of text.json hill_walk, once 'when' holds (HillWalker.line). After Turning Point 3 Marrow stops greeting Bink until scene 3.6.",
+    "marrow": {
+      "bink": {
+        "when": "tp:3",
+        "lines": [
+          "...Cat."
+        ]
+      }
+    }
+  },
+  "ruler": {
+    "_note": "Story Progression: the brass ruler moment of scene 2.9 (scripts/ruler_moment.gd). 'pages' are the three torn pages laid on Wren's desk.",
+    "title": "The brass ruler",
+    "note": "Drag the brass ruler onto each torn page to measure the tear.",
+    "pages": [
+      "note",
+      "governor",
+      "fragment"
+    ],
+    "unmeasured": "Not measured yet",
+    "width": "A hand's width",
+    "count": "%d of 3 measured.",
+    "done": "They match"
+  },
+  "tuning": {
+    "_note": "Player Progression: every word of escapement tuning on the Workbench page (scripts/tuning_panel.gd).",
+    "head": "Escapement tuning",
+    "about": "Once after each Prune you can tune the Trunk's escapement. Match the pendulum to the beat and every branch gains %d%% to %d%% Torque until the next Prune. The closer the match, the more it gives.",
+    "begin": "Tune the escapement",
+    "how": "The pale pendulum keeps the beat the tree wants. Slide the weight on the brass one until the two swing together, then set it.",
+    "raise": "Raise the weight (quicker)",
+    "lower": "Lower the weight (slower)",
+    "set": "Set it",
+    "left": "It sets itself in %d seconds.",
+    "done": "The escapement is tuned: +%d%% Torque on every branch until the next Prune. %s",
+    "grade_true": "It beats true.",
+    "grade_close": "It is close to the beat.",
+    "grade_rough": "It is a rough tuning. You can tune it again after the next Prune.",
+    "note": "The escapement is tuned: +%d%% Torque on every branch until the next Prune."
+  },
+  "pollen": {
+    "_note": "Player Progression: every word of the bees' round on the Hillside page (scripts/pollen_panel.gd).",
+    "head": "The bees' round",
+    "about": "Marrow's bees can carry pollen from tree to tree. Send them once a Year, in spring or summer. For the rest of that Year some of the Fruit you catch comes Cross-pollinated.",
+    "row": "Cross-pollination",
+    "send": "Send the bees",
+    "ready": "The Blossoms are open. About %d in 100 caught Fruit will come Cross-pollinated, with %d trees on the hill.",
+    "working": "The bees are on their round this Year. About %d in 100 caught Fruit comes Cross-pollinated, with %d trees on the hill.",
+    "wait": "The bees stay in the hive until the Blossoms open, in spring or summer.",
+    "tally": "Cross-pollinated Fruit so far: %d. Graft Cuttings from them: %d. Every %d such Fruit brings one.",
+    "note_sent": "The bees are off on their round. Watch for Cross-pollinated Fruit this Year.",
+    "note_cutting": "A Cross-pollinated Fruit held a Graft Cutting for the Grafting Bench."
+  },
+  "index": {
+    "title": "Wren's Index",
+    "note": "Wren keeps a shelf at the Archive for every page of Ottilie's journal. File the pages you have read, and hand her the torn ones she has asked to see.",
+    "torn_count": "Torn pages with Wren: %d of %d",
+    "give": "Give to Wren",
+    "torn": "This page is torn. Wren wants to see it at the Archive.",
+    "file": "File it",
+    "unfiled": "Read, and not yet filed.",
+    "given_unfiled": "Wren has this page at the Archive. It is not yet filed.",
+    "given": "Wren has this page at the Archive.",
+    "filed": "Filed under shelf mark O.V. %s.",
+    "unread": "Read this page before you file it.",
+    "gave": "You gave \"%s\" to Wren. She has %d of %d torn pages.",
+    "filed_toast": "Filed \"%s\" under shelf mark O.V. %s."
+  },
+  "valley": {
+    "hearth": {
+      "meeting": {
+        "chose_work": "The town will see to %s first. %s comes next.",
+        "work_done": "%s is finished. %s",
+        "works_title": "The Bell Meeting",
+        "works_ring": "The meeting bell is ringing in the square. The town has two jobs and hands enough for one. Choose which is done first. The other follows in a while.",
+        "works_first": "Do this first",
+        "works_ask": "When it is done: %s",
+        "works_done": "Done. %s",
+        "works_wait": "The town is getting to it. When it is done: %s"
+      },
+      "kitchen": {
+        "they": {
+          "bell": "she",
+          "bram": "he",
+          "hesk": "he",
+          "wren": "she"
+        },
+        "lines": {
+          "bell": {
+            "thanks": [
+              {
+                "who": "bell",
+                "mood": "happy",
+                "text": "For me? Not for us? I'm keeping the jar after. I have a use for the jar."
+              },
+              {
+                "who": "bell",
+                "mood": "eager",
+                "text": "Bram! Look! Somebody gave me something, and it isn't a bill!"
+              }
+            ],
+            "plain": {
+              "who": "bell",
+              "mood": "neutral",
+              "text": "Plain's good! Plain is a control. You always need a control."
+            },
+            "first": {
+              "who": "bell",
+              "mood": "eager",
+              "text": "Stormcask Cider! It fizzes! Is that the lightning? Tell me that's the lightning. I'm not sharing this."
+            },
+            "again": {
+              "who": "bell",
+              "mood": "happy",
+              "text": "More of the stormy one! I can feel my teeth humming. That's good. I think that's good."
+            }
+          },
+          "bram": {
+            "thanks": [
+              {
+                "who": "bram",
+                "mood": "happy",
+                "text": "That's kind. I'll make it last. Bell finishes hers before the lid is off."
+              },
+              {
+                "who": "bram",
+                "mood": "neutral",
+                "text": "Thank you. I'll bring the jar back clean."
+              }
+            ],
+            "plain": {
+              "who": "bram",
+              "mood": "neutral",
+              "text": "Windfall Juice. Nothing fancy in it. That suits me."
+            },
+            "first": {
+              "who": "bram",
+              "mood": "happy",
+              "text": "Plain Jam. Just Fruit, and done right. Do you know how hard it is to get anybody to make me the plain one?"
+            },
+            "again": {
+              "who": "bram",
+              "mood": "happy",
+              "text": "Plain again. You remembered. Don't tell Bell it's my favorite. She'll try to improve it."
+            }
+          },
+          "hesk": {
+            "thanks": [
+              {
+                "who": "hesk",
+                "mood": "warm",
+                "text": "Well now. It's a long time since anyone sent something down to the landing. Thank you, {lad}."
+              },
+              {
+                "who": "hesk",
+                "mood": "neutral",
+                "text": "I'll have it in the boat tonight, and listen for rain. There's no better sound than rain on the river."
+              }
+            ],
+            "plain": {
+              "who": "hesk",
+              "mood": "neutral",
+              "text": "Plain and honest. It'll keep in the boat, and that's what matters."
+            },
+            "first": {
+              "who": "hesk",
+              "mood": "warm",
+              "text": "Rain-kissed Cider. That tastes like the river in spring. I'd forgotten the river had a spring."
+            },
+            "again": {
+              "who": "hesk",
+              "mood": "warm",
+              "text": "More of the rain cider. I'll ration it, and I'll fail."
+            }
+          },
+          "wren": {
+            "thanks": [
+              {
+                "who": "wren",
+                "mood": "flustered",
+                "text": "For the Archive? No. For me. I keep forgetting I'm allowed things that aren't filed."
+              },
+              {
+                "who": "wren",
+                "mood": "laughing",
+                "text": "Thank you! I'll have it at the desk tonight. I do my best reading by moonlight, and my worst eating."
+              }
+            ],
+            "plain": {
+              "who": "wren",
+              "mood": "teasing",
+              "text": "Plain, and labeled plain. I approve of an accurate label."
+            },
+            "first": {
+              "who": "wren",
+              "mood": "laughing",
+              "text": "Moonlit Cordial! It glows a little. I'm going to read by it, and then I'm going to drink the lamp."
+            },
+            "again": {
+              "who": "wren",
+              "mood": "tender",
+              "text": "More moonlight in a bottle. The late shift at the Archive thanks you."
+            }
+          }
+        }
+      }
+    }
+  },
+  "roots": {
+    "bell": [
+      "Bell has started saving you the good solder.",
+      "Bell tells you her ideas before they work."
+    ],
+    "bram": [
+      "Bram has started using your name when he talks about the orchard.",
+      "Bram keeps a stool for you at the stall."
+    ],
+    "hesk": [
+      "Hesk lifts his hat to you from the boat.",
+      "Hesk saves you the seat in the bow."
+    ],
+    "wren": [
+      "Wren has written your name in the Archive's visitor book.",
+      "Wren keeps a chair for you at the Archive desk."
+    ]
+  }
 }

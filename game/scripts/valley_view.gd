@@ -284,8 +284,18 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			speak(tv.sightings.lines[d.id])
 			Game.sfx.tune([12, 11, 7, 4], 0.14, 0.35)
 		"meeting":
-			hud.toast(String(tv.hearth.meeting.chose) % [Hearth.mid(String(d.name)), d.other], Hud.TEAL)
+			hud.toast(String(tv.hearth.meeting.chose_work if d.get("works", false) else tv.hearth.meeting.chose) % [Hearth.mid(String(d.name)), d.other], Hud.TEAL)
 			Game.sfx.tune([-5, 0, -5, 0], 0.22, 0.4)
+		"work_done":
+			hud.toast(String(tv.hearth.meeting.work_done) % [d.name, d.perk], Hud.TEAL)
+			Game.sfx.tune([0, 4, 7, 12], 0.1, 0.35)
+		"wren_page":
+			hud.toast(String(hud.txt.index.gave) % [hud.txt.pages[d.id].title, int(d.n), int(d.of)], Hud.TEAL)
+			Game.sfx.tune([0, 7, 12], 0.1, 0.3)
+			refill = false
+		"page_filed":
+			hud.toast(String(hud.txt.index.filed_toast) % [hud.txt.pages[d.id].title, d.mark], Hud.SOFT)
+			refill = false
 		"mended":
 			if sim.valley.hearth.waited(String(d.id)):
 				speak(tv.hearth.meeting.waited[d.id])
@@ -304,7 +314,7 @@ func _on_event(kind: String, d: Dictionary) -> void:
 			if d.favorite:
 				speak(gl.first if d.first else gl.again)
 				if d.first:
-					hud.toast(String(tv.hearth.kitchen.fav_box) % [hud.txt.people[d.who], sim.bal.boxes[sim.valley.hearth.cfg.fav_box].name], Hud.TEAL)
+					hud.toast(String(tv.hearth.kitchen.fav_box) % [hud.txt.people.get(d.who, String(d.who).capitalize()), sim.bal.boxes[sim.valley.hearth.cfg.fav_box].name], Hud.TEAL)
 			elif d.plain:
 				speak(gl.plain)
 			else:

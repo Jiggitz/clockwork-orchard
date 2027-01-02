@@ -312,3 +312,112 @@ It holds none of the story's words.
   Marrow. `StormCart.set_back(d)` slides the cart down the path; `.cart` is the `TwinCart`.
 - Pictures: `godot --path game --rendering-driver opengl3 -- --anim=out --do=twins
   --scene=arrive|crate|vouch|open|alone|stall` (headless prints where everyone is).
+
+## 0.1.2.03, The River and the Archive: what is shared
+
+Rob's go: 1 January 2027, for both updates left in Act II. Every PR for this one targets
+`claude/beta-0.1.2.03` (cut from main at 0.1.2.02). All the rules above hold: words and numbers
+in `game/data/later/`, marker phrases in `markers.txt`, an item with the same id replaces the
+first whole, every new story part goes into the story check, every new Lesson is sorted as
+event or passive, all new text goes past Chatter and Grammar, nothing about the dev menu in
+public notes. Version lines are the lead's.
+
+**What main has today** (checked at b910061): two Thaw Rings (`balance.json` `thaw.rings`,
+two entries) and winter's shares for up to four (`winter.steps`, the fourth is 0.25); Favors
+for Marrow only (`favors`, two, `who` is already a key); three errands; the fork at Trunk Ring
+25 (`fork_ring`); Fog and Aurora in `skies.kinds` with `"act": 3`, never live; Frost Wards as
+items; the Pinboard thread `oil` ("The Oil at the Landing", pair `ferry`, `drawer`); cast
+models `hesk.glb` and `wren.glb` unrigged in `art/models/cast`; portraits for Bell and Bram
+only in `art/later/portraits` (Hesk's and Wren's are in project files). Nothing exists for the
+river gauge, the landing, the Archive, the footbridge, Hesk's or Wren's Favors, the Ferry
+trader, cross-pollination, escapement tuning, the Rain Bell, Ring 50 forks or Wren's Index.
+
+**Names to code against** (the owner builds the thing; everyone else uses the name):
+
+| Thing | Name | Owner |
+|---|---|---|
+| The river gauge | `sim.river` (`scripts/river.gd`, class `River`), state `sim.s.river`, numbers `balance_act2.json` `"river"`. It fills with Water the Willow sends down the hill. Stats `river:gauge` (0 to 1) and `river:bend` (1 once full); it latches `river_bend` and emits `sim.event("river_bend", {})` once. Shown on the Hollowmere page | Player Progression |
+| Scene 2.6, Hesk | talk `hesk`, due on the kept moment `landing_bell` (Hesk's bell, rung when `river:bend` is 1), held by the beat `hesk` (must: `crate` answered, `river:bend`). Talk `hesk_lamp` only if the sighting `ferry` is marked or the Pinboard thread `oil` is tied. Talk `hesk_collar` (Bink, every version). A new line on the barrels curio that night. Asking Hesk again to go upriver: text `hesk.again`, said when Hesk is clicked at the landing | Story Progression (words), 3D Animations (the click on Hesk) |
+| Hesk and Wren in the world | `world.river_stage` (`scripts/river_stage.gd`), driven by Hud as `world.twins` is: `talk_began(id)`, `speak(who, mood)`, `replied(flag)`, `talk_ended(id)`. Bodies `HeskBody`, `WrenBody` on rigs `art/later/models/hesk_rig.glb`, `wren_rig.glb`; portraits copied to `art/later/portraits/hesk`, `wren`. Hesk is staged at the landing, Wren at the Archive desk, Marrow in its doorway for `wren` and `key` | 3D Animations |
+| The river, landing and far bank | the ice drawn back by `sim.river.stat("river:gauge")`; `World.landing_pos()`, `World.archive_pos()`, `World.footbridge_pos()` for staging and Bink's rings; Hesk's house and lit window on the far bank | Landscape |
+| The Ferry trader | `sim.ferry` (`scripts/ferry.gd`), numbers `"ferry"`, unlock and Lesson `ferry`, `"after": ["hesk"]`; calls every few Years, sold on the Hollowmere page under Travel | Player Progression (Game Pacing prices it) |
+| Thaw Ring 3 | a third entry in `thaw.rings` and `ring_radius`, restated in `balance_act2.json` (800 million Warmth, not multiplied by the quick-start scale: `thaw.plain_from`). `thaw.beats` names the pace beat a Ring waits on (`Sim.thaw_told(i)`); Ring 3 waits on the beat `thaw3` (must: `hesk_collar` heard; then 25 minutes of play). While it is held the Warmth is banked and `Sim.thaw_radius()` stops at `thaw.held_at` (0.85) of the way to the Ring's line. It must not be reachable before `hesk` is heard. Stat `thaw` reaches 3; winter's share is then `winter.steps[3]` (a quarter), already built | Game Pacing (number, gate), Landscape (the Archive side of town thawed) |
+| Scene 2.7, Wren | talk `wren`, due on the kept moment `archive_open` (`thaw>=3`; the Archive has no stat of its own), held until `hesk_collar` is heard, beat `wren`; page `fragment` (marker "Don't trust the one with the key"), kept moment `fragment` when it drops | Story Progression |
+| Scene 2.8, Turning Point 3 | talk `key`, `"tp": 3`, straight after the moment `fragment`; reply flags `tp3_stand` (`"add": {"bink_trust": 2}`), `tp3_ask`, `tp3_collar` (`"add": {"overwind": 1}`). Latch `key_answered`. On `tp3_collar` Bink sits on the far side of the Trunk until the act ends (`Tale.flag("tp3_collar")`, read by `bink.gd`). Marrow's Bink greetings on his walks become "...Cat." while `key_answered` holds (until Act III; `hill_walker` reads an override) | Story Progression; Bink's seat: 3D Animations |
+| Torn pages given to Wren | stat `wren:pages` (0 to 3), given at the Archive through Wren's Index | Game Density (Index), Story Progression (which pages) |
+| Scene 2.9, the ruler | talk `ruler`, due at `wren:pages>=3`; then the brass ruler moment (the player drags a ruler over three pages; kept moment `ruler_done`), then talk `ruler_after`. The update's ending is Bink's closing talk `lamps_lit`: `later_end` with `"id": "0.1.2.03"`. The ending `0.1.2.02` becomes a kept moment, as `0.1.2.01` did | Story Progression |
+| Favors for the new people | entries in `favors` with `"who": "bell"`, `"bram"`, `"hesk"`, `"wren"` and Marrow's third, `marrow_queen` ("A queen from the Woven Hives"). Favor 1 opens when the person has arrived; the twins and Hesk can reach Favor 2; Wren's Favor 2 and every other Favor 3 and 4 wait for Act III. `sim.roots_with(who)` as today | Game Density (Game Pacing sizes them) |
+| Bell Meeting and Preserving Kitchen | grow to seat the new people once each has arrived (keys in `hearth` and `valley`, restated in `balance_act2.json`) | Game Density |
+| Wren's Index | a part of the Almanac's Journal tab, out once `key` is answered; unlock and Lesson `index` | Game Density |
+| Cross-pollination | `sim.pollen` (`scripts/pollen.gd`), numbers `"pollen"`, unlock and Lesson `pollen`, `"after": ["marrow_queen"]` (Marrow's Favor 3 gives the bees); stats `pollen:crosses`, `pollen:hybrid_fruit` | Player Progression |
+| Escapement tuning | once per Prune, on the Workbench page; `sim.tuning` (`scripts/tuning.gd`), numbers `"tuning"`, unlock and Lesson `tuning`; stat `tuning:tried` | Player Progression |
+| The Rain Bell | a ware at the Tinker Stall, id `rain_bell` (rings in a rain spell); Lesson `rain_bell` | Player Progression |
+| Ring 50 forks | a second fork for each branch at Ring 50 (`fork_ring2` beside `fork_ring`); unlock and Lesson `fork2` | Player Progression |
+| A second errand for Bink | Bink can be out on two errands' worth, or a fourth errand: the owner decides and names it `errand2`; unlock and Lesson `errand2` | Player Progression |
+| Pace | beats `hesk` (must `river:bend`), `thaw3` (must `hesk_collar` heard, 25 minutes), `wren` (2 minutes past the Ring), `key`, `ruler` (20 minutes past the third torn page); a beat's `least` is counted from when its musts are first met. Unlock order: `tuning` after `coil_throw`, `rain_bell` after `page_governor`, `river` after `river_ice`, `ferry`, `errand2` and `fork2` after `hesk_collar`, `pollen` after `ferry`. `river.need_held`: the Water held when the gauge opens is asked for on top. Measured: about 80 minutes from `river_ice` to the ending. Was: beats `hesk`, `wren`, `key`, `ruler` with the plan's must and should lists ("How the story waits for the player"); unlocks in one line, one new thing at a time; the measured length of the update | Game Pacing |
+| Lessons | every unlock above has a Lesson of its id; Bink's rings lead through the icon groups (Travel for the landing, the Archive and the Ferry trader; Keeper for the Index and tuning) | Game Density, after the rules land |
+| The play-through keeper | `tests/play.gd` `_keep_act2` and `_keep_tinkers`; each thread that adds a thing the ending waits for teaches the keeper to do it | owner of the thing |
+
+**Landscape's places (as built).** The look is `world.riverside` (`scripts/riverside.gd`, class
+`Riverside`), told what to show by `main.river_view` (`scripts/river_view.gd`): `iced` (Act II),
+`open` (`river:gauge`, 1 once `river:bend`), `hesk_home` (`river:bend`), `trader`
+(`sim.ferry.here()`), `archive_open` (`thaw>=3`). `World.landing_pos()` is where Hesk stands by
+the bell, `World.archive_pos()` the step before the Archive's door outside, `World.footbridge_pos()`
+the middle of the bridge. `World.stage_spots(place)` gives named points and `scale`: `"landing"`
+(hesk, face, bell, boat, door, trader, look, look_from; scale 1.2, the town's measure),
+`"archive"` (the reading room, an inside of its own under the valley floor, drawn only while the
+camera is below y -20: wren, wren_face, desk, doorway, doorway_face, bink, look, look_from; scale
+1.9) and `"archive_outside"`. On the desk: `world.riverside.lay_scrap(bool)`, `lay_pages(0 to 3)`,
+`set_ruler(shown, 0 to 1)`, `page_at(i)`. The bell: `world.riverside.ring()` (rung by itself on
+`river_bend`). The ice lies wherever the gray lies in Act II; the gauge's water runs through it
+from below the town to the first bend (z 106). The Archive stands 99 from the hill, so the third
+Thaw Ring needs a radius of 112 or more (124 today). A winter at `winter.steps` of a quarter or
+less lies thin (`World.winter_thin`). Check: `--test --only=riverside`. Pictures: `--dome=dir
+--only=landing,landing-stage,landing-dusk,trader,hesk-house,hesk-frost,footbridge,archive,archive-dusk,room,room-desk,room-pages,room-door,river-ice,river-bend,winter-full,winter-quarter`.
+
+**What can run side by side.** Start now, needing nothing from each other: the river gauge
+(Player Progression), the rigs for Hesk and Wren (3D Animations), the landing, far bank,
+footbridge and Archive (Landscape), the talks and pages from the script (Story Progression),
+cross-pollination, tuning, the Rain Bell, forks and the errand (Player Progression), the
+Favors and the larger Meeting and Kitchen (Game Density). What waits: staging waits for
+Landscape's three `World.*_pos()` and for the talks' ids (use the names above; they are fixed);
+Thaw Ring 3's gate waits for `hesk`; Lessons wait for each rule; the Index waits for
+`key`; Game Pacing's order, waits and prices come last, in one PR, as for 0.1.2.02;
+grammar reads each piece as it lands and the whole at the end.
+
+**Fixed by the lead here:** `sim.s.tps` gained a "1" on every load (a saved list comes back as
+1.0 and `1 in [1.0]` is false in `Tale._init`); it is made whole numbers, once each, on load.
+Use `sim.tale.tp_done(n)`.
+
+## 0.1.2.04, The Long Night: what is shared (prepared early)
+
+Branch `claude/beta-0.1.2.04`, cut from main once 0.1.2.03 is published. Do not send a PR
+for it before that branch exists; work ahead on your own branch.
+
+**The frame for set pieces** (lead; built, on `claude/beta-0.1.2.03` so it can be coded
+against; Act III's and Act V's set pieces reuse it): `sim.setpiece` (`scripts/set_piece.gd`,
+class `SetPiece`), state `sim.s.setpiece`, numbers `balance_act2.json` `"setpieces"`, a list of
+`{ "id", "waves": [ { "id", "kind", ... } ] }`. Kinds: `"guard"` (`"slots"`, `"seconds"`; it
+waits for `go()`, and a slot may stay empty) and `"wind"` (`"strikes"`, and `"seconds"` at
+most). Calls: `begin(id)`, `running()`, `wave()`, `choose(slot, what)`, `chosen(slot)`, `go()`,
+`strike()` (a Clean Strike in a wind wave), `progress()` (0 to 1), `advance()`, `done(id)`,
+`was_chosen(id, wave, slot)` after it is over. Stats `setpiece:<id>` (times finished) and
+`setpiece:running`. While one runs **the orchard stands still**: `Sim.tick` passes time to the
+set piece alone, so no season, sky, surge, frost or Yield moves, and time away does not move
+the set piece on. A save made in the middle comes back in the middle. `sim.setpiece.waiting = true` stops a
+wave's clock while a talk is on screen (Hud sets it). It cannot be failed:
+every wave ends. It emits `sim.event("setpiece", {"id", "wave", "state"})` with state `begin`,
+`wave`, `wave_end`, `end`. Not built by the frame, for the owners below: what a slot offers and
+what guarding costs and gives, the card Hud shows (`Hud.show_setpiece()`), holding Lessons and
+Chimes on screen, and what the world shows. Test: `-s tests/set_piece.gd`.
+
+| Thing | Name | Owner |
+|---|---|---|
+| Scene 2.10 | set piece `long_night` in `balance_act2.json` `"setpieces"`, wave ids `one`, `two` (kind `guard`, slots `tree`, `home`) and `three` (kind `wind`); begun by the beat `long_night` at a winter dusk (must: `key_answered`, `wren:pages>=3`, `ruler_after` and `lamps_lit` heard). The guarding and winding rules, the data, Hud's card, Hud telling "now" talks while it runs and setting `sim.setpiece.waiting` under them, and moving the clock from dusk to dawn when it ends | Player Progression (lead: the frame) |
+| The night's talks | kept by StoryBook on the `setpiece` event (text `story.setpieces.long_night`), so they come due while the orchard stands still: marks `night_one` (wave one begins; talk `night_one`), `night_two`, `twins_cleared` (wave two ends; Roots +2 Bell, +2 Bram from text `story.roots`: nobody else calls `grow_roots` for this), `night_three`, `night_over` (set piece end; talk `night_voice`, speaker `voice`, no portrait) | Story Progression |
+| Casual Tempo | the waves play without the guarding choice | Player Progression |
+| Scene 2.11, Turning Point 4 | moment `dawn_after` (once `night_voice` is heard) starts the first fog and brings talk `dawn`, `"tp": 4`; flags `tp4_promise`, `tp4_dontknow`, `tp4_wind` (`"add": {"overwind": 1}`); then the mark `torn_dark` drops the page "Torn in the dark"; ending `later_end` with `"id": "0.1.2.04"`, waiting on `dawn` and `read:torn_dark`, and the end of Act II | Story Progression |
+| The townsfolk on the hill | about forty lamp-carriers up the path and in the glasshouse, a lighter kind of the Hollowmere walkers; the valley graying to the horizon; the shape at the glass (the Warden's model, as the Night Visitor) | Landscape (valley, crowd), 3D Animations (the cast inside, the shape, Bink's collar glow) |
+| The fog sky | `skies.kinds` `fog` restated with `"act": 2` and `"need": "story_end:night_over"`; its play and Bink's Lesson `fog` (Rob's rule: nothing without a Lesson) | Story Progression (when), Player Progression (play, Lesson), Game Density (sorting the Lesson) |
+| The reward | a Brass Music Box, Roots with everyone sheltered, more with the owner of each guarded home; Craft and Pennies by how the night went | Game Pacing |
+| The balance pass | all of Act II measured from the start-of-act save, Lessons taught and skipped | Game Pacing |

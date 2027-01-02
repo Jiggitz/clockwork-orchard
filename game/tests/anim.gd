@@ -35,6 +35,26 @@ func _ready() -> void:
 			await _emblem(main, world, sim)
 		"forks":
 			await _forks(world, sim)
+		"river":
+			if str(Game.args.get("scene", "")) == "real":
+				await _river_real(main, world, sim)
+			else:
+				await _river(main, world, sim)
+		"binkfar":
+			# Bink after "Give me the collar": round to the far side of the Trunk, and sat there.
+			load("res://tests/act2_start.gd").apply(sim, Game.text, true)
+			main.hud.root.visible = false
+			RenderingServer.render_loop_enabled = false
+			for i in int(Game.args.get("n", "6")):
+				if i == 1:
+					sim.s.answers["key"] = "tp3_collar"
+				await get_tree().create_timer(float(Game.args.get("step", "3.0"))).timeout
+				RenderingServer.render_loop_enabled = true
+				for j in 4:
+					await get_tree().process_frame
+				await _shot("binkfar-%d" % i)
+				RenderingServer.render_loop_enabled = false
+				print("shot %d: far %s, angle %.2f, sitting %s" % [i, world.bink.far, world.bink.angle, world.bink._seated])
 		"twins":
 			if str(Game.args.get("scene", "")) == "real":
 				await _twins_real(main, world, sim)
@@ -72,6 +92,156 @@ func _forks(world: World, sim: Sim) -> void:
 					await get_tree().process_frame
 				await _shot("forks-%s-%s-%d" % [b, v[0], i])
 				RenderingServer.render_loop_enabled = false
+
+
+## Scenes 2.6 to 2.9 as the river stage plays them, driven the way Hud drives it.
+## --scene=hesk|wren|key|ruler|rest ; --road=stand|ask|collar for "key". Where Landscape has
+## not given the place yet (World.stage_spots), a stand-in on the hillside is used.
+func _river(main: Node, world: World, sim: Sim) -> void:
+	load("res://tests/act2_start.gd").apply(sim, Game.text, true)
+	main.hud.root.visible = false
+	var st: Dictionary = sim.s.story
+	var stage: RiverStage = world.river_stage
+	var scene := str(Game.args.get("scene", "hesk"))
+	var place := "landing" if scene in ["hesk", "rest_hesk"] else "archive"
+	if not world.has_method("stage_spots") or Game.args.has("standin"):
+		var c: Vector3 = world.storm_cart.cart.global_position + world.storm_cart.up_hill * 7.0
+		var r: Vector3 = world.storm_cart.up_hill.cross(Vector3.UP).normalized()
+		var g := func(p: Vector3) -> Vector3: return Vector3(p.x, world.height(p.x, p.z), p.z)
+		var s := 1.9
+		var desk_at: Vector3 = g.call(c) + Vector3(0, 0.42 * s, 0)
+		var desk := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(1.3, 0.05, 0.7) * s / 1.9 * 1.6
+		desk.mesh = bm
+		world.add_child(desk)
+		desk.global_position = desk_at - Vector3(0, 0.025 * s, 0)
+		desk.rotation.y = atan2(r.x, r.z) + PI / 2
+		desk.visible = place == "archive"
+		stage.test_spots = {
+			"landing": {"hesk": g.call(c), "face": g.call(c - r * 6.0), "hill": world.cam.global_position, "scale": s,
+				"look_from": g.call(c + world.storm_cart.up_hill * 5.5 + r * 1.5) + Vector3(0, 1.6, 0), "look": g.call(c) + Vector3(0, 1.1, 0)},
+			"archive": {"wren": g.call(c - world.storm_cart.up_hill * 0.75), "desk": desk_at, "doorway": g.call(c - world.storm_cart.up_hill * 0.4 + r * 2.6),
+				"bink": desk_at + r * 0.55, "scale": s,
+				"look_from": g.call(c + world.storm_cart.up_hill * 5.0 - r * 0.5) + Vector3(0, 1.9, 0), "look": desk_at + Vector3(0, 0.5, 0)},
+		}
+	var plan: Array = []
+	match scene:
+		"hesk":
+			st.ends.append("landing_bell")
+			plan = [[1.0, "talk_began", "hesk"], [1.1, "speak", "hesk", "warm"], [4.0, "speak", "hesk", "warm"], [6.5, "speak", "hesk", "neutral"], [9.0, "speak", "bink", "happy"], [11.5, "speak", "hesk", "sad"], [14.0, "speak", "hesk", "serious"], [16.5, "talk_ended", "hesk"]]
+		"wren":
+			st.ends.append("archive_open")
+			plan = [[1.0, "talk_began", "wren"], [1.1, "speak", "wren", "amazed"], [4.0, "speak", "wren", "laughing"], [6.5, "speak", "wren", "teasing"], [9.0, "speak", "bink", "happy"], [11.5, "speak", "wren", "tender"], [14.0, "speak", "wren", "worried"]]
+		"key":
+			st.ends.append_array(["archive_open", "fragment"])
+			sim.s.lessons.append("wren")
+			plan = [[1.0, "talk_began", "key"], [1.1, "speak", "marrow", "annoyed"], [4.0, "speak", "bink", "worried"], [6.5, "speak", "wren", "worried"], [9.0, "replied", "tp3_" + str(Game.args.get("road", "collar"))], [9.1, "speak", "bink", "sad"], [12.0, "speak", "marrow", "annoyed"]]
+		"ruler":
+			st.ends.append_array(["archive_open", "fragment"])
+			sim.s.lessons.append_array(["wren", "key"])
+			plan = [[1.0, "talk_began", "ruler"], [1.1, "speak", "wren", "worried"], [4.0, "talk_ended", "ruler"], [5.0, "talk_began", "ruler_after"], [5.1, "speak", "wren", "amazed"], [8.0, "speak", "bink", "worried"], [10.5, "speak", "wren", "worried"]]
+		"rest_hesk":
+			st.ends.append("landing_bell")
+			sim.s.lessons.append("hesk")
+		"rest":
+			st.ends.append_array(["archive_open", "fragment"])
+			sim.s.lessons.append_array(["wren", "key"])
+	stage.setup(sim)
+	stage.watch = place if scene.begins_with("rest") else ""
+	stage.peek = str(Game.args.get("peek", ""))
+	world.hill_view = true
+	RenderingServer.render_loop_enabled = false
+	await get_tree().create_timer(2.0).timeout
+	var n := int(Game.args.get("n", "6"))
+	var step := float(Game.args.get("step", "2.5"))
+	var t := 0.0
+	var shot := 0
+	while shot < n:
+		while not plan.is_empty() and float(plan[0][0]) <= t:
+			var c2: Array = plan.pop_front()
+			stage.callv(c2[1], c2.slice(2))
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if t >= float(Game.args.get("from", "2.5")) + shot * step:
+			RenderingServer.render_loop_enabled = true
+			for j in 4:
+				await get_tree().process_frame
+			await _shot("river-%s-%d" % [scene, shot])
+			RenderingServer.render_loop_enabled = false
+			print("shot %d at %.1f s: hesk %s %s, wren %s %s, marrow %s, bink %s, look %s" % [shot, t, stage.hesk.visible, stage.hesk.act, stage.wren.visible, stage.wren.act, stage.marrow.visible, stage.bink_seat.visible, stage.look != Vector3.ZERO])
+			shot += 1
+
+
+## Scenes 2.6 to 2.9 with the real talks: the Hud itself speaks them and drives the stage.
+## --road=stand|ask|collar is the answer at Turning Point 3; --pick=0|1|2 the answer elsewhere;
+## --skip=hesk,wren leaves those unfilmed. A picture and a line of facts per spoken line.
+func _river_real(main: Node, world: World, sim: Sim) -> void:
+	load("res://tests/act2_start.gd").apply(sim, Game.text, true)
+	var hud = main.hud
+	var st: Dictionary = sim.s.story
+	var stage: RiverStage = world.river_stage
+	var talks := ["hesk", "hesk_lamp", "wren", "key", "ruler", "ruler_after"]
+	var needs := {"hesk": ["landing_bell"], "hesk_lamp": ["hesk_lamp"], "wren": ["hesk_after", "archive_open"], "key": ["fragment"], "ruler": ["ruler_due"], "ruler_after": ["ruler_done"]}
+	for id: String in talks + ["hesk_collar", "lamps_lit"]:
+		sim.s.lessons.erase(id)
+	if not "river_ice" in sim.s.lessons:
+		sim.s.lessons.append("river_ice")
+	stage.setup(sim)
+	world.hill_view = true
+	hud.root.visible = not Game.args.has("nohud")
+	hud.close_modal()
+	var road := "tp3_" + str(Game.args.get("road", "collar"))
+	var want := int(Game.args.get("pick", "0"))
+	var skip: PackedStringArray = str(Game.args.get("skip", "")).split(",")
+	RenderingServer.render_loop_enabled = false
+	await get_tree().create_timer(2.0).timeout
+	for id: String in talks:
+		for e: String in needs[id]:
+			if not e in st.ends:
+				st.ends.append(e)
+				sim.event.emit("story_end", {"id": e})
+		if id == "key" and not "hesk_collar" in sim.s.lessons:
+			sim.s.lessons.append("hesk_collar")
+		hud._seen[id] = true
+		var l: Dictionary = hud.lesson_by(id)
+		print("before %s: due %s, hesk %s, wren %s" % [id, sim.stat_of(String(l.stat)), stage.hesk.visible, stage.wren.visible])
+		var quiet := id in skip
+		hud.start_talk(l)
+		var n := 0
+		while hud.lesson.visible and hud._talk.get("id", "") == id and n < 40:
+			await _river_line("%s-%s-%02d-%s" % [id, road.trim_prefix("tp3_"), n, hud._speaker], 0.2 if quiet else float(Game.args.get("step", "3.0")), quiet)
+			n += 1
+			hud._next_line()
+			if hud.reply_box.visible:
+				var pick: Dictionary = hud._replies[mini(want, hud._replies.size() - 1)]
+				for r: Dictionary in hud._replies:
+					if r.get("flag", "") == road:
+						pick = r
+				print("  answered %s" % pick.get("flag", "?"))
+				hud._reply(pick)
+			else:
+				var was: String = hud.lesson_text.text
+				hud._next_line()
+				if hud.reply_box.visible and hud.lesson_text.text == was:
+					continue
+		print("%s heard: %s; flags stand %s ask %s collar %s; bink far %s" % [id, id in sim.s.lessons, sim.tale.flag("tp3_stand"), sim.tale.flag("tp3_ask"), sim.tale.flag("tp3_collar"), world.bink.far])
+		await _river_line("%s-%s-after" % [id, road.trim_prefix("tp3_")], 0.2 if quiet else 3.0, quiet)
+	print("pick on Hesk at screen middle: %s" % stage.pick(get_viewport().get_visible_rect().size * 0.5))
+
+
+func _river_line(name: String, wait: float, quiet: bool) -> void:
+	await get_tree().create_timer(wait).timeout
+	var hud = get_parent().hud
+	var stage: RiverStage = get_parent().world.river_stage
+	hud.close_modal()
+	if not quiet:
+		RenderingServer.render_loop_enabled = true
+		for j in 4:
+			await get_tree().process_frame
+		await _shot("river-" + name)
+		RenderingServer.render_loop_enabled = false
+	print("%s: hesk %s %s, wren %s %s, marrow %s, bink %s away %s, look %s, mood %s" % [name, stage.hesk.visible, stage.hesk.act, stage.wren.visible, stage.wren.act, stage.marrow.visible, stage.bink_seat.visible, stage._bink_away, stage.look != Vector3.ZERO, hud._mood if "_mood" in hud else "?"])
 
 
 ## Scenes 2.2 to 2.4 with the real talks: the Hud itself speaks them and drives the stage.

@@ -60,6 +60,15 @@ var _gripping := [0.0, 0.0]
 var _arms_down := ARMS_DOWN
 var _fore_in := 0.0                              ## forearms sculpted flaring out come in by this
 var _palm_more := [0.0, 0.0]                     ## extra turn of each palm (the sculpts differ)
+## Each sculpt stands a little differently: how far the arms come down to the sides, how far the
+## forearms come in, the extra turn of each palm, and how lively the person is (Bell is quick,
+## Bram steady, Hesk old and slow, Wren bright).
+const TUNE := {
+	"bell": {"arms_down": 0.34, "fore_in": 0.3, "palm_more": [0.0, 0.4], "lively": 1.0},
+	"bram": {"arms_down": 0.33, "fore_in": 0.2, "palm_more": [0.0, 0.0], "lively": 0.55},
+	"hesk": {"arms_down": 0.36, "fore_in": 0.1, "palm_more": [0.0, 0.0], "lively": 0.4},
+	"wren": {"arms_down": 0.5, "fore_in": 0.2, "palm_more": [0.0, 0.0], "lively": 0.85},
+}
 const PALM := 0.04         ## wrist to the middle of the palm
 
 
@@ -99,10 +108,11 @@ func _build(model: PackedScene) -> void:
 		_arm_dir[i] = fore_at.normalized()
 		_arm_len[i] = fore_at.length()
 	# Both were sculpted with the arms held wide and the forearms flaring out.
-	_arms_down = 0.34 if who == "bell" else 0.33
-	_fore_in = 0.3 if who == "bell" else 0.2
-	_palm_more = [0.0, 0.4] if who == "bell" else [0.0, 0.0]
-	_lively = 1.0 if who == "bell" else 0.55     # she is quick, he is steady
+	var t: Dictionary = TUNE.get(who, TUNE.bram)
+	_arms_down = t.arms_down
+	_fore_in = t.fore_in
+	_palm_more = t.palm_more.duplicate()
+	_lively = t.lively
 	advance(0.0)
 
 

@@ -1,7 +1,7 @@
 {
   "_note": "Act II numbers, laid over balance.json by the full game only (scripts/data.gd). The demo's export leaves this folder out. Contract: docs/act2-interfaces.md. The Willow's costs, bases, growth and Prune are Game Pacing's, sized against hours 6 to 8 (about 100,000 to 150,000 Gears and 3,000 Oil a second at hour 6): a first Prune (a branch at Ring 12: the Bole alone is about 149 million Gears, and with the Withes at Ring 8 about 308 million, some 40 minutes of the orchard's Gears) fits before scene 2.2.",
   "pace": {
-    "_note": "Player Progression: the Willow's own turns in the line of unlocks (StoryPace). Game Pacing's frost from the roots ('roots') takes its turn after 'saplines', and comes with its Lesson. Scene 2.2 (the twins arrive in the first storm) waits for the Willow. A 'must' point holds it back for good; each 'should' point missing adds pace.slow (4 minutes), up to pace.slow_most (20). Story Progression asks sim.pace.ready(\"twins\") when the storm is due. The beat is over at Turning Point 2 ('done'); when scene 2.2 is built (0.1.2.02) it should name the scene's talks instead. While a point is missing Bink says its line (text_act2.json bink_hints pace_<point>). The beat that opens Act II (balance.json pace.beats, merged by id) is restated here whole (an item with the same id replaces the first) with Bink's first talk of the act, which it holds until its 'must' points are met. Act II itself is entered when Act I's last beat is over and the act2 beat's 'enters' points are met (StoryPace.entered); planting the Willow no longer opens it. Game Pacing (0.1.2.02): the beats 'crate', 'proud1', 'proud2' and 'proud3' space the Tinkers' story. Each is asked by a story moment (text_act2.json story.moments, 'beat') and waits 'least' seconds of play past the moment it came due, plus pace.slow for each 'should' still missing, so the crate comes 20 to 32 minutes after the twins and Ottilie's three pages come at least 10 minutes apart (the first needs a Storm-charged harvest, so it follows the Fruit season, which is what really sets the length) however fast the Storm-charged harvests are.",
+    "_note": "Player Progression: the Willow's own turns in the line of unlocks (StoryPace). Game Pacing's frost from the roots ('roots') takes its turn after 'saplines', and comes with its Lesson. Scene 2.2 (the twins arrive in the first storm) waits for the Willow. A 'must' point holds it back for good; each 'should' point missing adds pace.slow (4 minutes), up to pace.slow_most (20). Story Progression asks sim.pace.ready(\"twins\") when the storm is due. The beat is over at Turning Point 2 ('done'); when scene 2.2 is built (0.1.2.02) it should name the scene's talks instead. While a point is missing Bink says its line (text_act2.json bink_hints pace_<point>). The beat that opens Act II (balance.json pace.beats, merged by id) is restated here whole (an item with the same id replaces the first) with Bink's first talk of the act, which it holds until its 'must' points are met. Act II itself is entered when Act I's last beat is over and the act2 beat's 'enters' points are met (StoryPace.entered); planting the Willow no longer opens it. Game Pacing (0.1.2.02): the beats 'crate', 'proud1', 'proud2' and 'proud3' space the Tinkers' story. Each is asked by a story moment (text_act2.json story.moments, 'beat') and waits 'least' seconds of play past the moment it came due, plus pace.slow for each 'should' still missing, so the crate comes 20 to 32 minutes after the twins and Ottilie's three pages come at least 10 minutes apart (the first needs a Storm-charged harvest, so it follows the Fruit season, which is what really sets the length) however fast the Storm-charged harvests are. Game Pacing (0.1.2.03): the beat 'thaw3' holds the third Thaw Ring (thaw.beats) until the story has reached it and its least wait has passed; its must becomes Bink's talk 'hesk_collar' once scene 2.6 is on the branch. Game Pacing (0.1.2.03, last part): 'hesk' is held by the river gauge alone (about 25 minutes of the Willow's Water); 'thaw3' opens the third Thaw Ring 25 minutes of play after Bink's talk 'hesk_collar' at the soonest; 'wren' follows the Ring by 2 minutes; 'key' comes straight after (the script's order); 'ruler' waits 20 minutes past the third torn page given to Wren. 'least' is counted from when a beat's musts are first met.",
     "unlocks": [
       {
         "id": "willow",
@@ -66,6 +66,88 @@
         "after": [
           "stall"
         ]
+      },
+      {
+        "id": "tuning",
+        "lessons": [
+          "tuning"
+        ],
+        "after": [
+          "coil_throw"
+        ]
+      },
+      {
+        "id": "rain_bell",
+        "lessons": [
+          "rain_bell"
+        ],
+        "after": [
+          "page_governor"
+        ]
+      },
+      {
+        "id": "river",
+        "lessons": [
+          "river"
+        ],
+        "after": [
+          "river_ice"
+        ]
+      },
+      {
+        "id": "ferry",
+        "lessons": [
+          "ferry"
+        ],
+        "after": [
+          "river",
+          "hesk_collar"
+        ]
+      },
+      {
+        "id": "errand2",
+        "lessons": [
+          "errand2"
+        ],
+        "after": [
+          "hesk_collar"
+        ]
+      },
+      {
+        "id": "fork2",
+        "lessons": [
+          "fork2"
+        ],
+        "after": [
+          "hesk_collar"
+        ]
+      },
+      {
+        "id": "pollen",
+        "lessons": [
+          "pollen"
+        ],
+        "after": [
+          "ferry"
+        ]
+      },
+      {
+        "id": "meeting3",
+        "lessons": [
+          "meeting3"
+        ],
+        "after": [
+          "hesk"
+        ]
+      },
+      {
+        "id": "index",
+        "lessons": [
+          "index"
+        ],
+        "after": [
+          "key"
+        ]
       }
     ],
     "points": [
@@ -128,6 +210,22 @@
         "id": "aldous_say_found",
         "act": 2,
         "stat": "page_found:aldous_say"
+      },
+      {
+        "id": "thaw3_open",
+        "act": 2,
+        "stat": "thaw",
+        "target": 3
+      },
+      {
+        "id": "river_bend",
+        "act": 2,
+        "stat": "river:bend"
+      },
+      {
+        "id": "hesk_collar_heard",
+        "act": 2,
+        "heard": "hesk_collar"
       }
     ],
     "beats": [
@@ -206,6 +304,59 @@
         "act": 2,
         "done": "aldous_say_found",
         "least": 600
+      },
+      {
+        "id": "thaw3",
+        "act": 2,
+        "done": "thaw3_open",
+        "least": 1500,
+        "must": [
+          "hesk_collar_heard"
+        ],
+        "should": []
+      },
+      {
+        "id": "hesk",
+        "act": 2,
+        "talks": [
+          "hesk"
+        ],
+        "must": [
+          "river_bend"
+        ],
+        "should": []
+      },
+      {
+        "id": "wren",
+        "act": 2,
+        "talks": [
+          "wren"
+        ],
+        "least": 120,
+        "must": [
+          "hesk_collar_heard",
+          "thaw3_open"
+        ],
+        "should": []
+      },
+      {
+        "id": "key",
+        "act": 2,
+        "talks": [
+          "key"
+        ],
+        "must": [],
+        "should": []
+      },
+      {
+        "id": "ruler",
+        "act": 2,
+        "talks": [
+          "ruler"
+        ],
+        "must": [],
+        "should": [],
+        "least": 1200
       }
     ]
   },
@@ -234,6 +385,14 @@
         "text": "Tighten every joint on the sap lines: for 60 seconds they help every tree's Sap and Oil twice as much. Then the Wrench rests for 5 minutes.",
         "cool": 300,
         "need": "saplines"
+      },
+      {
+        "id": "rain_bell",
+        "name": "Rain Bell",
+        "text": "Ring it under a clear sky and a rain spell comes in for 5 minutes. Then the Bell hangs quiet for 20 minutes.",
+        "cool": 1200,
+        "seconds": 300,
+        "need": "rain_bell"
       }
     ],
     "kinds": [
@@ -247,6 +406,13 @@
         "text": "Lightning finds the copper rod. Click a strike for 2× Gears.",
         "need": "story_end:0.1.2.01",
         "_note": "Restated whole (an item with the same id replaces the first). Story Progression: no storm comes before the one the twins arrive in. That first storm is started by the story's moment '0.1.2.01' (text_act2.json story.moments, 'sky'); from then on storms come like any sky."
+      }
+    ],
+    "marks": [
+      {
+        "id": "hybrid",
+        "name": "Cross-pollinated",
+        "mul": 6
       }
     ]
   },
@@ -509,6 +675,13 @@
         "price": 400,
         "item": "borrowed_hour",
         "stock": 1
+      },
+      {
+        "id": "rain_bell",
+        "name": "The Rain Bell",
+        "text": "A Pocket Tool. Ring it under a clear sky and a rain spell comes in.",
+        "price": 450,
+        "tool": "rain_bell"
       }
     ]
   },
@@ -561,6 +734,477 @@
       "oil_ticks": 120,
       "oil_least": 400,
       "craft": 20
+    }
+  },
+  "river": {
+    "_note": "Player Progression: the river gauge on the Hollowmere page (scripts/river.gd). It opens once the Willow is planted, the talk 'after_talk' is heard and its turn ('river' in pace.unlocks) has come. It is sized once, when it opens: 'need_seconds' of what the Willow's 'branch' makes then, never less than 'need_least'. A bucket sends 'pour' of the gauge (it can be sent with as little as 'pour_least' held); the hill race carries held Water down by itself and would fill the gauge in 'race_seconds' if the Water kept up. First guesses for Game Pacing to size. Game Pacing (0.1.2.03): 'need_held' of the Water held when the gauge opens is asked for on top, so a pond banked through the Tinkers' hours does not fill it in a minute; with it the gauge takes about 'need_seconds' (25 minutes) of the Willow's Water however much was saved.",
+    "after_talk": "river_ice",
+    "branch": "withes",
+    "need_seconds": 1500,
+    "need_least": 2000,
+    "pour": 0.05,
+    "pour_least": 0.005,
+    "race_seconds": 900,
+    "need_held": 1.0
+  },
+  "ferry": {
+    "_note": "Player Progression: the Ferry trader (scripts/ferry.gd), a Pennies sink. It calls once the river is open to the bend, the talk 'after_talk' is heard and its turn ('ferry' in pace.unlocks) has come: first with the next season's turn, then for 'stays' seasons every 'every_years' Years. A ware gives an 'item' ('count' of them, 'stock' a trip, topped up each trip) or a 'trinket' ('once': it waits until it is bought). Prices are first guesses for Game Pacing. Game Pacing (0.1.2.03): it calls every 2 Years (a Year is about 50 minutes, and at 3 an update saw it twice). The two Trinkets are the things to save for (900 and 1,400 Pennies against about 600 earned an hour); the crates stay cheap.",
+    "after_talk": "hesk",
+    "every_years": 2,
+    "stays": 1,
+    "wares": [
+      {
+        "id": "ferry_cuttings",
+        "name": "Far-bank cuttings",
+        "text": "Three Graft Cuttings from trees on the far bank.",
+        "price": 120,
+        "item": "graft_cutting",
+        "count": 3,
+        "stock": 2
+      },
+      {
+        "id": "ferry_seeds",
+        "name": "A tin of Seed Packets",
+        "text": "Two Seed Packets, kept dry in a biscuit tin.",
+        "price": 90,
+        "item": "seed_packet",
+        "count": 2,
+        "stock": 2
+      },
+      {
+        "id": "ferry_key",
+        "name": "Season Key",
+        "text": "A Season Key from downriver. The trader carries one a trip.",
+        "price": 250,
+        "item": "season_key",
+        "count": 1,
+        "stock": 1
+      },
+      {
+        "id": "ferry_float",
+        "name": "The Cork Float",
+        "text": "A Trinket: +4% Sap, for good. It has ridden this river longer than the ferry has.",
+        "price": 900,
+        "trinket": "cork_float",
+        "once": true
+      },
+      {
+        "id": "ferry_loupe",
+        "name": "Ottilie's Loupe",
+        "text": "A Trinket: +3% Torque, for good. One of Ottilie's lost tools, come back by the river.",
+        "price": 1400,
+        "trinket": "ottilie_loupe",
+        "once": true
+      }
+    ]
+  },
+  "trinkets": [
+    {
+      "id": "cork_float",
+      "name": "The Cork Float",
+      "fx": {
+        "sap": 1.04
+      },
+      "text": "+4% Sap, for good. It has ridden this river longer than the ferry has."
+    },
+    {
+      "id": "ottilie_loupe",
+      "name": "Ottilie's Loupe",
+      "fx": {
+        "torque": 1.03
+      },
+      "text": "+3% Torque, for good. One of Ottilie's lost tools, come back by the river."
+    }
+  ],
+  "thaw": {
+    "_note": "Game Pacing (0.1.2.03): the third Thaw Ring, which opens the Archive side of Hollowmere and takes winter to a quarter (winter.steps[3]). 'rings' and 'ring_radius' restate Act I's two and add the third (a list without ids is replaced whole). 800 million Warmth is what a prepared orchard has banked three to three and a half hours into Act II, about when Hesk arrives (measured: 0.57B to 0.73B at 3 hours, 1.1B to 1.5B at 4, 2.5B at 4.5). At 2.5 billion and at 1.2 billion the Ring came one to two hours after Hesk with nothing of the story between, so the Warmth is sized to be banked by then and the beat's wait sets the time. 'plain_from': Rings from this one on are not multiplied by the quick-start scale that sizes Ring 2. 'beats' names a StoryPace beat a Ring waits on (Sim.thaw_told): the Warmth is banked and the Ring opens when the beat's musts and waits are met. The third radius is a placeholder for Landscape.",
+    "rings": [
+      5500,
+      5500000,
+      800000000
+    ],
+    "ring_radius": [
+      60,
+      92,
+      124
+    ],
+    "plain_from": 2,
+    "beats": [
+      "",
+      "",
+      "thaw3"
+    ]
+  },
+  "orchard": {
+    "_note": "Player Progression: the second fork (scripts/orchard.gd). At Ring 'fork_ring2' a forked branch forks once more; the two forms on offer hang on the form it took at the first fork: forks2[branch][first side][second side]. Plain multipliers, cleared by a Prune with the first fork. First guesses for Game Pacing.",
+    "fork_ring2": 50,
+    "forks2": {
+      "sap_tap": {
+        "a": {
+          "a": {
+            "name": "Artesian Bore",
+            "fx": {
+              "sap": 1.25
+            },
+            "text": "The Artesian Bore makes 1.25× as much Sap."
+          },
+          "b": {
+            "name": "Twin Spile",
+            "fx": {
+              "sap": 1.1,
+              "oil": 1.1
+            },
+            "text": "The Twin Spile makes 1.1× as much Sap and 1.1× as much Oil."
+          }
+        },
+        "b": {
+          "a": {
+            "name": "Gear Spring",
+            "fx": {
+              "gears": 1.1
+            },
+            "text": "The Gear Spring makes 1.1× as many Gears."
+          },
+          "b": {
+            "name": "Clear Spring",
+            "fx": {
+              "sap": 1.2
+            },
+            "text": "The Clear Spring makes 1.2× as much Sap."
+          }
+        }
+      },
+      "refinery": {
+        "a": {
+          "a": {
+            "name": "Column Still",
+            "fx": {
+              "oil": 1.25
+            },
+            "text": "The Column Still makes 1.25× as much Oil."
+          },
+          "b": {
+            "name": "Perfumer's Still",
+            "fx": {
+              "oil": 1.1,
+              "blossoms": 1.1
+            },
+            "text": "The Perfumer's Still makes 1.1× as much Oil and 1.1× as many Blossoms."
+          }
+        },
+        "b": {
+          "a": {
+            "name": "Grease Gallery",
+            "fx": {
+              "sap": 1.08,
+              "blossoms": 1.08,
+              "gears": 1.05
+            },
+            "text": "The Grease Gallery oils the whole tree: 1.08× as much Sap, 1.08× as many Blossoms and 1.05× as many Gears."
+          },
+          "b": {
+            "name": "Fine Oiler",
+            "fx": {
+              "oil": 1.2
+            },
+            "text": "The Fine Oiler makes 1.2× as much Oil."
+          }
+        }
+      },
+      "bloom": {
+        "a": {
+          "a": {
+            "name": "Orangery",
+            "fx": {
+              "blossoms": 1.25
+            },
+            "text": "The Orangery makes 1.25× as many Blossoms."
+          },
+          "b": {
+            "name": "Forcing House",
+            "fx": {
+              "blossoms": 1.1,
+              "fruit": 1.1
+            },
+            "text": "The Forcing House makes 1.1× as many Blossoms and ripens 1.1× as much Fruit in autumn."
+          }
+        },
+        "b": {
+          "a": {
+            "name": "Laden Bough",
+            "fx": {
+              "fruit": 1.2
+            },
+            "text": "The Laden Bough ripens 1.2× as much Fruit in autumn."
+          },
+          "b": {
+            "name": "Early Bough",
+            "fx": {
+              "fruit": 1.1,
+              "blossoms": 1.1
+            },
+            "text": "The Early Bough ripens 1.1× as much Fruit in autumn and makes 1.1× as many Blossoms."
+          }
+        }
+      },
+      "trunk": {
+        "a": {
+          "a": {
+            "name": "Going Barrel",
+            "fx": {
+              "strike": 1.3
+            },
+            "text": "The Going Barrel makes each Clean Strike's bonus 1.3× as big."
+          },
+          "b": {
+            "name": "Stackfreed",
+            "fx": {
+              "strike": 1.1,
+              "tend": 1.1
+            },
+            "text": "The Stackfreed makes each Clean Strike's bonus 1.1× as big, and winding pays 1.1× as much."
+          }
+        },
+        "b": {
+          "a": {
+            "name": "Deadbeat Escapement",
+            "fx": {
+              "gears": 1.1
+            },
+            "text": "The Deadbeat Escapement makes 1.1× as many Gears."
+          },
+          "b": {
+            "name": "Grasshopper Escapement",
+            "fx": {
+              "gears": 1.05,
+              "torque": 1.03
+            },
+            "text": "The Grasshopper Escapement makes 1.05× as many Gears and adds 3% Torque."
+          }
+        }
+      }
+    }
+  },
+  "town": {
+    "_note": "Player Progression: Bink's fourth errand (the 'second errand' of the plan), down the open river. 'need' is the stat that must hold; 'unlock' is its turn in the line. It pays as the other errands do. First guesses for Game Pacing.",
+    "errands": [
+      {
+        "id": "bend",
+        "name": "To the first bend",
+        "hours": 4,
+        "text": "Pennies, a Graft Cutting or two, and something rare from the water's edge.",
+        "pennies": [
+          40,
+          80
+        ],
+        "item": [
+          "season_key",
+          "borrowed_hour",
+          "frost_ward"
+        ],
+        "cuttings": [
+          1,
+          2
+        ],
+        "need": "river:bend",
+        "unlock": "errand2"
+      }
+    ]
+  },
+  "tuning": {
+    "_note": "Player Progression: escapement tuning (scripts/tuning.gd), once per Prune at the Workbench. The pendulum's weight sits at 0 (high, a beat of 'period_quick' seconds) to 1 (low, 'period_slow'); the beat wanted is drawn between 'target_from' and 'target_to', and the weight starts 'start_gap' off it. Each press slides it 'step'. Within 'perfect' of the beat is a true tuning; 'tolerance' off or more is the roughest. It gives 'least' to 'most' Torque on every branch until the next Prune, and sets itself after 'seconds'. First guesses for Game Pacing.",
+    "need_prunes": 1,
+    "period_quick": 0.7,
+    "period_slow": 1.7,
+    "target_from": 0.15,
+    "target_to": 0.85,
+    "start_gap": 0.3,
+    "step": 0.03,
+    "perfect": 0.02,
+    "tolerance": 0.3,
+    "seconds": 40,
+    "least": 1.05,
+    "most": 1.15
+  },
+  "pollen": {
+    "_note": "Player Progression: cross-pollination (scripts/pollen.gd). It opens once the Favor 'after_favor' is done (if the game has no Favor of that id it does not wait for one), the Willow stands and its turn ('pollen' in pace.unlocks) has come. The bees are sent once a Year, in one of 'seasons'. For the rest of that Year a caught Fruit comes Cross-pollinated (the Mark 'hybrid' in skies.marks) with 'chance', plus 'per_tree' for each tree past two on the hill, 'chance_most' at most. Every 'cutting_every' such Fruit brings a Graft Cutting (Bink's Lesson 'pollen' says \"every third one\": change the line with the number). First guesses for Game Pacing.",
+    "after_favor": "marrow_queen",
+    "seasons": [
+      "spring",
+      "summer"
+    ],
+    "chance": 0.2,
+    "per_tree": 0.05,
+    "chance_most": 0.4,
+    "cutting_every": 3
+  },
+  "met": {
+    "_note": "Game Density: who is met by which talk, where it is not a talk of their own name. Bell and Bram arrive together.",
+    "bell": "twins",
+    "bram": "twins"
+  },
+  "favors": [
+    {
+      "id": "bell_jar",
+      "who": "bell",
+      "name": "Lightning in a jar",
+      "ask": "bell_jar_ask",
+      "stat": "tally:caught_storm",
+      "target": 3,
+      "box": "copper",
+      "text": "Catch %s Storm-charged Fruit for Bell, counted from when she asked."
+    },
+    {
+      "id": "bell_sign",
+      "who": "bell",
+      "name": "Not the twins' stall",
+      "ask": "bell_sign_ask",
+      "need_favor": "bell_jar",
+      "needs": [
+        "stall:open"
+      ],
+      "stat": "tally:stall_buys",
+      "target": 3,
+      "box": "copper",
+      "text": "Buy %s things at the Tinker Stall, counted from when Bell asked."
+    },
+    {
+      "id": "bram_sturdy",
+      "who": "bram",
+      "name": "Sturdy ones",
+      "ask": "bram_sturdy_ask",
+      "stat": "tally:crates_sold",
+      "target": 10,
+      "box": "copper",
+      "text": "Sell %s crates of plain Fruit at the market, counted from when Bram asked."
+    },
+    {
+      "id": "bram_chairs",
+      "who": "bram",
+      "name": "The wrong chairs",
+      "ask": "bram_chairs_ask",
+      "need_favor": "bram_sturdy",
+      "stat": "tally:placed_bench",
+      "target": 2,
+      "box": "copper",
+      "text": "Set %s Keeper's Benches on the hillside, counted from when Bram asked."
+    },
+    {
+      "id": "marrow_queen",
+      "who": "marrow",
+      "name": "A queen from the Woven Hives",
+      "ask": "marrow_queen_ask",
+      "need_thaw": 1,
+      "need_tier": 1,
+      "need_favor": "marrow_blossoms",
+      "needs": [
+        "heard:hesk",
+        "settled:bees"
+      ],
+      "stat": "tally:fed_bees",
+      "target": 3,
+      "box": "brass",
+      "text": "Set out sugar water at the Woven Hives %s times, counted from when Marrow asked."
+    },
+    {
+      "id": "hesk_oarlocks",
+      "who": "hesk",
+      "name": "Something for the oarlocks",
+      "ask": "hesk_oarlocks_ask",
+      "stat": "season_oil",
+      "season": true,
+      "branch": "refinery",
+      "ticks": 90,
+      "least": 5000,
+      "box": "copper",
+      "text": "Make %s Oil in one season for Hesk's oarlocks."
+    },
+    {
+      "id": "hesk_light",
+      "who": "hesk",
+      "name": "A light on the landing",
+      "ask": "hesk_light_ask",
+      "need_favor": "hesk_oarlocks",
+      "stat": "tally:placed_lantern",
+      "target": 3,
+      "box": "copper",
+      "text": "Set %s Hillside Lanterns on the hillside walks, counted from when Hesk asked."
+    },
+    {
+      "id": "wren_shelf",
+      "who": "wren",
+      "name": "Shelf marks",
+      "ask": "wren_shelf_ask",
+      "needs": [
+        "heard:index"
+      ],
+      "stat": "tally:filed",
+      "target": 5,
+      "box": "copper",
+      "text": "File %s journal pages in Wren's Index, counted from when she asked."
+    }
+  ],
+  "index": {
+    "_note": "Game Density: Wren's Index in the Almanac's Journal (scripts/wren_index.gd). Out once 'after_talk' is answered and 'index' in pace.unlocks has had its turn. 'torn' are the pages Wren is handed (stat wren:pages; scene 2.9 waits for all of them). 'mark' is how a shelf mark's number is written.",
+    "after_talk": "key",
+    "torn": [
+      "note",
+      "governor",
+      "fragment"
+    ],
+    "give_craft": 12,
+    "file_craft": 3,
+    "mark": "%d"
+  },
+  "valley": {
+    "hearth": {
+      "_note_act2": "Game Density: the Bell Meeting and the Kitchen seat the people of Act II. Meeting 3 is over two town works, not two buildings: the chosen one is done at once, the other 'work_wait' seconds of play later. First guesses for Game Pacing to size.",
+      "work_wait": 1800,
+      "meetings": [
+        {
+          "id": "3",
+          "works": true,
+          "needs": [
+            "heard:hesk",
+            "heard:twins"
+          ],
+          "pair": [
+            "landing_steps",
+            "stall_awning"
+          ],
+          "voices": {
+            "landing_steps": "hesk",
+            "stall_awning": [
+              "bell",
+              "bram"
+            ]
+          }
+        }
+      ],
+      "works": [
+        {
+          "id": "landing_steps",
+          "name": "The Landing Steps",
+          "fx": {
+            "pennies": 1.05
+          },
+          "perk": "The market pays 5% more Pennies, because your crates reach the ferry without a spill."
+        },
+        {
+          "id": "stall_awning",
+          "name": "The Stall's Awning",
+          "fx": {
+            "tend": 1.05
+          },
+          "perk": "Winding pays 5% more, because the twins can keep your winding key tuned in any weather."
+        }
+      ],
+      "favorites": {
+        "bell": "storm_cider",
+        "bram": "jam",
+        "hesk": "rain_cider",
+        "wren": "moon_cordial"
+      }
     }
   }
 }

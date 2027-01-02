@@ -59,7 +59,7 @@ static func apply(sim, text: Dictionary, planted := false) -> void:
 		s.read[id] = 1
 	s.roots.marrow = maxi(int(s.roots.get("marrow", 0)), int(sim.bal.roots.tiers[1].at))
 	for f: Dictionary in sim.bal.favors:
-		if f.who == "marrow" and not f.id in s.favors:
+		if f.who == "marrow" and not f.has("ask") and not f.id in s.favors:   # (Act I's two; Act II's are asked in person)
 			s.favors.append(f.id)
 	sim.hands.h.visitor_done = true
 	sim.hands.h.visitors = maxi(int(sim.hands.h.visitors), 1)
@@ -67,6 +67,10 @@ static func apply(sim, text: Dictionary, planted := false) -> void:
 	# The story's own waits are long over: each beat came due hours ago.
 	for b: Dictionary in sim.pace.cfg().beats:
 		sim.pace.p.due[b.id] = 0.0
+		# (And its least wait, counted from when its musts were met, is long over.)
+		if not sim.pace.p.has("met"):
+			sim.pace.p["met"] = {}
+		sim.pace.p.met[b.id] = 0.0
 	sim.pace.p.clock = maxf(float(sim.pace.p.clock), float(s.played))
 	# The hillside: the sprig was planted out three times.
 	var o: Dictionary = sim.orchard.o

@@ -124,6 +124,7 @@ static func _journal(hud: Hud, ta: Dictionary) -> void:
 		h.add_child(hud._portrait("ottilie", 120))
 		h.add_child(hud.para("Ottilie Vane, clockmaker of Hollowmere. Nobody has seen her since the tree was wound.", 290))
 		hud.panel_body.add_child(h)
+	_index(hud)
 	var missing := 0
 	for id: String in hud.txt.pages:
 		if id in sim.s.pages:
@@ -132,6 +133,40 @@ static func _journal(hud: Hud, ta: Dictionary) -> void:
 			missing += 1
 	for i in missing:
 		hud._row("A missing page", "Keep tending. Pages turn up in odd places.").modulate = FAINT
+
+
+## Wren's Index (Act II): every page found, with its shelf mark or a button to file it, and
+## the torn pages Wren has asked for. Nothing of it shows before Bink has told of it.
+static func _index(hud: Hud) -> void:
+	var ix := hud.sim.index
+	if not ix.open() or not hud.told_of("index"):
+		return
+	var ti: Dictionary = hud.txt.index
+	hud.panel_body.add_child(hud.label(String(ti.title), 19, Hud.TEAL, true))
+	hud.panel_body.add_child(hud.para(String(ti.note), 420, 15))
+	if not ix.torn().is_empty():
+		hud.panel_body.add_child(hud.label(String(ti.torn_count) % [int(ix.w.pages), ix.torn().size()], 16, Hud.CREAM, true))
+	for id: String in hud.txt.pages:
+		if not id in hud.sim.s.pages:
+			continue
+		var title := String(hud.txt.pages[id].title)
+		if ix.can_give(id):
+			var give := hud.button(String(ti.give), func() -> void:
+				ix.give(id)
+				hud._fill_panel())
+			give.set_meta("index_give", id)
+			hud._row(title, String(ti.torn), give)
+		elif ix.can_file(id):
+			var file := hud.button(String(ti.file), func() -> void:
+				if ix.file(id):
+					Game.sfx.note(12, 0.1)
+				hud._fill_panel())
+			file.set_meta("index_file", id)
+			hud._row(title, String(ti.given_unfiled if ix.given(id) else ti.unfiled), file)
+		elif ix.filed(id):
+			hud._row(title, (String(ti.given) + " " if ix.given(id) else "") + String(ti.filed) % ix.mark(id)).modulate = Color(1, 1, 1, 0.8)
+		else:
+			hud._row(title, String(ti.unread))
 
 
 # --- People --------------------------------------------------------------------------------
@@ -146,7 +181,7 @@ static func _people(hud: Hud, ta: Dictionary) -> void:
 		h.add_child(hud._portrait(who, 84, "happy" if sim.roots_tier(who) > 1 else "neutral"))
 		var v := VBoxContainer.new()
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
-		v.add_child(hud.label(hud.txt.people[who], 18, Hud.CREAM, true))
+		v.add_child(hud.label(hud.txt.people.get(who, who.capitalize()), 18, Hud.CREAM, true))
 		v.add_child(hud.para(hud.roots_text(who), 320, 15))
 		var favors: Array[String] = []
 		for f: Dictionary in sim.bal.favors:

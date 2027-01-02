@@ -26,6 +26,8 @@ static func fill(hud: Hud) -> void:
 		return
 	hud.panel_body.add_child(hud.para(EARN, 420, 15, Hud.SOFT))
 	hud.favors_section()
+	# The river gauge and the Ferry trader (Act II).
+	RiverPanel.section(hud)
 	# The market.
 	hud.panel_body.add_child(hud.label("The market", 19, Hud.TEAL, true))
 	var chart := Control.new()
@@ -92,7 +94,9 @@ static func fill(hud: Hud) -> void:
 			else:
 				l.text = "Bink is out: %s. Back in %s." % [d.name.to_lower(), Sim.clock(tw.errand_left())])
 	else:
-		for d: Dictionary in tw.cfg.errands:
+		for d: Dictionary in tw.errands():
+			if not hud.told_of(String(d.get("unlock", ""))):
+				continue
 			var id: String = d.id
 			hud._row("%s (%s)" % [d.name, errand_time(d)], d.text, hud.button("Send Bink", func() -> void:
 				if tw.send(id):

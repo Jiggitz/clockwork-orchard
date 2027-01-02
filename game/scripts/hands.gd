@@ -857,7 +857,9 @@ func random_hint() -> String:
 func note_errand(id: String) -> void:
 	if not id in h.errands_tried:
 		h.errands_tried.append(id)
-	if h.errands_tried.size() >= sim.town.cfg.errands.size():
+	# (The three roads of Act I: a later errand, which has an "unlock", is not asked for.)
+	var roads: Array = sim.town.cfg.errands.filter(func(d: Dictionary) -> bool: return not d.has("unlock")).map(func(d: Dictionary) -> String: return d.id)
+	if roads.all(func(r: String) -> bool: return r in h.errands_tried):
 		hallmark("errands_all")
 
 

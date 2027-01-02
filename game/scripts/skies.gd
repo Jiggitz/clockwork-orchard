@@ -28,7 +28,7 @@ static func fresh() -> Dictionary:
 	return {
 		"sky": "clear", "sky_left": 0.0, "season_rolled": -1, "seen": [],
 		"next_gilded": false, "frost_year": -1,
-		"tools": [], "slots": [], "cool": {}, "swaps": 2, "swap_t": 0.0, "bought": [],
+		"tools": [], "slots": [], "cool": {}, "swaps": 2, "swap_t": 0.0, "bought": [], "bells": 0,
 		"golden_seen": 0,
 	}
 
@@ -256,6 +256,7 @@ func tool_open(id: String) -> bool:
 		"thaw": return int(sim.s.thaw) > 0
 		"bought": return id in k.bought
 		"saplines": return sim.trees.planted("willow") and sim.pace.is_open("saplines")
+		"rain_bell": return id in k.bought and sim.pace.may_open("rain_bell")
 	return false
 
 
@@ -323,6 +324,13 @@ func use_tool(id: String) -> bool:
 			var pond: Variant = sim.trees.job("willow")
 			if pond == null or not pond.wrench():
 				return false
+		"rain_bell":
+			# Rings in a rain spell (Act II, from the Tinker Stall). It cannot ring over a sky
+			# that is already up: a storm is the story's, and rain is rain.
+			if String(k.sky) != "clear":
+				return false
+			start_sky("rain", float(tool(id).get("seconds", 300.0)))
+			k.bells = int(k.bells) + 1
 		"oilcan":
 			sim.hands.squeak = ""
 			sim.s.boosts.append({"name": "Oil Can", "stat": "torque", "mul": float(sim.hands.cfg.joint_mul), "left": float(sim.hands.cfg.joint_seconds)})

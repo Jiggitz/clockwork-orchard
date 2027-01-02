@@ -67,7 +67,12 @@ func _play() -> void:
 		for b: Dictionary in sim.pace.cfg().beats:
 			if int(b.get("act", 1)) >= 2 and not b.has("opens_act"):
 				sim.pace.p.due.erase(b.id)
-		sim.pace.p.open = sim.pace.p.open.filter(func(id: String) -> bool: return not id in ACT2_OPENS)
+				sim.pace.p.get("met", {}).erase(b.id)
+		# (Nothing of Act II is open yet: each thing takes its turn in the line, as in play.)
+		var later: Array = []
+		if FileAccess.file_exists("res://data/later/balance_act2.json"):
+			later = JSON.parse_string(FileAccess.get_file_as_string("res://data/later/balance_act2.json")).get("pace", {}).get("unlocks", []).map(func(u: Dictionary) -> String: return u.id)
+		sim.pace.p.open = sim.pace.p.open.filter(func(id: String) -> bool: return not id in ACT2_OPENS and not id in later)
 		sim.s.lessons_mode = "skip" if Game.args.has("skip") else "teach"
 		main.world.tree.set_rings(sim.s.rings, true)
 		for id: String in hud.medals:
@@ -98,7 +103,14 @@ func _play() -> void:
 				await _shot("lesson-" + String(hud._talk.id))
 			elif hud.offering and hud.bark.visible:
 				await _shot("offer-%d" % int(float(sim.s.time) - back_at))
-		if hud.veil.visible:
+		if hud.veil.visible and act2 and String(sim.story.hands_on()) != "":
+			# The brass ruler (scene 2.9) is the Keeper's to drag across three pages: the
+			# keeper here takes the measuring as done, so the ending can be reached.
+			var hands := String(sim.story.hands_on())
+			hud.close_modal()
+			sim.story.keep_hands_on(hands)
+			note("MEASURED with the brass ruler ('%s')" % hands)
+		elif hud.veil.visible:
 			var b := find("", hud.modal)
 			if b:
 				await press(b)
@@ -291,6 +303,10 @@ func _do(hud: Hud, id: String) -> void:
 ## The Act II keeper: plants the Willow once Bink has spoken of the Heartseed, grows it, keeps
 ## the pond in its band, sends water up the hill, catches koi, prunes it, reads the new page.
 func _keep_act2(sim: Sim, hud: Hud) -> void:
+	# (The Thaw's Warmth every half hour, for sizing the Thaw Rings of Act II.)
+	if int(float(sim.s.time) / 1800.0) > _warm_seen:
+		_warm_seen = int(float(sim.s.time) / 1800.0)
+		note("WARMTH %s, Thaw Ring %d, scale %.2f, Water made %s" % [Sim.fmt(float(sim.s.warmth)), int(sim.s.thaw), float(sim.s.thaw_scale), Sim.fmt(float(sim.s.total.get("water", 0.0)))])
 	var tr: Trees = sim.trees
 	for k: Dictionary in tr.kinds():
 		var id := String(k.id)
@@ -328,6 +344,8 @@ func _keep_act2(sim: Sim, hud: Hud) -> void:
 	if act2 and not sim.hands.roots.is_empty() and not hud.lesson.visible:
 		sim.hands.quench_roots()
 	_keep_tinkers(sim, hud)
+	_keep_index(sim, hud)
+	_keep_river(sim, hud)
 	for id: String in sim.s.pages:
 		sim.s.read[id] = 1
 	for id: String in sim.s.story.get("ends", []):
@@ -369,6 +387,48 @@ func _keep_tinkers(sim: Sim, hud: Hud) -> void:
 			note("THREW the Coil's charge (%s), throws %d" % [kind, int(coil.c.throws)])
 
 
+## Wren's Index (0.1.2.03): the keeper hands Wren each torn page once Bink has told of the
+## Index (scene 2.9 waits for all three), and files the pages read.
+func _keep_index(sim: Sim, hud: Hud) -> void:
+	if sim.get("index") == null or not sim.index.open() or not (hasty or hud.told_of("index")):
+		return
+	for id: String in sim.index.torn():
+		if sim.index.give(id):
+			note("GAVE the torn page '%s' to Wren, %d of %d" % [id, int(sim.s.wren.pages), sim.index.torn().size()])
+	for id: String in sim.s.pages:
+		sim.index.file(id)
+
+
+## The River (0.1.2.03): once Bink has told of the gauge the hill race is opened and a bucket
+## goes down whenever one can, and the Ferry trader's crates are bought from when it is in.
+func _keep_river(sim: Sim, hud: Hud) -> void:
+	if sim.get("river") == null or sim.get("ferry") == null:
+		return
+	var rv = sim.river
+	if rv.open() and not rv.full() and (hasty or hud.told_of("river")):
+		if not rv.race():
+			rv.set_race(true)
+		if rv.can_pour():
+			rv.pour()
+		if rv.full():
+			note("THE RIVER is open to the bend")
+	# The rest of 0.1.2.03's own things: the escapement tuned once per Prune (set where the
+	# weight starts, as a Keeper in a hurry would), the bees sent each Year, the second forks.
+	if sim.get("tuning") != null and sim.tuning.can_begin() and (hasty or hud.told_of("tuning")):
+		if sim.tuning.begin() and sim.tuning.set_it():
+			note("TUNED the escapement")
+	if sim.get("pollen") != null and sim.pollen.can_send() and (hasty or hud.told_of("pollen")):
+		if sim.pollen.send():
+			note("SENT the bees on their round")
+	for b: String in sim.bal.branch_order:
+		if sim.orchard.can_fork2(b) and (hasty or hud.told_of("fork2")) and sim.orchard.choose_fork2(b, "a"):
+			note("FORKED the %s a second time" % b)
+	if sim.ferry.here() and (hasty or hud.told_of("ferry")):
+		for w: Dictionary in sim.ferry.wares():
+			if sim.ferry.can_buy(String(w.id)) and sim.ferry.buy(String(w.id)):
+				note("BOUGHT '%s' from the Ferry trader" % w.id)
+
+
 func _sum_act2(sim: Sim, hud: Hud) -> void:
 	var m := func(t: float) -> String: return "%.1f min in" % ((t - act2_from) / 60.0)
 	print("--- Act II, Lessons %s ---" % sim.s.lessons_mode)
@@ -397,6 +457,7 @@ const ACT2_MUST := ["heartseed_ripe", "willow", "pond", "page_luck", "cart_on_pa
 var act2 := false
 var act2_from := 0.0
 var act2_end := -1.0
+var _warm_seen := 0
 
 
 ## An attentive keeper. Leaves alone every menu Bink has not told of.

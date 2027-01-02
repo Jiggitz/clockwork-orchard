@@ -28,8 +28,14 @@ var story: StoryBook           ## the Almanac's Story chapter: hints found, and 
 var grove: Grove               ## Strays on the orchard's planted trees
 var strays: Strays             ## limbs that sprout by themselves from Knots in the Trunk
 var trees: Trees               ## the other kinds of tree: the Willow and those after it
+var setpiece: SetPiece         ## the frame for set pieces (0.1.2.04)
 var coil: SparkCoil            ## Bell's Spark Coil on the first tree (0.1.2.02)
+var river: River               ## the river gauge the Willow's Water fills (Act II)
+var tuning: Tuning             ## escapement tuning, once per Prune (Act II)
+var pollen: Pollen             ## the bees' round between the trees (Act II)
+var ferry: Ferry               ## the Ferry trader at the landing (Act II)
 var stall: TinkerStall         ## the twins' stall: blueprints and parts for Pennies
+var index: WrenIndex           ## Wren's Index in the Journal (0.1.2.03)
 var tale: Tale                 ## the story's hidden numbers, Turning Points and the ending they lead to
 var _share := 1.0              ## how much of the tick rate holds while away
 
@@ -67,7 +73,13 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 	story = StoryBook.new(self)
 	trees = Trees.new(self)
 	coil = SparkCoil.new(self)
+	setpiece = SetPiece.new(self)
 	stall = TinkerStall.new(self)
+	index = WrenIndex.new(self)
+	river = River.new(self)
+	ferry = Ferry.new(self)
+	tuning = Tuning.new(self)
+	pollen = Pollen.new(self)
 	tale = Tale.new(self)
 	for y in yields_all():
 		net[y] = 0.0
@@ -94,7 +106,13 @@ func let_go() -> void:
 	story = null
 	trees = null
 	coil = null
+	setpiece = null
 	stall = null
+	index = null
+	river = null
+	ferry = null
+	tuning = null
+	pollen = null
 	tale = null
 	pace = null
 
@@ -113,7 +131,7 @@ func fresh_state() -> Dictionary:
 		"ledger": Ledger.blank(), "tempo": "true_seasons", "fresh_cut": false,
 		"lessons_mode": "", "learned": [], "lesson_gifts": [], "trinkets": [], "gifted": [],
 		"free_ring": 0, "extra_choice": 0,
-		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story": {}, "pace": {}, "trees": {}, "coil": {}, "stall": {}, "story_beat": 0, "demo_end": false, "later_end": "",
+		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story": {}, "pace": {}, "trees": {}, "coil": {}, "setpiece": {}, "stall": {}, "river": {}, "ferry": {}, "tuning": {}, "pollen": {}, "story_beat": 0, "demo_end": false, "later_end": "",
 		# Hidden for now (Act I Turning Point 1, 0.0.1.12); the endings read them later.
 		"overwind": 0, "bink_trust": 0,
 		# The rest of the story's hidden numbers (docs/script/README.md, "What the game saves").
@@ -126,6 +144,8 @@ func fresh_state() -> Dictionary:
 		"bench": {"id": "", "left": 0.0, "total": 0.0}, "bench_helps": 0, "bench_jobs_seen": 0, "sets_seen": 1,
 		"healing": false, "heal_at": 0, "fitted": [], "refits": 0, "fit_bought": 0, "rings_grown": 0,
 		"favor_from": {}, "peak": {},
+		# Small counts the Favors of Act II read ("tally:<what>"), and what Wren has been given.
+		"tally": {}, "wren": {"pages": 0, "given": [], "filed": []},
 		# Away time an orchard from before 0.0.1.18 already had: hours on top of what it has
 		# bought, and the hours it never drops below.
 		"hold_kept": 0.0, "hold_least": 0.0,
@@ -220,6 +240,8 @@ func recalc() -> void:
 		_apply(trees.fx())
 	if coil:
 		_apply(coil.fx())
+	if tuning:
+		_apply(tuning.fx())
 
 
 ## The Brass Apple's five Yields, and after them any that another kind of tree makes (Water).
@@ -365,6 +387,10 @@ func use_mul(b: String) -> float:
 # --- Ticking ---------------------------------------------------------------
 
 func tick(dt: float) -> void:
+	if setpiece.running():   # the orchard stands still through a set piece
+		if not away:       # and time away does not move it on
+			setpiece.tick(dt)
+		return
 	s.time += dt
 	if float(s.get("lantern", 0.0)) > 0.0:
 		s.lantern = maxf(0.0, float(s.lantern) - dt)
@@ -393,6 +419,9 @@ func tick(dt: float) -> void:
 	grove.tick(dt)
 	trees.tick(dt)
 	coil.tick(dt)
+	river.tick(dt)
+	ferry.tick(dt)
+	tuning.tick(dt)
 	pace.tick(dt)
 	if not away:
 		_tick_frost(dt)
@@ -870,7 +899,7 @@ func catch_fruit(golden: bool) -> float:
 	gain("fruit", n)
 	if golden:
 		give_box("tin")
-	town.add_fruit(coil.mark_fruit(skies.marks_now()))
+	town.add_fruit(pollen.mark_fruit(coil.mark_fruit(skies.marks_now())))
 	return n
 
 
@@ -1308,12 +1337,36 @@ func stat_of(k: String) -> float:
 		return story.stat(k)
 	if k.begins_with("planted:") or k.begins_with("tree:"):
 		return trees.stat(k)
+	if k.begins_with("setpiece:"):
+		return setpiece.stat(k)
 	if k.begins_with("coil:") or k.begins_with("storm:"):
 		return coil.stat(k)
 	if k.begins_with("stall:"):
 		return stall.stat(k)
+	if k.begins_with("errand_ready:"):   # an errand's own "need" is met (its Lesson comes due)
+		var ed := town.errand_def(k.trim_prefix("errand_ready:"))
+		return 1.0 if ed.has("need") and town.market_open() and town.errand_ready(ed) else 0.0
+	if k.begins_with("river:"):
+		return river.stat(k)
+	if k.begins_with("pollen:"):
+		return pollen.stat(k)
+	if k.begins_with("tuning:"):
+		return tuning.stat(k)
+	if k.begins_with("ferry:"):
+		return ferry.stat(k)
 	if k.begins_with("tp:"):
 		return 1.0 if tale.tp_done(int(k.trim_prefix("tp:"))) else 0.0
+	if k.begins_with("heard:"):
+		return 1.0 if k.trim_prefix("heard:") in s.lessons else 0.0
+	if k.begins_with("settled:"):
+		return 1.0 if valley.way.settled(k.trim_prefix("settled:")) else 0.0
+	if k.begins_with("favor:"):        # this Favor is done
+		return 1.0 if k.trim_prefix("favor:") in s.favors else 0.0
+	if k.begins_with("favor_ready:"):  # its owner could ask for it now
+		var fv := favor(k.trim_prefix("favor_ready:"))
+		return 1.0 if not fv.is_empty() and not fv.id in s.favors and favor_ready(fv) else 0.0
+	if k.begins_with("index:"):
+		return index.stat(k)
 	if k.begins_with("offer_shelf:"):   # a Prune's offer holds a trait from this shelf or a later one
 		var shelf := int(k.trim_prefix("offer_shelf:"))
 		return 1.0 if s.offer.any(func(id: String) -> bool: return int(trait_by(id).get("shelf", 1)) >= shelf) else 0.0
@@ -1361,6 +1414,9 @@ func stat_of(k: String) -> float:
 		"attach_ready": return 1.0 if grove.attach_ready() else 0.0
 		"dressed": return s.orchard.dressing.size()
 		"forks": return s.orchard.forks.size()
+		"forks2_ready": return orchard.forks2_waiting()
+		"rain_bells": return float(skies.k.get("bells", 0))
+		"forks2": return s.orchard.get("forks2", {}).size()
 		"jewels_set":
 			var n := 0
 			for id: String in s.skills:
@@ -1427,7 +1483,9 @@ func thaw_radius() -> float:
 	for i in t.rings.size():
 		# A Ring held back by its time floor holds the color back with it.
 		if s.warmth < thaw_ask(i) or i >= int(s.thaw):
-			return lerpf(lo_r, float(t.ring_radius[i]), clampf((s.warmth - lo_w) / (thaw_ask(i) - lo_w), 0.0, 1.0))
+			# (A Ring the story holds back stops short of its line until it opens.)
+			var most := 1.0 if String(t.get("beats", []).get(i) if i < t.get("beats", []).size() else "") == "" else float(t.get("held_at", 0.85))
+			return lerpf(lo_r, float(t.ring_radius[i]), clampf((s.warmth - lo_w) / (thaw_ask(i) - lo_w), 0.0, most))
 		lo_w = thaw_ask(i)
 		lo_r = float(t.ring_radius[i])
 	return lo_r
@@ -1437,7 +1495,7 @@ func thaw_radius() -> float:
 ## orchard that reached Ring 1 quickly is asked for more, up to thaw.fast_most times as much.
 func thaw_ask(i: int) -> float:
 	var ask := float(bal.thaw.rings[i])
-	return ask * float(s.thaw_scale) if i >= 1 else ask
+	return ask * float(s.thaw_scale) if i >= 1 and i < int(bal.thaw.get("plain_from", 99)) else ask
 
 
 ## A Tempo may hold a Thaw Ring back until the orchard has been kept a while (Sunday Garden),
@@ -1447,8 +1505,15 @@ func thaw_floor(i: int) -> float:
 	return float(f[i]) if i < f.size() else 0.0
 
 
+## A Thaw Ring may wait on the story (thaw.beats names a StoryPace beat for a Ring): the Warmth
+## is banked, and the Ring opens when that beat's own needs and waits are met.
+func thaw_told(i: int) -> bool:
+	var b: Array = bal.thaw.get("beats", [])
+	return i >= b.size() or String(b[i]) == "" or pace.ready(String(b[i]))
+
+
 func _check_progress() -> void:
-	while int(s.thaw) < bal.thaw.rings.size() and s.warmth >= thaw_ask(int(s.thaw)) and float(s.time) >= thaw_floor(int(s.thaw)):
+	while int(s.thaw) < bal.thaw.rings.size() and s.warmth >= thaw_ask(int(s.thaw)) and float(s.time) >= thaw_floor(int(s.thaw)) and thaw_told(int(s.thaw)):
 		if int(s.thaw) == 0:
 			# Sunday Garden is held by its time floor instead, so its Ring 2 stays plain.
 			if thaw_floor(1) <= 0.0:
@@ -1461,12 +1526,17 @@ func _check_progress() -> void:
 			event.emit("set_open", {"name": bal.bench.sets[i].name})
 		s.sets_seen = open_now
 	for f: Dictionary in bal.favors:
+		# A Favor asked for in person is pinned up as it is asked.
+		if f.has("ask") and not f.id in s.favors and not s.favor_from.has(f.id) and favor_open(f):
+			_favor_asked(f)
+			event.emit("favor_asked", {"id": f.id, "title": f.name})
 		if not f.id in s.favors and favor_open(f) and favor_made(f) >= favor_target(f):
 			s.favors.append(f.id)
 			add_craft(float(bal.keeper.favor_craft))
-			give_box(f.box)
+			if f.has("box"):
+				give_box(f.box)
 			grow_roots(f.who, int(bal.roots.favor))
-			event.emit("favor", {"name": f.name})
+			event.emit("favor", {"name": f.name, "id": f.id})
 	_check_learned()
 	# A Chime rings the moment its goal is met, whichever one it is: none waits its turn
 	# behind the Next Chime, and none waits on a clock (Rob, 0.0.1.14).
@@ -1502,7 +1572,7 @@ func _favor_asked(f: Dictionary) -> Dictionary:
 			# Round to two figures so it reads well.
 			var mag := pow(10.0, maxf(0.0, floorf(log(target) / log(10.0)) - 1.0))
 			target = ceilf(target / mag) * mag
-		s.favor_from[f.id] = {"base": stat_of(f.stat), "target": target}
+		s.favor_from[f.id] = {"base": stat_of(f.stat), "target": target, "season": int(s.seasons_seen)}
 	return s.favor_from[f.id]
 
 
@@ -1511,11 +1581,43 @@ func favor_target(f: Dictionary) -> float:
 
 
 func favor_made(f: Dictionary) -> float:
-	return stat_of(f.stat) - float(_favor_asked(f).base)
+	var from := _favor_asked(f)
+	# "In one season": a stat that starts again each season counts whole once the season
+	# it was asked in is over.
+	if bool(f.get("season", false)) and int(from.get("season", -1)) != int(s.seasons_seen):
+		return stat_of(f.stat)
+	return stat_of(f.stat) - float(from.base)
 
 
+func favor(id: String) -> Dictionary:
+	for f: Dictionary in bal.favors:
+		if f.id == id:
+			return f
+	return {}
+
+
+## Everything a Favor waits for except the asking: its owner has arrived, the Thaw and the
+## Roots are far enough along, the Favor before it is done, and each stat in "needs" holds.
+func favor_ready(f: Dictionary) -> bool:
+	if not met(String(f.who)) or int(s.thaw) < int(f.get("need_thaw", 0)) or roots_tier(f.who) < int(f.get("need_tier", 0)):
+		return false
+	if f.has("need_favor") and not f.need_favor in s.favors:
+		return false
+	for k: String in f.get("needs", []):
+		if stat_of(k) < 1.0:
+			return false
+	return true
+
+
+## A Favor with an "ask" is open once its owner has asked for it in person (that talk has
+## been heard), and counts from then.
 func favor_open(f: Dictionary) -> bool:
-	return met(String(f.who)) and int(s.thaw) >= int(f.need_thaw) and roots_tier(f.who) >= int(f.get("need_tier", 0)) and (not f.has("need_favor") or f.need_favor in s.favors)
+	return favor_ready(f) and (not f.has("ask") or String(f.ask) in s.lessons)
+
+
+## One more of something a Favor counts.
+func tally(what: String, n := 1.0) -> void:
+	s.tally[what] = float(s.tally.get(what, 0.0)) + n
 
 
 # --- The Ledger and its Tempo ------------------------------------------------
@@ -1630,7 +1732,9 @@ func answer(talk: String, reply: Dictionary, of: Dictionary = {}) -> void:
 ## word about Roots (Rob, 0.0.1.21: "Make sure introductions happen before character quests
 ## become available"). A new person needs only a first talk named after them.
 func met(who: String) -> bool:
-	return who == "bink" or who in s.lessons
+	# Someone is met once the talk they arrive in is heard: their own name, or the talk
+	# named for them in "met" (Bell and Bram arrive together, in "twins").
+	return who == "bink" or String(bal.get("met", {}).get(who, who)) in s.lessons
 
 
 ## Roots only ever grow. (What grows before a person is met is kept, and said nothing of.)

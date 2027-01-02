@@ -2,7 +2,8 @@ class_name TinkerStall
 ## The twins' stall at the foot of the path (Act II, 0.1.2.02): blueprints and parts, for
 ## Pennies. It opens when its turn in the line of unlocks has come (after the twins' talk).
 ## Wares are data, balance "stall".wares, each {"id", "name", "text", "price", and one of
-## "blueprint": "<what>" (sold once) or "item": "<item id>" (so many a Year, "stock")}.
+## "blueprint": "<what>" (sold once), "tool": "<Pocket Tool id>" (sold once) or
+## "item": "<item id>" (so many a Year, "stock")}.
 ## Saved state: sim.s.stall. The demo has no wares, so there the stall never opens.
 
 var sim: Sim
@@ -58,7 +59,7 @@ func left(id: String) -> int:
 	var d := ware(id)
 	if d.is_empty():
 		return 0
-	if d.has("blueprint"):
+	if d.has("blueprint") or d.has("tool"):
 		return 0 if id in t.bought else 1
 	if int(t.sold_year) != _year():
 		return int(d.get("stock", 1))
@@ -80,12 +81,18 @@ func buy(id: String) -> bool:
 		t.bought.append(id)
 		if String(d.blueprint) == "coil":
 			sim.coil.give_blueprint()
+	elif d.has("tool"):
+		# A Pocket Tool: it goes to Bink's tools, and into a pocket if one is empty.
+		t.bought.append(id)
+		if not String(d.tool) in sim.skies.k.bought:
+			sim.skies.k.bought.append(String(d.tool))
 	else:
 		if int(t.sold_year) != _year():
 			t.sold_year = _year()
 			t.sold = {}
 		t.sold[id] = int(t.sold.get(id, 0)) + 1
 		sim.give_item(String(d.item))
+	sim.tally("stall_buys")
 	sim.event.emit("stall_bought", {"id": id, "name": d.name})
 	return true
 

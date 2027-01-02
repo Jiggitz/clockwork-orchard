@@ -21,7 +21,8 @@ His story: he lost every living hive to the Stillness and builds brass bees beca
 *In Act I the bees that come back are wild ones. Marrow's own hives are brass, and he will not go near the Woven Hives.*
 
 MARROW (neutral): That wild swarm of yours, by my Apiary. Hesk says they sat out the gray in a hollow trunk in Aldous's old rows, the stubborn little madams. They came over the river when they smelled your Blossoms.
-MARROW (annoyed): I don't want them. I've said so. I'm only saying that a swarm in straw won't last a real winter, and there's an empty box on my stand. If the cat happened to be passing with a queen...
+MARROW (annoyed): I don't want them. I've said so. I'm only saying that a swarm in a woven hive won't last a real winter, and there's an empty box on my stand. If the cat happened to be passing with a queen...
+BINK (determined): She'll only come out for sugar water, {name}. Set some out at the Woven Hives a few times, and I'll do the passing.
 
 **Done:**
 
@@ -89,7 +90,7 @@ His story: twelve years of guilt for a storm that was never his. His Favors run 
 
 **Opens:** Act II, when he arrives. **Task:** make Oil in one season.
 
-HESK (warm): Oarlocks are screaming like gulls. A can of your good Oil and I'll row you anywhere on this river. Anywhere this side of the bend.
+HESK (warm): My oarlocks are screaming like gulls. A can of your good Oil and I'll row you anywhere on this river. Anywhere this side of the bend.
 
 **Done:**
 
@@ -104,7 +105,7 @@ HESK (neutral): Not that you'd want to.
 
 ## Favor 2: "A light on the landing"
 
-**Opens:** after Favor 1. **Task:** set three Lanterns on the hillside walks.
+**Opens:** after Favor 1. **Task:** set three Hillside Lanterns on the hillside walks.
 
 HESK (warm): There used to be a lamp lit on this hill every night. You could steer by it from a mile down. I'd like to steer by it again.
 
@@ -113,7 +114,7 @@ HESK (warm): There used to be a lamp lit on this hill every night. You could ste
 HESK (sad): There it is, in the same place. Aldous hung the first one. He said a ferryman ought to be able to see where he's wanted.
 HESK (warm): I row at night a fair bit. It's an old habit. It'll be a comfort.
 BINK (neutral): Why do you row at night?
-HESK (neutral): Fish bite better. Ask your cat fewer questions, {lad}, she's sharper than she looks.
+HESK (neutral): Fish bite better. Your cat asks a lot of questions, {lad}. She's sharper than she looks.
 
 *Rooted opens the river bend scene, and Hesk's reward: the Ferryman's Stair, an Underworks shortcut. He knows where it is because he has used it.*
 
@@ -177,7 +178,7 @@ Her story: she keeps the archive because she is afraid the valley's memory will 
 
 ## Favor 1: "Shelf marks"
 
-**Opens:** Act II, when she arrives. **Task:** read five journal pages.
+**Opens:** Act II, once her Index is out in the Almanac's Journal. **Task:** file five journal pages in Wren's Index.
 
 WREN (teasing): I'll make you a bargain. You find them, I'll file them, and neither of us reads ahead. I'm lying. I always read ahead.
 
@@ -210,7 +211,7 @@ WREN (worried): It'll fade, won't it? In a week or two.
 > B. "I'll bring you another every month."
 > WREN (teasing): Careful. I'll hold you to that, and I keep records.
 
-*Rooted reward: Wren's Index. The Archive shows a hint for where each missing page can be found.*
+*Rooted reward: Wren's shelf notes. Wren's Index shows a hint for where each missing page can be found. (The Index itself arrives in Act II, with Turning Point 3, in the Almanac's Journal: pages are filed there and the torn ones are handed to her.)*
 
 ## Favor 3: "The page I kept"
 
@@ -279,7 +280,7 @@ Her story: she wants to build something entirely her own and not be "one of the 
 
 **Opens:** Act II, when the twins arrive. **Task:** catch Storm-charged Fruit.
 
-BELL (eager): Storm-charged! I need one! Possibly six! I have a theory about what's inside and Bram says it's 'not a theory, it's a wish'.
+BELL (eager): Storm-charged! I need one! Possibly six! I have a theory about what's inside and Bram says it's "not a theory, it's a wish".
 
 **Done:**
 
@@ -294,9 +295,9 @@ BELL (annoyed): Bram's already drawing a safe way to hold it. I had the idea and
 
 ## Favor 2: "Not the twins' stall"
 
-**Opens:** after Favor 1. **Task:** buy three blueprints from the Tinker Stall.
+**Opens:** after Favor 1. **Task:** buy three things from the Tinker Stall.
 
-BELL (happy): See the sign? 'B. & B. TINKERS.' I painted it. I've been thinking I'd like one that just says B. Trouble is, so would he, and it'd be the same sign.
+BELL (happy): See the sign? "B. & B. TINKERS." I painted it. I've been thinking I'd like one that just says B. Trouble is, so would he, and it'd be the same sign.
 
 **Done:**
 
@@ -382,7 +383,7 @@ His story: he has always cleaned up after Bell's genius, and learns that his ste
 
 ## Favor 1: "Sturdy ones"
 
-**Opens:** Act II, when the twins arrive. **Task:** sell plain Brass Apples at the market.
+**Opens:** Act II, when the twins arrive. **Task:** sell crates of plain Fruit at the market.
 
 BRAM (happy): Everyone wants the fancy Fruit. Gilded, Moonlit, struck by lightning. I like a plain one. It does its job. It doesn't explode.
 
@@ -399,16 +400,16 @@ BRAM (sad): That's my whole trade, mind. Nothing going wrong. You never get than
 
 ## Favor 2: "The wrong chairs"
 
-**Opens:** after Favor 1. **Task:** place two Benches on the hillside.
+**Opens:** after Favor 1. **Task:** place two Keeper's Benches on the hillside.
 
 BRAM (exhausted): I mended every chair in the old town hall the week before the gray came. Forty chairs. Then the frost took the hall, and nobody ever sat on them. I'd like to know something I fixed got sat on.
 
 **Done:**
 
-BRAM (happy): Marrow's on one. He's been there an hour. He told me it 'would do', which from Marrow is a sonnet.
+BRAM (happy): Marrow's on one. He's been there an hour. He told me it "would do", which from Marrow is a sonnet.
 BRAM (sad): Bell makes things nobody's seen before. I make things you've seen a hundred times, so they work when you're not looking. I used to think that was the lesser job.
 
-> A. "I've sat on your bench and I've seen Bell's engine. I know which I'd trust."
+> A. "I've sat on your bench and I've stood next to Bell's Spark Coil. I know which I'd trust."
 > BRAM (smitten): That's — you can't just say that to a person.
 >
 > B. "A valley needs both. It's had too much of the first kind lately."

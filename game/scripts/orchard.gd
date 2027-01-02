@@ -32,7 +32,7 @@ static func fresh() -> Dictionary:
 	return {
 		"planted": false, "bud_t": 0.0, "bud_ready": false, "buds": 0,
 		"cuttings": {}, "tries": 0, "joins": 0, "hybrids": [], "plain": {},
-		"last": {}, "forks": {},
+		"last": {}, "forks": {}, "forks2": {},
 		"trees": [],          # one per tree planted out: {"plot", "since" season, "prune" it was set down at, "hybrid", "stray"}
 		"again": [],          # hybrids joined a second time for the Brass Apple while the first grows in the orchard
 		"pot_prunes": 0,      # Prunes the sprig in the pot has had since the last tree was planted out
@@ -435,7 +435,54 @@ func fork_fx() -> Dictionary:
 		var f := fork_info(b, o.forks[b])
 		for k in f.get("fx", {}):
 			d[k] = float(d.get(k, 1.0)) * float(f.fx[k])
+	for b: String in o.forks2:
+		var f := fork2_info(b, o.forks2[b])
+		for k in f.get("fx", {}):
+			d[k] = float(d.get(k, 1.0)) * float(f.fx[k])
 	return d
+
+
+# --- The second fork (Act II) ---------------------------------------------------------
+## At "fork_ring2" a forked branch forks once more: each form has two of its own, in
+## "forks2"[branch][first side][second side]. The demo has neither key, so there it never comes.
+
+func fork2_ring() -> int:
+	return int(cfg.get("fork_ring2", 0))
+
+
+func fork2_of(b: String) -> String:
+	return String(o.forks2.get(b, ""))
+
+
+## The two forms a branch's second fork offers hang on the form it took first.
+func fork2_info(b: String, side: String) -> Dictionary:
+	return cfg.get("forks2", {}).get(b, {}).get(fork_of(b), {}).get(side, {})
+
+
+## The branch has grown to its second fork and has not taken it. This brings Bink's Lesson due.
+func fork2_ready(b: String) -> bool:
+	return fork2_ring() > 0 and fork_of(b) != "" and fork2_of(b) == "" and int(sim.s.rings.get(b, 0)) >= fork2_ring() and not fork2_info(b, "a").is_empty()
+
+
+func can_fork2(b: String) -> bool:
+	return fork2_ready(b) and sim.pace.may_open("fork2")
+
+
+func choose_fork2(b: String, side: String) -> bool:
+	if not can_fork2(b) or not side in ["a", "b"]:
+		return false
+	o.forks2[b] = side
+	sim.recalc()
+	sim.event.emit("forked2", {"branch": b, "name": fork2_info(b, side).name})
+	return true
+
+
+func forks2_waiting() -> int:
+	var n := 0
+	for b: String in cfg.get("forks2", {}):
+		if fork2_ready(b):
+			n += 1
+	return n
 
 
 func wellspring() -> float:
@@ -450,6 +497,7 @@ func tries_most() -> int:
 
 func on_prune() -> void:
 	o.forks = {}
+	o.forks2 = {}
 	var first: bool = not o.planted
 	if first:
 		_plant()
@@ -498,6 +546,7 @@ func place(i: int, id: String) -> bool:
 		return false
 	sim.town.t.pennies = int(sim.town.t.pennies) - int(d.cost)
 	o.dressing[str(i)] = id
+	sim.tally("placed_" + id)
 	sim.recalc()
 	sim.event.emit("dressed", {"name": d.name, "spot": i})
 	return true
