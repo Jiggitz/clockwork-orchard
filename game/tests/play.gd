@@ -332,6 +332,7 @@ func _keep_act2(sim: Sim, hud: Hud) -> void:
 	if act2 and not sim.hands.roots.is_empty() and not hud.lesson.visible:
 		sim.hands.quench_roots()
 	_keep_tinkers(sim, hud)
+	_keep_index(sim, hud)
 	_keep_river(sim, hud)
 	for id: String in sim.s.pages:
 		sim.s.read[id] = 1
@@ -372,6 +373,18 @@ func _keep_tinkers(sim: Sim, hud: Hud) -> void:
 		var kind := "fruit" if int(coil.c.throws) % 2 == 0 else "burst"
 		if coil.throw(kind):
 			note("THREW the Coil's charge (%s), throws %d" % [kind, int(coil.c.throws)])
+
+
+## Wren's Index (0.1.2.03): the keeper hands Wren each torn page once Bink has told of the
+## Index (scene 2.9 waits for all three), and files the pages read.
+func _keep_index(sim: Sim, hud: Hud) -> void:
+	if sim.get("index") == null or not sim.index.open() or not (hasty or hud.told_of("index")):
+		return
+	for id: String in sim.index.torn():
+		if sim.index.give(id):
+			note("GAVE the torn page '%s' to Wren, %d of %d" % [id, int(sim.s.wren.pages), sim.index.torn().size()])
+	for id: String in sim.s.pages:
+		sim.index.file(id)
 
 
 ## The River (0.1.2.03): once Bink has told of the gauge the hill race is opened and a bucket

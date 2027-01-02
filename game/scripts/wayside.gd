@@ -438,6 +438,7 @@ func feed(id: String) -> bool:
 	var st := home_state(id)
 	st.fed = true
 	st.wait = minf(float(st.wait), float(cfg.homes_rules.fed_wait))
+	sim.tally("fed_" + id)
 	return true
 
 

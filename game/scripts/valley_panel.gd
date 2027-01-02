@@ -117,6 +117,7 @@ static func _mending(hud: Hud) -> void:
 				give.disabled = not vl.can_give(id, i)
 				text.text = _have(hud, line))
 		hud.panel_body.add_child(hud.para("When it is mended: " + String(b.perk), 420, 15, Hud.CREAM))
+	HearthPanel.works(hud)
 	HearthPanel.look(hud)
 
 

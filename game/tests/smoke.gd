@@ -302,6 +302,10 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"tinkers":
 			# The twins' stall, the Spark Coil and their Lessons (run with --from_act2 --planted).
 			await load("res://tests/tinkers_page.gd").new().run(self, sim, hud)
+		"favors":
+			# The Favors of Act II, the third Bell Meeting, gifts and Wren's Index (run with
+			# --from_act2 --planted).
+			await load("res://tests/favors_page.gd").new().run(self, sim, hud)
 		"riverside":
 			# The landing, the ferryman's house, the footbridge, the Archive and the river's ice, as drawn.
 			await load("res://tests/riverside_look.gd").new().run(self, sim, world, main)
