@@ -2333,6 +2333,12 @@ func check_dev() -> void:
 		for i in 20:
 			await step()
 			await wait(0.05)
+		# (Pages found on the way are still being read: each is shut in its turn.)
+		var pages_left := 0
+		while hud.veil.visible and pages_left < 12 and find_text(hud.modal, "A journal page"):
+			pages_left += 1
+			hud.close_modal()
+			await wait(0.3)
 		check("the full game has no end-of-demo message: the story goes on", not sim.s.demo_end and not hud.veil.visible)
 	Data.as_demo = true
 	var tries := 0
