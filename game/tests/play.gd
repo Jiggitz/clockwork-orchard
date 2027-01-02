@@ -328,6 +328,7 @@ func _keep_act2(sim: Sim, hud: Hud) -> void:
 	if act2 and not sim.hands.roots.is_empty() and not hud.lesson.visible:
 		sim.hands.quench_roots()
 	_keep_tinkers(sim, hud)
+	_keep_river(sim, hud)
 	for id: String in sim.s.pages:
 		sim.s.read[id] = 1
 	for id: String in sim.s.story.get("ends", []):
@@ -367,6 +368,25 @@ func _keep_tinkers(sim: Sim, hud: Hud) -> void:
 		var kind := "fruit" if int(coil.c.throws) % 2 == 0 else "burst"
 		if coil.throw(kind):
 			note("THREW the Coil's charge (%s), throws %d" % [kind, int(coil.c.throws)])
+
+
+## The River (0.1.2.03): once Bink has told of the gauge the hill race is opened and a bucket
+## goes down whenever one can, and the Ferry trader's crates are bought from when it is in.
+func _keep_river(sim: Sim, hud: Hud) -> void:
+	if sim.get("river") == null or sim.get("ferry") == null:
+		return
+	var rv = sim.river
+	if rv.open() and not rv.full() and (hasty or hud.told_of("river")):
+		if not rv.race():
+			rv.set_race(true)
+		if rv.can_pour():
+			rv.pour()
+		if rv.full():
+			note("THE RIVER is open to the bend")
+	if sim.ferry.here() and (hasty or hud.told_of("ferry")):
+		for w: Dictionary in sim.ferry.wares():
+			if sim.ferry.can_buy(String(w.id)) and sim.ferry.buy(String(w.id)):
+				note("BOUGHT '%s' from the Ferry trader" % w.id)
 
 
 func _sum_act2(sim: Sim, hud: Hud) -> void:

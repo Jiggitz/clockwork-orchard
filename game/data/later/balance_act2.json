@@ -66,6 +66,24 @@
         "after": [
           "stall"
         ]
+      },
+      {
+        "id": "river",
+        "lessons": [
+          "river"
+        ],
+        "after": [
+          "river_ice"
+        ]
+      },
+      {
+        "id": "ferry",
+        "lessons": [
+          "ferry"
+        ],
+        "after": [
+          "river"
+        ]
       }
     ],
     "points": [
@@ -562,5 +580,84 @@
       "oil_least": 400,
       "craft": 20
     }
-  }
+  },
+  "river": {
+    "_note": "Player Progression: the river gauge on the Hollowmere page (scripts/river.gd). It opens once the Willow is planted, the talk 'after_talk' is heard and its turn ('river' in pace.unlocks) has come. It is sized once, when it opens: 'need_seconds' of what the Willow's 'branch' makes then, never less than 'need_least'. A bucket sends 'pour' of the gauge (it can be sent with as little as 'pour_least' held); the hill race carries held Water down by itself and would fill the gauge in 'race_seconds' if the Water kept up. First guesses for Game Pacing to size.",
+    "after_talk": "river_ice",
+    "branch": "withes",
+    "need_seconds": 1800,
+    "need_least": 2000,
+    "pour": 0.05,
+    "pour_least": 0.005,
+    "race_seconds": 900
+  },
+  "ferry": {
+    "_note": "Player Progression: the Ferry trader (scripts/ferry.gd), a Pennies sink. It calls once the river is open to the bend, the talk 'after_talk' is heard and its turn ('ferry' in pace.unlocks) has come: first with the next season's turn, then for 'stays' seasons every 'every_years' Years. A ware gives an 'item' ('count' of them, 'stock' a trip, topped up each trip) or a 'trinket' ('once': it waits until it is bought). Prices are first guesses for Game Pacing.",
+    "after_talk": "hesk",
+    "every_years": 3,
+    "stays": 1,
+    "wares": [
+      {
+        "id": "ferry_cuttings",
+        "name": "Far-bank cuttings",
+        "text": "Three Graft Cuttings from trees on the far bank.",
+        "price": 120,
+        "item": "graft_cutting",
+        "count": 3,
+        "stock": 2
+      },
+      {
+        "id": "ferry_seeds",
+        "name": "A tin of Seed Packets",
+        "text": "Two Seed Packets, kept dry in a biscuit tin.",
+        "price": 90,
+        "item": "seed_packet",
+        "count": 2,
+        "stock": 2
+      },
+      {
+        "id": "ferry_key",
+        "name": "Season Key",
+        "text": "A Season Key from downriver. The trader carries one a trip.",
+        "price": 180,
+        "item": "season_key",
+        "count": 1,
+        "stock": 1
+      },
+      {
+        "id": "ferry_float",
+        "name": "The Cork Float",
+        "text": "A Trinket: +4% Sap, for good. It has ridden this river longer than the ferry has.",
+        "price": 400,
+        "trinket": "cork_float",
+        "once": true
+      },
+      {
+        "id": "ferry_loupe",
+        "name": "Ottilie's Loupe",
+        "text": "A Trinket: +3% Torque, for good. One of Ottilie's lost tools, come back down the river.",
+        "price": 600,
+        "trinket": "ottilie_loupe",
+        "once": true
+      }
+    ]
+  },
+  "trinkets": [
+    {
+      "id": "cork_float",
+      "name": "The Cork Float",
+      "fx": {
+        "sap": 1.04
+      },
+      "text": "+4% Sap, for good. It has ridden this river longer than the ferry has."
+    },
+    {
+      "id": "ottilie_loupe",
+      "name": "Ottilie's Loupe",
+      "fx": {
+        "torque": 1.03
+      },
+      "text": "+3% Torque, for good. One of Ottilie's lost tools, come back down the river."
+    }
+  ]
 }

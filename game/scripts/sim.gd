@@ -30,6 +30,8 @@ var strays: Strays             ## limbs that sprout by themselves from Knots in 
 var trees: Trees               ## the other kinds of tree: the Willow and those after it
 var setpiece: SetPiece         ## the frame for set pieces (0.1.2.04)
 var coil: SparkCoil            ## Bell's Spark Coil on the first tree (0.1.2.02)
+var river: River               ## the river gauge the Willow's Water fills (Act II)
+var ferry: Ferry               ## the Ferry trader at the landing (Act II)
 var stall: TinkerStall         ## the twins' stall: blueprints and parts for Pennies
 var tale: Tale                 ## the story's hidden numbers, Turning Points and the ending they lead to
 var _share := 1.0              ## how much of the tick rate holds while away
@@ -70,6 +72,8 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 	coil = SparkCoil.new(self)
 	setpiece = SetPiece.new(self)
 	stall = TinkerStall.new(self)
+	river = River.new(self)
+	ferry = Ferry.new(self)
 	tale = Tale.new(self)
 	for y in yields_all():
 		net[y] = 0.0
@@ -98,6 +102,8 @@ func let_go() -> void:
 	coil = null
 	setpiece = null
 	stall = null
+	river = null
+	ferry = null
 	tale = null
 	pace = null
 
@@ -116,7 +122,7 @@ func fresh_state() -> Dictionary:
 		"ledger": Ledger.blank(), "tempo": "true_seasons", "fresh_cut": false,
 		"lessons_mode": "", "learned": [], "lesson_gifts": [], "trinkets": [], "gifted": [],
 		"free_ring": 0, "extra_choice": 0,
-		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story": {}, "pace": {}, "trees": {}, "coil": {}, "setpiece": {}, "stall": {}, "story_beat": 0, "demo_end": false, "later_end": "",
+		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story": {}, "pace": {}, "trees": {}, "coil": {}, "setpiece": {}, "stall": {}, "river": {}, "ferry": {}, "story_beat": 0, "demo_end": false, "later_end": "",
 		# Hidden for now (Act I Turning Point 1, 0.0.1.12); the endings read them later.
 		"overwind": 0, "bink_trust": 0,
 		# The rest of the story's hidden numbers (docs/script/README.md, "What the game saves").
@@ -400,6 +406,8 @@ func tick(dt: float) -> void:
 	grove.tick(dt)
 	trees.tick(dt)
 	coil.tick(dt)
+	river.tick(dt)
+	ferry.tick(dt)
 	pace.tick(dt)
 	if not away:
 		_tick_frost(dt)
@@ -1321,6 +1329,10 @@ func stat_of(k: String) -> float:
 		return coil.stat(k)
 	if k.begins_with("stall:"):
 		return stall.stat(k)
+	if k.begins_with("river:"):
+		return river.stat(k)
+	if k.begins_with("ferry:"):
+		return ferry.stat(k)
 	if k.begins_with("tp:"):
 		return 1.0 if tale.tp_done(int(k.trim_prefix("tp:"))) else 0.0
 	if k.begins_with("offer_shelf:"):   # a Prune's offer holds a trait from this shelf or a later one
