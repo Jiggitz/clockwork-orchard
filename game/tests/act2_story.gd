@@ -60,7 +60,7 @@ func _initialize() -> void:
 	load("res://scripts/storybook.gd")._words = {}
 
 	# --- The scene, in order. The stats other threads own are stood in for here. ---
-	var mine: Dictionary = JSON.parse_string(JSON.stringify(text).replace("storm:charged", "tree:willow:t_storms").replace("coil:built", "tree:willow:t_built").replace("coil:throws", "tree:willow:t_throws").replace("river:bend", "tree:willow:t_bend").replace("wren:pages", "tree:willow:t_wren"))
+	var mine: Dictionary = JSON.parse_string(JSON.stringify(text).replace("storm:charged", "tree:willow:t_storms").replace("coil:built", "tree:willow:t_built").replace("coil:throws", "tree:willow:t_throws").replace("river:bend", "tree:willow:t_bend"))
 	load("res://scripts/storybook.gd")._words = mine
 	var sim = load("res://scripts/sim.gd").new(D.balance(), {})
 	# The prepared orchard has heard every Lesson of the text it is given: Act I's alone.
@@ -351,10 +351,15 @@ func _initialize() -> void:
 	heard.clear()
 	sim.s.season_t = 5.0
 	sim.tick(0.1)
-	job.t_wren = 2
+	var before_key = load("res://scripts/sim.gd").new(D.balance(), JSON.parse_string(before3))
+	before_key.s.pages.append("note")
+	check("Wren's Index takes no page before Turning Point 3 is answered", not before_key.index.give("note") and before_key.stat_of("wren:pages") == 0.0)
+	if not "index" in sim.s.pace.open:   # (its turn in the line of unlocks has come)
+		sim.s.pace.open.append("index")
+	check("the Keeper hands Wren two torn pages through the Index", sim.index.give("note") and sim.index.give("governor") and not sim.index.give("luck") and sim.stat_of("wren:pages") == 2.0)
 	sim.tick(0.1)
 	check("Wren does not ask for the ruler until she has three torn pages", heard.is_empty() and sb.hands_on() == "")
-	job.t_wren = 3
+	check("the fragment is the third", sim.index.give("fragment") and sim.stat_of("wren:pages") == 3.0 and sim.index.torn() == ["note", "governor", "fragment"])
 	sim.tick(0.1)
 	var ruler := _talk(text, "ruler")
 	check("then she does", heard == ["ruler_due"] and sim.stat_of(String(ruler.stat)) >= 1.0 and sb.hands_on() == "")
