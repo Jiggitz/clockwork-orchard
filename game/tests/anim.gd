@@ -40,6 +40,11 @@ func _ready() -> void:
 				await _river_real(main, world, sim)
 			else:
 				await _river(main, world, sim)
+		"longnight":
+			if str(Game.args.get("scene", "")) == "real":
+				await _long_night_real(main, world, sim)
+			else:
+				await _long_night(main, world, sim)
 		"binkfar":
 			# Bink after "Give me the collar": round to the far side of the Trunk, and sat there.
 			load("res://tests/act2_start.gd").apply(sim, Game.text, true)
@@ -171,6 +176,200 @@ func _river(main: Node, world: World, sim: Sim) -> void:
 			RenderingServer.render_loop_enabled = false
 			print("shot %d at %.1f s: hesk %s %s, wren %s %s, marrow %s, bink %s, look %s" % [shot, t, stage.hesk.visible, stage.hesk.act, stage.wren.visible, stage.wren.act, stage.marrow.visible, stage.bink_seat.visible, stage.look != Vector3.ZERO])
 			shot += 1
+
+
+## The Long Night's cast inside the glasshouse: --scene=in (sheltering, and a few lines
+## spoken), shape (the third wave: the shape at the glass, the collar glow), leave (dawn: they
+## go, Hesk last by the barrels). --n and --step set the frames; --peek=<name> looks closely
+## at one of them ("shape", "bink", "barrel" too).
+func _long_night(main: Node, world: World, sim: Sim) -> void:
+	load("res://tests/act2_start.gd").apply(sim, Game.text, true)
+	main.hud.root.visible = false
+	var stage: NightStage = world.night_stage
+	var scene := str(Game.args.get("scene", "in"))
+	if not Game.args.has("day"):
+		sim.s.season = 3
+		world.set_season("winter", true)
+	stage.setup(sim)
+	stage.force = "shape" if scene == "shape" else "in"
+	var plan: Array = []
+	match scene:
+		"in":
+			plan = [[1.0, "talk_began", "night_one"], [1.1, "speak", "bell", "eager"], [4.0, "speak", "hesk", "serious"], [7.0, "talk_ended", "night_one"], [8.0, "talk_began", "night_two"], [8.1, "speak", "wren", "tearful"], [11.0, "speak", "bram", "neutral"], [14.0, "speak", "marrow", "sad"], [17.0, "speak", "bram", "exhausted"]]
+		"shape":
+			plan = [[14.0, "talk_began", "night_three"], [14.1, "speak", "bink", "worried"], [17.0, "talk_ended", "night_three"], [20.0, "talk_began", "night_voice"], [20.1, "speak", "voice", ""], [24.0, "talk_ended", "night_voice"]]
+		"leave":
+			plan = [[1.0, "talk_began", "dawn"], [1.1, "speak", "marrow", "sad"], [3.0, "speak", "hesk", "warm"], [5.0, "talk_ended", "dawn"]]
+	var peek := str(Game.args.get("peek", ""))
+	RenderingServer.render_loop_enabled = false
+	await get_tree().create_timer(2.0).timeout
+	var n := int(Game.args.get("n", "6"))
+	var step := float(Game.args.get("step", "2.5"))
+	var t := 0.0
+	var shot := 0
+	while shot < n:
+		while not plan.is_empty() and float(plan[0][0]) <= t:
+			var c2: Array = plan.pop_front()
+			stage.callv(c2[1], c2.slice(2))
+			if c2[1] == "talk_ended" and c2[2] == "night_voice":
+				stage.force = "in"
+			if c2[1] == "talk_ended" and c2[2] == "dawn":
+				stage.force = ""
+		if peek != "":
+			var at := Vector3.ZERO
+			match peek:
+				"shape": at = stage.shape_head()
+				"bink": at = world.bink.global_position
+				"barrel": at = stage.to_global(NightStage.BARREL)
+				_: at = stage._head(peek)
+			world.photo = true
+			world.photo_target = at
+			world.photo_from = at + (world.cam.global_position - at).normalized() * float(Game.args.get("dist", "3.2"))
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if t >= float(Game.args.get("from", "2.5")) + shot * step:
+			RenderingServer.render_loop_enabled = true
+			for j in 4:
+				await get_tree().process_frame
+			await _shot("night-%s-%d" % [scene, shot])
+			RenderingServer.render_loop_enabled = false
+			var seen := []
+			for id: String in stage.cast:
+				if (stage.cast[id] as Node3D).visible:
+					seen.append(id)
+			print("shot %d at %.1f s: in %s, shape %.2f bend %.2f head y %.2f, glow %.2f, look %s, barrel %.1f" % [shot, t, seen, stage._shape_k, stage._bend, stage.to_local(stage.shape_head()).y, stage.glow, stage.look != Vector3.ZERO, stage._barrel_t])
+			shot += 1
+
+
+## The Long Night for real: the set piece is begun, the Hud tells its talks and shows its
+## card, the Keeper's choices are made and the third wave is wound, then the dawn talk is
+## answered (--road=promise|dontknow|wind) and the cast leave. A picture and a line of facts
+## at every spoken line and at each wave. --fast runs the waves' clocks quickly.
+func _long_night_real(main: Node, world: World, sim: Sim) -> void:
+	load("res://tests/act2_start.gd").apply(sim, Game.text, true)
+	var hud = main.hud
+	var stage: NightStage = world.night_stage
+	for id: String in ["night_one", "night_two", "night_three", "night_voice", "dawn"]:
+		sim.s.lessons.erase(id)
+	# The prepared save has the whole act behind it: the night is still to come.
+	for e: String in ["night_one", "night_two", "twins_cleared", "night_three", "night_over", "dawn_after", "torn_dark", "0.1.2.04"]:
+		sim.s.story.ends.erase(e)
+	for e: String in ["ruler_due", "ruler_done"]:
+		if not e in sim.s.story.ends:
+			sim.s.story.ends.append(e)      # or the brass ruler is laid out again and again
+	sim.s.season = 3
+	world.set_season("winter", true)
+	stage.setup(sim)
+	hud.root.visible = not Game.args.has("nohud")
+	hud.close_modal()
+	var road := "tp4_" + str(Game.args.get("road", "promise"))
+	RenderingServer.render_loop_enabled = false
+	await get_tree().create_timer(2.0).timeout
+	print("begin: %s" % sim.setpiece.begin("long_night"))
+	var t := 0.0
+	var line := 0
+	var wave_was := ""
+	var strike_t := 0.0
+	var after := 0.0
+	var wave_shot := 0.0
+	while t < 600.0:
+		await get_tree().process_frame
+		var dt := get_process_delta_time()
+		t += dt
+		var wave := String(sim.setpiece.wave().get("id", ""))
+		if Game.args.has("trace") and int(t * 60.0) % 120 == 0:
+			print("  t %.1f: panel '%s', veil %s, lesson %s, queue %d, waiting %s, wave t %.1f going %s, ends %s" % [t, hud.panel_open, hud.veil.visible, hud.lesson.visible, hud._queue.size(), sim.setpiece.waiting, float(sim.setpiece.p.t), sim.setpiece.p.going, sim.s.story.ends.slice(-4)])
+		if Game.args.has("trace") and int(t * 60.0) % 240 == 0:
+			for id2: String in ["night_two", "night_three", "night_voice"]:
+				var l2: Dictionary = hud.lesson_by(id2)
+				print("    %s: heard %s seen %s stat %s ready %s stale %s timely %s so %s queued %s" % [id2, id2 in sim.s.lessons, hud._seen.has(id2), sim.stat_of(String(l2.stat)), sim.pace.talk_ready(id2), hud._stale.has(id2), hud._timely(l2), hud._still_so(l2), hud._queue.any(func(q: Dictionary) -> bool: return q.id == id2)])
+		if wave != wave_was:
+			print("wave now '%s' at %.1f s (running %s, done %d)" % [wave, t, sim.setpiece.running(), sim.setpiece.done("long_night")])
+			wave_was = wave
+			wave_shot = 6.0
+		if hud.lesson.visible:
+			var id := String(hud._talk.get("id", ""))
+			await _night_line("%02d-%s-%s" % [line, id, hud._speaker], float(Game.args.get("step", "2.5")))
+			line += 1
+			hud._next_line()
+			if hud.reply_box.visible:
+				var pick: Dictionary = hud._replies[0]
+				for r: Dictionary in hud._replies:
+					if r.get("flag", "") == road:
+						pick = r
+				print("  answered %s" % pick.get("flag", "?"))
+				hud._reply(pick)
+			continue
+		if sim.night != null and sim.night.choosing():
+			for slot: String in sim.setpiece.wave().get("slots", []):
+				var opts: Array = sim.night.options(slot)
+				if not opts.is_empty():
+					print("  chose %s: %s (%s)" % [slot, opts[0], sim.night.choose(slot, String(opts[0]))])
+			print("  go: %s" % sim.night.go())
+			continue
+		if hud.panel_open == "night":
+			hud.toggle_panel("night")     # the Keeper puts the card away: the clock waits under it
+		elif hud.veil.visible and not hud.lesson.visible:
+			hud.close_modal()             # a page the prepared save turns up: the Keeper reads and closes it
+		if sim.setpiece.running():
+			if wave_shot > 0.0:
+				wave_shot -= dt
+				if wave_shot <= 0.0:
+					await _night_line("%02d-wave-%s" % [line, wave], 0.1)
+					line += 1
+					if Game.args.has("every"):
+						wave_shot = float(Game.args.every)      # and again through the wave
+			if String(sim.setpiece.wave().get("kind", "")) == "wind":
+				strike_t += dt
+				if strike_t > (0.9 if wave_shot <= 0.0 else 99.0):
+					strike_t = 0.0
+					sim.event.emit("strike", {})
+			elif Game.args.has("fast"):
+				sim.setpiece.tick(dt * 8.0)
+		elif sim.setpiece.done("long_night") > 0:
+			after += dt
+			if "dawn" in sim.s.lessons:
+				if int(after * 10) % 25 == 0 and stage._in:
+					await _night_line("%02d-leaving" % line, 0.1)
+					line += 1
+					after += 0.11
+				if not stage._in:
+					break
+			elif after > 60.0:
+				print("no dawn talk came within a minute of the end")
+				break
+	print("end at %.1f s: heard %s; flags promise %s dontknow %s wind %s; in %s" % [t, ["night_one", "night_two", "night_three", "night_voice", "dawn"].filter(func(x: String) -> bool: return x in sim.s.lessons), sim.tale.flag("tp4_promise"), sim.tale.flag("tp4_dontknow"), sim.tale.flag("tp4_wind"), stage._in])
+
+
+func _night_line(name: String, wait: float) -> void:
+	await get_tree().create_timer(wait).timeout
+	var stage: NightStage = get_parent().world.night_stage
+	get_parent().hud.close_modal()
+	RenderingServer.render_loop_enabled = true
+	for j in 4:
+		await get_tree().process_frame
+	await _shot("nreal-" + name)
+	RenderingServer.render_loop_enabled = false
+	var seen := []
+	for id: String in stage.cast:
+		if (stage.cast[id] as Node3D).visible:
+			seen.append("%s:%s" % [id, (stage.cast[id] as TwinBody).act if id != "marrow" else "-"])
+	var nl: Object = get_parent().world.get("night_look")
+	if nl != null and nl.has_method("arrived"):
+		print("  townsfolk in place: %s" % nl.call("arrived"))
+		var near := 99.0
+		var who := ""
+		for i in NightLook.FOLK:
+			var at: Vector3 = nl.call("person_at", i)
+			if at.y < -5.0 or Vector2(at.x, at.z).length() > 15.2:
+				continue                       # not inside the glass
+			for id: String in stage.cast:
+				var d := Vector2(at.x - (stage.cast[id] as Node3D).global_position.x, at.z - (stage.cast[id] as Node3D).global_position.z).length()
+				if d < near:
+					near = d
+					who = "%s, person %d at (%.1f, %.1f)" % [id, i, at.x, at.z]
+		print("  nearest of the crowd to the cast: %.2f (%s)" % [near, who])
+	print("%s: %s, shape %.2f bend %.2f, glow %.2f, look %s, leaving %.1f walk %.1f barrel %.1f" % [name, seen, stage._shape_k, stage._bend, stage.glow, stage.look != Vector3.ZERO, stage._leaving, stage._walk_t, stage._barrel_t])
 
 
 ## Scenes 2.6 to 2.9 with the real talks: the Hud itself speaks them and drives the stage.

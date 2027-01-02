@@ -419,5 +419,42 @@ Chimes on screen, and what the world shows. Test: `-s tests/set_piece.gd`.
 | Scene 2.11, Turning Point 4 | moment `dawn_after` (once `night_voice` is heard) starts the first fog and brings talk `dawn`, `"tp": 4`; flags `tp4_promise`, `tp4_dontknow`, `tp4_wind` (`"add": {"overwind": 1}`); then the mark `torn_dark` drops the page "Torn in the dark"; ending `later_end` with `"id": "0.1.2.04"`, waiting on `dawn` and `read:torn_dark`, and the end of Act II | Story Progression |
 | The townsfolk on the hill | about forty lamp-carriers up the path and in the glasshouse, a lighter kind of the Hollowmere walkers; the valley graying to the horizon; the shape at the glass (the Warden's model, as the Night Visitor) | Landscape (valley, crowd), 3D Animations (the cast inside, the shape, Bink's collar glow) |
 | The fog sky | `skies.kinds` `fog` restated with `"act": 2` and `"need": "story_end:night_over"`; its play and Bink's Lesson `fog` (Rob's rule: nothing without a Lesson) | Story Progression (when), Player Progression (play, Lesson), Game Density (sorting the Lesson) |
-| The reward | a Brass Music Box, Roots with everyone sheltered, more with the owner of each guarded home; Craft and Pennies by how the night went | Game Pacing |
+| The reward | a Brass Music Box, Roots +2 with everyone sheltered, +2 more with the owner of each guarded home; up to 1,500 Craft and 1,000 Pennies, times the night's score (`long_night.craft`, `pennies`) | Game Pacing |
+| When the night begins | the story moment `long_night` (`story.moments`, `"at": "winter_dusk"`, `"begin": "long_night"`: StoryBook calls `sim.setpiece.begin`) once `key`, `ruler_after` and `lamps_lit` are heard and `wren:pages>=3`, held by the beat `long_night` (25 minutes past `lamps_lit`); measured 58 to 63 minutes after `lamps_lit` | Game Pacing |
 | The balance pass | all of Act II measured from the start-of-act save, Lessons taught and skipped | Game Pacing |
+
+### The named cast in the glasshouse (3D Animations)
+
+`world.night_stage` (`scripts/night_stage.gd`, class `NightStage`; nothing in the demo). Hud
+tells it of every talk as it tells `world.twins`: `talk_began(id)`, `speak(who, mood)`,
+`replied(flag)`, `talk_ended(id)`. The rest it reads from the story, so a save made in the
+middle of the night comes back with everyone in place:
+
+- Marrow, Bell, Bram, Hesk and Wren stand by the tree (`NightStage.SPOTS`, to the right of the tree inside radius 9, a lamp before them,
+  people 2.05 tall) while `sim.setpiece.now() == "long_night"` and after it until the talk
+  `dawn` is heard. Whoever speaks turns to the Keeper; the others look at the speaker.
+- Wave `three`: the shape (the Warden's own model, 7.6 tall) comes along the outside of the
+  glass to angle -0.84 rad in the door sector and bends until its head is low in the panes;
+  the view turns to it for its first seconds. `BinkBody.glow` lights her collar window. When
+  the talk `night_voice` ends it straightens and goes.
+- When the talk `dawn` ends they walk out by the door at (13.4, -6.75), Hesk last: he stops
+  with his hand flat on the lid of the barrel at (11.8, -4.0) and the view turns to him.
+
+Pictures: `--anim=dir --do=longnight --scene=in|shape|leave [--peek=shape|bink|barrel|<name>]`.
+
+**Landscape's Long Night (as built).** The look is `world.night_look` (`scripts/night_look.gd`,
+class `NightLook`): `still` (0 to 1, the gray closed over everything outside the glass; it only
+draws the Thaw at radius 13 through `World.stillness` and never changes the Thaw itself),
+`frost` (0 to 1, on top of the season's, through `Glasshouse.night_frost`; the panes are white
+at 1), `gutter` (the lamps, wave two), `gather()` / `disperse()` / `settle()` for the 44
+townsfolk. `main.night_look_view` (`scripts/night_look_view.gd`) drives it from the event
+`"setpiece"` with id `long_night`: `begin` sends the crowd up the hillside stair, the gray and
+frost hold while `sim.setpiece.running()`, frost stands at 0.3 / 0.55 / 1.0 in waves `one` /
+`two` / `three` and falls with `sim.setpiece.progress()` in the third, `end` sends everyone
+home. Set `night_look_view.hold = true` to place things by hand. The crowd stands in huddles at
+radius 11.6 to 14.7, all round but the door side (`NightLook.DOOR_A` plus or minus 0.42 rad,
+where the stair meets the glass), which with everything inside radius 10 is left for the cast:
+`world.night_look.standing()`, `clear_side()`, `arrived()`. The fog sky is `World.mist`, on
+while `sim.skies.k.sky == "fog"`. Nothing of it shows in the demo. Check:
+`--test --only=longnight`. Pictures: `--dome=dir --only=night-before,night-gray,night-climb,night-climb-close,night-enter,night-in,night-crowd,night-gutter,night-frost,night-frost-half,night-frost-out,dawn-fog,dawn-fog-in,fog-summer`
+(put any earlier shot first: the first shot of a run is taken before the light has settled).

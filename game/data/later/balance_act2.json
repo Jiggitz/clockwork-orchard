@@ -1,7 +1,7 @@
 {
   "_note": "Act II numbers, laid over balance.json by the full game only (scripts/data.gd). The demo's export leaves this folder out. Contract: docs/act2-interfaces.md. The Willow's costs, bases, growth and Prune are Game Pacing's, sized against hours 6 to 8 (about 100,000 to 150,000 Gears and 3,000 Oil a second at hour 6): a first Prune (a branch at Ring 12: the Bole alone is about 149 million Gears, and with the Withes at Ring 8 about 308 million, some 40 minutes of the orchard's Gears) fits before scene 2.2.",
   "pace": {
-    "_note": "Player Progression: the Willow's own turns in the line of unlocks (StoryPace). Game Pacing's frost from the roots ('roots') takes its turn after 'saplines', and comes with its Lesson. Scene 2.2 (the twins arrive in the first storm) waits for the Willow. A 'must' point holds it back for good; each 'should' point missing adds pace.slow (4 minutes), up to pace.slow_most (20). Story Progression asks sim.pace.ready(\"twins\") when the storm is due. The beat is over at Turning Point 2 ('done'); when scene 2.2 is built (0.1.2.02) it should name the scene's talks instead. While a point is missing Bink says its line (text_act2.json bink_hints pace_<point>). The beat that opens Act II (balance.json pace.beats, merged by id) is restated here whole (an item with the same id replaces the first) with Bink's first talk of the act, which it holds until its 'must' points are met. Act II itself is entered when Act I's last beat is over and the act2 beat's 'enters' points are met (StoryPace.entered); planting the Willow no longer opens it. Game Pacing (0.1.2.02): the beats 'crate', 'proud1', 'proud2' and 'proud3' space the Tinkers' story. Each is asked by a story moment (text_act2.json story.moments, 'beat') and waits 'least' seconds of play past the moment it came due, plus pace.slow for each 'should' still missing, so the crate comes 20 to 32 minutes after the twins and Ottilie's three pages come at least 10 minutes apart (the first needs a Storm-charged harvest, so it follows the Fruit season, which is what really sets the length) however fast the Storm-charged harvests are. Game Pacing (0.1.2.03): the beat 'thaw3' holds the third Thaw Ring (thaw.beats) until the story has reached it and its least wait has passed; its must becomes Bink's talk 'hesk_collar' once scene 2.6 is on the branch. Game Pacing (0.1.2.03, last part): 'hesk' is held by the river gauge alone (about 25 minutes of the Willow's Water); 'thaw3' opens the third Thaw Ring 25 minutes of play after Bink's talk 'hesk_collar' at the soonest; 'wren' follows the Ring by 2 minutes; 'key' comes straight after (the script's order); 'ruler' waits 20 minutes past the third torn page given to Wren. 'least' is counted from when a beat's musts are first met.",
+    "_note": "Player Progression: the Willow's own turns in the line of unlocks (StoryPace). Game Pacing's frost from the roots ('roots') takes its turn after 'saplines', and comes with its Lesson. Scene 2.2 (the twins arrive in the first storm) waits for the Willow. A 'must' point holds it back for good; each 'should' point missing adds pace.slow (4 minutes), up to pace.slow_most (20). Story Progression asks sim.pace.ready(\"twins\") when the storm is due. The beat is over at Turning Point 2 ('done'); when scene 2.2 is built (0.1.2.02) it should name the scene's talks instead. While a point is missing Bink says its line (text_act2.json bink_hints pace_<point>). The beat that opens Act II (balance.json pace.beats, merged by id) is restated here whole (an item with the same id replaces the first) with Bink's first talk of the act, which it holds until its 'must' points are met. Act II itself is entered when Act I's last beat is over and the act2 beat's 'enters' points are met (StoryPace.entered); planting the Willow no longer opens it. Game Pacing (0.1.2.02): the beats 'crate', 'proud1', 'proud2' and 'proud3' space the Tinkers' story. Each is asked by a story moment (text_act2.json story.moments, 'beat') and waits 'least' seconds of play past the moment it came due, plus pace.slow for each 'should' still missing, so the crate comes 20 to 32 minutes after the twins and Ottilie's three pages come at least 10 minutes apart (the first needs a Storm-charged harvest, so it follows the Fruit season, which is what really sets the length) however fast the Storm-charged harvests are. Game Pacing (0.1.2.03): the beat 'thaw3' holds the third Thaw Ring (thaw.beats) until the story has reached it and its least wait has passed; its must becomes Bink's talk 'hesk_collar' once scene 2.6 is on the branch. Game Pacing (0.1.2.03, last part): 'hesk' is held by the river gauge alone (about 25 minutes of the Willow's Water); 'thaw3' opens the third Thaw Ring 25 minutes of play after Bink's talk 'hesk_collar' at the soonest; 'wren' follows the Ring by 2 minutes; 'key' comes straight after (the script's order); 'ruler' waits 20 minutes past the third torn page given to Wren. 'least' is counted from when a beat's musts are first met. Game Pacing (0.1.2.04): the beat 'long_night' begins the Long Night (text_act2.json story.moments 'long_night', which waits for scenes 2.8 and 2.9 and asks this beat): 25 minutes of play after Bink's closing talk 'lamps_lit' at the soonest, and then at the next winter dusk, so 25 to 75 minutes after it (a Year is about 50 minutes).",
     "unlocks": [
       {
         "id": "willow",
@@ -148,6 +148,12 @@
         "after": [
           "key"
         ]
+      },
+      {
+        "id": "fog",
+        "lessons": [
+          "fog"
+        ]
       }
     ],
     "points": [
@@ -226,6 +232,16 @@
         "id": "hesk_collar_heard",
         "act": 2,
         "heard": "hesk_collar"
+      },
+      {
+        "id": "lamps_lit_heard",
+        "act": 2,
+        "heard": "lamps_lit"
+      },
+      {
+        "id": "night_done",
+        "act": 2,
+        "stat": "setpiece:long_night"
       }
     ],
     "beats": [
@@ -357,6 +373,16 @@
         "must": [],
         "should": [],
         "least": 1200
+      },
+      {
+        "id": "long_night",
+        "act": 2,
+        "done": "night_done",
+        "least": 1500,
+        "must": [
+          "lamps_lit_heard"
+        ],
+        "should": []
       }
     ]
   },
@@ -406,6 +432,19 @@
         "text": "Lightning finds the copper rod. Click a strike for 2× Gears.",
         "need": "story_end:0.1.2.01",
         "_note": "Restated whole (an item with the same id replaces the first). Story Progression: no storm comes before the one the twins arrive in. That first storm is started by the story's moment '0.1.2.01' (text_act2.json story.moments, 'sky'); from then on storms come like any sky."
+      },
+      {
+        "id": "fog",
+        "name": "Fog",
+        "act": 2,
+        "fx": {
+          "frost": 1.3
+        },
+        "mark": "",
+        "short": "Frost creeps in faster",
+        "text": "Fog. Frost creeps in 30% faster.",
+        "need": "story_end:night_over",
+        "_note": "Restated whole. Story Progression: no fog comes before the dawn after the Long Night. That first fog is started by the story's moment 'dawn_after' (text_act2.json story.moments, 'sky')."
       }
     ],
     "marks": [
@@ -1206,5 +1245,82 @@
         "wren": "moon_cordial"
       }
     }
+  },
+  "setpieces": [
+    {
+      "id": "long_night",
+      "_note": "Player Progression: the Long Night's three waves (scripts/long_night.gd on the frame in set_piece.gd). Waves one and two wait for the Keeper's choice, then run 'seconds'. Wave three ends at 'strikes' Clean Strikes, or after 'seconds' at most. 'talk' is Story Progression's talk for the wave. First guesses for Game Pacing.",
+      "waves": [
+        {
+          "id": "one",
+          "kind": "guard",
+          "slots": [
+            "tree",
+            "home"
+          ],
+          "seconds": 45,
+          "talk": "night_one"
+        },
+        {
+          "id": "two",
+          "kind": "guard",
+          "slots": [
+            "tree",
+            "home"
+          ],
+          "seconds": 45,
+          "talk": "night_two"
+        },
+        {
+          "id": "three",
+          "kind": "wind",
+          "strikes": 20,
+          "seconds": 180,
+          "talk": "night_three"
+        }
+      ]
+    }
+  ],
+  "long_night": {
+    "_note": "Player Progression: what guarding costs and gives in the Long Night (scripts/long_night.gd). A guard wave is held 'slot' for each slot filled, 'ward' for each Frost Ward set ('wards_most' a wave) and 'tool' for each Pocket Tool lent, 1 at most. Winding scores 'wind_done' for reaching the strikes plus the rest for speed, or 'wind_least' if the time ran out. The reward is the same for everyone: a Music Box of tier 'box', 'roots' Roots with every villager met, 'roots_home' more with the owners of each guarded home; 'twins_roots' with Bell and Bram when wave 'twins_wave' ends. Only 'craft' and 'pennies' are scaled by how the night went (0 to 1). On the Tempo 'casual_tempo' the guard waves choose and begin by themselves. First guesses for Game Pacing, whose reward this is. Game Pacing (0.1.2.04): the act's closing reward. 1,500 Craft is about a Keeper Level at this point and 1,000 Pennies about an hour and a half of what the Hollowmere trade brings, both times the night's score; the Brass Music Box and the Roots are the same for everyone.",
+    "casual_tempo": "sunday_garden",
+    "slot": 0.25,
+    "ward": 0.15,
+    "wards_most": 2,
+    "tool": 0.1,
+    "wind_done": 0.6,
+    "wind_least": 0.3,
+    "box": "brass",
+    "roots": 2,
+    "roots_home": 2,
+    "craft": 1500,
+    "pennies": 1000,
+    "homes": [
+      {
+        "id": "marrow",
+        "who": [
+          "marrow"
+        ]
+      },
+      {
+        "id": "twins",
+        "who": [
+          "bell",
+          "bram"
+        ]
+      },
+      {
+        "id": "hesk",
+        "who": [
+          "hesk"
+        ]
+      },
+      {
+        "id": "wren",
+        "who": [
+          "wren"
+        ]
+      }
+    ]
   }
 }

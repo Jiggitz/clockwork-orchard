@@ -309,6 +309,9 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"riverside":
 			# The landing, the ferryman's house, the footbridge, the Archive and the river's ice, as drawn.
 			await load("res://tests/riverside_look.gd").new().run(self, sim, world, main)
+		"longnight":
+			# The Long Night's gray, frost, sheltering townsfolk and fog sky, as drawn.
+			await load("res://tests/night_look.gd").new().run(self, sim, world, main)
 		"river":
 			# The river gauge, the Ferry trader and their Lessons (run with --from_act2 --planted).
 			await load("res://tests/river_page.gd").new().run(self, sim, hud)
@@ -321,6 +324,12 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"pollen":
 			# The bees' round on the Hillside page and its Lesson (run with --from_act2 --planted).
 			await load("res://tests/pollen_page.gd").new().run(self, sim, hud)
+		"nightstory":
+			# The Long Night's talks, told by themselves with its card (run with --from_act2 --planted).
+			await load("res://tests/night_story.gd").new().run(self, sim, hud)
+		"night":
+			# The Long Night's card through its three waves (run with --from_act2 --planted).
+			await load("res://tests/night_page.gd").new().run(self, sim, hud)
 		"willowlessons":
 			# Bink's Lessons for the Willow as they come by themselves (run with --from_act2).
 			await load("res://tests/willow_page.gd").new().run_queue(self, sim, hud)
@@ -365,7 +374,7 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"act2":
 			check_act2_balance()
 		_:
-			check("--only knows the part '%s' (away, orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, planting, sill, pacing, updates, report, sync, rings, act2, act2story, willow, willowlessons, music, settings, cheats, pondview, standing)" % part, false)
+			check("--only knows the part '%s' (away, orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, planting, sill, pacing, updates, report, sync, rings, act2, act2story, nightstory, willow, willowlessons, music, settings, cheats, pondview, standing)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
@@ -1299,6 +1308,8 @@ func check_data() -> void:
 			wants.append(r.get("if", ""))
 		for n: Dictionary in lines:
 			wants.append(n.get("if", ""))
+			if String(n.get("who", l.who)) == "voice":   # a voice through the glass has no face
+				continue
 			var pic := "%s/%s.png" % [n.get("who", l.who), n.get("mood", "none")]
 			# People who come after Act I are drawn in the folder the demo leaves out.
 			if not ResourceLoader.exists("res://art/portraits/" + pic) and not (Game.full() and ResourceLoader.exists("res://art/later/portraits/" + pic)):
@@ -1839,8 +1850,11 @@ func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	await wait(0.2)
 	var bl: float = sim.s.total.blossoms
 	# Straight to the scene's own click, since a lesson box may sit over the petal's path.
-	main._click(world.cam.unproject_position(main.skies_view._petals[0].global_position))
-	check("a petal on the wind can be caught", sim.s.total.blossoms > bl and sim.skies.petals.size() <= 1 and not sim.skies.petals.any(func(p: Dictionary) -> bool: return float(p.seed) == 0.3))
+	var petal_at: Vector2 = world.cam.unproject_position(main.skies_view._petals[0].global_position)
+	# (What the check saw goes in its name, so a failure says why: the sky, the petals left, what the click finds there.)
+	var petal_saw := "sky %s, petals %s, the click finds \"%s\" at %s, behind the camera %s" % [sim.skies.k.sky, sim.skies.petals, main._pick(petal_at), petal_at, world.cam.is_position_behind(main.skies_view._petals[0].global_position)]
+	main._click(petal_at)
+	check("a petal on the wind can be caught (%s)" % petal_saw, sim.s.total.blossoms > bl and sim.skies.petals.size() <= 1 and not sim.skies.petals.any(func(p: Dictionary) -> bool: return float(p.seed) == 0.3))
 	sim.skies.start_sky("rain", 60.0)
 	await wait(0.2)
 	await shot("5-rain")
@@ -2107,7 +2121,7 @@ func check_main_menu() -> void:
 	presets.load("res://export_presets.cfg")
 	var win := ".".join(Array(ver.split(".")).map(func(p: String) -> String: return str(int(p))))
 	check("the build name comes from project.godot (%s), and Windows says the same" % ver, Game.BUILD == Game.CHANNEL + " " + ver and str(presets.get_value("preset.0.options", "application/file_version", "")) == win and str(presets.get_value("preset.1.options", "application/file_version", "")) == win)
-	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.1.2.03" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
+	check("the build is named everywhere", Game.BUILD == "Pre Release Beta 0.1.2.04" and get_window().title.ends_with(Game.BUILD) and main.menu.root.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Game.BUILD))
 	var bink: BinkBody = main.world.bink
 	check("music at 80 is as loud as 30 used to be, and silent at 0", is_equal_approx(Game.slider_gain("Music", 80), 0.30) and Game.slider_gain("Music", 0) == 0.0 and is_equal_approx(Game.slider_gain("Effects", 80), 0.8))
 	check("Bink is a whole cat: bones (%d), coat, two eyes and collar gears" % bink._bones.size(), bink._bones.size() >= 25 and bink._coat.get_shader_parameter("coat") != null and bink._lids.size() == 2 and bink._gears.size() == 3)
@@ -2285,8 +2299,8 @@ func check_dev() -> void:
 		await wait(0.2)
 	var all_played: bool = int(sim.s.story_beat) == sc.beats.size() and "marrow3" in played and "tp1" in played and int(sim.s.thaw) >= 2 and (not sim.hands.visitor.is_empty() or "frost_print" in sim.s.pages)
 	if Game.full():
-		check("the story check walks Act II as well: the Willow, the twins, the crate and the river %s" % [played.slice(12)], all_played and ["heartseed_ripe", "page_luck", "cart_on_path", "twins", "crate", "page_governor", "page_swallows", "river_ice", "hesk", "hesk_lamp", "hesk_collar", "wren", "key", "ruler", "ruler_after", "lamps_lit"].all(func(id: String) -> bool: return id in played) and "ruler_done" in sim.s.story.ends and sim.trees.planted("willow") and ["luck", "governor", "bells", "swallows", "aldous_say", "fragment"].all(func(id: String) -> bool: return id in sim.s.pages))
-		check("its last beat is the update's closing message", hud.veil.visible and find_text(hud.modal, "The story continues in the next update."))
+		check("the story check walks Act II as well: the Willow, the twins, the crate and the river %s" % [played.slice(12)], all_played and ["heartseed_ripe", "page_luck", "cart_on_path", "twins", "crate", "page_governor", "page_swallows", "river_ice", "hesk", "hesk_lamp", "hesk_collar", "wren", "key", "ruler", "ruler_after", "lamps_lit", "night_one", "night_two", "night_three", "night_voice", "dawn"].all(func(id: String) -> bool: return id in played) and "ruler_done" in sim.s.story.ends and sim.trees.planted("willow") and ["luck", "governor", "bells", "swallows", "aldous_say", "fragment", "torn_dark"].all(func(id: String) -> bool: return id in sim.s.pages))
+		check("its last beat is the update's closing message", hud.veil.visible and find_text(hud.modal, "Act III continues the story in a later update."))
 		check("the Next button is not shut before the last beat", sc.beats[-1].get("end", false))
 		hud.close_modal()
 		hud.show_demo_end()
@@ -3435,6 +3449,9 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 	# brass ruler): left waiting, its card lies over the whole screen and takes every click.
 	while sim.story.hands_on() != "":
 		sim.story.keep_hands_on(sim.story.hands_on())
+	# And no later moment of the story begins while the menus are measured (with every talk
+	# heard the Long Night would begin at the next winter dusk, and its card takes the clicks).
+	sim.story.held = true
 	# The Keeper's choices, all open at once.
 	var kp := sim.keeping
 	kp.k.leaning = "Seasons"
@@ -4049,9 +4066,21 @@ func check_act2_story(sim: Sim, hud: Hud) -> void:
 	sim.s.lessons.append("ruler_after")
 	sim.s.lessons.append("lamps_lit")
 	sim.s.story.ends.append("0.1.2.03")
-	check("the ending is due", sim.story.end_told())
+	check("the story goes on past the lamps", not sim.story.end_told())
+	# The Long Night (0.1.2.04): the voice through the glass has a name and no face.
 	hud.lesson.visible = false
-	check("the closing message is shown once", hud.show_later_end() and find_text(hud.veil, "Every lamp in Hollowmere is lit.") and find_text(hud.veil, "The story continues in the next update.") and not hud.show_later_end())
+	hud.start_talk(hud.lesson_by("night_voice"))
+	await wait(0.2)
+	check("Ottilie's voice speaks with no portrait", hud.lesson.visible and hud.lesson_name.text == "Ottilie's voice" and hud.lesson_pic.texture == null and hud.lesson_text.text == "Keep it wound.")
+	hud._end_talk()
+	hud.lesson.visible = false
+	for id: String in ["night_one", "night_two", "night_three", "dawn"]:
+		for l: Dictionary in hud.lesson_by(id).lines:
+			check("%s: %s has a face for %s" % [id, l.who, l.mood], hud.face(String(l.who), String(l.mood)) != null)
+	sim.s.lessons.append("dawn")
+	sim.s.story.ends.append("0.1.2.04")
+	check("the ending is due", sim.story.end_told())
+	check("the closing message is shown once", hud.show_later_end() and find_text(hud.veil, "The Long Night is over, and everyone in the valley saw the morning.") and not hud.show_later_end())
 	hud.close_modal()
 
 

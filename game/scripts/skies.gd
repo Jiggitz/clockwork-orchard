@@ -28,7 +28,7 @@ static func fresh() -> Dictionary:
 	return {
 		"sky": "clear", "sky_left": 0.0, "season_rolled": -1, "seen": [],
 		"next_gilded": false, "frost_year": -1,
-		"tools": [], "slots": [], "cool": {}, "swaps": 2, "swap_t": 0.0, "bought": [], "bells": 0,
+		"tools": [], "slots": [], "cool": {}, "swaps": 2, "swap_t": 0.0, "bought": [], "bells": 0, "fogs_cleared": 0,
 		"golden_seen": 0,
 	}
 
@@ -316,6 +316,15 @@ func use_tool(id: String) -> bool:
 				sim.s.frost[b] = 0.0
 			sim.hands.mites.clear()
 			sim.hands.surge = {}
+			# One pump also blows a fog off the hill, and something is always left in the
+			# grass where it lay (docs/active-play.md, Skies).
+			# (Only once Bink has told of the Fog: nothing is to be had before she introduces it.)
+			if String(k.sky) == "fog" and sim.pace.may_open("fog") and (String(sim.s.lessons_mode) != "teach" or "fog" in sim.s.lessons):
+				k.sky = "clear"
+				k.sky_left = 0.0
+				k.fogs_cleared = int(k.fogs_cleared) + 1
+				sim.give_box("copper", false)
+				sim.event.emit("fog_cleared", {"n": int(k.fogs_cleared)})
 		"snips":
 			var t := float(cfg.snips_seconds)
 			sim.gain("blossoms", sim.potential("bloom") * t)

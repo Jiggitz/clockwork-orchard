@@ -688,6 +688,7 @@ func cost_text(c: Dictionary) -> String:
 
 var panel_tabs: GridContainer     ## a menu's own tabs, above the part that scrolls (the Almanac)
 var panel_scroll: ScrollContainer
+var panel_foot: VBoxContainer     ## what must stay in view, below the part that scrolls (the night's "Hold the line")
 
 
 func _build_panel() -> void:
@@ -717,6 +718,10 @@ func _build_panel() -> void:
 	panel_body.add_theme_constant_override("separation", 10)
 	panel_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(panel_body)
+	panel_foot = VBoxContainer.new()
+	panel_foot.add_theme_constant_override("separation", 6)
+	panel_foot.visible = false
+	v.add_child(panel_foot)
 
 
 func toggle_panel(id: String) -> void:
@@ -774,6 +779,9 @@ func _fill_panel() -> void:
 	for c in panel_tabs.get_children():
 		panel_tabs.remove_child(c)
 		c.queue_free()
+	for c in panel_foot.get_children():
+		panel_foot.remove_child(c)
+		c.queue_free()
 	_live.clear()
 	targets.clear()
 	match panel_open:
@@ -787,9 +795,11 @@ func _fill_panel() -> void:
 		"satchel": _panel_satchel()
 		"almanac": AlmanacPanel.fill(self)
 		"pinboard": PinboardPanel.fill(self)
+		"night": NightPanel.fill(self)
 		"shears": _panel_prune()
 		"settings": _panel_settings()
 	panel_tabs.visible = panel_tabs.get_child_count() > 0
+	panel_foot.visible = panel_foot.get_child_count() > 0
 	for f in _live:
 		f.call()
 
@@ -1552,12 +1562,15 @@ func _check_lessons() -> void:
 	var resting: bool = Time.get_ticks_msec() - _talk_ended < lesson_gap * roll * share * 1000.0
 	# Nothing new opens (StoryPace) until Bink is ready to tell of it, so the thing and its
 	# Lesson arrive together.
-	sim.pace.set("hold", looking or resting or lesson.visible)
+	# (Nor does anything new open in the middle of a set piece: the night is the story's.)
+	sim.pace.set("hold", looking or resting or lesson.visible or sim.setpiece.running())
+	# No wave of a set piece runs its clock under a talk or a page (the frame waits).
+	sim.setpiece.waiting = sim.setpiece.running() and (lesson.visible or veil.visible or _queue.any(_event))
 	# A first-ever event (a Gilded Gear, a squeak) waits for a moment when Bink is free to
 	# tell of it at once (Hands.busy), so its Lesson is never told after the thing is gone.
 	# (Nor while a menu is open: the Keeper's eyes are elsewhere, and the first of anything
 	# should be seen.)
-	sim.hands.busy = String(sim.s.lessons_mode) == "teach" and (lesson.visible or veil.visible or in_menu or not world.bink.is_home())
+	sim.hands.busy = String(sim.s.lessons_mode) == "teach" and (lesson.visible or veil.visible or in_menu or not world.bink.is_home() or sim.setpiece.running())
 	var offered := false
 	if looking and not _queue.any(_event):
 		pass
@@ -1600,6 +1613,10 @@ func _check_lessons() -> void:
 			# assaulted with a bunch of stacked lessons".)
 			var held: bool = bool(_queue[i].get("teach", false)) or bool(_queue[i].get("brief", false)) or (_back and _stale.has(_queue[i].id)) or _just_back()
 			if resting and held and not _urgent(_queue[i]) and (not _chime_needs(_queue[i]) or _just_back()):
+				continue
+			# No Lesson of Bink's breaks into a set piece (the Long Night): only the story's
+			# own talks are heard until it is over, and the Lessons wait for the morning.
+			if held_by_setpiece(_queue[i]):
 				continue
 			# A Lesson waits while what it speaks of is not there to be seen or done.
 			if not _timely(_queue[i]) or not _still_so(_queue[i]):
@@ -1671,6 +1688,15 @@ func _event(l: Dictionary) -> bool:
 	if not bool(l.get("teach", false)) and not bool(l.get("brief", false)):
 		return true
 	return bool(l.get("event", false)) and _urgent(l)
+
+
+## While a set piece runs (the Long Night), a Lesson Bink teaches waits until it is over,
+## whether it is an event or a passive one. The story's own talks are not Lessons and come
+## as they are due; a Lesson written for the set piece itself says so with "setpiece": true.
+func held_by_setpiece(l: Dictionary) -> bool:
+	if not sim.setpiece.running() or bool(l.get("setpiece", false)):
+		return false
+	return bool(l.get("teach", false)) or bool(l.get("brief", false))
 
 
 ## Does Bink offer passive Lessons, or simply tell them? She offers once she has told the
@@ -1987,6 +2013,7 @@ func start_talk(l: Dictionary, then := Callable(), replay := false) -> void:
 	if not replay:
 		world.twins.talk_began(String(l.id))
 		world.river_stage.talk_began(String(l.id))
+		world.night_stage.talk_began(String(l.id))
 	_lines = l.lines.duplicate() if replay else l.lines.filter(sim.fits)
 	_replies = [] if replay else l.get("replies", []).filter(sim.fits)
 	reply_box.visible = false
@@ -2031,6 +2058,7 @@ func _next_line() -> void:
 	if not _replay:
 		world.twins.speak(who, mood)
 		world.river_stage.speak(who, mood)
+		world.night_stage.speak(who, mood)
 	world.bink.feel(mood if who == "bink" else "neutral")
 	lesson_text.text = tx(line.text)
 	lesson_text.visible_ratio = 0.0
@@ -2112,6 +2140,7 @@ func _reply(r: Dictionary) -> void:
 	sim.answer(_talk.id, r, _talk)
 	world.twins.replied(String(r.get("flag", "")))
 	world.river_stage.replied(String(r.get("flag", "")))
+	world.night_stage.replied(String(r.get("flag", "")))
 	if r.has("lessons"):
 		sim.begin_lessons(r.lessons)
 	_lines = r.get("answer", []).filter(sim.fits) + _talk.get("after", []).filter(sim.fits)
@@ -2128,6 +2157,7 @@ func _end_talk() -> void:
 	_speaker = ""
 	world.twins.talk_ended(String(_talk.id))
 	world.river_stage.talk_ended(String(_talk.id))
+	world.night_stage.talk_ended(String(_talk.id))
 	world.bink.feel("neutral")
 	lesson_hint.visible = false
 	guide.clear()
@@ -2751,6 +2781,11 @@ func _on_event(kind: String, d: Dictionary) -> void:
 				toast(txt.pollen.note_sent if kind == "pollen_sent" else txt.pollen.note_cutting, TEAL)
 			if panel_open == "hillside":
 				_fill_panel.call_deferred()
+		# A set piece (the Long Night): its card is brought out at each wave, and once more in
+		# the morning with what the night gave.
+		"setpiece", "long_night_over":
+			if kind == "long_night_over" or String(d.get("state", "")) in ["wave", "wave_end"]:
+				show_setpiece.call_deferred()
 		"tuned":
 			if txt.has("tuning"):
 				toast(txt.tuning.note % roundi((float(d.bonus) - 1.0) * 100.0), TEAL)
@@ -3095,6 +3130,17 @@ const MEDAL_LESSON := {"almanac": "almanac", "board": "board", "movement": "jewe
 ## The Lesson that introduces a thing on the screen that is not a menu. It stays out of sight
 ## until Bink has told of it, like the menus above (Rob, 0.0.1.17: still not quite in step).
 const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach", "pond": "pond", "saplines": "saplines", "koi": "koi", "stall": "stall", "coil": "coil", "coilcard": "coil_throw", "river": "river", "ferry": "ferry", "fork2": "fork2", "rain_bell": "rain_bell", "errand2": "errand2", "tuning": "tuning", "pollen": "pollen", "index": "index"}
+
+
+## Brings out the card of the set piece that is running (the Long Night's), or of the one
+## that has just ended, and fills it afresh if it is already out.
+func show_setpiece() -> void:
+	if not txt.has("long_night") or sim.night == null or (not sim.night.running() and sim.night.n.last.is_empty()):
+		return
+	if panel_open == "night":
+		_fill_panel()
+	else:
+		toggle_panel("night")
 
 
 ## Has Bink told of this thing yet (or is she telling of it now)? Always yes with Lessons skipped.

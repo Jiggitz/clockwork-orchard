@@ -19,6 +19,39 @@ Players' games offer an update as soon as its GitHub release is published, so pu
 - From 0.0.1.18 the installer is never seen: the game stays open under "Updating now" while the installer puts the new version beside it (`/VERYSILENT /UPDATE=2`), then closes for the swap and opens again. How the two speak is told at the top of game/scripts/updater.gd, so keep that file and installer/clockwork-orchard.iss in step. An installer must go on answering every `/UPDATE` number an earlier version sends: 0.0.1.15 to 0.0.1.17 close first and send `/SILENT /UPDATE=1`, which shows the installer's progress window.
 - For Steam, add the custom feature `steam` to its export preset. That build then never looks, since Steam does the updating.
 
+## Pre Release Beta 0.1.2.04: The Long Night
+
+The end of Act II (Rob's go of 1 January 2027 for both updates left in the act). Names and
+owners: `docs/act2-interfaces.md`, section "0.1.2.04"; rules: `docs/long-night.md`.
+
+- **The Long Night** (scenes 2.10 and 2.11, Turning Point 4): a set piece of three waves on the
+  frame `sim.setpiece` (`scripts/set_piece.gd`). The story's moment `long_night` begins it at a
+  winter dusk once the ruler and "Every lamp in Hollowmere" are behind the Keeper. Two guarding
+  waves (a tree and a home, Pocket Tools and Frost Wards), one winding wave. It cannot be
+  failed; on the Casual Tempo the guarding is chosen for the Keeper. While it runs the orchard
+  stands still and no Lesson of Bink's begins.
+- The townsfolk on the hill, the valley graying to the horizon, the cast in the glasshouse, the
+  shape at the glass, the voice, dawn, the page "Torn in the dark", the Fog sky and its Lesson,
+  the reward, and the end of Act II message.
+- A balance pass over all of Act II: measured at about five hours for the test keeper, against
+  the plan's twelve; nothing was padded.
+- Tests: `-s tests/set_piece.gd`, `-s tests/long_night.gd`, parts `night` and `nightstory`.
+
+## Pre Release Beta 0.1.2.03: The River and the Archive
+
+Scenes 2.6 to 2.9 and Turning Point 3. Names and owners: `docs/act2-interfaces.md`, section
+"0.1.2.03"; rules: `docs/river.md`.
+
+- The river gauge (the Willow's Water thaws the river to the first bend), Hesk at the landing,
+  the ferry trader, a third Thaw Ring opening the Archive with winter at a quarter, Wren, the
+  fragment, Turning Point 3, Wren's Index, the brass ruler.
+- Held over from 0.1.2.02 and built here: Favors for Bell, Bram, Hesk and Wren and Marrow's
+  third, a third Bell Meeting and Kitchen gifts, cross-pollination, escapement tuning, a second
+  fork at Ring 50, the Rain Bell, a fourth errand for Bink.
+- Fixed: the list of answered Turning Points gained a "1" on every load.
+- The full smoke run takes 12 to 19 minutes from this update on (the story check walks every
+  scene): give it a long timeout and run nothing beside it.
+
 ## Pre Release Beta 0.1.2.02: The Tinkers
 
 Interface (Game Density, from Rob's 0.1.2.01 play notes):
