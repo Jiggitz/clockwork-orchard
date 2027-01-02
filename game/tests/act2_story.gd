@@ -425,12 +425,12 @@ func _initialize() -> void:
 	sim.setpiece.begin("long_night")
 	check("the Long Night begins: Bink's cry is due, and nothing of the later waves", heard == ["night_one"] and sim.stat_of("story_end:night_one") == 1.0 and sim.stat_of("story_end:night_two") == 0.0)
 	sim.setpiece.go()
-	sim.tick(6.0)
+	sim.tick(float(sim.setpiece.wave().get("seconds", 5.0)) + 1.0)
 	check("wave two brings the torn page and Marrow's apology", heard == ["night_one", "night_two"] and int(sim.s.roots.get("bell", 0)) + int(sim.s.roots.get("bram", 0)) == twins_roots)
 	sim.setpiece.go()
-	sim.tick(6.0)
+	sim.tick(float(sim.setpiece.wave().get("seconds", 5.0)) + 1.0)
 	check("when it ends the twins are cleared and Roots with both rise; then the shape comes to the glass", heard == ["night_one", "night_two", "twins_cleared", "night_three"] and int(sim.s.roots.get("bell", 0)) > 0 and int(sim.s.roots.get("bram", 0)) > 0 and int(sim.s.roots.get("bell", 0)) + int(sim.s.roots.get("bram", 0)) > twins_roots)
-	for i in 3:
+	for i in int(sim.setpiece.wave().get("strikes", 3)):
 		sim.setpiece.strike()
 	check("the last Clean Strike ends the night, and the voice is due", not sim.setpiece.running() and heard[-1] == "night_over" and sim.stat_of(String(_talk(text, "night_voice").stat)) == 1.0 and sim.stat_of(String(dawn.stat)) == 0.0)
 	check("no fog before the voice has spoken", not sim.skies.open_kinds().any(func(x: Dictionary) -> bool: return x.id == "fog") or sim.stat_of("story_end:night_over") == 1.0)
