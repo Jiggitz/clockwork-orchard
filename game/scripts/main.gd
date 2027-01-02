@@ -12,6 +12,7 @@ var curios: Curios              ## the clockwork curios around the glasshouse
 var bench_view: BenchView        ## the Schematic being built on Ottilie's workbench
 var valley_view: ValleyView      ## Hollowmere through the spyglass, and the Keepsake Shelf
 var orchard_view: OrchardView   ## the Graft Sapling in its pot
+var river_view: RiverView       ## the river, the landing and the Archive, as the orchard has them
 var coil_view: CoilView         ## Bell's coil on the tree, as the orchard has it
 var willow_view: WillowView     ## the Willow and its pond, as the orchard has them
 var strays_view: StraysView     ## Knots in the Trunk and the Strays that grow from them
@@ -142,6 +143,9 @@ func _to_menu() -> void:
 	if coil_view:
 		coil_view.queue_free()
 		coil_view = null
+	if river_view:
+		river_view.queue_free()
+		river_view = null
 	if keeping_view:
 		keeping_view.queue_free()
 		keeping_view = null
@@ -234,6 +238,9 @@ func _enter() -> void:
 	coil_view = CoilView.new()
 	add_child(coil_view)
 	coil_view.setup(sim, world, hud)
+	river_view = RiverView.new()
+	add_child(river_view)
+	river_view.setup(sim, world, hud)
 	world.twins.walker = orchard_view.walker if orchard_view else null
 	world.twins.setup(sim)       # after the cart is put back, so the twins stand by it
 	world.river_stage.setup(sim)
@@ -445,6 +452,8 @@ func _process(dt: float) -> void:
 		world.tree.set_bud(id, sim.bud_open(id) and int(sim.s.rings[id]) == 0)
 	if not world.intro and (not world.drifting or not world.menu_showcase):
 		world.set_thaw(sim.thaw_radius())
+	# A winter that passes in a quarter of its time lies thin (Thaw Ring 3 on).
+	world.winter_thin = smoothstep(0.5, 0.15, sim.season_share("winter")) if Game.full() else 0.0
 	# Bink is out while an errand runs. Opening the game mid-errand, she is already gone.
 	var out: bool = not sim.town.t.errand.is_empty()
 	if out and not _bink_seen and not world.bink.away:
@@ -497,6 +506,7 @@ func _process(dt: float) -> void:
 	orchard_view.advance(dt)
 	willow_view.advance(dt)
 	coil_view.advance(dt)
+	river_view.advance(dt)
 	strays_view.advance(dt)
 	curios.advance(dt)
 	valley_view.advance(dt)

@@ -1014,7 +1014,7 @@
       "lines": [
         {
           "mood": "happy",
-          "text": "You bought the twins' Rain Bell, {name}! It's a Pocket Tool, so it goes in a pocket with the others.",
+          "text": "You bought the twins' Rain Bell, {name}! It's a Pocket Tool, so it goes in a slot with the others.",
           "look": "tool:rain_bell"
         },
         {
@@ -1024,7 +1024,7 @@
         },
         {
           "mood": "neutral",
-          "text": "It won't ring while it's already raining, or over a storm. After each ring it hangs quiet for twenty minutes.",
+          "text": "It won't ring while it's already raining, or during a Storm. After each ring it hangs quiet for twenty minutes.",
           "look": "tool:rain_bell"
         }
       ]
@@ -1481,6 +1481,94 @@
           "who": "bink",
           "mood": "neutral",
           "text": "Nobody told them to do it. They can feel something coming, the same as I can."
+        }
+      ]
+    },
+    {
+      "id": "tuning",
+      "act": 2,
+      "title": "Escapement tuning",
+      "who": "bink",
+      "teach": true,
+      "stat": "tuning:ready",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "neutral",
+          "text": "Once after each Prune you can tune the Trunk's escapement at the Workbench, {name}. A close match gives every branch more Torque until the next Prune.",
+          "look": "medal:workbench"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "neutral",
+          "text": "Listen to the Trunk, {name}. After a Prune its escapement never beats quite true. Bram showed me how to tune it, and I watched his hands the whole time. Open the Workbench.",
+          "do": [
+            {
+              "at": "medal:workbench",
+              "until": "panel:workbench",
+              "hint": "Open the Workbench"
+            }
+          ]
+        },
+        {
+          "mood": "happy",
+          "text": "You get one tuning after each Prune. Start it here when you have a quiet minute.",
+          "look": "in:workbench:tuning_begin"
+        },
+        {
+          "mood": "neutral",
+          "text": "Two pendulums will swing. The pale one keeps the beat the tree wants. Slide the weight on the brass one until they swing together, then set it. Raising the weight makes it quicker.",
+          "look": "in:workbench:tuning_head"
+        },
+        {
+          "mood": "happy",
+          "text": "Even a rough tuning helps every branch until the next Prune, and a true one helps three times as much. You can't make it worse.",
+          "look": "in:workbench:tuning_head"
+        }
+      ]
+    },
+    {
+      "id": "pollen",
+      "act": 2,
+      "title": "Cross-pollination",
+      "who": "bink",
+      "teach": true,
+      "stat": "pollen:ready",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "happy",
+          "text": "Marrow's bees can carry pollen between your trees, {name}. Send them from the Hillside page once a Year, in spring or summer.",
+          "look": "medal:hillside"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "happy",
+          "text": "Marrow's new queen has a strong hive, {name}, and bees don't care whose tree is whose. Open the Hillside.",
+          "do": [
+            {
+              "at": "medal:hillside",
+              "until": "panel:hillside",
+              "hint": "Open the Hillside"
+            }
+          ]
+        },
+        {
+          "mood": "neutral",
+          "text": "Once a Year, while the Blossoms are open, you can send the bees on a round between the trees. Spring or summer, not later.",
+          "look": "in:hillside:pollen_send"
+        },
+        {
+          "mood": "happy",
+          "text": "For the rest of that Year, some of the Fruit you catch comes Cross-pollinated. That's a new Mark for the Almanac, it sells well, and every third one holds a Graft Cutting.",
+          "look": "in:hillside:pollen_head"
+        },
+        {
+          "mood": "neutral",
+          "text": "The more trees on the hill, the more often it happens. So the grafted trees you plant out help too.",
+          "look": "in:hillside:pollen_head"
         }
       ]
     },
@@ -3042,6 +3130,35 @@
     "width": "A hand's width",
     "count": "%d of 3 measured.",
     "done": "They match"
+  },
+  "tuning": {
+    "_note": "Player Progression: every word of escapement tuning on the Workbench page (scripts/tuning_panel.gd).",
+    "head": "Escapement tuning",
+    "about": "Once after each Prune you can tune the Trunk's escapement. Match the pendulum to the beat and every branch gains %d%% to %d%% Torque until the next Prune. The closer the match, the more it gives.",
+    "begin": "Tune the escapement",
+    "how": "The pale pendulum keeps the beat the tree wants. Slide the weight on the brass one until the two swing together, then set it.",
+    "raise": "Raise the weight (quicker)",
+    "lower": "Lower the weight (slower)",
+    "set": "Set it",
+    "left": "It sets itself in %d seconds.",
+    "done": "The escapement is tuned: +%d%% Torque on every branch until the next Prune. %s",
+    "grade_true": "It beats true.",
+    "grade_close": "It is close to the beat.",
+    "grade_rough": "It is a rough tuning. You can tune it again after the next Prune.",
+    "note": "The escapement is tuned: +%d%% Torque on every branch until the next Prune."
+  },
+  "pollen": {
+    "_note": "Player Progression: every word of the bees' round on the Hillside page (scripts/pollen_panel.gd).",
+    "head": "The bees' round",
+    "about": "Marrow's bees can carry pollen from tree to tree. Send them once a Year, in spring or summer. For the rest of that Year some of the Fruit you catch comes Cross-pollinated.",
+    "row": "Cross-pollination",
+    "send": "Send the bees",
+    "ready": "The Blossoms are open. About %d in 100 caught Fruit will come Cross-pollinated, with %d trees on the hill.",
+    "working": "The bees are on their round this Year. About %d in 100 caught Fruit comes Cross-pollinated, with %d trees on the hill.",
+    "wait": "The bees stay in the hive until the Blossoms open, in spring or summer.",
+    "tally": "Cross-pollinated Fruit so far: %d. Graft Cuttings from them: %d. Every %d such Fruit brings one.",
+    "note_sent": "The bees are off on their round. Watch for Cross-pollinated Fruit this Year.",
+    "note_cutting": "A Cross-pollinated Fruit held a Graft Cutting for the Grafting Bench."
   },
   "index": {
     "title": "Wren's Index",

@@ -306,12 +306,21 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 			# The Favors of Act II, the third Bell Meeting, gifts and Wren's Index (run with
 			# --from_act2 --planted).
 			await load("res://tests/favors_page.gd").new().run(self, sim, hud)
+		"riverside":
+			# The landing, the ferryman's house, the footbridge, the Archive and the river's ice, as drawn.
+			await load("res://tests/riverside_look.gd").new().run(self, sim, world, main)
 		"river":
 			# The river gauge, the Ferry trader and their Lessons (run with --from_act2 --planted).
 			await load("res://tests/river_page.gd").new().run(self, sim, hud)
 		"fork2":
 			# The second fork at Ring 50 and its Lesson (run with --from_act2 --planted).
 			await load("res://tests/forks2_page.gd").new().run(self, sim, hud)
+		"tuning":
+			# Escapement tuning at the Workbench and its Lesson (run with --from_act2 --planted).
+			await load("res://tests/tuning_page.gd").new().run(self, sim, hud)
+		"pollen":
+			# The bees' round on the Hillside page and its Lesson (run with --from_act2 --planted).
+			await load("res://tests/pollen_page.gd").new().run(self, sim, hud)
 		"willowlessons":
 			# Bink's Lessons for the Willow as they come by themselves (run with --from_act2).
 			await load("res://tests/willow_page.gd").new().run_queue(self, sim, hud)

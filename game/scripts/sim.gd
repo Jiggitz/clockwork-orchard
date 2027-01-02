@@ -31,6 +31,8 @@ var trees: Trees               ## the other kinds of tree: the Willow and those 
 var setpiece: SetPiece         ## the frame for set pieces (0.1.2.04)
 var coil: SparkCoil            ## Bell's Spark Coil on the first tree (0.1.2.02)
 var river: River               ## the river gauge the Willow's Water fills (Act II)
+var tuning: Tuning             ## escapement tuning, once per Prune (Act II)
+var pollen: Pollen             ## the bees' round between the trees (Act II)
 var ferry: Ferry               ## the Ferry trader at the landing (Act II)
 var stall: TinkerStall         ## the twins' stall: blueprints and parts for Pennies
 var index: WrenIndex           ## Wren's Index in the Journal (0.1.2.03)
@@ -76,6 +78,8 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 	index = WrenIndex.new(self)
 	river = River.new(self)
 	ferry = Ferry.new(self)
+	tuning = Tuning.new(self)
+	pollen = Pollen.new(self)
 	tale = Tale.new(self)
 	for y in yields_all():
 		net[y] = 0.0
@@ -107,6 +111,8 @@ func let_go() -> void:
 	index = null
 	river = null
 	ferry = null
+	tuning = null
+	pollen = null
 	tale = null
 	pace = null
 
@@ -125,7 +131,7 @@ func fresh_state() -> Dictionary:
 		"ledger": Ledger.blank(), "tempo": "true_seasons", "fresh_cut": false,
 		"lessons_mode": "", "learned": [], "lesson_gifts": [], "trinkets": [], "gifted": [],
 		"free_ring": 0, "extra_choice": 0,
-		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story": {}, "pace": {}, "trees": {}, "coil": {}, "setpiece": {}, "stall": {}, "river": {}, "ferry": {}, "story_beat": 0, "demo_end": false, "later_end": "",
+		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story": {}, "pace": {}, "trees": {}, "coil": {}, "setpiece": {}, "stall": {}, "river": {}, "ferry": {}, "tuning": {}, "pollen": {}, "story_beat": 0, "demo_end": false, "later_end": "",
 		# Hidden for now (Act I Turning Point 1, 0.0.1.12); the endings read them later.
 		"overwind": 0, "bink_trust": 0,
 		# The rest of the story's hidden numbers (docs/script/README.md, "What the game saves").
@@ -234,6 +240,8 @@ func recalc() -> void:
 		_apply(trees.fx())
 	if coil:
 		_apply(coil.fx())
+	if tuning:
+		_apply(tuning.fx())
 
 
 ## The Brass Apple's five Yields, and after them any that another kind of tree makes (Water).
@@ -413,6 +421,7 @@ func tick(dt: float) -> void:
 	coil.tick(dt)
 	river.tick(dt)
 	ferry.tick(dt)
+	tuning.tick(dt)
 	pace.tick(dt)
 	if not away:
 		_tick_frost(dt)
@@ -890,7 +899,7 @@ func catch_fruit(golden: bool) -> float:
 	gain("fruit", n)
 	if golden:
 		give_box("tin")
-	town.add_fruit(coil.mark_fruit(skies.marks_now()))
+	town.add_fruit(pollen.mark_fruit(coil.mark_fruit(skies.marks_now())))
 	return n
 
 
@@ -1339,6 +1348,10 @@ func stat_of(k: String) -> float:
 		return 1.0 if ed.has("need") and town.market_open() and town.errand_ready(ed) else 0.0
 	if k.begins_with("river:"):
 		return river.stat(k)
+	if k.begins_with("pollen:"):
+		return pollen.stat(k)
+	if k.begins_with("tuning:"):
+		return tuning.stat(k)
 	if k.begins_with("ferry:"):
 		return ferry.stat(k)
 	if k.begins_with("tp:"):
