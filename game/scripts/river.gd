@@ -58,7 +58,9 @@ func need() -> float:
 ## branch makes then, and never less than "need_least". After that it does not move.
 func _size() -> float:
 	var made := sim.trees.out("willow", String(cfg.get("branch", "withes"))) if sim.trees != null and sim.trees.planted("willow") else 0.0
-	return maxf(float(cfg.get("need_least", 1.0)), made * float(cfg.get("need_seconds", 1800.0)))
+	# ("need_held": that share of the Water already held is asked for on top, so that a pond
+	# banked beforehand does not fill the gauge at a stroke.)
+	return maxf(float(cfg.get("need_least", 1.0)), made * float(cfg.get("need_seconds", 1800.0))) + held() * float(cfg.get("need_held", 0.0))
 
 
 ## 0 (ice to the town) to 1 (open water to the bend).

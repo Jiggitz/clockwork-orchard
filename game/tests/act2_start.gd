@@ -67,6 +67,10 @@ static func apply(sim, text: Dictionary, planted := false) -> void:
 	# The story's own waits are long over: each beat came due hours ago.
 	for b: Dictionary in sim.pace.cfg().beats:
 		sim.pace.p.due[b.id] = 0.0
+		# (And its least wait, counted from when its musts were met, is long over.)
+		if not sim.pace.p.has("met"):
+			sim.pace.p["met"] = {}
+		sim.pace.p.met[b.id] = 0.0
 	sim.pace.p.clock = maxf(float(sim.pace.p.clock), float(s.played))
 	# The hillside: the sprig was planted out three times.
 	var o: Dictionary = sim.orchard.o
