@@ -2234,6 +2234,210 @@
           "look": "tab:journal"
         }
       ]
+    },
+    {
+      "id": "night_one",
+      "act": 2,
+      "now": true,
+      "title": "The Long Night",
+      "who": "bink",
+      "stat": "story_end:night_one",
+      "target": 1,
+      "lines": [
+        {
+          "who": "bink",
+          "mood": "worried",
+          "text": "It's everywhere. {name}, it's all of it, all at once!"
+        },
+        {
+          "who": "marrow",
+          "mood": "annoyed",
+          "text": "Up the hill! Everybody up the hill, into the glass! Leave the cart, Bram!"
+        },
+        {
+          "who": "marrow",
+          "mood": "annoyed",
+          "text": "Put the lamps in the middle and the children by the Trunk. Keep the flames high. The gray is slow with anyone who stands by a light."
+        },
+        {
+          "who": "bell",
+          "mood": "eager",
+          "text": "The Willow's going! No, the stall! Choose, choose!"
+        },
+        {
+          "who": "hesk",
+          "mood": "serious",
+          "text": "Mind the landing, if you can spare it. If you can't, you can't."
+        }
+      ]
+    },
+    {
+      "id": "night_two",
+      "act": 2,
+      "now": true,
+      "title": "A page, torn",
+      "who": "wren",
+      "stat": "story_end:night_two",
+      "target": 1,
+      "lines": [
+        {
+          "who": "wren",
+          "mood": "tearful",
+          "text": "That's a page. Somebody's tearing a page, right now, out there."
+        },
+        {
+          "who": "marrow",
+          "mood": "neutral",
+          "text": "..."
+        },
+        {
+          "who": "bram",
+          "mood": "neutral",
+          "text": "I've counted heads twice. Everybody in the valley is under this glass."
+        },
+        {
+          "who": "marrow",
+          "mood": "sad",
+          "text": "And the pair of them are standing right here. Where I can see them."
+        },
+        {
+          "who": "bram",
+          "mood": "exhausted",
+          "text": "We've been telling you that nine times a day since we got here."
+        },
+        {
+          "who": "marrow",
+          "mood": "sad",
+          "text": "Aye. You have. I was wrong about the both of you. I was wrong."
+        }
+      ]
+    },
+    {
+      "id": "night_three",
+      "act": 2,
+      "now": true,
+      "title": "At the glass",
+      "who": "bink",
+      "stat": "story_end:night_three",
+      "target": 1,
+      "lines": [
+        {
+          "who": "bink",
+          "mood": "worried",
+          "text": "It's looking at me again. It's right there. {name}, it's right there."
+        }
+      ]
+    },
+    {
+      "id": "night_voice",
+      "act": 2,
+      "now": true,
+      "title": "A voice through the glass",
+      "who": "voice",
+      "stat": "story_end:night_over",
+      "target": 1,
+      "lines": [
+        {
+          "who": "voice",
+          "mood": "neutral",
+          "text": "Keep it wound."
+        },
+        {
+          "who": "voice",
+          "mood": "neutral",
+          "text": "Keep it secret."
+        }
+      ]
+    },
+    {
+      "id": "dawn",
+      "act": 2,
+      "now": true,
+      "title": "After the Long Night",
+      "who": "marrow",
+      "tp": 4,
+      "stat": "story_end:dawn_after",
+      "target": 1,
+      "lines": [
+        {
+          "who": "marrow",
+          "mood": "sad",
+          "text": "That was her. I'd know it in my sleep. That was Ottilie."
+        },
+        {
+          "who": "bell",
+          "mood": "sad",
+          "text": "She sounded so calm."
+        },
+        {
+          "who": "hesk",
+          "mood": "serious",
+          "text": "..."
+        },
+        {
+          "who": "wren",
+          "mood": "worried",
+          "text": "{name}. What is she doing out there? What does she want kept secret?"
+        }
+      ],
+      "replies": [
+        {
+          "flag": "tp4_promise",
+          "tone": "honest",
+          "text": "I don't know yet. I'll find out, and I'll tell you all of it.",
+          "answer": [
+            {
+              "who": "wren",
+              "mood": "tender",
+              "text": "All of it. I'm writing that down, you know. With the date."
+            },
+            {
+              "who": "hesk",
+              "mood": "neutral",
+              "text": "That's a large promise, {lad}. I wouldn't make it lightly."
+            }
+          ]
+        },
+        {
+          "flag": "tp4_dontknow",
+          "tone": "guarded",
+          "text": "I don't know.",
+          "answer": [
+            {
+              "who": "marrow",
+              "mood": "neutral",
+              "text": "No. Neither do I. That's the first honest thing anyone has said all night."
+            }
+          ]
+        },
+        {
+          "flag": "tp4_wind",
+          "tone": "firm",
+          "add": {
+            "overwind": 1
+          },
+          "text": "You heard the wind in a cracked pane. Go home, all of you. I'll see to it.",
+          "answer": [
+            {
+              "who": "marrow",
+              "mood": "annoyed",
+              "text": "I know wind, and I know her."
+            },
+            {
+              "who": "bink",
+              "mood": "sad",
+              "text": "It wasn't wind. Why did you say it was wind?"
+            }
+          ]
+        }
+      ],
+      "after": [
+        {
+          "who": "hesk",
+          "mood": "warm",
+          "text": "It was a long night. You did well by them. Get some sleep, {lad}."
+        }
+      ]
     }
   ],
   "bink_hints": {
@@ -2302,18 +2506,26 @@
       "mood": "worried",
       "title": "A fragment",
       "body": "Don't trust the one with the key"
+    },
+    "torn_dark": {
+      "mood": "worried",
+      "title": "Torn in the dark",
+      "body": "I gave it one order, and it has kept that order better than I have ever kept anything.\n\nIt will keep it after I am"
     }
   },
   "later_end": {
-    "id": "0.1.2.03",
-    "talk": "lamps_lit",
+    "id": "0.1.2.04",
+    "talk": "dawn",
+    "at": "now",
     "when": [
-      "lesson:ruler_after"
+      "lesson:dawn",
+      "read:torn_dark>=1"
     ],
-    "title": "To be continued",
+    "title": "The end of Act II",
+    "mood": "neutral",
     "text": [
-      "Every lamp in Hollowmere is lit.",
-      "The story continues in the next update.",
+      "The Long Night is over, and everyone in the valley saw the morning.",
+      "Act III continues the story in a later update.",
       "Until then, the orchard is yours. Keep it growing."
     ],
     "button": "Keep playing"
@@ -2325,7 +2537,8 @@
       "story_end:page_bells": "bells",
       "story_end:page_swallows": "swallows",
       "story_end:page_aldous_say": "aldous_say",
-      "story_end:fragment": "fragment"
+      "story_end:fragment": "fragment",
+      "story_end:torn_dark": "torn_dark"
     },
     "recap_more": [
       {
@@ -2391,6 +2604,34 @@
       {
         "when": "lesson:ruler_after",
         "text": "Wren had you lay a brass ruler across three torn pages. Every tear is a hand's width, the same each time. She says it was one long, hard edge. I said a beak."
+      },
+      {
+        "when": "lesson:night_one",
+        "text": "One winter dusk the whole valley went gray at once, all the way to the horizon. Marrow brought everyone up the hill and into the glasshouse with their lamps."
+      },
+      {
+        "when": "lesson:night_two",
+        "text": "In the night we heard a page being torn, close by, outside. Everyone in the valley was under the glass when it happened, the twins too. Marrow told them he had been wrong."
+      },
+      {
+        "when": "lesson:night_voice",
+        "text": "The tall shape came to the glass and bent down to look at me. You wound, and the frost went back. Then a woman's voice said, \"Keep it wound. Keep it secret.\" Marrow says it was Ottilie."
+      },
+      {
+        "when": "answer:tp4_promise",
+        "text": "Wren asked what Ottilie wants kept secret. You promised to find out and to tell them all of it. Wren wrote it down, with the date."
+      },
+      {
+        "when": "answer:tp4_dontknow",
+        "text": "Wren asked what Ottilie wants kept secret. You said you did not know. Marrow called it the first honest thing anyone had said all night."
+      },
+      {
+        "when": "answer:tp4_wind",
+        "text": "Wren asked what Ottilie wants kept secret. You told them it was only the wind in a cracked pane. It was not wind."
+      },
+      {
+        "when": "page:torn_dark",
+        "text": "The page that was torn in the night was lying on the path at dawn. Ottilie gave something one order, and it has kept that order ever since."
       }
     ],
     "hints_more": {
@@ -2429,6 +2670,15 @@
           "hint": "Measure the tears with Wren's brass ruler.",
           "where": "at the Archive",
           "after": "lesson:key"
+        },
+        {
+          "ref": "lesson:night_two:0",
+          "hint": "Listen for the sound outside the glass during the Long Night."
+        },
+        {
+          "ref": "page:torn_dark:1",
+          "hint": "Look on the path at dawn, after the Long Night.",
+          "after": "lesson:night_two"
         }
       ],
       "summers": [
@@ -2460,6 +2710,11 @@
           "hint": "Ask the ferryman about his lantern.",
           "where": "at the landing",
           "after": "lesson:river_ice"
+        },
+        {
+          "ref": "lesson:dawn:0",
+          "hint": "Hear what Marrow says at dawn, after the Long Night.",
+          "after": "lesson:night_voice"
         }
       ],
       "walker": [
@@ -2468,6 +2723,10 @@
           "hint": "Measure the tears with Wren's brass ruler.",
           "where": "at the Archive",
           "after": "lesson:key"
+        },
+        {
+          "ref": "lesson:night_three:0",
+          "hint": "See what comes to the glass in the Long Night."
         }
       ],
       "lamp": [
@@ -2630,6 +2889,25 @@
             "where": "at the landing"
           }
         ]
+      },
+      {
+        "id": "order",
+        "ask": "What was the one order Ottilie gave, and what is keeping it?",
+        "hints": [
+          {
+            "ref": "lesson:night_voice:0",
+            "hint": "Keep the tree wound through the last of the Long Night."
+          },
+          {
+            "ref": "lesson:night_voice:1",
+            "hint": "Keep the tree wound through the last of the Long Night."
+          },
+          {
+            "ref": "page:torn_dark:0",
+            "hint": "Look on the path at dawn, after the Long Night.",
+            "after": "lesson:night_voice"
+          }
+        ]
       }
     ],
     "_note": "Story Progression. 'moments' are the story's own beats (StoryBook.tick): each is kept in sim.s.story.ends under its mark once its 'when' holds and its hour ('at': dusk, dawn or now) has come, and told once as sim.event('story_end', {id}). '0.1.2.01' is how that update ended (thunder, the handcart on the path) and stays the twins' cue; Game Pacing owns its 'when'. 'storms': while the story waits on Storm-charged harvests a storm is owed every 'gap' seasons (balance_act2.json skies.owed reads story_storm_owed).",
@@ -2778,6 +3056,28 @@
           "wren:pages>=3"
         ],
         "at": "now"
+      },
+      {
+        "id": "0.1.2.03",
+        "when": [
+          "lesson:ruler_after"
+        ]
+      },
+      {
+        "id": "dawn_after",
+        "when": [
+          "lesson:night_voice"
+        ],
+        "at": "now",
+        "sky": "fog",
+        "sky_len": 0.5
+      },
+      {
+        "id": "torn_dark",
+        "when": [
+          "lesson:dawn"
+        ],
+        "at": "now"
       }
     ],
     "storms": {
@@ -2795,7 +3095,24 @@
         "mark": "ruler_done"
       }
     ],
-    "places": {}
+    "places": {},
+    "setpieces": {
+      "_note": "Story Progression: what the story keeps as a set piece moves on (the lead's frame, sim.setpiece). 'wave:<id>' as a wave begins, 'wave_end:<id>' as it ends, 'end' when the whole set piece is over. Each is kept once in sim.s.story.ends and told as the event story_end, so a talk can come due on the stat story_end:<mark>.",
+      "long_night": {
+        "wave:one": "night_one",
+        "wave:two": "night_two",
+        "wave_end:two": "twins_cleared",
+        "wave:three": "night_three",
+        "end": "night_over"
+      }
+    },
+    "roots": {
+      "_note": "Story Progression: Roots that grow when a mark of the story is kept. Scene 2.10: Marrow clears the twins in wave two. Game Pacing may change the numbers.",
+      "twins_cleared": {
+        "bell": 2,
+        "bram": 2
+      }
+    }
   },
   "stall": {
     "_note": "Player Progression: every word of the twins' stall on the Hillside page (scripts/tinkers_panel.gd). The wares' own names and texts are in balance_act2.json 'stall'.",
@@ -2845,7 +3162,8 @@
     "bell": "Bell",
     "bram": "Bram",
     "hesk": "Hesk",
-    "wren": "Wren"
+    "wren": "Wren",
+    "voice": "Ottilie's voice"
   },
   "twins": {
     "_note": "Story Progression: words the twins' staging needs (3D Animations' TwinsStage). The crate's stencil.",
@@ -3018,7 +3336,37 @@
       "talk": "lamps_lit"
     },
     {
-      "title": "The end of this update's story",
+      "title": "The Long Night begins",
+      "mark": "night_one",
+      "talk": "night_one"
+    },
+    {
+      "title": "Wave two: a page is torn, and the twins are cleared",
+      "mark": "night_two",
+      "talk": "night_two"
+    },
+    {
+      "title": "Wave three: the shape at the glass",
+      "mark": "night_three",
+      "talk": "night_three"
+    },
+    {
+      "title": "The voice through the glass",
+      "mark": "night_over",
+      "talk": "night_voice"
+    },
+    {
+      "title": "Turning Point 4: dawn",
+      "mark": "dawn_after",
+      "talk": "dawn"
+    },
+    {
+      "title": "\"Torn in the dark\"",
+      "mark": "torn_dark",
+      "page": "torn_dark"
+    },
+    {
+      "title": "The end of Act II",
       "end": true
     }
   ],
