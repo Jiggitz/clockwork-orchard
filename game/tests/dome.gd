@@ -33,6 +33,31 @@ func _river(open: float, home: bool, trader: bool, arch: bool, thaw: float) -> v
 	world.set_thaw(thaw, true)
 
 
+## The Long Night: how gray (0 to 1), frost on the glass, the crowd (seconds since they set out,
+## below zero for nobody, 999 for everyone in), guttering lamps, and mist.
+func _night(still: float, frost: float, clock: float, gutter: float, mist: float) -> void:
+	var n: LongNight = world.long_night
+	if main.get("long_night_view"):
+		main.long_night_view.hold = true
+	n.still = still
+	n.frost = frost
+	n.gutter = gutter
+	n.crowd = 1 if clock >= 0.0 else 0
+	n.settle()
+	n._clock = clock
+	world.mist = mist
+	world.photo_from = Vector3.ZERO
+	world.thaw_hold = true
+	world.set_thaw(92.0, true)
+
+
+## A place on the hillside stair: `d` from the centre, `aside` off the stair, `up` above the ground.
+func _hill_at(d: float, aside: float, up: float) -> Vector3:
+	var door := Vector3(cos(LongNight.DOOR_A), 0.0, sin(LongNight.DOOR_A))
+	var p := door * d + Vector3(-door.z, 0.0, door.x) * aside
+	return Vector3(p.x, world.height(p.x, p.z) + up, p.z)
+
+
 ## A picture from inside the Archive's reading room.
 func _room(from: Vector3, at: Vector3, scrap: bool, pages: int, ruler: float) -> void:
 	var r: Riverside = world.riverside
@@ -457,6 +482,45 @@ func _ready() -> void:
 			_season("summer"); _dusk(0.0); _river(1.0, true, false, false, 92.0); _photo(Vector3(-40.0, 2.0, 100.0), 30.0, -0.6, 0.4),
 		"river-hill": func() -> void:
 			_season("summer"); _dusk(0.0); _river(1.0, true, false, false, 92.0); _photo(Vector3(-20.0, 4.0, 40.0), 70.0, -2.6, 0.3),
+		# The Long Night (0.1.2.04).
+		"night-before": func() -> void:
+			_season("winter"); _dusk(0.85); _night(0.0, 0.0, -1.0, 0.0, 0.0); _photo(Vector3(0.0, 6.0, 0.0), 80.0, -2.4, 0.32),
+		"night-gray": func() -> void:
+			_season("winter"); _dusk(0.85); _night(1.0, 0.3, -1.0, 0.0, 0.0); _photo(Vector3(0.0, 6.0, 0.0), 80.0, -2.4, 0.32),
+		"night-climb": func() -> void:
+			_season("winter"); _dusk(0.9); _night(1.0, 0.2, 11.0, 0.0, 0.0); world.photo = true; world.photo_target = Vector3(cos(LongNight.DOOR_A), 0.0, sin(LongNight.DOOR_A)) * 24.0 + Vector3(0, -2.0, 0); world.photo_from = Vector3(cos(LongNight.DOOR_A + 0.5), 0.0, sin(LongNight.DOOR_A + 0.5)) * 36.0 + Vector3(0, 0.5, 0),
+		"night-climb-close": func() -> void:
+			_season("winter"); _dusk(0.9); _night(1.0, 0.2, 12.0, 0.0, 0.0); world.photo = true; world.photo_target = _hill_at(23.0, 0.0, 1.0); world.photo_from = _hill_at(28.5, 2.2, 2.0),
+		"night-in": func() -> void:
+			_season("winter"); _dusk(0.9); _night(1.0, 0.3, 999.0, 0.0, 0.0),
+		"night-crowd": func() -> void:
+			_season("winter"); _dusk(0.9); _night(1.0, 0.3, 999.0, 0.0, 0.0); world.photo = true; world.photo_target = Vector3(-11.0, 1.2, 8.0); world.photo_from = Vector3(-2.0, 2.4, 1.5),
+		"night-faces": func() -> void:
+			_season("winter"); _dusk(0.9); _night(1.0, 0.3, 999.0, 0.0, 0.0); world.photo = true; world.photo_target = world.long_night.person_at(7) + Vector3(0, 0.9, 0); world.photo_from = world.long_night.person_at(7) * 0.78 + Vector3(0, 1.4, 0),
+		"night-bench": func() -> void:
+			_season("winter"); _dusk(0.9); _night(1.0, 0.3, 999.0, 0.0, 0.0); world.photo = true; world.photo_target = Vector3(-10.0, 1.2, -7.0); world.photo_from = Vector3(-1.0, 2.6, 0.5),
+		"night-clock": func() -> void:
+			_season("winter"); _dusk(0.9); _night(1.0, 0.3, 999.0, 0.0, 0.0); world.photo = true; world.photo_target = Vector3(6.0, 1.2, -11.0); world.photo_from = Vector3(-1.0, 2.6, 2.0),
+		"night-south": func() -> void:
+			_season("winter"); _dusk(0.9); _night(1.0, 0.3, 999.0, 0.0, 0.0); world.photo = true; world.photo_target = Vector3(3.0, 1.2, 13.0); world.photo_from = Vector3(-1.0, 2.6, -2.0),
+		"night-door": func() -> void:
+			_season("winter"); _dusk(0.9); _night(1.0, 0.3, 999.0, 0.0, 0.0); world.photo = true; world.photo_target = Vector3(13.0, 1.2, -5.0); world.photo_from = Vector3(-2.0, 2.6, 1.0),
+		"night-enter": func() -> void:
+			_season("winter"); _dusk(0.9); _night(1.0, 0.3, 24.0, 0.0, 0.0); world.photo = true; world.photo_target = Vector3(11.0, 1.2, -3.0); world.photo_from = Vector3(-2.0, 3.0, 3.0),
+		"night-gutter": func() -> void:
+			_season("winter"); _dusk(0.95); _night(1.0, 0.55, 999.0, 1.0, 0.0); world.photo = true; world.photo_target = Vector3(11.0, 1.2, 8.0); world.photo_from = Vector3(2.0, 2.4, 1.5),
+		"night-frost": func() -> void:
+			_season("winter"); _dusk(0.95); _night(1.0, 1.0, 999.0, 0.0, 0.0); world.photo = true; world.photo_target = Vector3(-4.0, 5.0, 12.0); world.photo_from = Vector3(2.0, 2.2, -9.0),
+		"night-frost-half": func() -> void:
+			_season("winter"); _dusk(0.95); _night(1.0, 0.5, 999.0, 0.0, 0.0); world.photo = true; world.photo_target = Vector3(-4.0, 5.0, 12.0); world.photo_from = Vector3(2.0, 2.2, -9.0),
+		"night-frost-out": func() -> void:
+			_season("winter"); _dusk(0.95); _night(1.0, 1.0, 999.0, 0.0, 0.0); _photo(Vector3(0.0, 7.0, 0.0), 40.0, -0.5, 0.2),
+		"dawn-fog": func() -> void:
+			_season("winter"); _dusk(0.0); _night(0.0, 0.0, -1.0, 0.0, 1.0); _photo(Vector3(0.0, 6.0, 0.0), 80.0, -2.4, 0.32),
+		"dawn-fog-in": func() -> void:
+			_season("winter"); _dusk(0.0); _night(0.0, 0.0, -1.0, 0.0, 1.0); world.photo = true; world.photo_target = Vector3(-4.0, 5.0, 12.0); world.photo_from = Vector3(2.0, 2.2, -9.0),
+		"fog-summer": func() -> void:
+			_season("summer"); _dusk(0.0); _night(0.0, 0.0, -1.0, 0.0, 1.0); _photo(Vector3(-13.0, 3.0, -42.0), 38.0, 0.6, 0.3),
 		"cart": func() -> void:
 			_season("autumn"); _dusk(0.55); world.set_thaw(420.0, true); world.storm_cart.arrive(false); _photo(world.storm_cart.cart_at(), 3.6, atan2(world.storm_cart.cart_at().x, world.storm_cart.cart_at().z) + 0.7, 0.22),
 		"cart-2": func() -> void:

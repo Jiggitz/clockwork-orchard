@@ -365,8 +365,18 @@ func glass(key: String, to: Variant) -> void:
 
 
 ## The light of the hour: `l` is the World's look, `sky_sun` where the painted sun stands.
+## The Long Night's frost, over and above the season's: 0 none, 1 the panes closed over.
+var night_frost := 0.0:
+	set(v):
+		if not is_equal_approx(v, night_frost):
+			night_frost = v
+			glass("frost", _season_frost + 2.3 * night_frost)
+var _season_frost := 0.0
+
+
 func set_look(l: Dictionary, sky_sun: Vector3) -> void:
-	glass("frost", l.frost)
+	_season_frost = float(l.frost)
+	glass("frost", _season_frost + 2.3 * night_frost)
 	glass("lamp", l.lamp)
 	glass("sky_top", l.top)
 	glass("sky_mid", l.mid)
