@@ -17,6 +17,8 @@ class_name SetPiece
 
 var sim: Sim
 var p: Dictionary = {}
+## Set while somebody is speaking: a wave's clock does not run under a talk (not saved).
+var waiting := false
 
 
 func _init(owner: Sim) -> void:
@@ -131,7 +133,7 @@ func progress() -> float:
 
 
 func tick(dt: float) -> void:
-	if not running() or not bool(p.going):
+	if not running() or not bool(p.going) or waiting:
 		return
 	p.t = float(p.t) + dt
 	if float(p.t) >= float(wave().get("seconds", 60.0)):
