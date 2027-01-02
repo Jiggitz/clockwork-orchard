@@ -279,6 +279,12 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"fork2":
 			# The second fork at Ring 50 and its Lesson (run with --from_act2 --planted).
 			await load("res://tests/forks2_page.gd").new().run(self, sim, hud)
+		"tuning":
+			# Escapement tuning at the Workbench and its Lesson (run with --from_act2 --planted).
+			await load("res://tests/tuning_page.gd").new().run(self, sim, hud)
+		"pollen":
+			# The bees' round on the Hillside page and its Lesson (run with --from_act2 --planted).
+			await load("res://tests/pollen_page.gd").new().run(self, sim, hud)
 		"willowlessons":
 			# Bink's Lessons for the Willow as they come by themselves (run with --from_act2).
 			await load("res://tests/willow_page.gd").new().run_queue(self, sim, hud)

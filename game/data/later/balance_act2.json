@@ -108,6 +108,24 @@
         "after": [
           "river"
         ]
+      },
+      {
+        "id": "tuning",
+        "lessons": [
+          "tuning"
+        ],
+        "after": [
+          "coil"
+        ]
+      },
+      {
+        "id": "pollen",
+        "lessons": [
+          "pollen"
+        ],
+        "after": [
+          "saplines"
+        ]
       }
     ],
     "points": [
@@ -318,6 +336,13 @@
         "text": "Lightning finds the copper rod. Click a strike for 2× Gears.",
         "need": "story_end:0.1.2.01",
         "_note": "Restated whole (an item with the same id replaces the first). Story Progression: no storm comes before the one the twins arrive in. That first storm is started by the story's moment '0.1.2.01' (text_act2.json story.moments, 'sky'); from then on storms come like any sky."
+      }
+    ],
+    "marks": [
+      {
+        "id": "hybrid",
+        "name": "Cross-pollinated",
+        "mul": 6
       }
     ]
   },
@@ -781,11 +806,11 @@
       "refinery": {
         "a": {
           "a": {
-            "name": "Double Still",
+            "name": "Column Still",
             "fx": {
               "oil": 1.25
             },
-            "text": "The Double Still makes 1.25× as much Oil."
+            "text": "The Column Still makes 1.25× as much Oil."
           },
           "b": {
             "name": "Perfumer's Still",
@@ -835,11 +860,11 @@
         },
         "b": {
           "a": {
-            "name": "Heavy Bough",
+            "name": "Laden Bough",
             "fx": {
               "fruit": 1.2
             },
-            "text": "The Heavy Bough ripens 1.2× as much Fruit in autumn."
+            "text": "The Laden Bough ripens 1.2× as much Fruit in autumn."
           },
           "b": {
             "name": "Early Bough",
@@ -914,5 +939,32 @@
         "unlock": "errand2"
       }
     ]
+  },
+  "tuning": {
+    "_note": "Player Progression: escapement tuning (scripts/tuning.gd), once per Prune at the Workbench. The pendulum's weight sits at 0 (high, a beat of 'period_quick' seconds) to 1 (low, 'period_slow'); the beat wanted is drawn between 'target_from' and 'target_to', and the weight starts 'start_gap' off it. Each press slides it 'step'. Within 'perfect' of the beat is a true tuning; 'tolerance' off or more is the roughest. It gives 'least' to 'most' Torque on every branch until the next Prune, and sets itself after 'seconds'. First guesses for Game Pacing.",
+    "need_prunes": 1,
+    "period_quick": 0.7,
+    "period_slow": 1.7,
+    "target_from": 0.15,
+    "target_to": 0.85,
+    "start_gap": 0.3,
+    "step": 0.03,
+    "perfect": 0.02,
+    "tolerance": 0.3,
+    "seconds": 40,
+    "least": 1.05,
+    "most": 1.15
+  },
+  "pollen": {
+    "_note": "Player Progression: cross-pollination (scripts/pollen.gd). It opens once the Favor 'after_favor' is done (if the game has no Favor of that id it does not wait for one), the Willow stands and its turn ('pollen' in pace.unlocks) has come. The bees are sent once a Year, in one of 'seasons'. For the rest of that Year a caught Fruit comes Cross-pollinated (the Mark 'hybrid' in skies.marks) with 'chance', plus 'per_tree' for each tree past two on the hill, 'chance_most' at most. Every 'cutting_every' such Fruit brings a Graft Cutting. First guesses for Game Pacing.",
+    "after_favor": "marrow_queen",
+    "seasons": [
+      "spring",
+      "summer"
+    ],
+    "chance": 0.2,
+    "per_tree": 0.05,
+    "chance_most": 0.4,
+    "cutting_every": 3
   }
 }

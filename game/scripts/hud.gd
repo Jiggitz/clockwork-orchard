@@ -817,6 +817,8 @@ func _panel_workbench() -> void:
 	panel_body.add_child(para("Schematics for contraptions and comforts, paid for with what the tree makes. Bink builds one at a time on the Workbench. They stay when you Prune.", 420))
 	# Bell's Spark Coil is built and worked here once its blueprint is owned (Act II).
 	TinkersPanel.coil(self)
+	# Escapement tuning, once per Prune (Act II).
+	TuningPanel.section(self)
 	# What stands on the bench now, and the small job that waits on it.
 	if sim.bench_busy():
 		var on: Dictionary = sim.schematic_by(sim.s.bench.id)
@@ -2735,6 +2737,16 @@ func _on_event(kind: String, d: Dictionary) -> void:
 				toast("The Chime Fig has rung in the evening of all four seasons. A Copper Music Box drops out of its leaves.", STRAY)
 			elif int(d.note) > 0:
 				toast("The Chime Fig rings. %d of 4 seasons have heard it this Year." % int(d.note), STRAY)
+		"pollen_sent", "pollen_cutting":
+			if txt.has("pollen"):
+				toast(txt.pollen.note_sent if kind == "pollen_sent" else txt.pollen.note_cutting, TEAL)
+			if panel_open == "hillside":
+				_fill_panel.call_deferred()
+		"tuned":
+			if txt.has("tuning"):
+				toast(txt.tuning.note % roundi((float(d.bonus) - 1.0) * 100.0), TEAL)
+			if panel_open == "workbench":
+				_fill_panel.call_deferred()
 		"forked2":
 			if txt.has("fork2"):
 				toast(txt.fork2.note % [sim.bal.branches[d.branch].name, d.name], TEAL)
@@ -3073,7 +3085,7 @@ const MEDAL_LESSON := {"almanac": "almanac", "board": "board", "movement": "jewe
 
 ## The Lesson that introduces a thing on the screen that is not a menu. It stays out of sight
 ## until Bink has told of it, like the menus above (Rob, 0.0.1.17: still not quite in step).
-const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach", "pond": "pond", "saplines": "saplines", "koi": "koi", "stall": "stall", "coil": "coil", "coilcard": "coil_throw", "river": "river", "ferry": "ferry", "fork2": "fork2", "rain_bell": "rain_bell", "errand2": "errand2"}
+const THING_LESSON := {"tools": "tools", "harvest": "windfall", "boxes": "box", "seedworks": "seedworks", "attach": "attach", "pond": "pond", "saplines": "saplines", "koi": "koi", "stall": "stall", "coil": "coil", "coilcard": "coil_throw", "river": "river", "ferry": "ferry", "fork2": "fork2", "rain_bell": "rain_bell", "errand2": "errand2", "tuning": "tuning", "pollen": "pollen"}
 
 
 ## Has Bink told of this thing yet (or is she telling of it now)? Always yes with Lessons skipped.

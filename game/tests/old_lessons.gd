@@ -23,6 +23,8 @@ const WAITS := {
 	"fork2": "a forked branch grown to Ring 50",
 	"rain_bell": "the Rain Bell bought at the Tinker Stall",
 	"errand2": "the river open to the bend",
+	"tuning": "a Prune in Act II",
+	"pollen": "the Copper Willow planted and Marrow's bees come",
 	"short_winter3": "a third Thaw Ring, which Act II brings",
 	"short_winter4": "a fourth Thaw Ring, which Act III brings",
 	"earned": "a Schematic that is earned by hand",
