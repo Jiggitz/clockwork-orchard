@@ -400,7 +400,9 @@ func _initialize() -> void:
 			walked.append(bt.talk)
 		if bt.has("mark"):
 			marks.append(bt.mark)
-	var story_talks: Array = ["heartseed_ripe", "page_luck", "cart_on_path", "twins", "crate", "page_governor", "page_swallows", "river_ice", "hesk", "hesk_lamp", "hesk_collar", "wren", "key", "ruler", "ruler_after", "lamps_lit"]
+	var story_talks: Array = ["heartseed_ripe", "page_luck", "cart_on_path", "twins", "crate", "page_governor", "page_swallows", "river_ice", "hesk", "hesk_lamp", "hesk_collar", "wren", "key", "ruler", "ruler_after"]
+	# (Before the ending: the Favors of Act II and the third Bell Meeting, Game Density.)
+	story_talks.append_array(["bell_jar_ask", "bell_jar", "bell_sign_ask", "bell_sign", "bram_sturdy_ask", "bram_sturdy", "bram_chairs_ask", "bram_chairs", "hesk_oarlocks_ask", "hesk_oarlocks", "hesk_light_ask", "hesk_light", "marrow_queen_ask", "marrow_queen", "meeting3", "wren_shelf_ask", "wren_shelf", "lamps_lit"])
 	check("the story check plays every talk and page of Act II so far, in order, and ends on the closing message", walked == story_talks and beats.filter(func(x: Dictionary) -> bool: return x.has("page")).map(func(x: Dictionary) -> String: return x.page) == ["luck", "governor", "bells", "swallows", "aldous_say", "fragment"] and beats.any(func(x: Dictionary) -> bool: return x.get("hands_on", "") == "ruler") and beats[-1].get("end", false) and beats.all(func(x: Dictionary) -> bool: return String(x.get("title", "")) != ""))
 	check("and every moment it brings is one the story knows", marks.all(func(m: String) -> bool: return text.story.moments.any(func(x: Dictionary) -> bool: return String(x.get("mark", x.id)) == m) or m == e.id or text.story.hands_on.any(func(x: Dictionary) -> bool: return x.mark == m)))
 	check("the demo's story check has none of it", not demo.has("story_check") and not demo.story.has("moments"))

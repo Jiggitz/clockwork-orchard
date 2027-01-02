@@ -2857,11 +2857,6 @@
       "talk": "ruler_after"
     },
     {
-      "title": "Every lamp in Hollowmere",
-      "mark": "0.1.2.03",
-      "talk": "lamps_lit"
-    },
-    {
       "title": "Bell asks a Favor: \"Lightning in a jar\"",
       "talk": "bell_jar_ask"
     },
@@ -2928,6 +2923,11 @@
     {
       "title": "Wren's thanks",
       "talk": "wren_shelf"
+    },
+    {
+      "title": "Every lamp in Hollowmere",
+      "mark": "0.1.2.03",
+      "talk": "lamps_lit"
     },
     {
       "title": "The end of this update's story",
