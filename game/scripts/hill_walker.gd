@@ -119,6 +119,10 @@ func start() -> void:
 func line(key: String) -> String:
 	var lines: Dictionary = Game.text.get("hill_walk", {}).get(who, {})
 	var pool: Array = lines.get(key, [])
+	# A later act may change what is said in place of a pool ("hill_walk_after").
+	var after: Dictionary = Game.text.get("hill_walk_after", {}).get(who, {}).get(key, {})
+	if not after.is_empty() and sim != null and sim.tale.holds(String(after.get("when", ""))):
+		pool = after.get("lines", pool)
 	return "" if pool.is_empty() else str(pool[_rng.randi() % pool.size()])
 
 

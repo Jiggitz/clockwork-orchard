@@ -1600,6 +1600,8 @@ func _check_lessons() -> void:
 					start_talk(_queue.pop_at(cand))
 	elif not Game.full() and story_done() and not sim.s.demo_end and not lesson.visible and not veil.visible and _pages_waiting == 0:
 		show_demo_end()
+	elif sim.story.hands_on() != "" and not lesson.visible and not veil.visible and _pages_waiting == 0:
+		RulerMoment.open(self, sim.story.hands_on())
 	elif sim.story.end_told() and has_method("show_later_end") and not lesson.visible and not veil.visible and _pages_waiting == 0:
 		# The update's closing message (the groundwork shows it once per update number).
 		call("show_later_end")

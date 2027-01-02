@@ -196,7 +196,7 @@ BINK: Ninety-three. Somebody was in here. The marks are fresh, and there's river
 
 WREN (amazed): It's all still here. Every shelf. I thought the frost would have had the lot.
 WREN (laughing): Sorry! Wren. I keep the archive. I kept it, and then I kept the idea of it all through the gray, which is harder.
-WREN (teasing): You're {name}. I know because you've been sending me pages by cat for a month and never once signed a covering note.
+WREN (teasing): You're {name}. I know because that cat of yours has been pushing pages under my door all morning, and not one of them came with a covering note.
 BINK (happy): I signed them. Paw print, bottom left.
 
 > A. "I should have written. I didn't know anyone was reading."
@@ -283,7 +283,7 @@ MARROW (annoyed): Put the lamps in the middle and the children by the Trunk. Kee
 *Everyone shelters in the glasshouse. Three waves. In each, the player chooses one tree and one villager's home to guard with Pocket Tools and Frost Wards.*
 
 **Wave one.**
-BELL (eager): The willow's going! No, the stall! Choose, choose!
+BELL (eager): The Willow's going! No, the stall! Choose, choose!
 HESK (serious): Mind the landing, if you can spare it. If you can't, you can't.
 
 **Wave two.**

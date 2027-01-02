@@ -1,5 +1,5 @@
 extends SceneTree
-## Act II's story as far as 0.1.2.02 tells it (Story Progression): scenes 2.1 to 2.5 word for
+## Act II's story as far as 0.1.2.03 tells it (Story Progression): scenes 2.1 to 2.9 word for
 ## word from docs/script/act-2.md, their pages, Turning Point 2, the Story tab's new entries,
 ## the story check's beats, and the update's last beat (the ice on the river).
 ## Run: godot --headless --path game -s tests/act2_story.gd
@@ -60,7 +60,7 @@ func _initialize() -> void:
 	load("res://scripts/storybook.gd")._words = {}
 
 	# --- The scene, in order. The stats other threads own are stood in for here. ---
-	var mine: Dictionary = JSON.parse_string(JSON.stringify(text).replace("storm:charged", "tree:willow:t_storms").replace("coil:built", "tree:willow:t_built").replace("coil:throws", "tree:willow:t_throws"))
+	var mine: Dictionary = JSON.parse_string(JSON.stringify(text).replace("storm:charged", "tree:willow:t_storms").replace("coil:built", "tree:willow:t_built").replace("coil:throws", "tree:willow:t_throws").replace("river:bend", "tree:willow:t_bend").replace("wren:pages", "tree:willow:t_wren"))
 	load("res://scripts/storybook.gd")._words = mine
 	var sim = load("res://scripts/sim.gd").new(D.balance(), {})
 	# The prepared orchard has heard every Lesson of the text it is given: Act I's alone.
@@ -97,7 +97,7 @@ func _initialize() -> void:
 	# --- Thunder: how 0.1.2.01 ended is now the twins' cue, and brings the first storm ---
 	var cart: Dictionary = text.story.moments.filter(func(m: Dictionary) -> bool: return m.id == "0.1.2.01")[0]
 	var e: Dictionary = text.later_end
-	check("the closing message has its words", e.id == "0.1.2.02" and e.title != "" and e.text.size() == 3 and e.button != "" and not _talk(text, String(e.talk)).is_empty())
+	check("the closing message has its words", e.id == "0.1.2.03" and e.title != "" and e.text.size() == 3 and e.button != "" and not _talk(text, String(e.talk)).is_empty())
 	sim.s.season_t = sim.dusk_at() + 1.0
 	sim.tick(0.1)
 	check("the thunder waits for the Willow's pond Lesson", sim.s.story.ends.is_empty() and "lesson:pond" in cart.when)
@@ -161,7 +161,8 @@ func _initialize() -> void:
 	check("the swallows' talk counts a warm answer", swal.get("warm_ask", false) and swal.replies[0].get("warm", false) and swal.replies.filter(func(r: Dictionary) -> bool: return r.get("warm", false)).size() == 1)
 
 	# --- The scenes, in order ---
-	check("the ending waits for the Spark Coil to be built and thrown", "coil:built>=1" in e.when and "coil:throws>=1" in e.when and text.story.storms.stat == "storm:charged")
+	var ice: Dictionary = text.story.moments.filter(func(m: Dictionary) -> bool: return m.id == "0.1.2.02")[0]
+	check("the Tinkers' last beat waits for the Spark Coil to be built and thrown", "coil:built>=1" in ice.when and "coil:throws>=1" in ice.when and text.story.storms.stat == "storm:charged")
 	check("the twins come due on the handcart, after Bink has pointed it out", sim.stat_of(String(twins.stat)) >= float(twins.target) and twins.get("first", "") == "cart_on_path" and sim.pace.beat_of_talk("twins").get("id", "") == "twins")
 	sim.s.lessons.append("twins")
 	if not "marrow" in sim.s.lessons:
@@ -263,9 +264,132 @@ func _initialize() -> void:
 	sim.tick(0.1)
 	check("then the ice on the river: the beat comes once and Bink's talk is due", heard == ["0.1.2.02"] and sim.stat_of(String(_talk(text, "river_ice").stat)) == 1.0 and not sb.end_told())
 	sim.s.lessons.append("river_ice")
+	check("no closing message follows it any more: the story goes on to the river", not sb.end_told())
+
+	# --- Scenes 2.6 to 2.9: the words are the script's ---
+	var river := script.substr(script.find("## 2.6 "), script.find("## 2.10 ") - script.find("## 2.6 "))
+	var said3: Array = []
+	var names3 := ["hesk", "hesk_lamp", "hesk_collar", "wren", "key", "ruler", "ruler_after"]
+	for tid: String in names3:
+		var tk := _talk(text, tid)
+		for l: Dictionary in tk.get("lines", []) + tk.get("after", []):
+			said3.append(l)
+		for r: Dictionary in tk.get("replies", []):
+			said3.append({"text": "\"%s\"" % r.text, "who": "you"})
+			said3.append_array(r.answer)
+	var off3: Array = said3.filter(func(l: Dictionary) -> bool:
+		var who := String(l.get("who", "")).to_upper()
+		return not river.contains(String(l.text)) or (who != "YOU" and not river.contains("%s (%s): %s" % [who, l.mood, l.text])))
+	check("every line and reply of scenes 2.6 to 2.9 is the script's, word for word, by the same speaker in the same mood (%d lines) %s" % [said3.size(), off3.map(func(l: Dictionary) -> String: return String(l.text).left(30))], said3.size() == 58 and off3.is_empty())
+	var key := _talk(text, "key")
+	check("the fragment is the script's, and Marrow's talk is Turning Point 3", text.pages.fragment.title == "A fragment" and river.contains("> " + String(text.pages.fragment.body)) and int(key.get("tp", 0)) == 3 and key.replies.map(func(r: Dictionary) -> String: return r.flag) == ["tp3_stand", "tp3_ask", "tp3_collar"])
+	check("standing by Bink earns her trust, and asking for the collar winds the spring", int(key.replies[0].get("add", {}).get("bink_trust", 0)) == 2 and not key.replies[1].has("add") and int(key.replies[2].get("add", {}).get("overwind", 0)) == 1)
+	check("Hesk's answer to being asked again, Marrow's new greeting and the barrels' new line are the script's", river.contains("HESK (serious): " + String(text.hesk.again.text)) and text.hill_walk_after.marrow.bink.lines == ["...Cat."] and river.contains("...Cat.") and river.contains("BINK: " + String(text.curios.barrels[-1].text)))
+	check("the barrels keep every Act I line in its place", text.curios.barrels.slice(0, demo.curios.barrels.size()) == demo.curios.barrels and text.curios.barrels.size() == demo.curios.barrels.size() + 1)
+	var faces3 := true
+	for l: Dictionary in said3:
+		var who := String(l.get("who", "you"))
+		if who in ["hesk", "wren"]:
+			faces3 = faces3 and ResourceLoader.exists("res://art/later/portraits/%s/%s.png" % [who, l.mood]) and text.people.has(who)
+	check("Hesk and Wren have a name and a portrait for every mood they speak in", faces3)
+
+	# --- 2.6: the bell at the landing ---
+	heard.clear()
+	sim.tick(0.1)
+	check("Hesk does not call before the river has thawed to the bend", heard.is_empty())
+	check("and waits for the ice to have been heard", "lesson:river_ice" in text.story.moments.filter(func(m: Dictionary) -> bool: return m.id == "landing_bell")[0].when)
+	job.t_bend = 1
+	sim.tick(0.1)
+	var hesk := _talk(text, "hesk")
+	check("then a bell rings at the landing, and Hesk's talk is due", heard == ["landing_bell"] and sim.stat_of(String(hesk.stat)) >= 1.0)
+	var plain: String = JSON.stringify(sim.s)
+	sim.s.lessons.append("hesk")
+	sim.answer("hesk", hesk.replies[2], hesk)
+	sim.tick(0.1)
+	var collar := _talk(text, "hesk_collar")
+	check("with no lantern seen and no oil tied, Bink goes straight to what he asked about", "hesk_after" in sim.s.story.ends and not "hesk_lamp" in sim.s.story.ends and collar.lines.filter(sim.fits).size() == 1 and sim.stat_of(String(collar.stat)) >= 1.0)
+	for road: String in ["sightings", "threads"]:
+		var l2 = load("res://scripts/sim.gd").new(D.balance(), JSON.parse_string(plain))
+		l2.s.valley[road].append("ferry" if road == "sightings" else "oil")
+		l2.s.lessons.append("hesk")
+		l2.tick(0.1)
+		var lamp := _talk(text, "hesk_lamp")
+		check("with the %s, Bink asks him about the lamp first" % ("ferry's lantern marked" if road == "sightings" else "oil tied to the landing"), "hesk_lamp" in l2.s.story.ends and not "hesk_after" in l2.s.story.ends and l2.stat_of(String(lamp.stat)) >= 1.0)
+		l2.s.lessons.append("hesk_lamp")
+		l2.tick(0.1)
+		check("and then says both things", "hesk_after" in l2.s.story.ends and collar.lines.filter(l2.fits).size() == 2)
+	var bq: Dictionary = sb.questions().filter(func(x: Dictionary) -> bool: return x.id == "bend")[0]
+	check("the Story tab asks why the boat won't pass the bend, since that is what was asked", sb.asked(bq) and String(sb.read(bq.hints[0]).text).begins_with("I can take you as far as the bend"))
+	sim.s.lessons.append("hesk_collar")
+	check("that night the barrels have a fresh mark", sim.valley != null and text.curios.barrels[-1].get("if", "") == "hesk_collar")
+
+	# --- 2.7 and 2.8: the Archive, the fragment, Turning Point 3 ---
+	heard.clear()
+	sim.tick(0.1)
+	check("Wren waits for the third Thaw Ring", heard.is_empty())
+	sim.s.thaw = 3
+	sim.tick(0.1)
+	var wren := _talk(text, "wren")
+	check("the Archive opens and Wren's talk is due", heard == ["archive_open"] and sim.stat_of(String(wren.stat)) >= 1.0 and not "fragment" in sim.s.pages)
+	sim.s.lessons.append("wren")
+	sim.answer("wren", wren.replies[2], wren)
+	sim.tick(0.1)
+	check("she lays the scrap on the desk, and Marrow speaks straight after", "fragment" in sim.s.pages and sim.stat_of(String(key.stat)) >= 1.0)
+	var trust := int(sim.s.bink_trust)
+	var wound := int(sim.s.overwind)
+	var before3: String = JSON.stringify(sim.s)
+	sim.s.lessons.append("key")
+	sim.answer("key", key.replies[0], key)
+	check("nobody touches her key: Turning Point 3 is kept, with her trust", sim.tale.tp_done(3) and sim.tale.flag("tp3_stand") and int(sim.s.bink_trust) == mini(trust + 2, 5) and int(sim.s.overwind) == wound)
+	var c3 = load("res://scripts/sim.gd").new(D.balance(), JSON.parse_string(before3))
+	c3.s.lessons.append("key")
+	c3.answer("key", key.replies[2], key)
+	check("asking for the collar winds the spring one turn and earns no trust", c3.tale.flag("tp3_collar") and int(c3.s.overwind) == wound + 1 and int(c3.s.bink_trust) == trust)
+	check("after Turning Point 3 Marrow has one word for Bink, and not before", sim.tale.holds(String(text.hill_walk_after.marrow.bink.when)) and not load("res://scripts/sim.gd").new(D.balance(), JSON.parse_string(before3)).tale.holds(String(text.hill_walk_after.marrow.bink.when)))
+
+	# --- 2.9: the brass ruler ---
+	heard.clear()
+	sim.s.season_t = 5.0
+	sim.tick(0.1)
+	job.t_wren = 2
+	sim.tick(0.1)
+	check("Wren does not ask for the ruler until she has three torn pages", heard.is_empty() and sb.hands_on() == "")
+	job.t_wren = 3
+	sim.tick(0.1)
+	var ruler := _talk(text, "ruler")
+	check("then she does", heard == ["ruler_due"] and sim.stat_of(String(ruler.stat)) >= 1.0 and sb.hands_on() == "")
+	sim.s.lessons.append("ruler")
+	check("the ruler is in the Keeper's hands once she has asked", sb.hands_on() == "ruler" and text.ruler.pages == ["note", "governor", "fragment"] and text.ruler.pages.all(func(pid: String) -> bool: return pid in sim.s.pages))
+	var after := _talk(text, "ruler_after")
+	check("and she says nothing more until the three tears are measured", sim.stat_of(String(after.stat)) == 0.0)
+	sb.keep_hands_on("ruler")
+	sb.keep_hands_on("ruler")
+	check("measured: the moment is kept once, and she goes on", heard == ["ruler_due", "ruler_done"] and sb.hands_on() == "" and sim.stat_of(String(after.stat)) >= 1.0)
+	sim.s.lessons.append("ruler_after")
+	sim.answer("ruler_after", after.replies[1], after)
+	var unread3: Array = []
+	for qq: Dictionary in sb.questions():
+		for h: Dictionary in qq.hints:
+			if sb.found(h) and sb.read(h).is_empty():
+				unread3.append(h.ref)
+	var torn: Dictionary = sb.questions().filter(func(x: Dictionary) -> bool: return x.id == "torn")[0]
+	check("every hint of the river and the Archive can be read back %s, and the torn pages' question has the ruler's answer" % [unread3], unread3.is_empty() and torn.hints.any(func(h: Dictionary) -> bool: return sb.found(h) and String(sb.read(h).text).begins_with("They're the same, to the hair.")))
+	var binkq: Dictionary = sb.questions().filter(func(x: Dictionary) -> bool: return x.id == "bink")[0]
+	check("what was answered at Turning Point 3 is filed under what Bink has forgotten, in one place", sb.found(binkq.hints[-1]) and String(sb.read(binkq.hints[-1]).text).begins_with("...Thank you."))
+
+	# --- The update's last beat ---
+	heard.clear()
+	sim.s.season_t = 5.0
+	sim.tick(0.1)
+	check("the ending waits for dusk", heard.is_empty() and not sb.end_told())
+	sim.s.season_t = sim.dusk_at() + 1.0
+	sim.tick(0.1)
+	sim.tick(0.1)
+	check("then every lamp in Hollowmere: the beat comes once and Bink's talk is due", heard == ["0.1.2.03"] and sim.stat_of(String(_talk(text, "lamps_lit").stat)) == 1.0 and not sb.end_told())
+	sim.s.lessons.append("lamps_lit")
 	check("the closing message follows her talk", sb.end_told())
 	var again = load("res://scripts/sim.gd").new(D.balance(), JSON.parse_string(JSON.stringify(sim.s)))
-	check("and all of it is saved", again.story.end_told() and "luck" in again.s.pages and again.tale.flag("luck_ask") and again.tale.flag("crate_vouch") and again.tale.tp_done(2) and "crate_opened" in again.s.story.ends)
+	check("and all of it is saved", again.story.end_told() and again.tale.tp_done(3) and again.tale.flag("tp3_stand") and "ruler_done" in again.s.story.ends and "fragment" in again.s.pages and "luck" in again.s.pages and again.tale.flag("luck_ask") and again.tale.flag("crate_vouch") and again.tale.tp_done(2) and "crate_opened" in again.s.story.ends)
 
 	# --- The story check walks all of it ---
 	var beats: Array = text.get("story_check", [])
@@ -276,9 +400,9 @@ func _initialize() -> void:
 			walked.append(bt.talk)
 		if bt.has("mark"):
 			marks.append(bt.mark)
-	var story_talks: Array = ["heartseed_ripe", "page_luck", "cart_on_path", "twins", "crate", "page_governor", "page_swallows", "river_ice"]
-	check("the story check plays every talk and page of Act II so far, in order, and ends on the closing message", walked == story_talks and beats.filter(func(x: Dictionary) -> bool: return x.has("page")).map(func(x: Dictionary) -> String: return x.page) == ["luck", "governor", "bells", "swallows", "aldous_say"] and beats[-1].get("end", false) and beats.all(func(x: Dictionary) -> bool: return String(x.get("title", "")) != ""))
-	check("and every moment it brings is one the story knows", marks.all(func(m: String) -> bool: return text.story.moments.any(func(x: Dictionary) -> bool: return String(x.get("mark", x.id)) == m) or m == e.id))
+	var story_talks: Array = ["heartseed_ripe", "page_luck", "cart_on_path", "twins", "crate", "page_governor", "page_swallows", "river_ice", "hesk", "hesk_lamp", "hesk_collar", "wren", "key", "ruler", "ruler_after", "lamps_lit"]
+	check("the story check plays every talk and page of Act II so far, in order, and ends on the closing message", walked == story_talks and beats.filter(func(x: Dictionary) -> bool: return x.has("page")).map(func(x: Dictionary) -> String: return x.page) == ["luck", "governor", "bells", "swallows", "aldous_say", "fragment"] and beats.any(func(x: Dictionary) -> bool: return x.get("hands_on", "") == "ruler") and beats[-1].get("end", false) and beats.all(func(x: Dictionary) -> bool: return String(x.get("title", "")) != ""))
+	check("and every moment it brings is one the story knows", marks.all(func(m: String) -> bool: return text.story.moments.any(func(x: Dictionary) -> bool: return String(x.get("mark", x.id)) == m) or m == e.id or text.story.hands_on.any(func(x: Dictionary) -> bool: return x.mark == m)))
 	check("the demo's story check has none of it", not demo.has("story_check") and not demo.story.has("moments"))
 	load("res://scripts/storybook.gd")._words = {}
 
