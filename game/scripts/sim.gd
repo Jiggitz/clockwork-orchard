@@ -28,6 +28,7 @@ var story: StoryBook           ## the Almanac's Story chapter: hints found, and 
 var grove: Grove               ## Strays on the orchard's planted trees
 var strays: Strays             ## limbs that sprout by themselves from Knots in the Trunk
 var trees: Trees               ## the other kinds of tree: the Willow and those after it
+var night: LongNight           ## the Long Night's waves and reward (0.1.2.04)
 var setpiece: SetPiece         ## the frame for set pieces (0.1.2.04)
 var coil: SparkCoil            ## Bell's Spark Coil on the first tree (0.1.2.02)
 var river: River               ## the river gauge the Willow's Water fills (Act II)
@@ -74,6 +75,7 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 	trees = Trees.new(self)
 	coil = SparkCoil.new(self)
 	setpiece = SetPiece.new(self)
+	night = LongNight.new(self)
 	stall = TinkerStall.new(self)
 	index = WrenIndex.new(self)
 	river = River.new(self)
@@ -107,6 +109,7 @@ func let_go() -> void:
 	trees = null
 	coil = null
 	setpiece = null
+	night = null
 	stall = null
 	index = null
 	river = null
@@ -131,7 +134,7 @@ func fresh_state() -> Dictionary:
 		"ledger": Ledger.blank(), "tempo": "true_seasons", "fresh_cut": false,
 		"lessons_mode": "", "learned": [], "lesson_gifts": [], "trinkets": [], "gifted": [],
 		"free_ring": 0, "extra_choice": 0,
-		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story": {}, "pace": {}, "trees": {}, "coil": {}, "setpiece": {}, "stall": {}, "river": {}, "ferry": {}, "tuning": {}, "pollen": {}, "story_beat": 0, "demo_end": false, "later_end": "",
+		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story": {}, "pace": {}, "trees": {}, "coil": {}, "setpiece": {}, "stall": {}, "river": {}, "ferry": {}, "tuning": {}, "pollen": {}, "night": {}, "story_beat": 0, "demo_end": false, "later_end": "",
 		# Hidden for now (Act I Turning Point 1, 0.0.1.12); the endings read them later.
 		"overwind": 0, "bink_trust": 0,
 		# The rest of the story's hidden numbers (docs/script/README.md, "What the game saves").
@@ -505,6 +508,16 @@ func _tick_season(dt: float) -> void:
 	if s.season_t >= season_len():
 		s.season_t -= season_len()
 		_next_season()
+
+
+## Moves the clock from an evening to the next morning, which is the first light of the
+## next season (the Long Night ends so). By day it does nothing.
+func to_dawn() -> void:
+	s.lantern = 0.0
+	if float(s.season_t) < dusk_at():
+		return
+	s.season_t = 0.0
+	_next_season()
 
 
 func _next_season() -> void:
@@ -1337,6 +1350,12 @@ func stat_of(k: String) -> float:
 		return story.stat(k)
 	if k.begins_with("planted:") or k.begins_with("tree:"):
 		return trees.stat(k)
+	if k == "fog:seen":
+		return 1.0 if "fog" in skies.k.seen else 0.0
+	if k == "fog:now":
+		return 1.0 if String(skies.k.sky) == "fog" else 0.0
+	if k.begins_with("night:"):
+		return night.stat(k)
 	if k.begins_with("setpiece:"):
 		return setpiece.stat(k)
 	if k.begins_with("coil:") or k.begins_with("storm:"):
@@ -1416,6 +1435,7 @@ func stat_of(k: String) -> float:
 		"forks": return s.orchard.forks.size()
 		"forks2_ready": return orchard.forks2_waiting()
 		"rain_bells": return float(skies.k.get("bells", 0))
+		"fogs_cleared": return float(skies.k.get("fogs_cleared", 0))
 		"forks2": return s.orchard.get("forks2", {}).size()
 		"jewels_set":
 			var n := 0

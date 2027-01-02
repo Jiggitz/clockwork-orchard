@@ -145,6 +145,12 @@
         "after": [
           "key"
         ]
+      },
+      {
+        "id": "fog",
+        "lessons": [
+          "fog"
+        ]
       }
     ],
     "points": [
@@ -355,6 +361,19 @@
         "text": "Lightning finds the copper rod. Click a strike for 2× Gears.",
         "need": "story_end:0.1.2.01",
         "_note": "Restated whole (an item with the same id replaces the first). Story Progression: no storm comes before the one the twins arrive in. That first storm is started by the story's moment '0.1.2.01' (text_act2.json story.moments, 'sky'); from then on storms come like any sky."
+      },
+      {
+        "id": "fog",
+        "name": "Fog",
+        "act": 2,
+        "fx": {
+          "frost": 1.3
+        },
+        "mark": "",
+        "short": "Frost creeps in faster",
+        "text": "Fog. Frost creeps in 30% faster.",
+        "need": "story_end:night_over",
+        "_note": "Restated whole. Story Progression: no fog comes before the dawn after the Long Night. That first fog is started by the story's moment 'dawn_after' (text_act2.json story.moments, 'sky')."
       }
     ],
     "marks": [
@@ -1154,5 +1173,82 @@
         "wren": "moon_cordial"
       }
     }
+  },
+  "setpieces": [
+    {
+      "id": "long_night",
+      "_note": "Player Progression: the Long Night's three waves (scripts/long_night.gd on the frame in set_piece.gd). Waves one and two wait for the Keeper's choice, then run 'seconds'. Wave three ends at 'strikes' Clean Strikes, or after 'seconds' at most. 'talk' is Story Progression's talk for the wave. First guesses for Game Pacing.",
+      "waves": [
+        {
+          "id": "one",
+          "kind": "guard",
+          "slots": [
+            "tree",
+            "home"
+          ],
+          "seconds": 45,
+          "talk": "night_one"
+        },
+        {
+          "id": "two",
+          "kind": "guard",
+          "slots": [
+            "tree",
+            "home"
+          ],
+          "seconds": 45,
+          "talk": "night_two"
+        },
+        {
+          "id": "three",
+          "kind": "wind",
+          "strikes": 20,
+          "seconds": 180,
+          "talk": "night_three"
+        }
+      ]
+    }
+  ],
+  "long_night": {
+    "_note": "Player Progression: what guarding costs and gives in the Long Night (scripts/long_night.gd). A guard wave is held 'slot' for each slot filled, 'ward' for each Frost Ward set ('wards_most' a wave) and 'tool' for each Pocket Tool lent, 1 at most. Winding scores 'wind_done' for reaching the strikes plus the rest for speed, or 'wind_least' if the time ran out. The reward is the same for everyone: a Music Box of tier 'box', 'roots' Roots with every villager met, 'roots_home' more with the owners of each guarded home; 'twins_roots' with Bell and Bram when wave 'twins_wave' ends. Only 'craft' and 'pennies' are scaled by how the night went (0 to 1). On the Tempo 'casual_tempo' the guard waves choose and begin by themselves. First guesses for Game Pacing, whose reward this is.",
+    "casual_tempo": "sunday_garden",
+    "slot": 0.25,
+    "ward": 0.15,
+    "wards_most": 2,
+    "tool": 0.1,
+    "wind_done": 0.6,
+    "wind_least": 0.3,
+    "box": "brass",
+    "roots": 2,
+    "roots_home": 2,
+    "craft": 400,
+    "pennies": 300,
+    "homes": [
+      {
+        "id": "marrow",
+        "who": [
+          "marrow"
+        ]
+      },
+      {
+        "id": "twins",
+        "who": [
+          "bell",
+          "bram"
+        ]
+      },
+      {
+        "id": "hesk",
+        "who": [
+          "hesk"
+        ]
+      },
+      {
+        "id": "wren",
+        "who": [
+          "wren"
+        ]
+      }
+    ]
   }
 }
