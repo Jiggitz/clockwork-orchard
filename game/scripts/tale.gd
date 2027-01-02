@@ -13,8 +13,15 @@ var sim: Sim
 func _init(owner: Sim) -> void:
 	sim = owner
 	# An orchard from before Turning Points were counted has answered the first already.
-	if sim.s.answers.has("tp1") and not 1 in tps():
+	if sim.s.answers.has("tp1") and not tp_done(1):
 		sim.s.tps.append(1)
+	# A saved list comes back as 1.0, 2.0: keep one whole number for each (before 0.1.2.03 a
+	# "1" was added on every load).
+	var seen: Array = []
+	for n in sim.s.tps:
+		if not int(n) in seen:
+			seen.append(int(n))
+	sim.s.tps = seen
 
 
 func tps() -> Array:
