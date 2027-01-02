@@ -1329,6 +1329,9 @@ func stat_of(k: String) -> float:
 		return coil.stat(k)
 	if k.begins_with("stall:"):
 		return stall.stat(k)
+	if k.begins_with("errand_ready:"):   # an errand's own "need" is met (its Lesson comes due)
+		var ed := town.errand_def(k.trim_prefix("errand_ready:"))
+		return 1.0 if ed.has("need") and town.market_open() and town.errand_ready(ed) else 0.0
 	if k.begins_with("river:"):
 		return river.stat(k)
 	if k.begins_with("ferry:"):
@@ -1382,6 +1385,9 @@ func stat_of(k: String) -> float:
 		"attach_ready": return 1.0 if grove.attach_ready() else 0.0
 		"dressed": return s.orchard.dressing.size()
 		"forks": return s.orchard.forks.size()
+		"forks2_ready": return orchard.forks2_waiting()
+		"rain_bells": return float(skies.k.get("bells", 0))
+		"forks2": return s.orchard.get("forks2", {}).size()
 		"jewels_set":
 			var n := 0
 			for id: String in s.skills:

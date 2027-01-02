@@ -46,3 +46,20 @@ block, so there nothing shows.
 - `godot --headless --path game -- --test --from_orchard --from_act2 --planted --only=river`
   (the page and the two Lessons).
 - `tests/play.gd` `_keep_river` opens the hill race, sends buckets and buys from the ferry.
+
+## Bink's new errand, the second fork and the Rain Bell (the same update)
+
+- **The errand "To the first bend"** (`town.errands`, id `bend`, unlock and Lesson `errand2`): a
+  fourth errand, not two at once. An errand may carry `"need"` (a stat that must be 1 or more;
+  `errand_ready:<id>` brings its Lesson due) and `"unlock"` (its turn in the line).
+  `Town.errands()` is the list that can be sent now. The Hallmark for every road still asks
+  for Act I's three.
+- **The second fork** (`orchard.fork_ring2`, `orchard.forks2[branch][first side][second
+  side]`, state `sim.s.orchard.forks2`, unlock and Lesson `fork2`): at Ring 50 a forked branch
+  forks once more. The two forms on offer hang on the form it took at Ring 25, so each branch
+  has four ways to grow. A Prune clears both. Stats `forks2_ready`, `forks2`. Rules test:
+  `-s tests/forks2.gd`; card and Lesson: `--only=fork2 --from_act2 --planted`.
+- **The Rain Bell** (a ware `rain_bell` at the Tinker Stall with `"tool": "rain_bell"`, sold
+  once; the tool is in `skies.tools` with `"need": "rain_bell"`; unlock and Lesson
+  `rain_bell`): rung under a clear sky it starts a rain spell of `seconds`, then rests `cool`.
+  It does not ring over rain or a storm. Stat `rain_bells`. Checked in `tests/coil.gd`.

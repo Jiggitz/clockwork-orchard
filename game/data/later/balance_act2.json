@@ -84,6 +84,30 @@
         "after": [
           "river"
         ]
+      },
+      {
+        "id": "fork2",
+        "lessons": [
+          "fork2"
+        ]
+      },
+      {
+        "id": "rain_bell",
+        "lessons": [
+          "rain_bell"
+        ],
+        "after": [
+          "coil"
+        ]
+      },
+      {
+        "id": "errand2",
+        "lessons": [
+          "errand2"
+        ],
+        "after": [
+          "river"
+        ]
       }
     ],
     "points": [
@@ -273,6 +297,14 @@
         "text": "Tighten every joint on the sap lines: for 60 seconds they help every tree's Sap and Oil twice as much. Then the Wrench rests for 5 minutes.",
         "cool": 300,
         "need": "saplines"
+      },
+      {
+        "id": "rain_bell",
+        "name": "Rain Bell",
+        "text": "Ring it under a clear sky and a rain spell comes in for 5 minutes. Then the Bell hangs quiet for 20 minutes.",
+        "cool": 1200,
+        "seconds": 300,
+        "need": "rain_bell"
       }
     ],
     "kinds": [
@@ -548,6 +580,13 @@
         "price": 400,
         "item": "borrowed_hour",
         "stock": 1
+      },
+      {
+        "id": "rain_bell",
+        "name": "The Rain Bell",
+        "text": "A Pocket Tool. Ring it under a clear sky and a rain spell comes in.",
+        "price": 450,
+        "tool": "rain_bell"
       }
     ]
   },
@@ -656,7 +695,7 @@
       {
         "id": "ferry_loupe",
         "name": "Ottilie's Loupe",
-        "text": "A Trinket: +3% Torque, for good. One of Ottilie's lost tools, come back down the river.",
+        "text": "A Trinket: +3% Torque, for good. One of Ottilie's lost tools, come back by the river.",
         "price": 600,
         "trinket": "ottilie_loupe",
         "once": true
@@ -678,7 +717,7 @@
       "fx": {
         "torque": 1.03
       },
-      "text": "+3% Torque, for good. One of Ottilie's lost tools, come back down the river."
+      "text": "+3% Torque, for good. One of Ottilie's lost tools, come back by the river."
     }
   ],
   "thaw": {
@@ -698,6 +737,182 @@
       "",
       "",
       "thaw3"
+    ]
+  },
+  "orchard": {
+    "_note": "Player Progression: the second fork (scripts/orchard.gd). At Ring 'fork_ring2' a forked branch forks once more; the two forms on offer hang on the form it took at the first fork: forks2[branch][first side][second side]. Plain multipliers, cleared by a Prune with the first fork. First guesses for Game Pacing.",
+    "fork_ring2": 50,
+    "forks2": {
+      "sap_tap": {
+        "a": {
+          "a": {
+            "name": "Artesian Bore",
+            "fx": {
+              "sap": 1.25
+            },
+            "text": "The Artesian Bore makes 1.25× as much Sap."
+          },
+          "b": {
+            "name": "Twin Spile",
+            "fx": {
+              "sap": 1.1,
+              "oil": 1.1
+            },
+            "text": "The Twin Spile makes 1.1× as much Sap and 1.1× as much Oil."
+          }
+        },
+        "b": {
+          "a": {
+            "name": "Gear Spring",
+            "fx": {
+              "gears": 1.1
+            },
+            "text": "The Gear Spring makes 1.1× as many Gears."
+          },
+          "b": {
+            "name": "Clear Spring",
+            "fx": {
+              "sap": 1.2
+            },
+            "text": "The Clear Spring makes 1.2× as much Sap."
+          }
+        }
+      },
+      "refinery": {
+        "a": {
+          "a": {
+            "name": "Double Still",
+            "fx": {
+              "oil": 1.25
+            },
+            "text": "The Double Still makes 1.25× as much Oil."
+          },
+          "b": {
+            "name": "Perfumer's Still",
+            "fx": {
+              "oil": 1.1,
+              "blossoms": 1.1
+            },
+            "text": "The Perfumer's Still makes 1.1× as much Oil and 1.1× as many Blossoms."
+          }
+        },
+        "b": {
+          "a": {
+            "name": "Grease Gallery",
+            "fx": {
+              "sap": 1.08,
+              "blossoms": 1.08,
+              "gears": 1.05
+            },
+            "text": "The Grease Gallery oils the whole tree: 1.08× as much Sap, 1.08× as many Blossoms and 1.05× as many Gears."
+          },
+          "b": {
+            "name": "Fine Oiler",
+            "fx": {
+              "oil": 1.2
+            },
+            "text": "The Fine Oiler makes 1.2× as much Oil."
+          }
+        }
+      },
+      "bloom": {
+        "a": {
+          "a": {
+            "name": "Orangery",
+            "fx": {
+              "blossoms": 1.25
+            },
+            "text": "The Orangery makes 1.25× as many Blossoms."
+          },
+          "b": {
+            "name": "Forcing House",
+            "fx": {
+              "blossoms": 1.1,
+              "fruit": 1.1
+            },
+            "text": "The Forcing House makes 1.1× as many Blossoms and ripens 1.1× as much Fruit in autumn."
+          }
+        },
+        "b": {
+          "a": {
+            "name": "Heavy Bough",
+            "fx": {
+              "fruit": 1.2
+            },
+            "text": "The Heavy Bough ripens 1.2× as much Fruit in autumn."
+          },
+          "b": {
+            "name": "Early Bough",
+            "fx": {
+              "fruit": 1.1,
+              "blossoms": 1.1
+            },
+            "text": "The Early Bough ripens 1.1× as much Fruit in autumn and makes 1.1× as many Blossoms."
+          }
+        }
+      },
+      "trunk": {
+        "a": {
+          "a": {
+            "name": "Going Barrel",
+            "fx": {
+              "strike": 1.3
+            },
+            "text": "The Going Barrel makes each Clean Strike's bonus 1.3× as big."
+          },
+          "b": {
+            "name": "Stackfreed",
+            "fx": {
+              "strike": 1.1,
+              "tend": 1.1
+            },
+            "text": "The Stackfreed makes each Clean Strike's bonus 1.1× as big, and winding pays 1.1× as much."
+          }
+        },
+        "b": {
+          "a": {
+            "name": "Deadbeat Escapement",
+            "fx": {
+              "gears": 1.1
+            },
+            "text": "The Deadbeat Escapement makes 1.1× as many Gears."
+          },
+          "b": {
+            "name": "Grasshopper Escapement",
+            "fx": {
+              "gears": 1.05,
+              "torque": 1.03
+            },
+            "text": "The Grasshopper Escapement makes 1.05× as many Gears and adds 3% Torque."
+          }
+        }
+      }
+    }
+  },
+  "town": {
+    "_note": "Player Progression: Bink's fourth errand (the 'second errand' of the plan), down the open river. 'need' is the stat that must hold; 'unlock' is its turn in the line. It pays as the other errands do. First guesses for Game Pacing.",
+    "errands": [
+      {
+        "id": "bend",
+        "name": "To the first bend",
+        "hours": 4,
+        "text": "Pennies, a Graft Cutting or two, and something rare from the water's edge.",
+        "pennies": [
+          40,
+          80
+        ],
+        "item": [
+          "season_key",
+          "borrowed_hour",
+          "frost_ward"
+        ],
+        "cuttings": [
+          1,
+          2
+        ],
+        "need": "river:bend",
+        "unlock": "errand2"
+      }
     ]
   }
 }

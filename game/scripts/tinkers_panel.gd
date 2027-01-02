@@ -23,9 +23,9 @@ static func stall(hud: Hud) -> void:
 				hud._fill_panel())
 		b.disabled = not sim.stall.can_buy(id)
 		var note := String(d.text)
-		if d.has("blueprint"):
+		if d.has("blueprint") or d.has("tool"):
 			note += " " + (w.sold if left <= 0 else w.once)
-			hud.targets["stall_blueprint"] = b
+			hud.targets["stall_blueprint" if d.has("blueprint") else "stall_" + id] = b
 		else:
 			note += " " + (w.none_left if left <= 0 else w.left % left)
 		var row := hud._row(String(d.name), note, b)

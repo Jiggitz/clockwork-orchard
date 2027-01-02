@@ -873,7 +873,7 @@
       "brief": [
         {
           "mood": "neutral",
-          "text": "The Willow's Water can open the frozen river, {name}. There is a gauge for it on the Hollowmere page.",
+          "text": "The Willow's Water can open the frozen river, {name}. There's a gauge for it on the Hollowmere page.",
           "look": "medal:town"
         }
       ],
@@ -891,7 +891,7 @@
         },
         {
           "mood": "happy",
-          "text": "This gauge shows how far the river is open. It fills as we send Water down the hill, and when it is full the river runs free to the first bend.",
+          "text": "This gauge shows how far the river is open. It fills as we send Water down the hill, and when it's full the river runs free to the first bend.",
           "look": "in:town:river_gauge"
         },
         {
@@ -913,7 +913,7 @@
         },
         {
           "mood": "happy",
-          "text": "There is an old bell at the ferry landing. Nobody has rung it since the river froze. I'd like to hear it.",
+          "text": "There's an old bell at the ferry landing. Nobody has rung it since the river froze. I'd like to hear it.",
           "look": "in:town:river_head"
         }
       ]
@@ -921,7 +921,7 @@
     {
       "id": "ferry",
       "act": 2,
-      "title": "The Ferry trader",
+      "title": "The Ferry Trader",
       "who": "bink",
       "teach": true,
       "stat": "ferry:ready",
@@ -929,7 +929,7 @@
       "brief": [
         {
           "mood": "happy",
-          "text": "A Ferry trader calls at the landing every few Years now, {name}. The crates are on the Hollowmere page while the ferry is in.",
+          "text": "A ferry trader calls at the landing every few Years now, {name}. The crates are on the Hollowmere page while the ferry is in.",
           "look": "medal:town"
         }
       ],
@@ -947,13 +947,113 @@
         },
         {
           "mood": "neutral",
-          "text": "The ferry ties up for one season, then it is gone for a few Years. The trader takes Pennies, and whatever you leave comes back on a later trip.",
+          "text": "The ferry ties up for one season, then it's gone for a few Years. The trader takes Pennies, and whatever you leave comes back on a later trip.",
           "look": "in:town:ferry_head"
         },
         {
           "mood": "happy",
           "text": "So there's no need to buy it all at once. Save for the things that are sold only once.",
           "look": "in:town:ferry_head"
+        }
+      ]
+    },
+    {
+      "id": "fork2",
+      "act": 2,
+      "now": true,
+      "event": true,
+      "title": "The second fork",
+      "who": "bink",
+      "teach": true,
+      "stat": "forks2_ready",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "happy",
+          "text": "A forked branch at Ring 50 can fork again, {name}. Choose between its two new forms on the branch's card.",
+          "look": "fork2:any"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "happy",
+          "text": "Ring 50! A forked branch this size can fork a second time, {name}. The two new forms grow out of the one you picked at Ring 25.",
+          "do": [
+            {
+              "at": "fork2:any",
+              "stat": "forks2",
+              "more": 1,
+              "hint": "Choose the second fork on the branch's card"
+            }
+          ]
+        },
+        {
+          "mood": "neutral",
+          "text": "A Prune clears both forks with the branch. So the first choice decides which two you're offered here, and there are four ways to grow each branch in all.",
+          "look": "limb:trunk"
+        }
+      ]
+    },
+    {
+      "id": "rain_bell",
+      "act": 2,
+      "now": true,
+      "event": true,
+      "title": "The Rain Bell",
+      "who": "bink",
+      "teach": true,
+      "stat": "stall:has:rain_bell",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "happy",
+          "text": "The Rain Bell is a Pocket Tool, {name}. Ring it under a clear sky and a rain spell comes in.",
+          "look": "tool:rain_bell"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "happy",
+          "text": "You bought the twins' Rain Bell, {name}! It's a Pocket Tool, so it goes in a pocket with the others.",
+          "look": "tool:rain_bell"
+        },
+        {
+          "mood": "neutral",
+          "text": "Ring it under a clear sky and rain comes in for five minutes. Rain is good for the Sap, and it's when the koi rise in the Willow's pond.",
+          "look": "tool:rain_bell"
+        },
+        {
+          "mood": "neutral",
+          "text": "It won't ring while it's already raining, or over a storm. After each ring it hangs quiet for twenty minutes.",
+          "look": "tool:rain_bell"
+        }
+      ]
+    },
+    {
+      "id": "errand2",
+      "act": 2,
+      "title": "A new errand",
+      "who": "bink",
+      "teach": true,
+      "stat": "errand_ready:bend",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "happy",
+          "text": "With the river open I can run an errand down to the first bend, {name}. Click me and ask.",
+          "look": "bink"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "happy",
+          "text": "The river's open as far as the first bend, {name}, so there's a new errand I can run for you.",
+          "look": "bink"
+        },
+        {
+          "mood": "neutral",
+          "text": "It's four hours there and back. I'll bring Pennies, a Graft Cutting or two, and something rare from the water's edge. Click me and ask, or send me from the market.",
+          "look": "bink"
         }
       ]
     }
@@ -1440,7 +1540,7 @@
   },
   "ferry": {
     "_note": "Player Progression: every word of the Ferry trader on the Hollowmere page (scripts/river_panel.gd). The wares' own names and texts are in balance_act2.json 'ferry'.",
-    "head": "The Ferry trader",
+    "head": "The Ferry Trader",
     "about": "The ferry is tied up at the landing. The trader sells rare goods for Pennies. Anything you leave comes back on a later trip.",
     "stays": "It stays for %d more seasons.",
     "last": "It casts off when the season turns.",
@@ -1453,5 +1553,13 @@
     "none_left": "Sold out this trip.",
     "note_in": "The ferry has tied up at the landing. The trader's crates are open on the Hollowmere page.",
     "note_out": "The ferry has cast off. It will be back in a few Years."
+  },
+  "fork2": {
+    "_note": "Player Progression: the words of the second fork on a branch's card (scripts/hud.gd). The forms' own names and texts are in balance_act2.json 'orchard'.forks2.",
+    "ready": "Ring %d: the branch can fork again",
+    "chosen": "Second fork: the %s",
+    "lasts": "It lasts until the next Prune.",
+    "clears": "A Prune clears both forks, so you can try another way next time.",
+    "note": "The %s forks again: the %s"
   }
 }

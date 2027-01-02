@@ -276,6 +276,9 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"river":
 			# The river gauge, the Ferry trader and their Lessons (run with --from_act2 --planted).
 			await load("res://tests/river_page.gd").new().run(self, sim, hud)
+		"fork2":
+			# The second fork at Ring 50 and its Lesson (run with --from_act2 --planted).
+			await load("res://tests/forks2_page.gd").new().run(self, sim, hud)
 		"willowlessons":
 			# Bink's Lessons for the Willow as they come by themselves (run with --from_act2).
 			await load("res://tests/willow_page.gd").new().run_queue(self, sim, hud)
@@ -5803,7 +5806,7 @@ func check_report() -> void:
 ## "look" or a "do", so a new line can't be written without saying what it points at.
 const PLAIN_LINES := ["refit:0", "star:0", "mites:1", "fork:1", "fork:2", "lean:2", "seedworks:3", "binding:2", "spyglass:1", "spyglass:3", "sightings:1"]
 ## Targets that are only there while something is happening; the others must always resolve.
-const PASSING := ["hand", "frosted", "benchjob", "harvest", "moment", "spot", "plot", "attach", "bud", "fork", "year_card", "year_pick", "lean", "cradle", "bind", "card", "join", "schematic", "wind", "dial", "oil", "fit", "prune", "fruit", "sky", "tools", "tool"]
+const PASSING := ["hand", "frosted", "benchjob", "harvest", "moment", "spot", "plot", "attach", "bud", "fork", "fork2", "year_card", "year_pick", "lean", "cradle", "bind", "card", "join", "schematic", "wind", "dial", "oil", "fit", "prune", "fruit", "sky", "tools", "tool"]
 const IN_MENU := {"tab": "almanac", "page": "town", "item": "satchel", "sill": "settings"}
 
 
