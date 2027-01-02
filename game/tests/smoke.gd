@@ -30,6 +30,28 @@ func click(at: Vector2) -> void:
 		await get_tree().process_frame
 
 
+## Holds the left button down at one place, moves to another and lets go.
+func drag(from: Vector2, to: Vector2) -> void:
+	var tf := get_viewport().get_screen_transform()
+	for k in 6:
+		var at: Vector2 = tf * from.lerp(to, float(maxi(k - 1, 0)) / 4.0)
+		var e: InputEventMouse
+		if k == 0 or k == 5:
+			var b := InputEventMouseButton.new()
+			b.button_index = MOUSE_BUTTON_LEFT
+			b.pressed = k == 0
+			e = b
+		else:
+			var m := InputEventMouseMotion.new()
+			m.button_mask = MOUSE_BUTTON_MASK_LEFT
+			e = m
+		e.position = at
+		e.global_position = at
+		Input.parse_input_event(e)
+		await get_tree().process_frame
+		await get_tree().process_frame
+
+
 func press(b: Control) -> void:
 	# A page that was only just built needs a moment to lay itself out.
 	await get_tree().process_frame
@@ -90,6 +112,13 @@ func step() -> void:
 		await press(hud.reply_box.get_child(0))
 	elif hud.lesson.visible and hud.lesson_more.visible:
 		await press(hud.lesson_more)
+	elif hud.veil.visible and not hud.modal.find_children("*", "RulerMoment", true, false).is_empty():
+		# The brass ruler: measure the three tears and say so.
+		var rm: RulerMoment = hud.modal.find_children("*", "RulerMoment", true, false)[0]
+		for i in 3:
+			rm.measure(i)
+		rm.finish()
+		await wait(0.1)
 	elif hud.veil.visible:
 		var b := find("", hud.modal)
 		if b:
@@ -1269,7 +1298,7 @@ func check_data() -> void:
 	for f: String in flags:
 		unique[f] = 1
 	check("every reply has its own flag", unique.size() == flags.size())
-	check("every remembered answer exists", wants.all(func(w: String) -> bool: return w == "" or w in flags or ((w.begins_with("flag:") or w.begins_with("not:")) and w.get_slice(":", 1) in flags) or (w.begins_with("page:") and Game.text.pages.has(w.trim_prefix("page:")))))
+	check("every remembered answer exists", wants.all(func(w: String) -> bool: return w == "" or w in flags or ((w.begins_with("flag:") or w.begins_with("not:")) and w.get_slice(":", 1) in flags) or w.begins_with("story_end:") or (w.begins_with("page:") and Game.text.pages.has(w.trim_prefix("page:")))))
 
 
 ## Moods, replies and Roots, each path on its own fresh Sim.
@@ -2243,7 +2272,7 @@ func check_dev() -> void:
 		await wait(0.2)
 	var all_played: bool = int(sim.s.story_beat) == sc.beats.size() and "marrow3" in played and "tp1" in played and int(sim.s.thaw) >= 2 and (not sim.hands.visitor.is_empty() or "frost_print" in sim.s.pages)
 	if Game.full():
-		check("the story check walks Act II as well: the Willow, the twins, the crate and the river %s" % [played.slice(12)], all_played and ["heartseed_ripe", "page_luck", "cart_on_path", "twins", "crate", "page_governor", "page_swallows", "river_ice"].all(func(id: String) -> bool: return id in played) and sim.trees.planted("willow") and ["luck", "governor", "bells", "swallows", "aldous_say"].all(func(id: String) -> bool: return id in sim.s.pages))
+		check("the story check walks Act II as well: the Willow, the twins, the crate and the river %s" % [played.slice(12)], all_played and ["heartseed_ripe", "page_luck", "cart_on_path", "twins", "crate", "page_governor", "page_swallows", "river_ice", "hesk", "hesk_lamp", "hesk_collar", "wren", "key", "ruler", "ruler_after", "lamps_lit"].all(func(id: String) -> bool: return id in played) and "ruler_done" in sim.s.story.ends and sim.trees.planted("willow") and ["luck", "governor", "bells", "swallows", "aldous_say", "fragment"].all(func(id: String) -> bool: return id in sim.s.pages))
 		check("its last beat is the update's closing message", hud.veil.visible and find_text(hud.modal, "The story continues in the next update."))
 		check("the Next button is not shut before the last beat", sc.beats[-1].get("end", false))
 		hud.close_modal()
@@ -3948,15 +3977,58 @@ func check_act2_story(sim: Sim, hud: Hud) -> void:
 	await wait(0.3)
 	check("the Story tab asks about the drawing", find_text(hud.panel_body, "What is the Governor assembly for?"))
 	hud.toggle_panel("almanac")
-	# The ending.
-	for id: String in ["page_governor", "page_swallows", "river_ice"]:
+	# The river and the Archive (0.1.2.03): Hesk and Wren speak with their own faces.
+	for id: String in ["page_governor", "page_swallows", "river_ice", "hesk", "hesk_lamp", "hesk_collar", "wren", "key", "ruler", "ruler_after", "lamps_lit"]:
 		hud._seen[id] = true
+	check("Hesk and Wren have names and faces of their own", hud.txt.people.get("hesk", "") == "Hesk" and hud.txt.people.get("wren", "") == "Wren" and hud.face("hesk", "warm") != null and hud.face("hesk", "warm") != hud.face("hesk") and hud.face("wren", "amazed") != null and hud.face("wren", "amazed") != hud.face("wren") and hud.face("wren") != hud.face("bell"))
+	hud.start_talk(hud.lesson_by("hesk"))
+	await wait(0.2)
+	check("Hesk hails the hill", hud.lesson.visible and hud.lesson_name.text == "Hesk")
+	hud._end_talk()
+	# The brass ruler: dragged onto each torn page in turn.
+	for id: String in ["page_governor", "page_swallows", "river_ice", "hesk", "hesk_collar", "wren", "key"]:
 		if not id in sim.s.lessons:
 			sim.s.lessons.append(id)
-	sim.s.story.ends.append("0.1.2.02")
+	sim.find_page("fragment")
+	await wait(0.5)
+	hud.close_modal()
+	hud.lesson.visible = false
+	check("no ruler before Wren has asked for it", sim.story.hands_on() == "")
+	sim.s.lessons.append("ruler")
+	hud._talk_ended = -1000000
+	var waited := 0
+	while hud.modal.find_children("*", "RulerMoment", true, false).is_empty() and waited < 80:
+		waited += 1
+		hud.lesson.visible = false
+		hud.close_modal()   # a page that was found on the way is read
+		await wait(0.1)
+	var rms: Array = hud.modal.find_children("*", "RulerMoment", true, false)
+	check("once she has, the brass ruler is laid out by itself", not rms.is_empty() and hud.veil.visible and find_text(hud.modal, "The brass ruler"))
+	if not rms.is_empty():
+		var rm: RulerMoment = rms[0]
+		await wait(0.2)
+		check("three torn pages by their titles, none measured, and the button shut", find_text(hud.modal, "Governor assembly") and find_text(hud.modal, "A fragment") and find_text(hud.modal, "0 of 3 measured.") and rm._done.disabled)
+		rm.finish()
+		check("it can't be finished before the tears are measured", hud.veil.visible and not "ruler_done" in sim.s.story.ends)
+		for i in 2:
+			var from: Vector2 = rm.global_position + rm._ruler + RulerMoment.RULER * 0.5
+			var to: Vector2 = rm.global_position + rm.card_rect(i).get_center()
+			await drag(from, to)
+			await wait(0.1)
+		check("dragging the ruler onto a page measures its tear", rm.measured == [true, true, false] and find_text(hud.modal, "2 of 3 measured.") and find_text(hud.modal, "A hand's width") and rm._done.disabled)
+		await click(rm.global_position + rm.card_rect(2).get_center())
+		await wait(0.1)
+		check("a click on a page measures it too, and the tears match", rm.measured == [true, true, true] and not rm._done.disabled)
+		await press(rm._done)
+		await wait(0.2)
+		check("the moment is kept and Wren goes on", not hud.veil.visible and "ruler_done" in sim.s.story.ends and sim.story.hands_on() == "" and sim.stat_of("story_end:ruler_done") == 1.0)
+	# The ending.
+	sim.s.lessons.append("ruler_after")
+	sim.s.lessons.append("lamps_lit")
+	sim.s.story.ends.append("0.1.2.03")
 	check("the ending is due", sim.story.end_told())
 	hud.lesson.visible = false
-	check("the closing message is shown once", hud.show_later_end() and find_text(hud.veil, "The ice on the river is groaning.") and find_text(hud.veil, "The story continues in the next update.") and not hud.show_later_end())
+	check("the closing message is shown once", hud.show_later_end() and find_text(hud.veil, "Every lamp in Hollowmere is lit.") and find_text(hud.veil, "The story continues in the next update.") and not hud.show_later_end())
 	hud.close_modal()
 
 

@@ -392,6 +392,25 @@ func tick() -> void:
 		sim.event.emit("story_end", {"id": mark})
 
 
+## A moment the Keeper plays by hand ("hands_on" in the story's words: the brass ruler).
+## It is owed once the talk named in "after" has been heard, until its "mark" is kept.
+func hands_on() -> String:
+	if held:
+		return ""
+	for h: Dictionary in cfg().get("hands_on", []):
+		if String(h.after) in sim.s.lessons and not String(h.mark) in st.ends:
+			return String(h.id)
+	return ""
+
+
+## The Keeper has finished it: its mark is kept and told like any other moment.
+func keep_hands_on(id: String) -> void:
+	for h: Dictionary in cfg().get("hands_on", []):
+		if String(h.id) == id and not String(h.mark) in st.ends:
+			st.ends.append(String(h.mark))
+			sim.event.emit("story_end", {"id": String(h.mark)})
+
+
 ## Whether the closing message of this update is due: its last talk has been heard.
 func end_told() -> bool:
 	var e: Dictionary = words().get("later_end", {})
