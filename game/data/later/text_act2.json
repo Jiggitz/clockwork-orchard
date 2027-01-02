@@ -861,6 +861,101 @@
           "text": "That's the ice. It's been groaning since the lamps were lit, and it has never done that before. I think the Thaw has reached the water."
         }
       ]
+    },
+    {
+      "id": "river",
+      "act": 2,
+      "title": "The river gauge",
+      "who": "bink",
+      "teach": true,
+      "stat": "river:ready",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "neutral",
+          "text": "The Willow's Water can open the frozen river, {name}. There is a gauge for it on the Hollowmere page.",
+          "look": "medal:town"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "neutral",
+          "text": "You heard the ice on the river, {name}. The Willow's Water is warmer than that ice. Open Hollowmere and I'll show you what I mean.",
+          "do": [
+            {
+              "at": "medal:town",
+              "until": "panel:town",
+              "hint": "Open Hollowmere"
+            }
+          ]
+        },
+        {
+          "mood": "happy",
+          "text": "This gauge shows how far the river is open. It fills as we send Water down the hill, and when it is full the river runs free to the first bend.",
+          "look": "in:town:river_gauge"
+        },
+        {
+          "mood": "neutral",
+          "text": "Send a bucket whenever you hold some Water. Try one now.",
+          "do": [
+            {
+              "at": "in:town:river_pour",
+              "stat": "river:pours",
+              "more": 1,
+              "hint": "Send a bucket of Water"
+            }
+          ]
+        },
+        {
+          "mood": "neutral",
+          "text": "Or open the hill race, and the Water you hold runs down by itself. The sap lines drink from the same Water, so shut the race when the trees look thirsty.",
+          "look": "in:town:river_race"
+        },
+        {
+          "mood": "happy",
+          "text": "There is an old bell at the ferry landing. Nobody has rung it since the river froze. I'd like to hear it.",
+          "look": "in:town:river_head"
+        }
+      ]
+    },
+    {
+      "id": "ferry",
+      "act": 2,
+      "title": "The Ferry trader",
+      "who": "bink",
+      "teach": true,
+      "stat": "ferry:ready",
+      "target": 1,
+      "brief": [
+        {
+          "mood": "happy",
+          "text": "A Ferry trader calls at the landing every few Years now, {name}. The crates are on the Hollowmere page while the ferry is in.",
+          "look": "medal:town"
+        }
+      ],
+      "lines": [
+        {
+          "mood": "happy",
+          "text": "With the river open, Hesk's ferry can bring a trader up from downriver, {name}. Open Hollowmere and look for the landing.",
+          "do": [
+            {
+              "at": "medal:town",
+              "until": "panel:town",
+              "hint": "Open Hollowmere"
+            }
+          ]
+        },
+        {
+          "mood": "neutral",
+          "text": "The ferry ties up for one season, then it is gone for a few Years. The trader takes Pennies, and whatever you leave comes back on a later trip.",
+          "look": "in:town:ferry_head"
+        },
+        {
+          "mood": "happy",
+          "text": "So there's no need to buy it all at once. Save for the things that are sold only once.",
+          "look": "in:town:ferry_head"
+        }
+      ]
     }
   ],
   "bink_hints": {
@@ -1325,5 +1420,35 @@
       "title": "The end of this update's story",
       "end": true
     }
-  ]
+  ],
+  "river": {
+    "_note": "Player Progression: every word of the river gauge on the Hollowmere page (scripts/river_panel.gd).",
+    "head": "The river",
+    "about": "The river is frozen from the town to the first bend. The Copper Willow's Water can open it. Send Water down the hill by the bucket, or open the hill race and let it run.",
+    "state": "%s of %s Water sent. You hold %s.",
+    "pour": "Send a bucket",
+    "race_open": "Open the hill race",
+    "race_shut": "Shut the hill race",
+    "race_off": "The hill race is shut. While it is open, the Water you hold runs down the hill by itself.",
+    "race_on": "The hill race is open. The Water you hold is running down the hill.",
+    "race_dry": "The hill race is open, but you hold no Water. Keep the Willow's pond in the green band.",
+    "full": "The river is open to the first bend. The ferry bell has rung.",
+    "note_bend": "The river is open to the first bend. Down at the landing, the ferry bell is ringing."
+  },
+  "ferry": {
+    "_note": "Player Progression: every word of the Ferry trader on the Hollowmere page (scripts/river_panel.gd). The wares' own names and texts are in balance_act2.json 'ferry'.",
+    "head": "The Ferry trader",
+    "about": "The ferry is tied up at the landing. The trader sells rare goods for Pennies. Anything you leave comes back on a later trip.",
+    "stays": "It stays for %d more seasons.",
+    "last": "It casts off when the season turns.",
+    "soon": "The ferry is on its way. It ties up when the season turns.",
+    "away": "The ferry is downriver. It comes back in %d seasons.",
+    "price": "%d Pennies",
+    "once": "It is sold once.",
+    "sold": "You own it.",
+    "left": "Left this trip: %d.",
+    "none_left": "Sold out this trip.",
+    "note_in": "The ferry has tied up at the landing. The trader's crates are open on the Hollowmere page.",
+    "note_out": "The ferry has cast off. It will be back in a few Years."
+  }
 }

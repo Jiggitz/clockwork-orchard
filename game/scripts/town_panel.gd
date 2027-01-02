@@ -26,6 +26,8 @@ static func fill(hud: Hud) -> void:
 		return
 	hud.panel_body.add_child(hud.para(EARN, 420, 15, Hud.SOFT))
 	hud.favors_section()
+	# The river gauge and the Ferry trader (Act II).
+	RiverPanel.section(hud)
 	# The market.
 	hud.panel_body.add_child(hud.label("The market", 19, Hud.TEAL, true))
 	var chart := Control.new()
