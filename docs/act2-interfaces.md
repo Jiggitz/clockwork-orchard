@@ -429,7 +429,7 @@ tells it of every talk as it tells `world.twins`: `talk_began(id)`, `speak(who, 
 `replied(flag)`, `talk_ended(id)`. The rest it reads from the story, so a save made in the
 middle of the night comes back with everyone in place:
 
-- Marrow, Bell, Bram, Hesk and Wren stand by the tree (`NightStage.SPOTS`, inside radius 9,
+- Marrow, Bell, Bram, Hesk and Wren stand by the tree (`NightStage.SPOTS`, to the right of the tree inside radius 9, a lamp before them,
   people 2.05 tall) while `sim.setpiece.now() == "long_night"` and after it until the talk
   `dawn` is heard. Whoever speaks turns to the Keeper; the others look at the speaker.
 - Wave `three`: the shape (the Warden's own model, 7.6 tall) comes along the outside of the

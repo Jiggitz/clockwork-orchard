@@ -19,8 +19,11 @@ extends Node3D
 const WARDEN := preload("res://art/models/warden_rig.glb")
 const TALL := 2.05               ## a person's height in the glasshouse's measure
 const PIECE := "long_night"
-const SPOTS := {"marrow": Vector3(-3.8, 0, 2.6), "bell": Vector3(-6.0, 0, 1.6), "bram": Vector3(-8.0, 0, 0.8),
-	"wren": Vector3(4.0, 0, -2.0), "hesk": Vector3(6.4, 0, -3.2)}
+## All five stand to the right of the tree as the Keeper sees it: Bink's talk box covers the
+## floor on the left.
+const SPOTS := {"marrow": Vector3(3.0, 0, -0.8), "bell": Vector3(5.0, 0, -1.4), "bram": Vector3(6.6, 0, -2.2),
+	"wren": Vector3(3.9, 0, -3.4), "hesk": Vector3(6.0, 0, -4.4)}
+const LAMP := Vector3(4.6, 0, 0.4)           ## the lamp set down before them
 const SIZE := {"marrow": 1.0, "bell": 0.93, "bram": 0.97, "wren": 0.95, "hesk": 1.0}
 const LEAVE := ["marrow", "bell", "bram", "wren", "hesk"]
 const WAY_OUT := Vector3(13.4, 0, -6.75)     ## the door, where the hillside stair meets the glass (LongNight.DOOR_A)
@@ -50,6 +53,10 @@ var _in := false
 var _ended := {}
 var _leaving := -1.0             ## seconds since they began to leave, or -1
 var _gone := {}
+var _lamp: Node3D
+var _lamp_light: OmniLight3D
+var _answered := false
+var _hesk_first := false       ## Hesk walks to the barrels at once, while he speaks
 var _path := {}                ## name -> the points still ahead on the way out
 var _barrel_t := 0.0
 var _shape_k := 0.0              ## 0 away, 1 standing at the glass
@@ -80,6 +87,46 @@ func build(w: World) -> void:
 		if n.get_parent() == null:
 			add_child(n)
 		n.visible = false
+	# "Put the lamps in the middle": one stands on the floor before the five and lights them.
+	_lamp = Node3D.new()
+	add_child(_lamp)
+	_lamp.position = LAMP
+	_lamp.visible = false
+	var brass := StandardMaterial3D.new()
+	brass.albedo_color = Color(0.62, 0.45, 0.20)
+	brass.metallic = 0.8
+	brass.roughness = 0.4
+	var body := MeshInstance3D.new()
+	body.mesh = Meshes.lathe([Vector2(0.0, 0.0), Vector2(0.17, 0.0), Vector2(0.17, 0.05), Vector2(0.12, 0.08), Vector2(0.12, 0.10), Vector2(0.0, 0.10)], 14)
+	body.material_override = brass
+	_lamp.add_child(body)
+	var cap := MeshInstance3D.new()
+	cap.mesh = Meshes.lathe([Vector2(0.13, 0.40), Vector2(0.15, 0.42), Vector2(0.06, 0.50), Vector2(0.03, 0.56), Vector2(0.0, 0.56)], 14)
+	cap.material_override = brass
+	_lamp.add_child(cap)
+	var flame_mat := StandardMaterial3D.new()
+	flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flame_mat.albedo_color = Color(1.0, 0.86, 0.55)
+	flame_mat.emission_enabled = true
+	flame_mat.emission = Color(1.0, 0.72, 0.35)
+	flame_mat.emission_energy_multiplier = 2.5
+	var glass := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.10
+	cyl.bottom_radius = 0.11
+	cyl.height = 0.30
+	cyl.radial_segments = 14
+	glass.mesh = cyl
+	glass.material_override = flame_mat
+	glass.position = Vector3(0, 0.25, 0)
+	_lamp.add_child(glass)
+	_lamp_light = OmniLight3D.new()
+	_lamp_light.light_color = Color(1.0, 0.78, 0.48)
+	_lamp_light.omni_range = 9.0
+	_lamp_light.light_energy = 2.2
+	_lamp_light.shadow_enabled = false
+	_lamp_light.position = Vector3(0, 0.9, 0)
+	_lamp.add_child(_lamp_light)
 	_build_shape()
 
 
@@ -150,13 +197,18 @@ func speak(who: String, mood: String) -> void:
 	if talk == "":
 		return
 	_speaker = who
+	if talk == "dawn" and _answered and who == "hesk" and mood == "warm" and _leaving < 0.0:
+		# His last words are said from the barrels, as the others go out past him.
+		_leaving = 0.0
+		_hesk_first = true
 	for id: String in ["bell", "bram", "hesk", "wren"]:
 		var b: TwinBody = cast[id]
 		b.act = MOOD_ACT.get(mood, "talk") if id == who else "idle"
 
 
 func replied(_flag: String) -> void:
-	pass
+	if talk == "dawn":
+		_answered = true
 
 
 func talk_ended(id: String) -> void:
@@ -167,7 +219,7 @@ func talk_ended(id: String) -> void:
 	_ended[id] = true
 	for n: String in ["bell", "bram", "hesk", "wren"]:
 		(cast[n] as TwinBody).act = "idle"
-	if id == "dawn":
+	if id == "dawn" and _leaving < 0.0:
 		_leaving = 0.0
 
 
@@ -214,6 +266,8 @@ func advance(dt: float) -> void:
 	glow = move_toward(glow, g, dt / (2.5 if g > glow else 4.0))
 	if world.bink:
 		world.bink.glow = glow
+	_lamp.visible = _in
+	_lamp_light.light_energy = 2.2 + 0.25 * sin(_t * 7.3) * sin(_t * 2.9)
 	if not _in:
 		for id: String in cast:
 			(cast[id] as Node3D).visible = false
@@ -233,6 +287,8 @@ func advance(dt: float) -> void:
 func _come_in() -> void:
 	_gone.clear()
 	_path.clear()
+	_answered = false
+	_hesk_first = false
 	_leaving = -1.0
 	_barrel_t = 0.0
 	for id: String in cast:
@@ -269,11 +325,13 @@ func _advance_one(id: String, i: int, dt: float) -> void:
 		if not _path.has(id):
 			_path[id] = _way_out(id)
 		var path: Array = _path[id]
-		if id == "hesk" and _leaving > start and _barrel_t < 4.2:
+		if id == "hesk" and (_leaving > start or _hesk_first) and _barrel_t < 4.2:
 			# The last out. He stops by the barrels and rests his hand flat on a lid.
 			goal = BARREL_STAND
 			if at.distance_to(goal) < 0.12:
-				_barrel_t += dt
+				# He stays while his words are on the screen.
+				# and until the others are out of the door: he is the last to go.
+				_barrel_t = minf(_barrel_t + dt, 2.4) if talk == "dawn" or _gone.size() < LEAVE.size() - 1 else _barrel_t + dt
 				face = Vector3(BARREL.x, 0, BARREL.z)
 				hold_lid = _barrel_t > 0.5 and _barrel_t < 3.7
 				eyes = to_global(BARREL) if _barrel_t < 2.6 else Vector3.ZERO
