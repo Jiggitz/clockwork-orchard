@@ -2508,6 +2508,9 @@
     ],
     "pace_coil_thrown": [
       "The Spark Coil's switch has never been thrown. Click the coil on the tree, wait for the gauge to fill, and throw the switch."
+    ],
+    "pace_lamps_lit_heard": [
+      "Every lamp in Hollowmere is lit, {name}, and I have something to say about it. Click me when you have a moment."
     ]
   },
   "second_shelf": "The second shelf has opened. Its traits cost more Grafts and give more back.",
@@ -3103,6 +3106,18 @@
         "when": [
           "lesson:ruler_after"
         ]
+      },
+      {
+        "id": "long_night",
+        "when": [
+          "lesson:key",
+          "wren:pages>=3",
+          "lesson:ruler_after",
+          "lesson:lamps_lit"
+        ],
+        "at": "winter_dusk",
+        "beat": "long_night",
+        "begin": "long_night"
       },
       {
         "id": "dawn_after",
