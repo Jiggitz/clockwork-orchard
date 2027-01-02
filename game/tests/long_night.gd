@@ -167,14 +167,19 @@ func _initialize() -> void:
 	fog.skies.k.cool = {}
 	fog.skies.k.sky = "fog"
 	fog.skies.k.sky_left = 200.0
-	check("Bink's Lesson on the Fog comes due with the first Fog", fog.stat_of("fog:seen") == 0.0)
+	check("no Fog has been seen yet", fog.stat_of("fog:seen") == 0.0)
 	fog.skies.start_sky("fog", 200.0)
-	check("and stays due after it has passed", fog.stat_of("fog:seen") == 1.0 and fog.stat_of("fog:now") == 1.0)
+	check("Bink's Lesson on the Fog comes due while a Fog is on the hill, and it is remembered as seen", fog.stat_of("fog:seen") == 1.0 and fog.stat_of("fog:now") == 1.0)
 	fog.pace.off = false
 	fog.pace.p.open.erase("fog")
 	check("before Bink has told of it the Bellows leave a fog where it is", fog.skies.use_tool("bellows") and String(fog.skies.k.sky) == "fog")
 	fog.skies.k.cool = {}
 	fog.pace.p.open.append("fog")
+	fog.s.lessons_mode = "teach"
+	fog.s.lessons.erase("fog")
+	check("nor once its turn has come, while her Lesson is still unheard", fog.skies.use_tool("bellows") and String(fog.skies.k.sky) == "fog")
+	fog.skies.k.cool = {}
+	fog.s.lessons.append("fog")
 	var copper := int(fog.s.boxes.get("copper", 0))
 	check("the Bellows clear a fog and leave a Copper box", fog.skies.use_tool("bellows") and String(fog.skies.k.sky) == "clear" and int(fog.s.boxes.get("copper", 0)) == copper + 1 and fog.stat_of("fogs_cleared") == 1.0)
 	fog.skies.k.cool = {}

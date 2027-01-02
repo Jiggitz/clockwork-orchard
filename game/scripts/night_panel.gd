@@ -21,6 +21,9 @@ static func fill(hud: Hud) -> void:
 	bar.custom_minimum_size = Vector2(420, 18)
 	bar.max_value = 1.0
 	bar.show_percentage = false
+	# (A track that shows against the card before anything has filled it.)
+	bar.add_theme_stylebox_override("background", _bar_box(Color(0.25, 0.17, 0.08)))
+	bar.add_theme_stylebox_override("fill", _bar_box(Color(0.88, 0.69, 0.32)))
 	if String(wave.kind) == "wind":
 		hud.panel_body.add_child(hud.para(w.wind, 420, 15))
 		hud.panel_body.add_child(bar)
@@ -33,7 +36,7 @@ static func fill(hud: Hud) -> void:
 		return
 	if not nt.choosing():
 		# The wave is under way: the guard holds, and the frost comes on.
-		hud.panel_body.add_child(hud.para(w.holding % [_name(hud, w, nt.chosen("tree")), _name(hud, w, nt.chosen("home"))] if nt.chosen("tree") != "" or nt.chosen("home") != "" else w.holding_none, 420, 15))
+		hud.panel_body.add_child(hud.para(w.holding % [_name(hud, w, nt.chosen("tree")), Hearth.mid(_name(hud, w, nt.chosen("home")))] if nt.chosen("tree") != "" or nt.chosen("home") != "" else w.holding_none, 420, 15))
 		hud.panel_body.add_child(bar)
 		hud._live.append(func() -> void: bar.value = sim.setpiece.progress())
 		return
@@ -85,8 +88,20 @@ static func _after(hud: Hud, w: Dictionary, nt: LongNight) -> void:
 	hud.panel_body.add_child(hud.label(w.morning, 19, Hud.TEAL, true))
 	hud.panel_body.add_child(hud.para(w.reward % [roundi(float(last.craft)), int(last.pennies)], 420, 15))
 	var homes: Array = (last.homes as Array).map(func(id: String) -> String: return _name(hud, w, id))
+	# (Only the first name keeps its capital "The": the rest stand in the middle of the line.)
+	for i in range(1, homes.size()):
+		homes[i] = Hearth.mid(String(homes[i]))
 	if not homes.is_empty():
 		hud.panel_body.add_child(hud.para(w.reward_homes % ", ".join(homes), 420, 15))
+
+
+static func _bar_box(c: Color) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = c
+	sb.border_color = Hud.BRASS
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(8)
+	return sb
 
 
 ## A tree's or a home's name: "apple", "willow", "graft:2", "marrow", "twins"...
