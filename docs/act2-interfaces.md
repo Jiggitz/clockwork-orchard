@@ -358,6 +358,23 @@ trader, cross-pollination, escapement tuning, the Rain Bell, Ring 50 forks or Wr
 | Lessons | every unlock above has a Lesson of its id; Bink's rings lead through the icon groups (Travel for the landing, the Archive and the Ferry trader; Keeper for the Index and tuning) | Game Density, after the rules land |
 | The play-through keeper | `tests/play.gd` `_keep_act2` and `_keep_tinkers`; each thread that adds a thing the ending waits for teaches the keeper to do it | owner of the thing |
 
+**Landscape's places (as built).** The look is `world.riverside` (`scripts/riverside.gd`, class
+`Riverside`), told what to show by `main.river_view` (`scripts/river_view.gd`): `iced` (Act II),
+`open` (`river:gauge`, 1 once `river:bend`), `hesk_home` (`river:bend`), `trader`
+(`sim.ferry.here()`), `archive_open` (`thaw>=3`). `World.landing_pos()` is where Hesk stands by
+the bell, `World.archive_pos()` the step before the Archive's door outside, `World.footbridge_pos()`
+the middle of the bridge. `World.stage_spots(place)` gives named points and `scale`: `"landing"`
+(hesk, face, bell, boat, door, trader, look, look_from; scale 1.2, the town's measure),
+`"archive"` (the reading room, an inside of its own under the valley floor, drawn only while the
+camera is below y -20: wren, wren_face, desk, doorway, doorway_face, bink, look, look_from; scale
+1.9) and `"archive_outside"`. On the desk: `world.riverside.lay_scrap(bool)`, `lay_pages(0 to 3)`,
+`set_ruler(shown, 0 to 1)`, `page_at(i)`. The bell: `world.riverside.ring()` (rung by itself on
+`river_bend`). The ice lies wherever the gray lies in Act II; the gauge's water runs through it
+from below the town to the first bend (z 106). The Archive stands 99 from the hill, so the third
+Thaw Ring needs a radius of 112 or more (124 today). A winter at `winter.steps` of a quarter or
+less lies thin (`World.winter_thin`). Check: `--test --only=riverside`. Pictures: `--dome=dir
+--only=landing,landing-stage,landing-dusk,trader,hesk-house,hesk-frost,footbridge,archive,archive-dusk,room,room-desk,room-pages,room-door,river-ice,river-bend,winter-full,winter-quarter`.
+
 **What can run side by side.** Start now, needing nothing from each other: the river gauge
 (Player Progression), the rigs for Hesk and Wren (3D Animations), the landing, far bank,
 footbridge and Archive (Landscape), the talks and pages from the script (Story Progression),
@@ -387,7 +404,8 @@ most). Calls: `begin(id)`, `running()`, `wave()`, `choose(slot, what)`, `chosen(
 `was_chosen(id, wave, slot)` after it is over. Stats `setpiece:<id>` (times finished) and
 `setpiece:running`. While one runs **the orchard stands still**: `Sim.tick` passes time to the
 set piece alone, so no season, sky, surge, frost or Yield moves, and time away does not move
-the set piece on. A save made in the middle comes back in the middle. It cannot be failed:
+the set piece on. A save made in the middle comes back in the middle. `sim.setpiece.waiting = true` stops a
+wave's clock while a talk is on screen (Hud sets it). It cannot be failed:
 every wave ends. It emits `sim.event("setpiece", {"id", "wave", "state"})` with state `begin`,
 `wave`, `wave_end`, `end`. Not built by the frame, for the owners below: what a slot offers and
 what guarding costs and gives, the card Hud shows (`Hud.show_setpiece()`), holding Lessons and
@@ -395,10 +413,11 @@ Chimes on screen, and what the world shows. Test: `-s tests/set_piece.gd`.
 
 | Thing | Name | Owner |
 |---|---|---|
-| Scene 2.10 | set piece `long_night`, begun by the beat `long_night` at a winter dusk (must: `key_answered`, `wren:pages>=3`, `ruler_after` heard). Waves `one` and `two` of kind `guard` (slots `tree`, `home`; Pocket Tools and Frost Wards spent), wave `three` of kind `wind` (Clean Strikes fill it). Talks `night_one`, `night_two`, `night_three`; wave two clears the twins (`sim.grow_roots` for Bell and Bram) | lead (frame), Player Progression (guarding and winding rules), Story Progression (talks) |
+| Scene 2.10 | set piece `long_night` in `balance_act2.json` `"setpieces"`, wave ids `one`, `two` (kind `guard`, slots `tree`, `home`) and `three` (kind `wind`); begun by the beat `long_night` at a winter dusk (must: `key_answered`, `wren:pages>=3`, `ruler_after` and `lamps_lit` heard). The guarding and winding rules, the data, Hud's card, Hud telling "now" talks while it runs and setting `sim.setpiece.waiting` under them, and moving the clock from dusk to dawn when it ends | Player Progression (lead: the frame) |
+| The night's talks | kept by StoryBook on the `setpiece` event (text `story.setpieces.long_night`), so they come due while the orchard stands still: marks `night_one` (wave one begins; talk `night_one`), `night_two`, `twins_cleared` (wave two ends; Roots +2 Bell, +2 Bram from text `story.roots`: nobody else calls `grow_roots` for this), `night_three`, `night_over` (set piece end; talk `night_voice`, speaker `voice`, no portrait) | Story Progression |
 | Casual Tempo | the waves play without the guarding choice | Player Progression |
-| Scene 2.11, Turning Point 4 | talk `dawn`, `"tp": 4`; flags `tp4_promise`, `tp4_dontknow`, `tp4_wind` (`"add": {"overwind": 1}`); page `torn_dark` ("Torn in the dark"); ending `later_end` with `"id": "0.1.2.04"` and the end of Act II | Story Progression |
+| Scene 2.11, Turning Point 4 | moment `dawn_after` (once `night_voice` is heard) starts the first fog and brings talk `dawn`, `"tp": 4`; flags `tp4_promise`, `tp4_dontknow`, `tp4_wind` (`"add": {"overwind": 1}`); then the mark `torn_dark` drops the page "Torn in the dark"; ending `later_end` with `"id": "0.1.2.04"`, waiting on `dawn` and `read:torn_dark`, and the end of Act II | Story Progression |
 | The townsfolk on the hill | about forty lamp-carriers up the path and in the glasshouse, a lighter kind of the Hollowmere walkers; the valley graying to the horizon; the shape at the glass (the Warden's model, as the Night Visitor) | Landscape (valley, crowd), 3D Animations (the cast inside, the shape, Bink's collar glow) |
-| The fog sky | `skies.kinds` `fog` restated with `"act": 2` and `"need": "story_end:0.1.2.04"` | Story Progression (when), Player Progression (play) |
+| The fog sky | `skies.kinds` `fog` restated with `"act": 2` and `"need": "story_end:night_over"`; its play and Bink's Lesson `fog` (Rob's rule: nothing without a Lesson) | Story Progression (when), Player Progression (play, Lesson), Game Density (sorting the Lesson) |
 | The reward | a Brass Music Box, Roots with everyone sheltered, more with the owner of each guarded home; Craft and Pennies by how the night went | Game Pacing |
 | The balance pass | all of Act II measured from the start-of-act save, Lessons taught and skipped | Game Pacing |

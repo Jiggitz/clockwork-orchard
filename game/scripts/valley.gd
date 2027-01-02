@@ -221,6 +221,9 @@ func fx() -> Dictionary:
 	var more := way.fx()
 	for k: String in more:
 		out[k] = float(out.get(k, 1.0)) * float(more[k])
+	var works := hearth.fx()
+	for k: String in works:
+		out[k] = float(out.get(k, 1.0)) * float(works[k])
 	return out
 
 

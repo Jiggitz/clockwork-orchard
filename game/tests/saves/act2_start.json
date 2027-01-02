@@ -29,6 +29,25 @@
 	"build": "prepared: the end of Act I",
 	"chime": 0,
 	"chimes": [],
+	"coil": {
+		"arcs": 0,
+		"blueprint": false,
+		"built": false,
+		"burst": 0.0,
+		"burst_mul": 1.0,
+		"bursts": 0,
+		"charge": 0.0,
+		"charged": 0,
+		"fruits": 0,
+		"peak_t": 0.0,
+		"peaks": 0,
+		"rings": 0,
+		"storm_counted": false,
+		"storm_harvests": 0,
+		"strikes": 0,
+		"throw_counted": true,
+		"throws": 0
+	},
 	"craft": 0.0,
 	"curio_touches": 0,
 	"curios": {},
@@ -73,6 +92,7 @@
 		"gilded_seen": 0,
 		"golden_caught": 0,
 		"green_time": 0.0,
+		"hallmark_jewels": [],
 		"hallmarks": [],
 		"jam_at": -1,
 		"joints": 0,
@@ -82,6 +102,9 @@
 		"orders": [],
 		"orders_done": 0,
 		"picks": 0,
+		"roots_quenched": 0,
+		"roots_seen": 0,
+		"roots_year": -1,
 		"run": 0,
 		"seized": {},
 		"seized_done": 0,
@@ -303,7 +326,12 @@
 		"clock": 21600.0,
 		"due": {
 			"act2": 0.0,
+			"crate": 0.0,
 			"marrow": 0.0,
+			"proud1": 0.0,
+			"proud2": 0.0,
+			"proud3": 0.0,
+			"twins": 0.0,
 			"visitor": 0.0
 		},
 		"open": [
@@ -331,7 +359,16 @@
 			"meeting2",
 			"seedworks",
 			"cards",
-			"binding"
+			"binding",
+			"willow",
+			"pond",
+			"saplines",
+			"koi",
+			"roots",
+			"stall",
+			"coil",
+			"meeting3",
+			"index"
 		],
 		"opened": {},
 		"opened_at": -100000.0,
@@ -422,9 +459,20 @@
 		"tools": []
 	},
 	"skills": {},
+	"stall": {
+		"bought": [],
+		"sold": {},
+		"sold_year": -1,
+		"spent": 0,
+		"visits": 0
+	},
 	"story": {
 		"answers_seen": [],
-		"seen": {}
+		"ends": [],
+		"nights": {},
+		"seen": {},
+		"storm_at": -100,
+		"storms": 0
 	},
 	"story_beat": 0,
 	"strays": {
@@ -445,6 +493,7 @@
 		"spin": 0,
 		"tunes": 0
 	},
+	"tally": {},
 	"tempo": "true_seasons",
 	"tends": 0,
 	"thaw": 2,
@@ -479,6 +528,7 @@
 		"price_season": -1,
 		"prices": [],
 		"ribbons": [],
+		"standing": {},
 		"trial": {},
 		"trial_year": -1,
 		"trials_won": 0
@@ -504,7 +554,26 @@
 		"willow": {
 			"at": 0.0,
 			"grafts": 0,
-			"job": {},
+			"job": {
+				"band_seconds": 0.0,
+				"gates_set": 0,
+				"head": false,
+				"koi": [],
+				"koi_caught": 0,
+				"koi_t": 0.0,
+				"level": 0.5,
+				"lines": false,
+				"lines_set": 0,
+				"made": 0.0,
+				"pull": 1.0,
+				"pull_t": 0.0,
+				"rain_seen": 0,
+				"raining": 0,
+				"sent": 0.0,
+				"tail": false,
+				"wrench": 0.0,
+				"wrenched": 0
+			},
 			"made": {},
 			"planted": false,
 			"pruned_year": -1,
@@ -558,6 +627,11 @@
 	"warm_asked": 0,
 	"warmth": 6600000.0,
 	"winter_step": 2,
+	"wren": {
+		"filed": [],
+		"given": [],
+		"pages": 0
+	},
 	"yield": {
 		"blossoms": 25000.0,
 		"fruit": 0.0,

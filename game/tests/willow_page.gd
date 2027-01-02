@@ -97,6 +97,11 @@ func run_queue(t: Node, sim: Sim, hud: Hud) -> void:
 	sim.s.lessons_mode = "teach"
 	hud.lesson_gap = 0.0
 	hud._back = false
+	# No season brings a sky of its own while this runs: the rain is set by hand below, and a
+	# chance shower earlier would bring the koi's turn, and their Lesson, ahead of it.
+	var chances := [sim.skies.cfg.spell_chance, sim.skies.cfg.year_sky_chance]
+	sim.skies.cfg.spell_chance = 0.0
+	sim.skies.cfg.year_sky_chance = 0.0
 	await t.hear_out()
 	# The Willow's own turns in the line are still to come.
 	sim.pace.p.open = sim.pace.p.open.filter(func(id: String) -> bool: return not id in ["willow", "pond", "saplines", "koi", "roots"])
@@ -200,6 +205,8 @@ func run_queue(t: Node, sim: Sim, hud: Hud) -> void:
 	t.check("skipped, the root frost's line still comes at once", hud._event(Hud.brief_of(t.talk("roots"))))
 	t.check("sorted: the Willow, the koi, the second shelf and the root frost are events; the pond and the sap lines are passive", ["willow", "koi", "shelf2", "roots"].all(func(id: String) -> bool: return hud._event(t.talk(id))) and not hud._event(t.talk("pond")) and not hud._event(t.talk("saplines")))
 	Hud.offer_wait_mul = mul
+	sim.skies.cfg.spell_chance = chances[0]
+	sim.skies.cfg.year_sky_chance = chances[1]
 
 
 ## Lets the line of new things move on until `so`, as play would.

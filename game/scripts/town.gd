@@ -97,6 +97,7 @@ func sell_crates(n: int) -> int:
 	sim.s["yield"].fruit = float(sim.s["yield"].fruit) - crate() * n
 	var got := crate_pay() * n
 	add_pennies(got)
+	sim.tally("crates_sold", n)
 	sim.event.emit("sold", {"pennies": got})
 	return got
 
@@ -116,6 +117,8 @@ func add_fruit(marks: Array) -> void:
 		# The Satchel is full: the plainest Fruit goes to market by itself.
 		_sell_fruit_at(_plainest())
 	t.fruit.append(f)
+	for m: String in marks:
+		sim.tally("caught_" + m)
 	sim.event.emit("marked", {"marks": marks, "first": first})
 
 

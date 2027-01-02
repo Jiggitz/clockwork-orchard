@@ -16,6 +16,35 @@ func _shot(n: String, frames := 6) -> void:
 	print("shot ", n)
 
 
+## The river side of the valley as Act II has it: how far the ice has opened (0 to 1), whether the
+## ferryman is home, the trader in, the Archive open, and how far the Thaw has come.
+func _river(open: float, home: bool, trader: bool, arch: bool, thaw: float) -> void:
+	var r: Riverside = world.riverside
+	if main.get("river_view"):
+		main.river_view.hold = true
+	r.iced = true
+	r.open = open
+	r.hesk_home = home
+	r.trader = trader
+	r.archive_open = arch
+	r.settle()
+	world.photo_from = Vector3.ZERO
+	world.thaw_hold = true
+	world.set_thaw(thaw, true)
+
+
+## A picture from inside the Archive's reading room.
+func _room(from: Vector3, at: Vector3, scrap: bool, pages: int, ruler: float) -> void:
+	var r: Riverside = world.riverside
+	var o: Vector3 = r.spots("archive").desk - r.desk_local()
+	r.lay_scrap(scrap)
+	r.lay_pages(pages)
+	r.set_ruler(ruler >= 0.0, ruler)
+	world.photo = true
+	world.photo_target = o + at
+	world.photo_from = o + from
+
+
 ## Bell's coil on a tree of the given Rings: charge, at its peak, in a storm, seconds of burst;
 ## seen from `dist` away (0 for the keeper's own view).
 func _coil(rings: int, charge: float, peak: bool, storm: bool, burst: float, dist: float, yaw: float, pitch: float) -> void:
@@ -375,6 +404,59 @@ func _ready() -> void:
 			_season("summer"); _dusk(0.0); _willow(3, 0.0, 5, 0, 0, 0),
 		"willow-hill-young": func() -> void:
 			_season("summer"); _dusk(0.0); _willow(1, 0.0, 5, 0.0, 0.0, 0.0),
+		# The river, the landing and the Archive (0.1.2.03).
+		"landing": func() -> void:
+			_season("summer"); _dusk(0.0); _river(0.0, true, false, false, 92.0); _photo(world.landing_pos() + Vector3(-2, 1, 0), 15.0, 0.9, 0.3),
+		"ring3": func() -> void:
+			_season("summer"); _dusk(0.0); _river(1.0, true, false, true, 124.0); _photo(Vector3(-24.0, -4.0, -62.0), 64.0, 0.5, 0.42),
+		"ring3-town": func() -> void:
+			_season("summer"); _dusk(0.25); _river(1.0, true, true, true, 124.0); _photo(Vector3(-30.0, -6.0, -78.0), 34.0, 0.75, 0.3),
+		"winter-full": func() -> void:
+			_season("winter"); _dusk(0.0); _river(1.0, true, false, true, 124.0); Game.sim.s.winter_step = 0; _photo(Vector3(-30.0, -6.0, -78.0), 34.0, 0.75, 0.3),
+		"winter-quarter": func() -> void:
+			_season("winter"); _dusk(0.0); _river(1.0, true, false, true, 124.0); Game.sim.s.winter_step = 3; _photo(Vector3(-30.0, -6.0, -78.0), 34.0, 0.75, 0.3),
+		"landing-stage": func() -> void:
+			_season("summer"); _dusk(0.0); _river(1.0, true, false, false, 92.0); world.photo = true; world.photo_target = world.stage_spots("landing").look; world.photo_from = world.stage_spots("landing").look_from,
+		"landing-close": func() -> void:
+			_season("summer"); _dusk(0.0); _river(0.0, true, false, false, 92.0); _photo(world.riverside.bell_at() + Vector3(0, -0.8, 0), 6.5, 0.5, 0.22),
+		"landing-dusk": func() -> void:
+			_season("autumn"); _dusk(0.85); _river(1.0, true, true, false, 92.0); _photo(world.landing_pos() + Vector3(-4, 1, 2), 17.0, 2.3, 0.28),
+		"trader": func() -> void:
+			_season("summer"); _dusk(0.0); _river(1.0, true, true, false, 92.0); _photo(world.riverside.trader_spot(), 7.5, 1.9, 0.3),
+		"hesk-house": func() -> void:
+			_season("summer"); _dusk(0.0); _river(1.0, true, false, false, 92.0); _photo(world.riverside.hesk_door() + Vector3(0, 1, 0), 10.0, 1.25, 0.25),
+		"hesk-frost": func() -> void:
+			_season("summer"); _dusk(0.0); _river(0.0, false, false, false, 92.0); _photo(world.riverside.hesk_door() + Vector3(0, 1, 0), 10.0, 1.9, 0.3),
+		"footbridge": func() -> void:
+			_season("summer"); _dusk(0.0); _river(1.0, true, false, true, 130.0); _photo(world.footbridge_pos(), 14.0, 0.35, 0.25),
+		"footbridge-gray": func() -> void:
+			_season("summer"); _dusk(0.0); _river(0.5, true, false, false, 92.0); _photo(world.footbridge_pos(), 16.0, 3.3, 0.3),
+		"archive": func() -> void:
+			_season("summer"); _dusk(0.0); _river(1.0, true, false, true, 130.0); _photo(world.riverside.archive_at(), 19.0, atan2(world.riverside._arch.basis.z.x, world.riverside._arch.basis.z.z) + 0.45, 0.2),
+		"archive-back": func() -> void:
+			_season("summer"); _dusk(0.0); _river(1.0, true, false, true, 130.0); _photo(world.riverside.archive_at(), 22.0, atan2(world.riverside._arch.basis.z.x, world.riverside._arch.basis.z.z) - 1.3, 0.35),
+		"archive-dusk": func() -> void:
+			_season("autumn"); _dusk(0.9); _river(1.0, true, false, true, 130.0); _photo(world.riverside.archive_at(), 15.0, atan2(world.riverside._arch.basis.z.x, world.riverside._arch.basis.z.z) - 0.3, 0.16),
+		"archive-gray": func() -> void:
+			_season("summer"); _dusk(0.0); _river(1.0, true, false, false, 92.0); _photo(world.riverside.archive_at(), 19.0, atan2(world.riverside._arch.basis.z.x, world.riverside._arch.basis.z.z) + 0.45, 0.2),
+		"room": func() -> void:
+			_season("summer"); _dusk(0.0); _river(1.0, true, false, true, 130.0); _room(Vector3(1.1, 2.15, 6.3), Vector3(-0.7, 1.45, 0.1), false, 0, -1.0),
+		"room-desk": func() -> void:
+			_season("summer"); _dusk(0.0); _river(1.0, true, false, true, 130.0); _room(Vector3(0.5, 2.0, 2.3), Vector3(0.0, 1.0, 0.0), true, 0, -1.0),
+		"room-pages": func() -> void:
+			_season("summer"); _dusk(0.0); _river(1.0, true, false, true, 130.0); _room(Vector3(0.1, 2.1, 1.5), Vector3(0.0, 0.98, 0.05), false, 3, 0.4),
+		"room-door": func() -> void:
+			_season("summer"); _dusk(0.0); _river(1.0, true, false, true, 130.0); _room(Vector3(3.5, 1.9, 4.0), Vector3(-5.5, 1.4, 1.6), false, 0, -1.0),
+		"room-window": func() -> void:
+			_season("summer"); _dusk(0.0); _river(1.0, true, false, true, 130.0); _room(Vector3(-4.2, 2.0, 5.0), Vector3(5.0, 1.8, -0.5), false, 0, -1.0),
+		"river-ice": func() -> void:
+			_season("summer"); _dusk(0.0); _river(0.0, false, false, false, 92.0); _photo(Vector3(-30.0, 2.0, 92.0), 42.0, -0.6, 0.45),
+		"river-half": func() -> void:
+			_season("summer"); _dusk(0.0); _river(0.5, true, false, false, 92.0); _photo(Vector3(-30.0, 2.0, 92.0), 42.0, -0.6, 0.45),
+		"river-bend": func() -> void:
+			_season("summer"); _dusk(0.0); _river(1.0, true, false, false, 92.0); _photo(Vector3(-40.0, 2.0, 100.0), 30.0, -0.6, 0.4),
+		"river-hill": func() -> void:
+			_season("summer"); _dusk(0.0); _river(1.0, true, false, false, 92.0); _photo(Vector3(-20.0, 4.0, 40.0), 70.0, -2.6, 0.3),
 		"cart": func() -> void:
 			_season("autumn"); _dusk(0.55); world.set_thaw(420.0, true); world.storm_cart.arrive(false); _photo(world.storm_cart.cart_at(), 3.6, atan2(world.storm_cart.cart_at().x, world.storm_cart.cart_at().z) + 0.7, 0.22),
 		"cart-2": func() -> void:

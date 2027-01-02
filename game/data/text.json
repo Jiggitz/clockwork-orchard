@@ -49,6 +49,7 @@
     "workbench_built": "%d of %d Schematics built. They are listed in the Almanac, under The Tree.",
     "sapling_hybrids": "%d of %d hybrids found. They are listed in the Almanac, under Collections.",
     "favors_head": "Favors",
+    "favor_asked": "A new Favor is pinned up at the market in Hollowmere: %s.",
     "moment_out": "The Thaw has reached a Stilled Moment. Look for its glint and click it.",
     "moments_out": "The Thaw has reached %d Stilled Moments. Look for their glints and click them.",
     "keep_page": "Keep it in the Almanac",

@@ -119,8 +119,12 @@ static func _larder(hud: Hud) -> void:
 	hud.panel_body.add_child(hud.label(String(tk.gifts), 19, Hud.TEAL, true))
 	hud.panel_body.add_child(hud.para(String(tk.gift_note), 420, 15))
 	for who: String in h.cfg.favorites:
+		# (Nobody is given a gift before they have arrived.)
+		if not hud.sim.met(who):
+			continue
 		var person: String = hud.txt.people.get(who, who.capitalize())
-		var fav: String = String(tk.fav_found) % [person, h.good(h.cfg.favorites[who]).name] if h.favorite_found(who) else String(tk.fav_unknown) % [person, "she" if who == "bink" else "he"]
+		var they: String = String(tk.get("they", {}).get(who, "she" if who == "bink" else "he"))
+		var fav: String = String(tk.fav_found) % [person, h.good(h.cfg.favorites[who]).name] if h.favorite_found(who) else String(tk.fav_unknown) % [person, they]
 		var text: String = fav if h.can_gift(who) else String(tk.resting) % person
 		var b := hud.button(String(tk.give) % person, func() -> void:
 			if h.gift(who, chosen) != "":
@@ -128,6 +132,34 @@ static func _larder(hud: Hud) -> void:
 			hud._fill_panel())
 		b.disabled = chosen == "" or not h.can_gift(who)
 		hud._row(person, text, b)
+
+
+## A Bell Meeting over two town works (Act II), on the Mending page under the buildings:
+## the choice while the bell rings, and after it what is done and what is still to come.
+static func works(hud: Hud) -> void:
+	var h := hud.sim.valley.hearth
+	var tm: Dictionary = hud.txt.valley.hearth.meeting
+	for m: Dictionary in h.cfg.meetings:
+		if not m.has("works") or not (h.meeting_due(m.id) or h.v.meets.has(m.id)):
+			continue
+		hud.panel_body.add_child(hud.label(String(tm.works_title), 19, Hud.TEAL, true))
+		var due := h.meeting_due(m.id)
+		if due:
+			hud.panel_body.add_child(hud.para(String(tm.works_ring), 420, 15, Hud.CREAM))
+		for id: String in m.pair:
+			var w := h.work(id)
+			var b: Button = null
+			if due:
+				b = hud.button(String(tm.works_first), func() -> void:
+					if h.choose(m.id, id):
+						Game.sfx.tune([0, 7, 12], 0.1, 0.3)
+					hud._fill_panel())
+			var state := String(tm.works_ask) % String(w.perk)
+			if h.work_done(id):
+				state = String(tm.works_done) % String(w.perk)
+			elif not due:
+				state = String(tm.works_wait) % String(w.perk)
+			hud._row(String(w.name), state, b)
 
 
 ## The look the town has taken on, at the foot of the Mending page.

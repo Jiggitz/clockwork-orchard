@@ -35,8 +35,9 @@ func tick(dt: float) -> void:
 	# Saves from before the Bell Meeting: a pair whose lists are already written was
 	# never put to the vote, and nothing about it changes.
 	for m: Dictionary in cfg.meetings:
-		if not v.meets.has(m.id) and (v.lists.has(m.pair[0]) or v.lists.has(m.pair[1])):
+		if not m.has("works") and not v.meets.has(m.id) and (v.lists.has(m.pair[0]) or v.lists.has(m.pair[1])):
 			v.meets[m.id] = "old"
+	_tick_works()
 	var lk := look()
 	if int(lk.level) > int(v.look_told):
 		v.look_told = int(lk.level)
@@ -73,6 +74,11 @@ func meeting_due(id: String) -> bool:
 	var m := meeting(id)
 	if m.is_empty() or v.meets.has(id):
 		return false
+	if m.has("works"):
+		for k: String in m.get("needs", []):
+			if sim.stat_of(k) < 1.0:
+				return false
+		return true
 	return valley.building_open(m.pair[0]) and valley.building_open(m.pair[1])
 
 
@@ -126,12 +132,67 @@ func choose(id: String, building: String) -> bool:
 	if not ("meeting" + id) in sim.s.lessons:
 		sim.s.lessons.append("meeting" + id)
 	sim.add_craft(float(cfg.meeting_craft))
-	var voice := String(m.voices[building])
-	if voice != "bink":
-		sim.grow_roots(voice, int(cfg.meeting_roots))
+	# A side may have more than one voice (Bell and Bram speak for the same thing).
+	var voices: Variant = m.voices[building]
+	for voice: String in (voices if voices is Array else [voices]):
+		if voice != "bink":
+			sim.grow_roots(voice, int(cfg.meeting_roots))
 	var other: String = m.pair[1] if m.pair[0] == building else m.pair[0]
+	if m.has("works"):
+		if not v.has("meets_at"):
+			v["meets_at"] = {}
+		v.meets_at[id] = float(sim.s.played)
+		_tick_works()
+		sim.event.emit("meeting", {"id": id, "chose": building, "waits": other, "name": work(building).name, "other": work(other).name, "works": true})
+		return true
 	sim.event.emit("meeting", {"id": id, "chose": building, "waits": other, "name": valley.building(building).name, "other": valley.building(other).name})
 	return true
+
+
+# --- Town works: a Bell Meeting over two things the town wants, not two buildings -----------
+# (Act II.) The one the Keeper chooses is done at once and the other a while after
+# ("work_wait" seconds of play). Each is a small perk, kept for good.
+
+func work(id: String) -> Dictionary:
+	for w: Dictionary in cfg.get("works", []):
+		if w.id == id:
+			return w
+	return {}
+
+
+func work_done(id: String) -> bool:
+	return id in v.get("works_done", [])
+
+
+## Seconds of play until the work that waited is done too, or 0.
+func work_left(id: String) -> float:
+	for m: Dictionary in cfg.meetings:
+		if m.has("works") and id in m.pair and v.meets.has(m.id) and not work_done(id):
+			return maxf(0.0, float(v.get("meets_at", {}).get(m.id, 0.0)) + float(cfg.get("work_wait", 0.0)) - float(sim.s.played))
+	return 0.0
+
+
+func _tick_works() -> void:
+	for m: Dictionary in cfg.meetings:
+		if not m.has("works") or not v.meets.has(m.id):
+			continue
+		for id: String in m.pair:
+			if work_done(id) or (String(v.meets[m.id]) != id and work_left(id) > 0.0):
+				continue
+			if not v.has("works_done"):
+				v["works_done"] = []
+			v.works_done.append(id)
+			sim.recalc()
+			sim.event.emit("work_done", {"id": id, "name": work(id).name, "perk": work(id).perk})
+
+
+func fx() -> Dictionary:
+	var out := {}
+	for id: String in v.get("works_done", []):
+		var w := work(id)
+		for k: String in w.get("fx", {}):
+			out[k] = float(out.get(k, 1.0)) * float(w.fx[k])
+	return out
 
 
 ## A reply in a Bell Meeting conversation carries "meet": [meeting id, building id].
