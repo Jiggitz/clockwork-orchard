@@ -50,6 +50,7 @@ var _in := false
 var _ended := {}
 var _leaving := -1.0             ## seconds since they began to leave, or -1
 var _gone := {}
+var _path := {}                ## name -> the points still ahead on the way out
 var _barrel_t := 0.0
 var _shape_k := 0.0              ## 0 away, 1 standing at the glass
 var _bend := 0.0
@@ -93,6 +94,7 @@ func setup(s: Sim) -> void:
 	_ended.clear()
 	_leaving = -1.0
 	_gone.clear()
+	_path.clear()
 	_in = false
 	_shape_k = 0.0
 	_bend = 0.0
@@ -230,6 +232,7 @@ func advance(dt: float) -> void:
 
 func _come_in() -> void:
 	_gone.clear()
+	_path.clear()
 	_leaving = -1.0
 	_barrel_t = 0.0
 	for id: String in cast:
@@ -260,25 +263,29 @@ func _advance_one(id: String, i: int, dt: float) -> void:
 		if _speaker != id:
 			face = to_local(eyes)
 	var hold_lid := false
+	var last := false
 	if _leaving >= 0.0:
 		var start := 0.6 + i * 1.3
-		if id == "hesk":
+		if not _path.has(id):
+			_path[id] = _way_out(id)
+		var path: Array = _path[id]
+		if id == "hesk" and _leaving > start and _barrel_t < 4.2:
 			# The last out. He stops by the barrels and rests his hand flat on a lid.
-			if _leaving > start and _barrel_t < 4.2:
-				goal = BARREL_STAND
-				if at.distance_to(goal) < 0.12:
-					_barrel_t += dt
-					face = Vector3(BARREL.x, 0, BARREL.z)
-					hold_lid = _barrel_t > 0.5 and _barrel_t < 3.7
-				# The view follows him there: it is the last thing the night shows.
-				if talk == "":
-					look = to_global(Vector3(BARREL.x - 0.5, 1.3, BARREL.z + 0.3))
-					wide = 3.0
-					eyes = to_global(BARREL) if _barrel_t < 2.6 else Vector3.ZERO
-			elif _barrel_t >= 4.2:
-				goal = WAY_OUT
-		elif _leaving > start:
-			goal = WAY_OUT
+			goal = BARREL_STAND
+			if at.distance_to(goal) < 0.12:
+				_barrel_t += dt
+				face = Vector3(BARREL.x, 0, BARREL.z)
+				hold_lid = _barrel_t > 0.5 and _barrel_t < 3.7
+				eyes = to_global(BARREL) if _barrel_t < 2.6 else Vector3.ZERO
+			# The view follows him there: it is the last thing the night shows.
+			if talk == "":
+				look = to_global(Vector3(BARREL.x - 0.5, 1.3, BARREL.z + 0.3))
+				wide = 3.0
+		elif _leaving > start and not path.is_empty():
+			while path.size() > 1 and at.distance_to(path[0]) < 0.25:
+				path.pop_front()
+			goal = path[0]
+			last = path.size() == 1
 		if goal != at and at.distance_to(goal) >= 0.12:
 			speed = 2.3 if id != "hesk" else 1.9
 			face = goal
@@ -286,7 +293,7 @@ func _advance_one(id: String, i: int, dt: float) -> void:
 	if speed > 0.0:
 		var step := minf(speed * dt, at.distance_to(goal))
 		n.position = at + (goal - at).normalized() * step
-		if goal == WAY_OUT and n.position.distance_to(WAY_OUT) < 0.15:
+		if last and n.position.distance_to(goal) < 0.15:
 			n.visible = false
 			_gone[id] = true
 			return
@@ -306,6 +313,25 @@ func _advance_one(id: String, i: int, dt: float) -> void:
 	if hold_lid:
 		b.hold("r", to_global(BARREL + Vector3(0, 0.03, 0)))
 	b.advance(dt)
+
+
+## The way out for one of them: round the barrels by the walk along the glass (the floor just
+## inside the door is full of crates, sacks and pots), and through the doorway the townsfolk
+## came in by (Landscape's NightLook.door_frame(): its z points out of the door).
+func _way_out(id: String) -> Array:
+	var inside := WAY_OUT
+	var outside := WAY_OUT + Vector3(0.9, 0, -0.45) * 1.8
+	var look_node: Object = world.get("night_look")
+	if look_node != null and look_node.has_method("door_frame"):
+		var f: Transform3D = look_node.call("door_frame")
+		inside = to_local(f * Vector3(0, 0, -0.9))
+		outside = to_local(f * Vector3(0, 0, 1.0))
+		inside.y = 0.0
+		outside.y = 0.0
+	var way: Array = [Vector3(13.5, 0, 0.9), Vector3(14.0, 0, -2.5), Vector3(13.9, 0, -4.7), inside, outside]
+	if id == "hesk":
+		way.push_front(Vector3(10.9, 0, -1.5))
+	return way
 
 
 # ---------------------------------------------------------------------------------------
