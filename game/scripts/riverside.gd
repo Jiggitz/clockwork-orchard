@@ -64,6 +64,20 @@ static func clears(w: World, x: float, z: float, margin := 0.0) -> bool:
 	return Geometry2D.get_closest_point_to_segment(Vector2(x, z), a, ARCHIVE).distance_to(Vector2(x, z)) < 2.4 + margin
 
 
+## No grass stands up through these: the landing's hard, the house's floor and porch, the
+## bridge's ends and the Archive's terrace.
+static func paved(w: World, x: float, z: float) -> bool:
+	var l := PinboardView.ferry_at(w)
+	if absf(x - (l.x + 2.6)) < 3.4 and absf(z - (l.z - 1.0)) < 3.6:
+		return true
+	var hx := w._river_x(HESK_Z) - 11.5
+	if absf(x - hx - 1.0) < 4.2 and absf(z - HESK_Z) < 3.6:
+		return true
+	if absf(z - BRIDGE_Z) < 1.6 and absf(x - w._river_x(BRIDGE_Z)) < 8.0:
+		return true
+	return Vector2(x, z).distance_to(ARCHIVE) < 9.0
+
+
 func _ground(x: float, z: float, up := 0.0) -> Vector3:
 	return Vector3(x, world.height(x, z) + up, z)
 
@@ -89,6 +103,7 @@ func build(w: World) -> void:
 	_build_bridge()
 	_build_archive()
 	_build_room()
+	visible = Game.full()          # Act II's; the demo's valley has none of it
 	set_process(false)
 
 
@@ -121,7 +136,7 @@ func bridge_mid() -> Vector3:
 
 ## The step before the Archive's door, outside.
 func archive_door() -> Vector3:
-	return _arch * Vector3(0, 0.75, 4.1)
+	return _arch * Vector3(0, 0.3, 4.75)
 
 ## The middle of the Archive, for a ring or a look from the hill.
 func archive_at() -> Vector3:
@@ -135,8 +150,13 @@ func _build_landing(_lz: float) -> void:
 	var xf := _land
 	# A cobbled hard down to the boards, two mooring posts, and a stack of what the ferry carries.
 	var bank := Transform3D(xf.basis, _ground(xf.origin.x + 3.0, xf.origin.z + 1.0, 0.03))
-	Hollowmere._box(st, Hollowmere.STONE * 0.9, Vector3(3.4, 0.14, 4.2), bank, Vector3(0, 0, 1.0))
-	Hollowmere._box(st, Hollowmere.STONE * 0.8, Vector3(3.8, 0.1, 0.4), bank, Vector3(0, -0.02, 3.2))
+	Hollowmere._box(st, Hollowmere.STONE * 0.5, Vector3(3.5, 0.1, 4.3), bank, Vector3(0, -0.03, 1.0))
+	for i in 8:
+		for j in 10:
+			var shade := 0.58 + 0.22 * fmod(absf(sin(i * 12.9898 + j * 78.233) * 43758.5453), 1.0)
+			Hollowmere._box(st, Hollowmere.STONE * shade, Vector3(0.38, 0.09, 0.38), bank, Vector3(-1.5 + i * 0.43 + (0.2 if j % 2 == 1 else 0.0) - 0.1, 0.02, -0.95 + j * 0.43), Basis(Vector3.UP, 0.06 * sin(i * 3.1 + j * 1.7)))
+	for k in 9:
+		Hollowmere._box(st, Hollowmere.STONE * 0.72, Vector3(0.42, 0.16, 0.3), bank, Vector3(-1.72 + k * 0.44, 0.02, 3.42))
 	for pz: float in [-0.6, 2.6]:
 		Hollowmere._lathe(st, WOOD * 0.8, [Vector2(0.0, -0.8), Vector2(0.13, -0.8), Vector2(0.13, 0.7), Vector2(0.16, 0.74), Vector2(0.16, 0.86), Vector2(0.10, 0.92), Vector2(0.0, 0.93)], xf * Transform3D(Basis.IDENTITY, Vector3(1.5, 0, pz)), 8)
 		Hollowmere._tube(st, ROPE, [Vector3(1.5, 0.55, pz), Vector3(1.62, 0.5, pz + 0.1), Vector3(1.5, 0.45, pz + 0.16), Vector3(1.38, 0.5, pz + 0.1), Vector3(1.5, 0.55, pz)].map(func(p: Vector3) -> Vector3: return xf * p), 0.03, 5)
@@ -300,12 +320,13 @@ func _build_hesk() -> void:
 	var sk := xf * Transform3D(Basis(Vector3.UP, 0.5), Vector3(3.5, 0.1, 0.4))
 	for e: float in [-0.8, 0.8]:
 		Hollowmere._box(st, WOOD * 0.8, Vector3(0.08, 0.5, 1.0), sk, Vector3(e, 0.25, 0))
-	for i in 7:
-		var t := i / 6.0
-		var wide := 0.62 * sin(lerpf(0.25, PI - 0.25, t))
-		Hollowmere._box(st, Color(0.26, 0.36, 0.38) * (0.9 + 0.1 * (i % 2)), Vector3(0.42, 0.06, wide), sk, Vector3(-1.2 + t * 2.4, 0.66 + 0.1 * sin(t * PI), wide * 0.42), Basis(Vector3.RIGHT, -0.55))
-		Hollowmere._box(st, Color(0.26, 0.36, 0.38) * (0.9 + 0.1 * (i % 2)), Vector3(0.42, 0.06, wide), sk, Vector3(-1.2 + t * 2.4, 0.66 + 0.1 * sin(t * PI), -wide * 0.42), Basis(Vector3.RIGHT, 0.55))
-	Hollowmere._tube(st, TAR, [sk * Vector3(-1.45, 0.72, 0), sk * Vector3(0.0, 0.98, 0), sk * Vector3(1.45, 0.72, 0)], 0.045, 5)
+	# Clinker-built, tarred below, with a pale rubbing strake.
+	Hollowmere._lathe(st, Color(0.22, 0.30, 0.33), [Vector2(0.62, 0.0), Vector2(0.6, 0.12), Vector2(0.5, 0.3), Vector2(0.3, 0.44), Vector2(0.0, 0.5)], sk * Transform3D(Basis.from_scale(Vector3(2.3, 1.0, 1.0)), Vector3(0, 0.5, 0)), 14)
+	for k in 3:
+		var r := 0.615 - k * 0.1
+		Hollowmere._lathe(st, Color(0.16, 0.22, 0.25), [Vector2(r, 0.02 + k * 0.14), Vector2(r + 0.012, 0.035 + k * 0.14), Vector2(r - 0.01, 0.05 + k * 0.14)], sk * Transform3D(Basis.from_scale(Vector3(2.3, 1.0, 1.0)), Vector3(0, 0.5, 0)), 14)
+	Hollowmere._lathe(st, Color(0.70, 0.64, 0.50), [Vector2(0.63, -0.03), Vector2(0.65, 0.0), Vector2(0.63, 0.03)], sk * Transform3D(Basis.from_scale(Vector3(2.3, 1.0, 1.0)), Vector3(0, 0.5, 0)), 14)
+	Hollowmere._tube(st, TAR, [sk * Vector3(-1.44, 0.52, 0), sk * Vector3(-1.0, 0.88, 0), sk * Vector3(0.0, 1.02, 0), sk * Vector3(1.0, 0.88, 0), sk * Vector3(1.44, 0.52, 0)], 0.04, 5)
 	# A flagged path from the porch steps down to the ferry's far stage.
 	var from := xf * Vector3(0.6, 0, 4.2)
 	var to := Vector3(_rope_b.x - 0.6, 0, _rope_b.z) if _rope_b != Vector3.ZERO else from
@@ -431,25 +452,62 @@ func _build_archive() -> void:
 		Hollowmere._box(st, Hollowmere.STONE * (0.9 + 0.04 * (i % 2)), Vector3(2.6, 0.2, 0.42), xf, Vector3(0, 0.1 - i * 0.2, d * 0.5 + 2.0 + i * 0.4))
 	town._house(st, win, xf * Transform3D(Basis.IDENTITY, Vector3(0, 0.2, 0)), w, d, h, Hollowmere.PLASTER[3], Hollowmere.ROOFS[2], Hollowmere.SHUTTERS[2], {"door": 0.0, "chimney": 1.0, "pitch": 0.9})
 	var fz := d * 0.5
-	# A stone door-case with a fanlight, and a hanging sign of an open book in brass.
+	var bf := fz + 0.8
+	var base := 0.7          # the floor inside: the terrace and the house's own footing
+	# A frontispiece: a stone bay standing forward of the wall under its own gable, which
+	# holds the door below and the reading room's great window above.
+	var bw := 3.7
+	var btop := base + h + 0.35
+	Hollowmere._box(st, Hollowmere.STONE * 1.02, Vector3(bw, btop - 0.2, 0.9), xf, Vector3(0, (btop + 0.2) * 0.5, fz + 0.35))
+	Hollowmere._box(st, Hollowmere.STONE * 0.9, Vector3(bw + 0.14, 0.5, 1.0), xf, Vector3(0, 0.45, fz + 0.36))
 	for s: float in [-1.0, 1.0]:
-		Hollowmere._box(st, Hollowmere.STONE, Vector3(0.28, 2.2, 0.26), xf, Vector3(0.62 * s, 1.5, fz + 0.1))
-	Hollowmere._box(st, Hollowmere.STONE, Vector3(1.7, 0.26, 0.3), xf, Vector3(0, 2.68, fz + 0.1))
+		Hollowmere._box(st, Hollowmere.STONE * 0.86, Vector3(0.34, btop - 0.2, 0.98), xf, Vector3((bw * 0.5 - 0.15) * s, (btop + 0.2) * 0.5, fz + 0.36))
+	Hollowmere._box(st, Hollowmere.STONE * 0.9, Vector3(bw + 0.2, 0.18, 1.04), xf, Vector3(0, btop - 0.05, fz + 0.36))
+	var pitch := 0.86
+	var grise := tan(pitch) * bw * 0.5
+	st.set_color(Hollowmere._paint(Hollowmere.STONE * 1.02))
+	Meshes.tri(st, xf * Vector3(-bw * 0.5, btop, bf), xf * Vector3(bw * 0.5, btop, bf), xf * Vector3(0, btop + grise, bf), xf.basis.z)
+	var run := (bw * 0.5 + 0.32) / cos(pitch)
+	for s: float in [-1.0, 1.0]:
+		var mid := Vector3(s * cos(pitch) * run * 0.5, btop + grise - sin(pitch) * run * 0.5 + 0.06, bf + 0.22 - 1.7)
+		Hollowmere._box(st, Hollowmere.ROOFS[2], Vector3(run, 0.11, 3.4), xf, mid, Basis(Vector3.BACK, -pitch * s))
+		Hollowmere._box(st, Hollowmere.ROOFS[2] * 0.75, Vector3(run + 0.04, 0.14, 0.16), xf, mid + Vector3(0, 0, 1.66), Basis(Vector3.BACK, -pitch * s))
+	Hollowmere._box(st, Hollowmere.ROOFS[2] * 0.7, Vector3(0.2, 0.14, 3.5), xf, Vector3(0, btop + grise + 0.08, bf + 0.22 - 1.7))
+	# A round light in the gable, in a stone ring.
+	var eye := xf * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, btop + grise * 0.38, bf + 0.02))
+	Hollowmere._lathe(st, Hollowmere.STONE * 0.86, [Vector2(0.44, -0.02), Vector2(0.56, -0.02), Vector2(0.56, 0.08), Vector2(0.44, 0.08)], eye, 16)
 	win.set_color(Hollowmere.GLASS)
-	Meshes.box_into(win, Vector3(0.9, 0.34, 0.05), xf * Transform3D(Basis.IDENTITY, Vector3(0, 2.36, fz + 0.1)))
-	Hollowmere._tube(st, TAR, [xf * Vector3(1.5, 3.3, fz + 0.05), xf * Vector3(1.5, 3.3, fz + 0.95)], 0.03, 5)
+	Meshes.lathe_into(win, [Vector2(0.0, 0.03), Vector2(0.45, 0.03), Vector2(0.45, 0.0), Vector2(0.0, 0.0)], eye, 16)
+	for k in 2:
+		Hollowmere._box(st, Hollowmere.STONE * 0.86, Vector3(0.9, 0.06, 0.06), xf, Vector3(0, btop + grise * 0.38, bf + 0.06), Basis(Vector3.BACK, k * PI * 0.5))
+	# The door-case: two stone posts, a fanlight, a carved lintel, and the dark hall behind the door.
 	for s: float in [-1.0, 1.0]:
-		Hollowmere._box(st, Hollowmere.BRASS, Vector3(0.03, 0.5, 0.38), xf, Vector3(1.5, 2.95, fz + 0.62 + 0.18 * s), Basis(Vector3.UP, 0.0) * Basis(Vector3.RIGHT, 0.0) * Basis(Vector3.UP, 0.22 * s))
-	# The great window of the reading room: a stone arch of five lights, above the door.
-	var arch_y := 0.2 + 0.5 + h * 0.52 + 0.95
+		Hollowmere._box(st, Hollowmere.STONE * 0.84, Vector3(0.3, 2.5, 0.24), xf, Vector3(0.7 * s, base + 1.25, bf + 0.08))
+		Hollowmere._lathe(st, Hollowmere.STONE * 0.9, [Vector2(0.0, 0.0), Vector2(0.2, 0.0), Vector2(0.17, 0.1), Vector2(0.0, 0.14)], xf * Transform3D(Basis.IDENTITY, Vector3(0.7 * s, base + 2.86, bf + 0.1)), 8)
+	Hollowmere._box(st, Hollowmere.STONE * 0.84, Vector3(1.9, 0.3, 0.3), xf, Vector3(0, base + 2.68, bf + 0.1))
+	Hollowmere._box(st, Color(0.07, 0.06, 0.06), Vector3(1.1, 2.4, 0.06), xf, Vector3(0, base + 1.2, bf + 0.0))
+	Meshes.box_into(win, Vector3(1.08, 0.34, 0.05), xf * Transform3D(Basis.IDENTITY, Vector3(0, base + 2.3, bf + 0.04)))
+	for k in 3:
+		Hollowmere._box(st, TAR, Vector3(0.03, 0.34, 0.03), xf, Vector3(-0.27 + k * 0.27, base + 2.3, bf + 0.07))
+	Hollowmere._box(st, Hollowmere.STONE, Vector3(1.8, 0.16, 0.5), xf, Vector3(0, 0.37, bf + 0.3))
+	Hollowmere._box(st, Hollowmere.STONE * 0.95, Vector3(1.6, 0.16, 0.4), xf, Vector3(0, 0.53, bf + 0.24))
+	# A hanging sign of an open book in brass, on the wall beside the bay.
+	Hollowmere._tube(st, TAR, [xf * Vector3(2.75, 3.4, fz + 0.05), xf * Vector3(2.75, 3.4, fz + 0.95)], 0.03, 5)
+	for s: float in [-1.0, 1.0]:
+		Hollowmere._box(st, Hollowmere.BRASS, Vector3(0.03, 0.5, 0.36), xf, Vector3(2.75, 3.05, fz + 0.62 + 0.17 * s), Basis(Vector3.UP, 0.25 * s))
+		Hollowmere._tube(st, TAR, [xf * Vector3(2.75, 3.4, fz + 0.62 + 0.25 * s), xf * Vector3(2.75, 3.3, fz + 0.62 + 0.25 * s)], 0.012, 4)
+	# The great window of the reading room: five stone lights, the middle one tallest.
+	var arch_y := base + 3.55
+	win.set_color(Hollowmere.GLASS)
 	for i in 5:
-		var x := (i - 2) * 0.62
-		var tall := 1.5 - 0.16 * absf(i - 2.0) * absf(i - 2.0)
-		Meshes.box_into(win, Vector3(0.5, tall, 0.05), xf * Transform3D(Basis.IDENTITY, Vector3(x, arch_y + tall * 0.5 - 0.75, fz + 0.09)))
-		Hollowmere._box(st, Hollowmere.STONE, Vector3(0.11, tall + 0.1, 0.16), xf, Vector3(x - 0.31, arch_y + tall * 0.5 - 0.75, fz + 0.1))
-		Hollowmere._box(st, Hollowmere.STONE, Vector3(0.62, 0.12, 0.16), xf, Vector3(x, arch_y + tall - 0.72, fz + 0.1))
-	Hollowmere._box(st, Hollowmere.STONE, Vector3(0.11, 0.96, 0.16), xf, Vector3(1.55, arch_y - 0.32, fz + 0.1))
-	Hollowmere._box(st, Hollowmere.STONE * 1.05, Vector3(3.5, 0.14, 0.3), xf, Vector3(0, arch_y - 0.8, fz + 0.12))
+		var x := (i - 2) * 0.6
+		var tall := 1.75 - 0.17 * absf(i - 2.0) * absf(i - 2.0)
+		Meshes.box_into(win, Vector3(0.5, tall, 0.05), xf * Transform3D(Basis.IDENTITY, Vector3(x, arch_y + tall * 0.5, bf + 0.03)))
+		Hollowmere._box(st, Hollowmere.STONE * 0.82, Vector3(0.1, tall + 0.1, 0.14), xf, Vector3(x - 0.3, arch_y + tall * 0.5, bf + 0.05))
+		Hollowmere._box(st, Hollowmere.STONE * 0.82, Vector3(0.1, tall + 0.1, 0.14), xf, Vector3(x + 0.3, arch_y + tall * 0.5, bf + 0.05))
+		Hollowmere._box(st, Hollowmere.STONE * 0.82, Vector3(0.7, 0.12, 0.16), xf, Vector3(x, arch_y + tall + 0.05, bf + 0.05))
+		Hollowmere._box(st, TAR, Vector3(0.5, 0.03, 0.03), xf, Vector3(x, arch_y + tall * 0.5, bf + 0.06))
+	Hollowmere._box(st, Hollowmere.STONE * 0.9, Vector3(3.3, 0.16, 0.34), xf, Vector3(0, arch_y - 0.08, bf + 0.1))
 	# The stair tower at the left front corner: round, of stone, with slit windows and a cone roof.
 	var tw := xf * Transform3D(Basis.IDENTITY, Vector3(-w * 0.5 - 0.5, 0.2, fz - 0.6))
 	var th := h + 3.4
@@ -478,9 +536,9 @@ func _build_archive() -> void:
 		Hollowmere._lathe(st, WOOD * 0.8, [Vector2(0.0, -0.04), Vector2(0.32, -0.04), Vector2(0.32, 0.04), Vector2(0.0, 0.04)], cart * Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(0.46 * e, 0.32, 0.1)), 12)
 	for k in 6:
 		Hollowmere._box(st, [Color(0.50, 0.18, 0.16), Color(0.20, 0.32, 0.44), Color(0.26, 0.40, 0.26), Color(0.62, 0.50, 0.28)][k % 4], Vector3(0.6, 0.09 + 0.02 * (k % 3), 0.42), cart, Vector3(0.02 * (k % 2), 0.9 + k * 0.1, -0.3 + 0.28 * (k % 3)), Basis(Vector3.UP, 0.15 * (k % 3 - 1)))
-	Hollowmere._box(st, WOOD * 0.9, Vector3(1.6, 0.08, 0.4), xf, Vector3(-2.2, 0.75, fz + 0.45))
+	Hollowmere._box(st, WOOD * 0.9, Vector3(1.6, 0.08, 0.4), xf, Vector3(-2.95, 0.75, fz + 0.45))
 	for s: float in [-0.65, 0.65]:
-		Hollowmere._box(st, Hollowmere.STONE, Vector3(0.14, 0.5, 0.36), xf, Vector3(-2.2 + s, 0.5, fz + 0.45))
+		Hollowmere._box(st, Hollowmere.STONE, Vector3(0.14, 0.5, 0.36), xf, Vector3(-2.95 + s, 0.5, fz + 0.45))
 	for s: float in [-1.0, 1.0]:
 		var up := xf * Transform3D(Basis.IDENTITY, Vector3(1.75 * s, 0.3, fz + 1.75))
 		Hollowmere._lathe(st, Hollowmere.STONE * 1.05, [Vector2(0.0, 0.0), Vector2(0.26, 0.0), Vector2(0.2, 0.1), Vector2(0.12, 0.3), Vector2(0.3, 0.55), Vector2(0.34, 0.78), Vector2(0.26, 0.8), Vector2(0.0, 0.74)], up, 10)
@@ -490,18 +548,20 @@ func _build_archive() -> void:
 	town._put(win, _arch_win, self, false)
 	# The door itself, which swings in when the Archive is open, and the lamp over it.
 	_arch_door = Node3D.new()
-	_arch_door.transform = xf * Transform3D(Basis.IDENTITY, Vector3(-0.36, 0.42, fz + 0.16))
+	_arch_door.transform = xf * Transform3D(Basis.IDENTITY, Vector3(-0.52, base, bf + 0.1))
 	add_child(_arch_door)
 	var ds := Meshes.begin()
-	Hollowmere._box(ds, Hollowmere.SHUTTERS[2] * 0.9, Vector3(0.72, 1.7, 0.08), Transform3D.IDENTITY, Vector3(0.36, 0.85, 0))
-	for y: float in [0.3, 1.4]:
-		Hollowmere._box(ds, TAR, Vector3(0.66, 0.06, 0.1), Transform3D.IDENTITY, Vector3(0.36, y, 0))
-	Hollowmere._lathe(ds, Hollowmere.BRASS, [Vector2(0.0, -0.01), Vector2(0.07, 0.0), Vector2(0.04, 0.05), Vector2(0.0, 0.06)], Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.6, 0.85, 0.05)), 8)
+	Hollowmere._box(ds, Hollowmere.SHUTTERS[2] * 0.9, Vector3(1.04, 2.1, 0.08), Transform3D.IDENTITY, Vector3(0.52, 1.05, 0))
+	for y: float in [0.55, 1.5]:
+		Hollowmere._box(ds, Hollowmere.SHUTTERS[2] * 0.7, Vector3(0.78, 0.72, 0.1), Transform3D.IDENTITY, Vector3(0.52, y, 0))
+	for y: float in [0.25, 1.9]:
+		Hollowmere._box(ds, TAR, Vector3(0.9, 0.07, 0.11), Transform3D.IDENTITY, Vector3(0.48, y, 0))
+	Hollowmere._lathe(ds, Hollowmere.BRASS, [Vector2(0.0, -0.01), Vector2(0.08, 0.0), Vector2(0.05, 0.05), Vector2(0.0, 0.07)], Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.88, 1.05, 0.05)), 8)
 	town._put(ds, town._mat(0.8), _arch_door)
 	var gl := Meshes.begin()
 	gl.set_color(Hollowmere.GLASS)
-	Meshes.lathe_into(gl, [Vector2(0.0, -0.2), Vector2(0.1, -0.18), Vector2(0.14, 0.0), Vector2(0.1, 0.12), Vector2(0.0, 0.16)], Transform3D(Basis.IDENTITY, xf * Vector3(-1.45, 2.5, fz + 0.5)), 8)
-	Hollowmere._tube(st, TAR, [xf * Vector3(-1.45, 3.0, fz + 0.05), xf * Vector3(-1.45, 3.0, fz + 0.5), xf * Vector3(-1.45, 2.66, fz + 0.5)], 0.025, 4)
+	Meshes.lathe_into(gl, [Vector2(0.0, -0.2), Vector2(0.1, -0.18), Vector2(0.14, 0.0), Vector2(0.1, 0.12), Vector2(0.0, 0.16)], Transform3D(Basis.IDENTITY, xf * Vector3(-1.35, 2.9, bf + 0.5)), 8)
+	Hollowmere._tube(st, TAR, [xf * Vector3(-1.35, 3.4, bf + 0.02), xf * Vector3(-1.35, 3.4, bf + 0.5), xf * Vector3(-1.35, 3.06, bf + 0.5)], 0.025, 4)
 	_arch_lamp = town._glow_mat(0.0)
 	town._put(gl, _arch_lamp, self, false)
 
@@ -550,7 +610,7 @@ func advance(dt: float, lamp: float) -> void:
 	_hesk_smoke.emitting = _home_k > 0.5
 	# The Archive: lamps lit and the door swung in when it is open.
 	_door_k = move_toward(_door_k, 1.0 if archive_open else 0.0, dt / 2.5)
-	_arch_door.rotation.y = -1.9 * smoothstep(0.0, 1.0, _door_k)
+	_arch_door.rotation.y = 1.75 * smoothstep(0.0, 1.0, _door_k)
 	_arch_win.set_shader_parameter("glow", 1.8 * (0.25 + lamp) * _door_k)
 	_arch_lamp.set_meta("glow", 2.4 * _door_k)
 	_room_advance(dt, lamp)

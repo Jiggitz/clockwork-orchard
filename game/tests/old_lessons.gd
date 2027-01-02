@@ -18,6 +18,8 @@ const WAITS := {
 	"page_governor": "the twins' crate opened",
 	"page_swallows": "the page \"The swallows\" read",
 	"river_ice": "the end of the Tinkers' story",
+	"river": "the Copper Willow planted and the ice on the river heard",
+	"ferry": "the river open to the bend, and Hesk come",
 	"short_winter3": "a third Thaw Ring, which Act II brings",
 	"short_winter4": "a fourth Thaw Ring, which Act III brings",
 	"earned": "a Schematic that is earned by hand",

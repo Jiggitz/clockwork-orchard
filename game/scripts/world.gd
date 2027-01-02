@@ -31,6 +31,7 @@ var hatch_pos := Vector3(3.2, 0.1, 4.6)
 var coil: CoilLook                ## Bell's coil on the tree (0.1.2.02), unseen until it is built
 var twins: TwinsStage            ## Bell and Bram about their handcart (Act II; nothing in the demo)
 var riverside: Riverside          ## the landing, the ferryman's house, the footbridge and the Archive (0.1.2.03)
+var river_stage: RiverStage      ## Hesk at his landing, Wren in the Archive (Act II; nothing in the demo)
 var storm_cart: StormCart        ## the tinkers' handcart and the storm it comes in (0.1.2.01's ending)
 var hatch_lid: Node3D           ## its lid, turning about the hinge on the far edge
 var hillside: Hillside           ## the terraced plots below the glasshouse (0.0.1.07)
@@ -99,6 +100,7 @@ var _drift := 0.0
 var _petal_share := 1.0
 var rain_level := 2              ## the Rain setting, 0 to 2, for SkiesView, which owns the rain
 var close_up := Vector3.ZERO      ## screenshots: a camera offset from Bink, or zero
+var thaw_hold := false           ## pictures and tests: the Thaw stays where set_thaw(r, true) last put it
 var photo_from := Vector3.ZERO  ## photo mode: stand exactly here instead of circling the target
 var roof_look := Vector3.ZERO   ## a place on the roof to look up at for a moment: the Night Visitor arriving
 var _roof_k := 0.0
@@ -237,6 +239,9 @@ func _ready() -> void:
 	riverside = Riverside.new()
 	add_child(riverside)
 	riverside.build(self)
+	river_stage = RiverStage.new()
+	add_child(river_stage)
+	river_stage.build(self)
 	tree = ClockTree.new()
 	add_child(tree)
 	coil = CoilLook.new(tree)
@@ -1027,6 +1032,9 @@ func _build_meadow() -> void:
 		tufts.append(xf)
 		if die.randf() < 0.16:
 			blooms.append(Transform3D(Basis(Vector3.UP, die.randf() * TAU) * Basis.from_scale(Vector3.ONE * die.randf_range(0.8, 1.5)), p + Vector3(die.randf_range(-0.2, 0.2), 0, die.randf_range(-0.2, 0.2))))
+	# Nothing grows through the riverside's paving and floors. (Taken out after the dice are thrown.)
+	tufts = tufts.filter(func(t: Transform3D) -> bool: return not Riverside.paved(self, t.origin.x, t.origin.z))
+	blooms = blooms.filter(func(t: Transform3D) -> bool: return not Riverside.paved(self, t.origin.x, t.origin.z))
 	for flower: bool in [false, true]:
 		var mat := ShaderMaterial.new()
 		mat.shader = preload("res://shaders/meadow.gdshader")
@@ -1347,6 +1355,8 @@ func set_patches(lamps: PackedVector3Array, hollows: PackedVector3Array) -> void
 
 
 func set_thaw(r: float, at_once := false) -> void:
+	if thaw_hold and not at_once:
+		return
 	_thaw_goal = r
 	if at_once:
 		_thaw = r
@@ -1536,6 +1546,7 @@ func advance(dt: float) -> void:
 	storm_cart.advance(dt, hillside._lamp)
 	coil.advance(dt)
 	twins.advance(dt)
+	river_stage.advance(dt)
 	hillside.sway(dt)
 	_advance_cam(dt)
 	bink.advance(dt, cam.global_position)
@@ -1783,7 +1794,10 @@ func _advance_cam(dt: float) -> void:
 		cam.fov = lerpf(42.0, 56.0, _tall * (1.0 - hk) * (1.0 - tk) * (1.0 - smoothstep(0.0, 1.0, _drift)) * (1.0 - smoothstep(0.0, 1.0, _sweep_k)) * (1.0 - smoothstep(0.0, 1.0, _desk)))
 	# A look up at the roof: the camera stays where it is, turns up to the place and draws it near.
 	# The same turn serves the twins at their handcart while one of their scenes is spoken.
-	var look_at_it := roof_look if roof_look != Vector3.ZERO else twins.look
+	# and Hesk at his landing and Wren in the Archive while theirs are.
+	var stage_look := twins.look if twins.look != Vector3.ZERO else river_stage.look
+	var stage_from := twins.look_from if twins.look != Vector3.ZERO else river_stage.look_from
+	var look_at_it := roof_look if roof_look != Vector3.ZERO else stage_look
 	if look_at_it != Vector3.ZERO:
 		if _roof_k <= 0.0:
 			_roof_fov = cam.fov
@@ -1793,8 +1807,8 @@ func _advance_cam(dt: float) -> void:
 	if _roof_k > 0.0:
 		var rk := smoothstep(0.0, 1.0, _roof_k)
 		target = target.lerp(_roof_at, rk)
-		if roof_look == Vector3.ZERO and twins.look != Vector3.ZERO:
-			_roof_from = twins.look_from
+		if roof_look == Vector3.ZERO and stage_look != Vector3.ZERO:
+			_roof_from = stage_from
 		elif roof_look != Vector3.ZERO:
 			_roof_from = Vector3.ZERO
 		if _roof_from != Vector3.ZERO:

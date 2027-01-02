@@ -29,6 +29,7 @@ func _river(open: float, home: bool, trader: bool, arch: bool, thaw: float) -> v
 	r.archive_open = arch
 	r.settle()
 	world.photo_from = Vector3.ZERO
+	world.thaw_hold = true
 	world.set_thaw(thaw, true)
 
 

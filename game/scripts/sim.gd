@@ -28,7 +28,10 @@ var story: StoryBook           ## the Almanac's Story chapter: hints found, and 
 var grove: Grove               ## Strays on the orchard's planted trees
 var strays: Strays             ## limbs that sprout by themselves from Knots in the Trunk
 var trees: Trees               ## the other kinds of tree: the Willow and those after it
+var setpiece: SetPiece         ## the frame for set pieces (0.1.2.04)
 var coil: SparkCoil            ## Bell's Spark Coil on the first tree (0.1.2.02)
+var river: River               ## the river gauge the Willow's Water fills (Act II)
+var ferry: Ferry               ## the Ferry trader at the landing (Act II)
 var stall: TinkerStall         ## the twins' stall: blueprints and parts for Pennies
 var tale: Tale                 ## the story's hidden numbers, Turning Points and the ending they lead to
 var _share := 1.0              ## how much of the tick rate holds while away
@@ -67,7 +70,10 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 	story = StoryBook.new(self)
 	trees = Trees.new(self)
 	coil = SparkCoil.new(self)
+	setpiece = SetPiece.new(self)
 	stall = TinkerStall.new(self)
+	river = River.new(self)
+	ferry = Ferry.new(self)
 	tale = Tale.new(self)
 	for y in yields_all():
 		net[y] = 0.0
@@ -94,7 +100,10 @@ func let_go() -> void:
 	story = null
 	trees = null
 	coil = null
+	setpiece = null
 	stall = null
+	river = null
+	ferry = null
 	tale = null
 	pace = null
 
@@ -113,7 +122,7 @@ func fresh_state() -> Dictionary:
 		"ledger": Ledger.blank(), "tempo": "true_seasons", "fresh_cut": false,
 		"lessons_mode": "", "learned": [], "lesson_gifts": [], "trinkets": [], "gifted": [],
 		"free_ring": 0, "extra_choice": 0,
-		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story": {}, "pace": {}, "trees": {}, "coil": {}, "stall": {}, "story_beat": 0, "demo_end": false, "later_end": "",
+		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story": {}, "pace": {}, "trees": {}, "coil": {}, "setpiece": {}, "stall": {}, "river": {}, "ferry": {}, "story_beat": 0, "demo_end": false, "later_end": "",
 		# Hidden for now (Act I Turning Point 1, 0.0.1.12); the endings read them later.
 		"overwind": 0, "bink_trust": 0,
 		# The rest of the story's hidden numbers (docs/script/README.md, "What the game saves").
@@ -365,6 +374,10 @@ func use_mul(b: String) -> float:
 # --- Ticking ---------------------------------------------------------------
 
 func tick(dt: float) -> void:
+	if setpiece.running():   # the orchard stands still through a set piece
+		if not away:       # and time away does not move it on
+			setpiece.tick(dt)
+		return
 	s.time += dt
 	if float(s.get("lantern", 0.0)) > 0.0:
 		s.lantern = maxf(0.0, float(s.lantern) - dt)
@@ -393,6 +406,8 @@ func tick(dt: float) -> void:
 	grove.tick(dt)
 	trees.tick(dt)
 	coil.tick(dt)
+	river.tick(dt)
+	ferry.tick(dt)
 	pace.tick(dt)
 	if not away:
 		_tick_frost(dt)
@@ -1308,10 +1323,16 @@ func stat_of(k: String) -> float:
 		return story.stat(k)
 	if k.begins_with("planted:") or k.begins_with("tree:"):
 		return trees.stat(k)
+	if k.begins_with("setpiece:"):
+		return setpiece.stat(k)
 	if k.begins_with("coil:") or k.begins_with("storm:"):
 		return coil.stat(k)
 	if k.begins_with("stall:"):
 		return stall.stat(k)
+	if k.begins_with("river:"):
+		return river.stat(k)
+	if k.begins_with("ferry:"):
+		return ferry.stat(k)
 	if k.begins_with("tp:"):
 		return 1.0 if tale.tp_done(int(k.trim_prefix("tp:"))) else 0.0
 	if k.begins_with("offer_shelf:"):   # a Prune's offer holds a trait from this shelf or a later one
@@ -1427,7 +1448,9 @@ func thaw_radius() -> float:
 	for i in t.rings.size():
 		# A Ring held back by its time floor holds the color back with it.
 		if s.warmth < thaw_ask(i) or i >= int(s.thaw):
-			return lerpf(lo_r, float(t.ring_radius[i]), clampf((s.warmth - lo_w) / (thaw_ask(i) - lo_w), 0.0, 1.0))
+			# (A Ring the story holds back stops short of its line until it opens.)
+			var most := 1.0 if String(t.get("beats", []).get(i) if i < t.get("beats", []).size() else "") == "" else float(t.get("held_at", 0.85))
+			return lerpf(lo_r, float(t.ring_radius[i]), clampf((s.warmth - lo_w) / (thaw_ask(i) - lo_w), 0.0, most))
 		lo_w = thaw_ask(i)
 		lo_r = float(t.ring_radius[i])
 	return lo_r
@@ -1437,7 +1460,7 @@ func thaw_radius() -> float:
 ## orchard that reached Ring 1 quickly is asked for more, up to thaw.fast_most times as much.
 func thaw_ask(i: int) -> float:
 	var ask := float(bal.thaw.rings[i])
-	return ask * float(s.thaw_scale) if i >= 1 else ask
+	return ask * float(s.thaw_scale) if i >= 1 and i < int(bal.thaw.get("plain_from", 99)) else ask
 
 
 ## A Tempo may hold a Thaw Ring back until the orchard has been kept a while (Sunday Garden),
@@ -1447,8 +1470,15 @@ func thaw_floor(i: int) -> float:
 	return float(f[i]) if i < f.size() else 0.0
 
 
+## A Thaw Ring may wait on the story (thaw.beats names a StoryPace beat for a Ring): the Warmth
+## is banked, and the Ring opens when that beat's own needs and waits are met.
+func thaw_told(i: int) -> bool:
+	var b: Array = bal.thaw.get("beats", [])
+	return i >= b.size() or String(b[i]) == "" or pace.ready(String(b[i]))
+
+
 func _check_progress() -> void:
-	while int(s.thaw) < bal.thaw.rings.size() and s.warmth >= thaw_ask(int(s.thaw)) and float(s.time) >= thaw_floor(int(s.thaw)):
+	while int(s.thaw) < bal.thaw.rings.size() and s.warmth >= thaw_ask(int(s.thaw)) and float(s.time) >= thaw_floor(int(s.thaw)) and thaw_told(int(s.thaw)):
 		if int(s.thaw) == 0:
 			# Sunday Garden is held by its time floor instead, so its Ring 2 stays plain.
 			if thaw_floor(1) <= 0.0:
