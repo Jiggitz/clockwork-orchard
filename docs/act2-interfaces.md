@@ -377,15 +377,21 @@ Use `sim.tale.tp_done(n)`.
 Branch `claude/beta-0.1.2.04`, cut from main once 0.1.2.03 is published. Do not send a PR
 for it before that branch exists; work ahead on your own branch.
 
-**The frame for set pieces** (lead; Act III's and Act V's set pieces reuse it):
-`sim.setpiece` (`scripts/set_piece.gd`, class `SetPiece`), state `sim.s.setpiece`, numbers
-`balance_act2.json` `"setpieces"`, a list of `{ "id", "waves": [ { "id", "kind", ... } ] }`.
-`begin(id)`, `wave()` (the wave now), `choose(slot, what)`, `advance()`, `over()`. While one
-runs `sim.setpiece.running()` is true: the seasons, skies, surges, root frost, the Chimes and
-every Lesson that is not the set piece's own are held, and the game is saved only between
-waves. A set piece cannot be failed: every wave ends, and what was not guarded is only
-frosted until morning. It emits `sim.event("setpiece", {"id", "wave", "state"})` with state
-`begin`, `wave`, `end`. Hud shows its card through `Hud.show_setpiece()`.
+**The frame for set pieces** (lead; built, on `claude/beta-0.1.2.03` so it can be coded
+against; Act III's and Act V's set pieces reuse it): `sim.setpiece` (`scripts/set_piece.gd`,
+class `SetPiece`), state `sim.s.setpiece`, numbers `balance_act2.json` `"setpieces"`, a list of
+`{ "id", "waves": [ { "id", "kind", ... } ] }`. Kinds: `"guard"` (`"slots"`, `"seconds"`; it
+waits for `go()`, and a slot may stay empty) and `"wind"` (`"strikes"`, and `"seconds"` at
+most). Calls: `begin(id)`, `running()`, `wave()`, `choose(slot, what)`, `chosen(slot)`, `go()`,
+`strike()` (a Clean Strike in a wind wave), `progress()` (0 to 1), `advance()`, `done(id)`,
+`was_chosen(id, wave, slot)` after it is over. Stats `setpiece:<id>` (times finished) and
+`setpiece:running`. While one runs **the orchard stands still**: `Sim.tick` passes time to the
+set piece alone, so no season, sky, surge, frost or Yield moves, and time away does not move
+the set piece on. A save made in the middle comes back in the middle. It cannot be failed:
+every wave ends. It emits `sim.event("setpiece", {"id", "wave", "state"})` with state `begin`,
+`wave`, `wave_end`, `end`. Not built by the frame, for the owners below: what a slot offers and
+what guarding costs and gives, the card Hud shows (`Hud.show_setpiece()`), holding Lessons and
+Chimes on screen, and what the world shows. Test: `-s tests/set_piece.gd`.
 
 | Thing | Name | Owner |
 |---|---|---|
