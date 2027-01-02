@@ -56,6 +56,22 @@ func _initialize() -> void:
 	check("a part is sold only so many times a Year", int(sim.s.items.get(String(part.item), 0)) == had + int(part.stock) and stall.left(String(part.id)) == 0)
 	sim.s.seasons_seen = int(sim.s.seasons_seen) + 4
 	check("and is back the next Year", stall.left(String(part.id)) == int(part.stock) and stall.buy(String(part.id)))
+	# --- The Rain Bell (0.1.2.03): a Pocket Tool sold once ---
+	var bell: Dictionary = stall.ware("rain_bell")
+	check("the stall sells the Rain Bell, a tool the game has", not bell.is_empty() and not sim.skies.tool(String(bell.tool)).is_empty())
+	check("it is no tool of the Keeper's before it is bought", not sim.skies.tool_open("rain_bell") and not sim.skies.use_tool("rain_bell"))
+	check("bought once, it is the Keeper's", stall.buy("rain_bell") and stall.left("rain_bell") == 0 and not stall.buy("rain_bell") and sim.skies.tool_open("rain_bell") and sim.stat_of("stall:has:rain_bell") == 1.0)
+	sim.skies.k.tools = ["rain_bell"]
+	sim.skies.k.slots = ["rain_bell"]
+	sim.skies.k.sky = "storm"
+	check("it will not ring over a storm", not sim.skies.use_tool("rain_bell") and sim.skies.cooldown("rain_bell") == 0.0)
+	sim.skies.k.sky = "clear"
+	check("under a clear sky it rings in a rain spell", sim.skies.use_tool("rain_bell") and String(sim.skies.k.sky) == "rain" and float(sim.skies.k.sky_left) > 0.0 and sim.stat_of("rain_bells") == 1.0)
+	check("then it hangs quiet", sim.skies.cooldown("rain_bell") == float(sim.skies.tool("rain_bell").cool) and not sim.skies.use_tool("rain_bell"))
+	sim.skies.k.sky = "clear"
+	sim.skies.k.sky_left = 0.0
+	sim.skies.k.cool = {}
+	check("the unlock 'rain_bell' has a Lesson of its id", not sim.pace.unlock("rain_bell").is_empty() and "rain_bell" in talks)
 	for d: Dictionary in stall.wares():
 		if d.has("item"):
 			check("the ware '%s' is an item the game has" % d.id, sim.bal.items.has(String(d.item)))

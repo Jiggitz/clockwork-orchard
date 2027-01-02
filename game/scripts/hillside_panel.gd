@@ -53,6 +53,8 @@ static func fill(hud: Hud) -> void:
 	WillowPanel.section(hud)
 	# The twins' stall at the foot of the path (Act II).
 	TinkersPanel.stall(hud)
+	# The bees' round between the trees (Act II).
+	PollenPanel.section(hud)
 
 	# The chosen spot.
 	if spot >= 0:

@@ -45,7 +45,7 @@ func setup(s: Sim, h: Hud, w: World) -> void:
 	]
 	# What comes after Act I is told in the words the demo leaves out (text "story_check": a
 	# list of beats with "title" and any of "talk", "page", "mark", "plant", "heartseed",
-	# "end"). Every new part of the story is added there (Rob, a standing rule).
+	# "hands_on", "end"). Every new part of the story is added there (Rob, a standing rule).
 	var later: Array = Game.text.get("story_check", []) if Game.full() else []
 	if later.is_empty():
 		beats.append({"title": "The end of the demo's story", "end": true})
@@ -113,6 +113,8 @@ func _play(b: Dictionary, again := false) -> void:
 		if b.has("mark") and not String(b.mark) in sim.story.st.ends:
 			sim.story.st.ends.append(String(b.mark))
 			sim.event.emit("story_end", {"id": String(b.mark)})
+	if b.has("hands_on"):
+		RulerMoment.open(hud, String(b.hands_on))
 	if b.has("page"):
 		sim.find_page(b.page)
 		sim.s.read[b.page] = 1
