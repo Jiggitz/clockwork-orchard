@@ -35,6 +35,21 @@ func _ready() -> void:
 			await _emblem(main, world, sim)
 		"forks":
 			await _forks(world, sim)
+		"binkfar":
+			# Bink after "Give me the collar": round to the far side of the Trunk, and sat there.
+			load("res://tests/act2_start.gd").apply(sim, Game.text, true)
+			main.hud.root.visible = false
+			RenderingServer.render_loop_enabled = false
+			for i in int(Game.args.get("n", "6")):
+				if i == 1:
+					sim.s.answers["key"] = "tp3_collar"
+				await get_tree().create_timer(float(Game.args.get("step", "3.0"))).timeout
+				RenderingServer.render_loop_enabled = true
+				for j in 4:
+					await get_tree().process_frame
+				await _shot("binkfar-%d" % i)
+				RenderingServer.render_loop_enabled = false
+				print("shot %d: far %s, angle %.2f, sitting %s" % [i, world.bink.far, world.bink.angle, world.bink._seated])
 		"twins":
 			if str(Game.args.get("scene", "")) == "real":
 				await _twins_real(main, world, sim)

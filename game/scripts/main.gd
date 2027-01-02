@@ -466,6 +466,8 @@ func _process(dt: float) -> void:
 			var f: Dictionary = world.falling[i]
 			if not world.wiggling(i) and f.age > 0.2 and (world.catcher.in_reach(f.node.global_position) or f.age > 2.5):
 				world.catcher_take(i)
+	# After "Give me the collar" she keeps to the far side of the Trunk until Act II ends.
+	world.bink.far = Data.full() and sim.act() == 2 and sim.tale.flag("tp3_collar")
 	# Home from an errand: a few seconds to say hello (the Welcome Home Hallmark).
 	var home := world.bink.is_home()
 	if home and not _bink_home:
