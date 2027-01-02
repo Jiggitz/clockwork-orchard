@@ -1946,6 +1946,7 @@ func start_talk(l: Dictionary, then := Callable(), replay := false) -> void:
 	_replay = replay
 	if not replay:
 		world.twins.talk_began(String(l.id))
+		world.river_stage.talk_began(String(l.id))
 	_lines = l.lines.duplicate() if replay else l.lines.filter(sim.fits)
 	_replies = [] if replay else l.get("replies", []).filter(sim.fits)
 	reply_box.visible = false
@@ -1989,6 +1990,7 @@ func _next_line() -> void:
 	_speaker = who
 	if not _replay:
 		world.twins.speak(who, mood)
+		world.river_stage.speak(who, mood)
 	world.bink.feel(mood if who == "bink" else "neutral")
 	lesson_text.text = tx(line.text)
 	lesson_text.visible_ratio = 0.0
@@ -2069,6 +2071,7 @@ func _reply(r: Dictionary) -> void:
 		Game.snap(int(_talk.tp))   # the orchard as it stood before this choice
 	sim.answer(_talk.id, r, _talk)
 	world.twins.replied(String(r.get("flag", "")))
+	world.river_stage.replied(String(r.get("flag", "")))
 	if r.has("lessons"):
 		sim.begin_lessons(r.lessons)
 	_lines = r.get("answer", []).filter(sim.fits) + _talk.get("after", []).filter(sim.fits)
@@ -2084,6 +2087,7 @@ func _end_talk() -> void:
 	_look = ""
 	_speaker = ""
 	world.twins.talk_ended(String(_talk.id))
+	world.river_stage.talk_ended(String(_talk.id))
 	world.bink.feel("neutral")
 	lesson_hint.visible = false
 	guide.clear()
