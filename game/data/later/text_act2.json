@@ -1441,7 +1441,7 @@
       },
       {
         "when": "lesson:ruler_after",
-        "text": "Wren had you lay a brass ruler across three torn pages. Every tear is the same hand's width. She says it was one long, hard edge. I said a beak."
+        "text": "Wren had you lay a brass ruler across three torn pages. Every tear is a hand's width, the same each time. She says it was one long, hard edge. I said a beak."
       }
     ],
     "hints_more": {
@@ -1524,7 +1524,7 @@
       "lamp": [
         {
           "ref": "lesson:hesk_lamp:2",
-          "hint": "Ask the ferryman about his lantern. You will need to have seen it, or to have tied the oil to the landing.",
+          "hint": "Ask the ferryman about his lantern. You will need to have seen it first, or to have tied the right thread on the Pinboard.",
           "where": "at the landing",
           "after": "lesson:river_ice"
         },
