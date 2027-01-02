@@ -28,6 +28,7 @@ var story: StoryBook           ## the Almanac's Story chapter: hints found, and 
 var grove: Grove               ## Strays on the orchard's planted trees
 var strays: Strays             ## limbs that sprout by themselves from Knots in the Trunk
 var trees: Trees               ## the other kinds of tree: the Willow and those after it
+var setpiece: SetPiece         ## the frame for set pieces (0.1.2.04)
 var coil: SparkCoil            ## Bell's Spark Coil on the first tree (0.1.2.02)
 var stall: TinkerStall         ## the twins' stall: blueprints and parts for Pennies
 var tale: Tale                 ## the story's hidden numbers, Turning Points and the ending they lead to
@@ -67,6 +68,7 @@ func _init(balance: Dictionary, saved: Dictionary = {}) -> void:
 	story = StoryBook.new(self)
 	trees = Trees.new(self)
 	coil = SparkCoil.new(self)
+	setpiece = SetPiece.new(self)
 	stall = TinkerStall.new(self)
 	tale = Tale.new(self)
 	for y in yields_all():
@@ -94,6 +96,7 @@ func let_go() -> void:
 	story = null
 	trees = null
 	coil = null
+	setpiece = null
 	stall = null
 	tale = null
 	pace = null
@@ -113,7 +116,7 @@ func fresh_state() -> Dictionary:
 		"ledger": Ledger.blank(), "tempo": "true_seasons", "fresh_cut": false,
 		"lessons_mode": "", "learned": [], "lesson_gifts": [], "trinkets": [], "gifted": [],
 		"free_ring": 0, "extra_choice": 0,
-		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story": {}, "pace": {}, "trees": {}, "coil": {}, "stall": {}, "story_beat": 0, "demo_end": false, "later_end": "",
+		"hands": {}, "easy_hands": false, "beat_on": true, "skies": {}, "town": {}, "orchard": {}, "keeping": {}, "valley": {}, "strays": {}, "story": {}, "pace": {}, "trees": {}, "coil": {}, "setpiece": {}, "stall": {}, "story_beat": 0, "demo_end": false, "later_end": "",
 		# Hidden for now (Act I Turning Point 1, 0.0.1.12); the endings read them later.
 		"overwind": 0, "bink_trust": 0,
 		# The rest of the story's hidden numbers (docs/script/README.md, "What the game saves").
@@ -365,6 +368,10 @@ func use_mul(b: String) -> float:
 # --- Ticking ---------------------------------------------------------------
 
 func tick(dt: float) -> void:
+	if setpiece.running():   # the orchard stands still through a set piece
+		if not away:       # and time away does not move it on
+			setpiece.tick(dt)
+		return
 	s.time += dt
 	if float(s.get("lantern", 0.0)) > 0.0:
 		s.lantern = maxf(0.0, float(s.lantern) - dt)
@@ -1308,6 +1315,8 @@ func stat_of(k: String) -> float:
 		return story.stat(k)
 	if k.begins_with("planted:") or k.begins_with("tree:"):
 		return trees.stat(k)
+	if k.begins_with("setpiece:"):
+		return setpiece.stat(k)
 	if k.begins_with("coil:") or k.begins_with("storm:"):
 		return coil.stat(k)
 	if k.begins_with("stall:"):
