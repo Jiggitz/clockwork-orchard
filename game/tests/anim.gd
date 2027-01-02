@@ -317,6 +317,8 @@ func _long_night_real(main: Node, world: World, sim: Sim) -> void:
 				if wave_shot <= 0.0:
 					await _night_line("%02d-wave-%s" % [line, wave], 0.1)
 					line += 1
+					if Game.args.has("every"):
+						wave_shot = float(Game.args.every)      # and again through the wave
 			if String(sim.setpiece.wave().get("kind", "")) == "wind":
 				strike_t += dt
 				if strike_t > (0.9 if wave_shot <= 0.0 else 99.0):
@@ -352,7 +354,22 @@ func _night_line(name: String, wait: float) -> void:
 	for id: String in stage.cast:
 		if (stage.cast[id] as Node3D).visible:
 			seen.append("%s:%s" % [id, (stage.cast[id] as TwinBody).act if id != "marrow" else "-"])
-	print("%s: %s, shape %.2f bend %.2f, glow %.2f, look %s, leaving %.1f barrel %.1f" % [name, seen, stage._shape_k, stage._bend, stage.glow, stage.look != Vector3.ZERO, stage._leaving, stage._barrel_t])
+	var nl: Object = get_parent().world.get("night_look")
+	if nl != null and nl.has_method("arrived"):
+		print("  townsfolk in place: %s" % nl.call("arrived"))
+		var near := 99.0
+		var who := ""
+		for i in NightLook.FOLK:
+			var at: Vector3 = nl.call("person_at", i)
+			if at.y < -5.0 or Vector2(at.x, at.z).length() > 15.2:
+				continue                       # not inside the glass
+			for id: String in stage.cast:
+				var d := Vector2(at.x - (stage.cast[id] as Node3D).global_position.x, at.z - (stage.cast[id] as Node3D).global_position.z).length()
+				if d < near:
+					near = d
+					who = "%s, person %d at (%.1f, %.1f)" % [id, i, at.x, at.z]
+		print("  nearest of the crowd to the cast: %.2f (%s)" % [near, who])
+	print("%s: %s, shape %.2f bend %.2f, glow %.2f, look %s, leaving %.1f walk %.1f barrel %.1f" % [name, seen, stage._shape_k, stage._bend, stage.glow, stage.look != Vector3.ZERO, stage._leaving, stage._walk_t, stage._barrel_t])
 
 
 ## Scenes 2.6 to 2.9 with the real talks: the Hud itself speaks them and drives the stage.

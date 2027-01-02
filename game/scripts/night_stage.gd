@@ -56,6 +56,8 @@ var _gone := {}
 var _lamp: Node3D
 var _lamp_light: OmniLight3D
 var _answered := false
+var _walk_t := 0.0               ## the leaving's own clock: it waits while the townsfolk fill the way out
+var _wait_t := 0.0
 var _hesk_first := false       ## Hesk walks to the barrels at once, while he speaks
 var _path := {}                ## name -> the points still ahead on the way out
 var _barrel_t := 0.0
@@ -260,6 +262,15 @@ func advance(dt: float) -> void:
 		_leaving = 0.0
 	if _leaving >= 0.0:
 		_leaving += dt
+		# The townsfolk go home first, along the same glass walk and through the same door: the
+		# five wait for the way to clear (but not forever).
+		if _wait_t < 45.0 and _way_full():
+			_wait_t += dt
+		else:
+			_walk_t += dt
+	else:
+		_walk_t = 0.0
+		_wait_t = 0.0
 	_linger = 6.0 if _piece_on() else maxf(0.0, _linger - dt)
 	_advance_shape(dt)
 	var g := 1.0 if shape_wanted() else 0.0
@@ -325,7 +336,7 @@ func _advance_one(id: String, i: int, dt: float) -> void:
 		if not _path.has(id):
 			_path[id] = _way_out(id)
 		var path: Array = _path[id]
-		if id == "hesk" and (_leaving > start or _hesk_first) and _barrel_t < 4.2:
+		if id == "hesk" and (_walk_t > start or _hesk_first) and _barrel_t < 4.2:
 			# The last out. He stops by the barrels and rests his hand flat on a lid.
 			goal = BARREL_STAND
 			if at.distance_to(goal) < 0.12:
@@ -339,7 +350,7 @@ func _advance_one(id: String, i: int, dt: float) -> void:
 			if talk == "":
 				look = to_global(Vector3(BARREL.x - 0.5, 1.3, BARREL.z + 0.3))
 				wide = 3.0
-		elif _leaving > start and not path.is_empty():
+		elif _walk_t > start and not path.is_empty():
 			while path.size() > 1 and at.distance_to(path[0]) < 0.25:
 				path.pop_front()
 			goal = path[0]
@@ -376,6 +387,18 @@ func _advance_one(id: String, i: int, dt: float) -> void:
 ## The way out for one of them: round the barrels by the walk along the glass (the floor just
 ## inside the door is full of crates, sacks and pots), and through the doorway the townsfolk
 ## came in by (Landscape's NightLook.door_frame(): its z points out of the door).
+## True while any of the townsfolk is still inside the glass on the door's side.
+func _way_full() -> bool:
+	var nl: Object = world.get("night_look") if world != null else null
+	if nl == null or not nl.has_method("person_at") or int(nl.get("crowd")) == 0:
+		return false
+	for i in NightLook.FOLK:
+		var at: Vector3 = nl.call("person_at", i)
+		if at.y > -5.0 and at.x > 8.0 and Vector2(at.x, at.z).length() < 15.6:
+			return true
+	return false
+
+
 func _way_out(id: String) -> Array:
 	var inside := WAY_OUT
 	var outside := WAY_OUT + Vector3(0.9, 0, -0.45) * 1.8
