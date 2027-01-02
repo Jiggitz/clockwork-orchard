@@ -56,7 +56,7 @@ static func section(hud: Hud) -> void:
 				hud._fill_panel.call_deferred()
 			return
 		view.queue_redraw()
-		left.text = w.left % maxi(0, ceili(float(tn.run.left))))
+		left.text = w.left % maxi(2, ceili(float(tn.run.left))))
 
 
 static func _grade(w: Dictionary, acc: float) -> String:

@@ -1502,7 +1502,7 @@
       "lines": [
         {
           "mood": "neutral",
-          "text": "Listen to the Trunk, {name}. After a Prune its escapement never beats quite true. Bram showed me how to tune it. Open the Workbench.",
+          "text": "Listen to the Trunk, {name}. After a Prune its escapement never beats quite true. Bram showed me how to tune it, and I watched his hands the whole time. Open the Workbench.",
           "do": [
             {
               "at": "medal:workbench",

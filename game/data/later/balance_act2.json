@@ -957,7 +957,7 @@
     "most": 1.15
   },
   "pollen": {
-    "_note": "Player Progression: cross-pollination (scripts/pollen.gd). It opens once the Favor 'after_favor' is done (if the game has no Favor of that id it does not wait for one), the Willow stands and its turn ('pollen' in pace.unlocks) has come. The bees are sent once a Year, in one of 'seasons'. For the rest of that Year a caught Fruit comes Cross-pollinated (the Mark 'hybrid' in skies.marks) with 'chance', plus 'per_tree' for each tree past two on the hill, 'chance_most' at most. Every 'cutting_every' such Fruit brings a Graft Cutting. First guesses for Game Pacing.",
+    "_note": "Player Progression: cross-pollination (scripts/pollen.gd). It opens once the Favor 'after_favor' is done (if the game has no Favor of that id it does not wait for one), the Willow stands and its turn ('pollen' in pace.unlocks) has come. The bees are sent once a Year, in one of 'seasons'. For the rest of that Year a caught Fruit comes Cross-pollinated (the Mark 'hybrid' in skies.marks) with 'chance', plus 'per_tree' for each tree past two on the hill, 'chance_most' at most. Every 'cutting_every' such Fruit brings a Graft Cutting (Bink's Lesson 'pollen' says \"every third one\": change the line with the number). First guesses for Game Pacing.",
     "after_favor": "marrow_queen",
     "seasons": [
       "spring",
