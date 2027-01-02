@@ -321,6 +321,9 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"pollen":
 			# The bees' round on the Hillside page and its Lesson (run with --from_act2 --planted).
 			await load("res://tests/pollen_page.gd").new().run(self, sim, hud)
+		"night":
+			# The Long Night's card through its three waves (run with --from_act2 --planted).
+			await load("res://tests/night_page.gd").new().run(self, sim, hud)
 		"willowlessons":
 			# Bink's Lessons for the Willow as they come by themselves (run with --from_act2).
 			await load("res://tests/willow_page.gd").new().run_queue(self, sim, hud)
