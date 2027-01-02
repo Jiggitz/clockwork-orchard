@@ -291,6 +291,10 @@ func _do(hud: Hud, id: String) -> void:
 ## The Act II keeper: plants the Willow once Bink has spoken of the Heartseed, grows it, keeps
 ## the pond in its band, sends water up the hill, catches koi, prunes it, reads the new page.
 func _keep_act2(sim: Sim, hud: Hud) -> void:
+	# (The Thaw's Warmth every half hour, for sizing the Thaw Rings of Act II.)
+	if int(float(sim.s.time) / 1800.0) > _warm_seen:
+		_warm_seen = int(float(sim.s.time) / 1800.0)
+		note("WARMTH %s, Thaw Ring %d, scale %.2f, Water made %s" % [Sim.fmt(float(sim.s.warmth)), int(sim.s.thaw), float(sim.s.thaw_scale), Sim.fmt(float(sim.s.total.get("water", 0.0)))])
 	var tr: Trees = sim.trees
 	for k: Dictionary in tr.kinds():
 		var id := String(k.id)
@@ -397,6 +401,7 @@ const ACT2_MUST := ["heartseed_ripe", "willow", "pond", "page_luck", "cart_on_pa
 var act2 := false
 var act2_from := 0.0
 var act2_end := -1.0
+var _warm_seen := 0
 
 
 ## An attentive keeper. Leaves alone every menu Bink has not told of.
