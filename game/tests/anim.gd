@@ -40,6 +40,8 @@ func _ready() -> void:
 				await _river_real(main, world, sim)
 			else:
 				await _river(main, world, sim)
+		"longnight":
+			await _long_night(main, world, sim)
 		"binkfar":
 			# Bink after "Give me the collar": round to the far side of the Trunk, and sat there.
 			load("res://tests/act2_start.gd").apply(sim, Game.text, true)
@@ -170,6 +172,67 @@ func _river(main: Node, world: World, sim: Sim) -> void:
 			await _shot("river-%s-%d" % [scene, shot])
 			RenderingServer.render_loop_enabled = false
 			print("shot %d at %.1f s: hesk %s %s, wren %s %s, marrow %s, bink %s, look %s" % [shot, t, stage.hesk.visible, stage.hesk.act, stage.wren.visible, stage.wren.act, stage.marrow.visible, stage.bink_seat.visible, stage.look != Vector3.ZERO])
+			shot += 1
+
+
+## The Long Night's cast inside the glasshouse: --scene=in (sheltering, and a few lines
+## spoken), shape (the third wave: the shape at the glass, the collar glow), leave (dawn: they
+## go, Hesk last by the barrels). --n and --step set the frames; --peek=<name> looks closely
+## at one of them ("shape", "bink", "barrel" too).
+func _long_night(main: Node, world: World, sim: Sim) -> void:
+	load("res://tests/act2_start.gd").apply(sim, Game.text, true)
+	main.hud.root.visible = false
+	var stage: NightStage = world.night_stage
+	var scene := str(Game.args.get("scene", "in"))
+	if not Game.args.has("day"):
+		sim.s.season = 3
+		world.set_season("winter", true)
+	stage.setup(sim)
+	stage.force = "shape" if scene == "shape" else "in"
+	var plan: Array = []
+	match scene:
+		"in":
+			plan = [[1.0, "talk_began", "night_one"], [1.1, "speak", "bell", "eager"], [4.0, "speak", "hesk", "serious"], [7.0, "talk_ended", "night_one"], [8.0, "talk_began", "night_two"], [8.1, "speak", "wren", "tearful"], [11.0, "speak", "bram", "neutral"], [14.0, "speak", "marrow", "sad"], [17.0, "speak", "bram", "exhausted"]]
+		"shape":
+			plan = [[14.0, "talk_began", "night_three"], [14.1, "speak", "bink", "worried"], [17.0, "talk_ended", "night_three"], [20.0, "talk_began", "night_voice"], [20.1, "speak", "voice", ""], [24.0, "talk_ended", "night_voice"]]
+		"leave":
+			plan = [[1.0, "talk_began", "dawn"], [1.1, "speak", "marrow", "sad"], [3.0, "speak", "hesk", "warm"], [5.0, "talk_ended", "dawn"]]
+	var peek := str(Game.args.get("peek", ""))
+	RenderingServer.render_loop_enabled = false
+	await get_tree().create_timer(2.0).timeout
+	var n := int(Game.args.get("n", "6"))
+	var step := float(Game.args.get("step", "2.5"))
+	var t := 0.0
+	var shot := 0
+	while shot < n:
+		while not plan.is_empty() and float(plan[0][0]) <= t:
+			var c2: Array = plan.pop_front()
+			stage.callv(c2[1], c2.slice(2))
+			if c2[1] == "talk_ended" and c2[2] == "night_voice":
+				stage.force = "in"
+		if peek != "":
+			var at := Vector3.ZERO
+			match peek:
+				"shape": at = stage.shape_head()
+				"bink": at = world.bink.global_position
+				"barrel": at = stage.to_global(NightStage.BARREL)
+				_: at = stage._head(peek)
+			world.photo = true
+			world.photo_target = at
+			world.photo_from = at + (world.cam.global_position - at).normalized() * float(Game.args.get("dist", "3.2"))
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if t >= float(Game.args.get("from", "2.5")) + shot * step:
+			RenderingServer.render_loop_enabled = true
+			for j in 4:
+				await get_tree().process_frame
+			await _shot("night-%s-%d" % [scene, shot])
+			RenderingServer.render_loop_enabled = false
+			var seen := []
+			for id: String in stage.cast:
+				if (stage.cast[id] as Node3D).visible:
+					seen.append(id)
+			print("shot %d at %.1f s: in %s, shape %.2f bend %.2f head y %.2f, glow %.2f, look %s, barrel %.1f" % [shot, t, seen, stage._shape_k, stage._bend, stage.to_local(stage.shape_head()).y, stage.glow, stage.look != Vector3.ZERO, stage._barrel_t])
 			shot += 1
 
 
