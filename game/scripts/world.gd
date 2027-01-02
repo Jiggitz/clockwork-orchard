@@ -30,7 +30,9 @@ var ring: MeshInstance3D
 var hatch_pos := Vector3(3.2, 0.1, 4.6)
 var coil: CoilLook                ## Bell's coil on the tree (0.1.2.02), unseen until it is built
 var twins: TwinsStage            ## Bell and Bram about their handcart (Act II; nothing in the demo)
+var night_look: NightLook        ## the Long Night's gray, frost and sheltering townsfolk (0.1.2.04)
 var riverside: Riverside          ## the landing, the ferryman's house, the footbridge and the Archive (0.1.2.03)
+var night_stage: NightStage      ## the Long Night inside the glasshouse (Act II; nothing in the demo)
 var river_stage: RiverStage      ## Hesk at his landing, Wren in the Archive (Act II; nothing in the demo)
 var storm_cart: StormCart        ## the tinkers' handcart and the storm it comes in (0.1.2.01's ending)
 var hatch_lid: Node3D           ## its lid, turning about the hinge on the far edge
@@ -108,6 +110,15 @@ var winter_thin := 0.0:
 			winter_thin = v
 			if is_node_ready() and not look.is_empty():
 				_apply_look()
+var stillness := 0.0            ## the Long Night: 0 the Thaw as it is, 1 the gray closed over everything outside the glass
+## The fog sky: 0 clear, 1 the valley lying in pale mist under a pearl sky.
+var mist := 0.0:
+	set(v):
+		if not is_equal_approx(v, mist):
+			mist = v
+			if is_node_ready() and not look.is_empty():
+				_apply_look()
+var _thaw_real := 0.0
 var thaw_hold := false           ## pictures and tests: the Thaw stays where set_thaw(r, true) last put it
 var photo_from := Vector3.ZERO  ## photo mode: stand exactly here instead of circling the target
 var roof_look := Vector3.ZERO   ## a place on the roof to look up at for a moment: the Night Visitor arriving
@@ -250,6 +261,12 @@ func _ready() -> void:
 	river_stage = RiverStage.new()
 	add_child(river_stage)
 	river_stage.build(self)
+	night_stage = NightStage.new()
+	add_child(night_stage)
+	night_stage.build(self)
+	night_look = NightLook.new()
+	add_child(night_look)
+	night_look.build(self)
 	tree = ClockTree.new()
 	add_child(tree)
 	coil = CoilLook.new(tree)
@@ -1382,6 +1399,7 @@ func set_thaw(r: float, at_once := false) -> void:
 	_thaw_goal = r
 	if at_once:
 		_thaw = r
+		_thaw_real = r
 
 
 ## Graphics and camera options, straight from the settings.
@@ -1461,6 +1479,18 @@ func _snow_lie(l: Dictionary) -> float:
 
 func _apply_look() -> void:
 	var l := _dusked(look)
+	if mist > 0.001:
+		# The fog sky: everything pales toward pearl, the far hills go, the sun is a disc behind it.
+		l = l.duplicate()
+		var pearl := Color(0.80, 0.83, 0.86).lerp(l.mid as Color, 0.25) * lerpf(1.0, 0.35, dusk)
+		l.top = (l.top as Color).lerp(pearl * 0.92, mist * 0.85)
+		l.mid = (l.mid as Color).lerp(pearl, mist * 0.8)
+		l.bot = (l.bot as Color).lerp(pearl * 0.9, mist * 0.85)
+		l.fog = (l.fog as Color).lerp(pearl, mist * 0.9)
+		l.fog_d = float(l.fog_d) + 0.012 * mist
+		l.sun_e = float(l.sun_e) * (1.0 - 0.5 * mist)
+		l.amb = float(l.amb) * (1.0 + 0.25 * mist)
+		l.clouds = lerpf(float(l.clouds), 1.0, mist)
 	for k: String in ["top", "mid", "bot", "clouds"]:
 		_sky.set_shader_parameter(k, l[k])
 	_sky.set_shader_parameter("sun_col", l.sun)
@@ -1540,6 +1570,8 @@ func advance(dt: float) -> void:
 		if done:
 			look = goal.duplicate()
 		_apply_look()
+	if _thaw_real > 0.0:
+		_thaw = _thaw_real          # (the Long Night only shows it smaller; see below)
 	if _sweep > 0.0:
 		# A Thaw Ring opening: the colour runs out across the valley while the camera watches.
 		_sweep -= dt
@@ -1547,6 +1579,9 @@ func advance(dt: float) -> void:
 			_thaw = move_toward(_thaw, _thaw_goal, dt * _sweep_rate)
 	else:
 		_thaw = move_toward(_thaw, _thaw_goal, dt * maxf(0.4, absf(_thaw_goal - _thaw) * 0.5))
+	_thaw_real = _thaw
+	if stillness > 0.0:
+		_thaw = lerpf(_thaw, minf(_thaw, NightLook.STILL_R), stillness)
 	town.set_look(_thaw, _snow_lie(look), _dusked(look).get("lamp", 1.0) if not look.is_empty() else 1.0)
 	town.advance(dt, _town > 0.01 or photo or _sweep > 0.0 or drifting or intro)
 	_flow += dt * intro_flow * (1.0 - look.get("snow", 0.0) * 0.7)
@@ -1574,6 +1609,7 @@ func advance(dt: float) -> void:
 	coil.advance(dt)
 	twins.advance(dt)
 	river_stage.advance(dt)
+	night_stage.advance(dt)
 	hillside.sway(dt)
 	_advance_cam(dt)
 	bink.advance(dt, cam.global_position)
@@ -1584,6 +1620,7 @@ func sweep(from: float) -> void:
 	if photo or drifting:
 		return
 	_thaw = minf(_thaw, from)
+	_thaw_real = _thaw
 	_sweep = 8.0
 	_sweep_rate = maxf(1.0, absf(_thaw_goal - _thaw) / 5.0)
 
@@ -1822,14 +1859,14 @@ func _advance_cam(dt: float) -> void:
 	# A look up at the roof: the camera stays where it is, turns up to the place and draws it near.
 	# The same turn serves the twins at their handcart while one of their scenes is spoken.
 	# and Hesk at his landing and Wren in the Archive while theirs are.
-	var stage_look := twins.look if twins.look != Vector3.ZERO else river_stage.look
-	var stage_from := twins.look_from if twins.look != Vector3.ZERO else river_stage.look_from
+	var stage_look := twins.look if twins.look != Vector3.ZERO else (river_stage.look if river_stage.look != Vector3.ZERO else night_stage.look)
+	var stage_from := twins.look_from if twins.look != Vector3.ZERO else (river_stage.look_from if river_stage.look != Vector3.ZERO else night_stage.look_from)
 	var look_at_it := roof_look if roof_look != Vector3.ZERO else stage_look
 	if look_at_it != Vector3.ZERO:
 		if _roof_k <= 0.0:
 			_roof_fov = cam.fov
 		_roof_at = look_at_it
-		_roof_wide = 3.4 if roof_look != Vector3.ZERO else (2.05 if twins.look != Vector3.ZERO else river_stage.wide)
+		_roof_wide = 3.4 if roof_look != Vector3.ZERO else (2.05 if twins.look != Vector3.ZERO else (river_stage.wide if river_stage.look != Vector3.ZERO else night_stage.wide))
 	_roof_k = move_toward(_roof_k, 1.0 if look_at_it != Vector3.ZERO else 0.0, dt / 0.9)
 	if _roof_k > 0.0:
 		var rk := smoothstep(0.0, 1.0, _roof_k)

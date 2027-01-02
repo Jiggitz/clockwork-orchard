@@ -67,7 +67,12 @@ func _play() -> void:
 		for b: Dictionary in sim.pace.cfg().beats:
 			if int(b.get("act", 1)) >= 2 and not b.has("opens_act"):
 				sim.pace.p.due.erase(b.id)
-		sim.pace.p.open = sim.pace.p.open.filter(func(id: String) -> bool: return not id in ACT2_OPENS)
+				sim.pace.p.get("met", {}).erase(b.id)
+		# (Nothing of Act II is open yet: each thing takes its turn in the line, as in play.)
+		var later: Array = []
+		if FileAccess.file_exists("res://data/later/balance_act2.json"):
+			later = JSON.parse_string(FileAccess.get_file_as_string("res://data/later/balance_act2.json")).get("pace", {}).get("unlocks", []).map(func(u: Dictionary) -> String: return u.id)
+		sim.pace.p.open = sim.pace.p.open.filter(func(id: String) -> bool: return not id in ACT2_OPENS and not id in later)
 		sim.s.lessons_mode = "skip" if Game.args.has("skip") else "teach"
 		main.world.tree.set_rings(sim.s.rings, true)
 		for id: String in hud.medals:
@@ -98,7 +103,29 @@ func _play() -> void:
 				await _shot("lesson-" + String(hud._talk.id))
 			elif hud.offering and hud.bark.visible:
 				await _shot("offer-%d" % int(float(sim.s.time) - back_at))
-		if hud.veil.visible:
+		if act2 and sim.get("night") != null and sim.night.running() and not hud.lesson.visible and not hud.veil.visible:
+			# The Long Night (scene 2.10): the keeper guards the first tree and home offered,
+			# holds the line, and winds the third wave with Clean Strikes.
+			_think += get_process_delta_time()
+			if _think >= 0.5:
+				_think = 0.0
+				if sim.night.choosing():
+					for slot: String in ["tree", "home"]:
+						var opts: Array = sim.night.options(slot)
+						if not opts.is_empty() and sim.night.chosen(slot) == "":
+							sim.night.choose(slot, String(opts[0]))
+					if sim.night.go():
+						note("THE LONG NIGHT: wave '%s' is held" % String(sim.setpiece.wave().get("id", "")))
+				elif String(sim.setpiece.wave().get("kind", "")) == "wind":
+					sim.setpiece.strike()
+		elif hud.veil.visible and act2 and String(sim.story.hands_on()) != "":
+			# The brass ruler (scene 2.9) is the Keeper's to drag across three pages: the
+			# keeper here takes the measuring as done, so the ending can be reached.
+			var hands := String(sim.story.hands_on())
+			hud.close_modal()
+			sim.story.keep_hands_on(hands)
+			note("MEASURED with the brass ruler ('%s')" % hands)
+		elif hud.veil.visible:
 			var b := find("", hud.modal)
 			if b:
 				await press(b)
@@ -176,6 +203,10 @@ func _heard(kind: String, d: Dictionary) -> void:
 		note("PRUNED")
 	elif kind == "thaw":
 		note("THAW Ring %d" % int(d.ring))
+	elif kind == "setpiece" and String(d.get("state", "")) == "begin":
+		note("THE LONG NIGHT begins (%s)" % Game.sim.season())
+	elif kind == "long_night_over":
+		note("THE LONG NIGHT is over: score %.2f, Craft %d, Pennies %d, homes guarded %s" % [float(d.score), int(d.craft), int(d.pennies), d.homes])
 
 
 ## Notes when each menu and Chime shows, and when each Lesson's moment comes.

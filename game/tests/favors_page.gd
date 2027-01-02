@@ -7,6 +7,11 @@ extends RefCounted
 
 func run(t: Node, sim: Sim, hud: Hud) -> void:
 	var held: Dictionary = t.hold_lessons()
+	if t.shots != "":
+		# A drawn run in the cloud has no graphics card: the pages are what is looked at, so
+		# the world behind them is left undrawn.
+		t.main.world.visible = false
+		t.get_viewport().scaling_3d_scale = 0.25
 	sim.s.lessons_mode = "teach"
 	if hud.panel_open != "":
 		hud.toggle_panel("")
@@ -88,6 +93,7 @@ func run(t: Node, sim: Sim, hud: Hud) -> void:
 		await t.wait(0.4)
 	t.check("pressed, a page is filed under a shelf mark", sim.stat_of("index:filed") == 1.0 and _says(hud.panel_body, "Filed under shelf mark O.V. 1."))
 	hud.toggle_panel("")
+	await _pictures(t, sim, hud)
 	t.release_lessons(held)
 
 
@@ -154,3 +160,49 @@ func _hear(t: Node, hud: Hud, id: String) -> void:
 		if hud.panel_open == "almanac" and i < 3:
 			await t.wait(1.5)
 	t.check("the talk '%s' ends" % id, not hud.lesson.visible)
+
+
+## For a drawn run (--test=<folder>, with --ui=125 or 150 for the text size): every new page
+## as full as it gets, each one pictured from top to bottom so it can be looked over.
+func _pictures(t: Node, sim: Sim, hud: Hud) -> void:
+	if t.shots == "":
+		return
+	var ui := int(Game.args.get("ui", "100"))
+	var was: float = t.get_window().content_scale_factor
+	t.get_window().content_scale_factor = ui / 100.0
+	for l: Dictionary in Game.text.lessons:
+		if String(l.id).ends_with("_ask") and not l.id in sim.s.lessons:
+			sim.s.lessons.append(l.id)
+	if not "stall" in sim.s.lessons:
+		sim.s.lessons.append("stall")
+	sim.tick(0.1)
+	for tab: String in ["market", "kitchen", "mending"]:
+		await _open_town(hud, t, tab)
+		await _scroll_shots(t, hud, "favors_%d_%s" % [ui, tab])
+	await _open_journal(hud, t)
+	await _scroll_shots(t, hud, "favors_%d_index" % ui)
+	hud.toggle_panel("")
+	t.get_window().content_scale_factor = was
+
+
+func _scroll_shots(t: Node, hud: Hud, name: String) -> void:
+	await t.wait(0.4)
+	var scs := hud.panel.find_children("*", "ScrollContainer", true, false).filter(func(x: ScrollContainer) -> bool: return x.is_visible_in_tree())
+	var sc: ScrollContainer = null
+	for x: ScrollContainer in scs:
+		if sc == null or x.size.y > sc.size.y:
+			sc = x
+	if sc == null:
+		await t.shot(name)
+		return
+	var top := 0
+	var n := 1
+	while true:
+		sc.scroll_vertical = top
+		await t.wait(0.3)
+		await t.shot("%s_%d" % [name, n])
+		var bar := sc.get_v_scroll_bar()
+		if top + sc.size.y >= bar.max_value - 2.0 or n >= 45:
+			break
+		top += int(sc.size.y * 0.85)
+		n += 1

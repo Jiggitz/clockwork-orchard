@@ -50,6 +50,9 @@ const MOODS := {
 var angle := 2.35            ## which way from the trunk Bink is
 var talking := false         ## set by the HUD while her words are being typed out
 var motion := BinkMotion.new()
+var glow := 0.0               ## her collar window lit from within, 0 to 1 (the Long Night)
+var _glow_mat: StandardMaterial3D
+var _glow_light: OmniLight3D
 var far := false              ## keeping to the far side of the Trunk (main sets it from the story)
 var perch = null              ## something she is on besides the floor and her planter
 var _plan: Array[Callable] = []   ## what she does next, one movement after another
@@ -322,7 +325,19 @@ func _build_window(plain: Material) -> void:
 	back.top_radius = 0.037
 	back.bottom_radius = 0.037
 	back.height = 0.003
-	_part(at, back, _flat(Color(0.10, 0.06, 0.03)), Vector3(0, 0, -0.008)).rotation.x = PI / 2
+	_glow_mat = _flat(Color(0.10, 0.06, 0.03))
+	_glow_mat.emission_enabled = true
+	_glow_mat.emission = Color(0.62, 0.88, 1.0)
+	_glow_mat.emission_energy_multiplier = 0.0
+	_part(at, back, _glow_mat, Vector3(0, 0, -0.008)).rotation.x = PI / 2
+	_glow_light = OmniLight3D.new()
+	_glow_light.light_color = Color(0.62, 0.88, 1.0)
+	_glow_light.omni_range = 0.9
+	_glow_light.light_energy = 0.0
+	_glow_light.shadow_enabled = false
+	_glow_light.position = Vector3(0, 0, 0.03)
+	_glow_light.visible = false
+	at.add_child(_glow_light)
 	var copper := ClockTree.metal(COPPER, 0.3, 0.3, 5.0)
 	for g: Array in [[Vector3(-0.011, 0.009, -0.004), 0.021, 11, plain], [Vector3(0.015, -0.011, -0.002), 0.016, 9, copper], [Vector3(0.011, 0.019, 0.0), 0.011, 7, plain]]:
 		_gears.append(_part(at, Meshes.gear(g[1], g[2], 0.003), g[3], g[0]))
@@ -567,6 +582,12 @@ func _mood_and_parts(dt: float, you: float) -> void:
 	_turn_key(dt * (0.9 + smoothstep(0.0, 1.2, _cheer) * 3.0 + (play.key_spin if play else 0.0)))
 	for i in _gears.size():
 		_gears[i].rotation.z += dt * [1.5, -2.0, 2.8][i]
+	if _glow_mat:
+		# The window lit from within, with a slow pulse like breath.
+		var lit := glow * (0.82 + 0.18 * sin(Time.get_ticks_msec() * 0.0021))
+		_glow_mat.emission_energy_multiplier = 2.6 * lit
+		_glow_light.visible = glow > 0.01
+		_glow_light.light_energy = 1.6 * lit
 	_advance_ruffle(dt)
 
 

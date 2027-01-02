@@ -371,12 +371,37 @@ func _unlocks(cfg: Dictionary, talks: Array) -> void:
 	th.s.warmth = th.thaw_ask(2) * 2.0
 	th._check_progress()
 	check("banked Warmth does not open it before the story is there", int(th.s.thaw) == 2 and th.pace.p.due.has("thaw3"))
+	th.pace.tick(float(tb.least) * 3.0)
+	th._check_progress()
+	check("however long it has been banked", int(th.s.thaw) == 2)
 	for id: String in tb.must:
 		var pt: Dictionary = th.pace.point(id)
 		if pt.has("heard"):
 			th.s.lessons.append(String(pt.heard))
 	th._check_progress()
-	check("nor at once when it is", int(th.s.thaw) == 2)
+	check("nor at once when it is: the least wait starts there", int(th.s.thaw) == 2)
 	th.pace.tick(float(tb.least) + th.pace.wait(tb) + 1.0)
 	th._check_progress()
 	check("it opens after the wait, and winter's quarter follows at the next spring", int(th.s.thaw) == 3 and is_equal_approx(float(th.bal.winter.steps[3]), 0.25) and th.pace.done(tb))
+
+	# The Long Night is begun by the story, at a winter dusk, after its own wait (0.1.2.04).
+	var nt = _new()
+	var nm: Array = text.story.moments.filter(func(m: Dictionary) -> bool: return m.id == "long_night")
+	var nb: Dictionary = nt.pace.beat("long_night")
+	check("the Long Night has its moment and its beat", nm.size() == 1 and String(nm[0].at) == "winter_dusk" and String(nm[0].begin) == "long_night" and String(nm[0].beat) == "long_night" and float(nb.get("least", 0.0)) >= 900.0)
+	for w: String in nm[0].when:
+		if w.begins_with("lesson:"):
+			nt.s.lessons.append(w.trim_prefix("lesson:"))
+	nt.s.wren = {"pages": 3}
+	nt.s.season = 3
+	nt.s.season_t = nt.dusk_at() + 1.0
+	nt.story.tick()
+	check("it does not begin the evening its story is told", not nt.setpiece.running())
+	nt.pace.tick(float(nb.least) + nt.pace.wait(nb) + 1.0)
+	nt.s.season = 1
+	nt.story.tick()
+	check("nor on a summer evening", not nt.setpiece.running())
+	nt.s.season = 3
+	nt.s.season_t = nt.dusk_at() + 1.0
+	nt.story.tick()
+	check("it begins at the next winter dusk", nt.setpiece.running() and nt.setpiece.now() == "long_night")

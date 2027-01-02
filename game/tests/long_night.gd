@@ -74,7 +74,7 @@ func _initialize() -> void:
 	check("a wave may be left unguarded", nt.go())
 	sim.tick(float(waves[1].seconds) + 1.0)
 	check("it ends all the same, with nothing for the guard", String(sp.wave().id) == "three" and is_equal_approx(float(nt.n.scores[1]), 0.0))
-	check("the twins' Roots are left to the story (it clears them after the second wave)", _roots(sim, "bell") == bell)
+	check("the twins' Roots come from the story alone as the second wave ends (+2, or none where the story's text is not loaded)", _roots(sim, "bell") - bell in [0, 2])
 
 	# --- Wave three: winding ---
 	check("there is nothing to choose in the third wave", not nt.choosing() and not nt.choose("tree", "apple"))

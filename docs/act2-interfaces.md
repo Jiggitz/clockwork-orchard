@@ -341,7 +341,7 @@ trader, cross-pollination, escapement tuning, the Rain Bell, Ring 50 forks or Wr
 | Hesk and Wren in the world | `world.river_stage` (`scripts/river_stage.gd`), driven by Hud as `world.twins` is: `talk_began(id)`, `speak(who, mood)`, `replied(flag)`, `talk_ended(id)`. Bodies `HeskBody`, `WrenBody` on rigs `art/later/models/hesk_rig.glb`, `wren_rig.glb`; portraits copied to `art/later/portraits/hesk`, `wren`. Hesk is staged at the landing, Wren at the Archive desk, Marrow in its doorway for `wren` and `key` | 3D Animations |
 | The river, landing and far bank | the ice drawn back by `sim.river.stat("river:gauge")`; `World.landing_pos()`, `World.archive_pos()`, `World.footbridge_pos()` for staging and Bink's rings; Hesk's house and lit window on the far bank | Landscape |
 | The Ferry trader | `sim.ferry` (`scripts/ferry.gd`), numbers `"ferry"`, unlock and Lesson `ferry`, `"after": ["hesk"]`; calls every few Years, sold on the Hollowmere page under Travel | Player Progression (Game Pacing prices it) |
-| Thaw Ring 3 | a third entry in `thaw.rings` and `ring_radius`, restated in `balance_act2.json` (2.5 billion Warmth, not multiplied by the quick-start scale: `thaw.plain_from`). `thaw.beats` names the pace beat a Ring waits on (`Sim.thaw_told(i)`); Ring 3 waits on the beat `thaw3` (must: `river_ice` heard for now, `hesk_collar` heard once scene 2.6 is on the branch; then 15 minutes of play). While it is held the Warmth is banked and `Sim.thaw_radius()` stops at `thaw.held_at` (0.85) of the way to the Ring's line. It must not be reachable before `hesk` is heard. Stat `thaw` reaches 3; winter's share is then `winter.steps[3]` (a quarter), already built | Game Pacing (number, gate), Landscape (the Archive side of town thawed) |
+| Thaw Ring 3 | a third entry in `thaw.rings` and `ring_radius`, restated in `balance_act2.json` (800 million Warmth, not multiplied by the quick-start scale: `thaw.plain_from`). `thaw.beats` names the pace beat a Ring waits on (`Sim.thaw_told(i)`); Ring 3 waits on the beat `thaw3` (must: `hesk_collar` heard; then 25 minutes of play). While it is held the Warmth is banked and `Sim.thaw_radius()` stops at `thaw.held_at` (0.85) of the way to the Ring's line. It must not be reachable before `hesk` is heard. Stat `thaw` reaches 3; winter's share is then `winter.steps[3]` (a quarter), already built | Game Pacing (number, gate), Landscape (the Archive side of town thawed) |
 | Scene 2.7, Wren | talk `wren`, due on the kept moment `archive_open` (`thaw>=3`; the Archive has no stat of its own), held until `hesk_collar` is heard, beat `wren`; page `fragment` (marker "Don't trust the one with the key"), kept moment `fragment` when it drops | Story Progression |
 | Scene 2.8, Turning Point 3 | talk `key`, `"tp": 3`, straight after the moment `fragment`; reply flags `tp3_stand` (`"add": {"bink_trust": 2}`), `tp3_ask`, `tp3_collar` (`"add": {"overwind": 1}`). Latch `key_answered`. On `tp3_collar` Bink sits on the far side of the Trunk until the act ends (`Tale.flag("tp3_collar")`, read by `bink.gd`). Marrow's Bink greetings on his walks become "...Cat." while `key_answered` holds (until Act III; `hill_walker` reads an override) | Story Progression; Bink's seat: 3D Animations |
 | Torn pages given to Wren | stat `wren:pages` (0 to 3), given at the Archive through Wren's Index | Game Density (Index), Story Progression (which pages) |
@@ -354,7 +354,7 @@ trader, cross-pollination, escapement tuning, the Rain Bell, Ring 50 forks or Wr
 | The Rain Bell | a ware at the Tinker Stall, id `rain_bell` (rings in a rain spell); Lesson `rain_bell` | Player Progression |
 | Ring 50 forks | a second fork for each branch at Ring 50 (`fork_ring2` beside `fork_ring`); unlock and Lesson `fork2` | Player Progression |
 | A second errand for Bink | Bink can be out on two errands' worth, or a fourth errand: the owner decides and names it `errand2`; unlock and Lesson `errand2` | Player Progression |
-| Pace | beats `hesk`, `wren`, `key`, `ruler` with the plan's must and should lists ("How the story waits for the player"); unlocks in one line, one new thing at a time; the measured length of the update | Game Pacing |
+| Pace | beats `hesk` (must `river:bend`), `thaw3` (must `hesk_collar` heard, 25 minutes), `wren` (2 minutes past the Ring), `key`, `ruler` (20 minutes past the third torn page); a beat's `least` is counted from when its musts are first met. Unlock order: `tuning` after `coil_throw`, `rain_bell` after `page_governor`, `river` after `river_ice`, `ferry`, `errand2` and `fork2` after `hesk_collar`, `pollen` after `ferry`. `river.need_held`: the Water held when the gauge opens is asked for on top. Measured: about 80 minutes from `river_ice` to the ending. Was: beats `hesk`, `wren`, `key`, `ruler` with the plan's must and should lists ("How the story waits for the player"); unlocks in one line, one new thing at a time; the measured length of the update | Game Pacing |
 | Lessons | every unlock above has a Lesson of its id; Bink's rings lead through the icon groups (Travel for the landing, the Archive and the Ferry trader; Keeper for the Index and tuning) | Game Density, after the rules land |
 | The play-through keeper | `tests/play.gd` `_keep_act2` and `_keep_tinkers`; each thread that adds a thing the ending waits for teaches the keeper to do it | owner of the thing |
 
@@ -419,5 +419,42 @@ Chimes on screen, and what the world shows. Test: `-s tests/set_piece.gd`.
 | Scene 2.11, Turning Point 4 | moment `dawn_after` (once `night_voice` is heard) starts the first fog and brings talk `dawn`, `"tp": 4`; flags `tp4_promise`, `tp4_dontknow`, `tp4_wind` (`"add": {"overwind": 1}`); then the mark `torn_dark` drops the page "Torn in the dark"; ending `later_end` with `"id": "0.1.2.04"`, waiting on `dawn` and `read:torn_dark`, and the end of Act II | Story Progression |
 | The townsfolk on the hill | about forty lamp-carriers up the path and in the glasshouse, a lighter kind of the Hollowmere walkers; the valley graying to the horizon; the shape at the glass (the Warden's model, as the Night Visitor) | Landscape (valley, crowd), 3D Animations (the cast inside, the shape, Bink's collar glow) |
 | The fog sky | `skies.kinds` `fog` restated with `"act": 2` and `"need": "story_end:night_over"`; its play and Bink's Lesson `fog` (Rob's rule: nothing without a Lesson) | Story Progression (when), Player Progression (play, Lesson), Game Density (sorting the Lesson) |
-| The reward | a Brass Music Box, Roots with everyone sheltered, more with the owner of each guarded home; Craft and Pennies by how the night went | Game Pacing |
+| The reward | a Brass Music Box, Roots +2 with everyone sheltered, +2 more with the owner of each guarded home; up to 1,500 Craft and 1,000 Pennies, times the night's score (`long_night.craft`, `pennies`) | Game Pacing |
+| When the night begins | the story moment `long_night` (`story.moments`, `"at": "winter_dusk"`, `"begin": "long_night"`: StoryBook calls `sim.setpiece.begin`) once `key`, `ruler_after` and `lamps_lit` are heard and `wren:pages>=3`, held by the beat `long_night` (25 minutes past `lamps_lit`); measured 58 to 63 minutes after `lamps_lit` | Game Pacing |
 | The balance pass | all of Act II measured from the start-of-act save, Lessons taught and skipped | Game Pacing |
+
+### The named cast in the glasshouse (3D Animations)
+
+`world.night_stage` (`scripts/night_stage.gd`, class `NightStage`; nothing in the demo). Hud
+tells it of every talk as it tells `world.twins`: `talk_began(id)`, `speak(who, mood)`,
+`replied(flag)`, `talk_ended(id)`. The rest it reads from the story, so a save made in the
+middle of the night comes back with everyone in place:
+
+- Marrow, Bell, Bram, Hesk and Wren stand by the tree (`NightStage.SPOTS`, to the right of the tree inside radius 9, a lamp before them,
+  people 2.05 tall) while `sim.setpiece.now() == "long_night"` and after it until the talk
+  `dawn` is heard. Whoever speaks turns to the Keeper; the others look at the speaker.
+- Wave `three`: the shape (the Warden's own model, 7.6 tall) comes along the outside of the
+  glass to angle -0.84 rad in the door sector and bends until its head is low in the panes;
+  the view turns to it for its first seconds. `BinkBody.glow` lights her collar window. When
+  the talk `night_voice` ends it straightens and goes.
+- When the talk `dawn` ends they walk out by the door at (13.4, -6.75), Hesk last: he stops
+  with his hand flat on the lid of the barrel at (11.8, -4.0) and the view turns to him.
+
+Pictures: `--anim=dir --do=longnight --scene=in|shape|leave [--peek=shape|bink|barrel|<name>]`.
+
+**Landscape's Long Night (as built).** The look is `world.night_look` (`scripts/night_look.gd`,
+class `NightLook`): `still` (0 to 1, the gray closed over everything outside the glass; it only
+draws the Thaw at radius 13 through `World.stillness` and never changes the Thaw itself),
+`frost` (0 to 1, on top of the season's, through `Glasshouse.night_frost`; the panes are white
+at 1), `gutter` (the lamps, wave two), `gather()` / `disperse()` / `settle()` for the 44
+townsfolk. `main.night_look_view` (`scripts/night_look_view.gd`) drives it from the event
+`"setpiece"` with id `long_night`: `begin` sends the crowd up the hillside stair, the gray and
+frost hold while `sim.setpiece.running()`, frost stands at 0.3 / 0.55 / 1.0 in waves `one` /
+`two` / `three` and falls with `sim.setpiece.progress()` in the third, `end` sends everyone
+home. Set `night_look_view.hold = true` to place things by hand. The crowd stands in huddles at
+radius 11.6 to 14.7, all round but the door side (`NightLook.DOOR_A` plus or minus 0.42 rad,
+where the stair meets the glass), which with everything inside radius 10 is left for the cast:
+`world.night_look.standing()`, `clear_side()`, `arrived()`. The fog sky is `World.mist`, on
+while `sim.skies.k.sky == "fog"`. Nothing of it shows in the demo. Check:
+`--test --only=longnight`. Pictures: `--dome=dir --only=night-before,night-gray,night-climb,night-climb-close,night-enter,night-in,night-crowd,night-gutter,night-frost,night-frost-half,night-frost-out,dawn-fog,dawn-fog-in,fog-summer`
+(put any earlier shot first: the first shot of a run is taken before the light has settled).
