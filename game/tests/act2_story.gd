@@ -60,7 +60,7 @@ func _initialize() -> void:
 	load("res://scripts/storybook.gd")._words = {}
 
 	# --- The scene, in order. The stats other threads own are stood in for here. ---
-	var mine: Dictionary = JSON.parse_string(JSON.stringify(text).replace("storm:charged", "tree:willow:t_storms").replace("coil:built", "tree:willow:t_built").replace("coil:throws", "tree:willow:t_throws").replace("river:bend", "tree:willow:t_bend").replace("wren:pages", "tree:willow:t_wren"))
+	var mine: Dictionary = JSON.parse_string(JSON.stringify(text).replace("storm:charged", "tree:willow:t_storms").replace("coil:built", "tree:willow:t_built").replace("coil:throws", "tree:willow:t_throws").replace("river:bend", "tree:willow:t_bend"))
 	load("res://scripts/storybook.gd")._words = mine
 	var sim = load("res://scripts/sim.gd").new(D.balance(), {})
 	# The prepared orchard has heard every Lesson of the text it is given: Act I's alone.
@@ -351,10 +351,15 @@ func _initialize() -> void:
 	heard.clear()
 	sim.s.season_t = 5.0
 	sim.tick(0.1)
-	job.t_wren = 2
+	var before_key = load("res://scripts/sim.gd").new(D.balance(), JSON.parse_string(before3))
+	before_key.s.pages.append("note")
+	check("Wren's Index takes no page before Turning Point 3 is answered", not before_key.index.give("note") and before_key.stat_of("wren:pages") == 0.0)
+	if not "index" in sim.s.pace.open:   # (its turn in the line of unlocks has come)
+		sim.s.pace.open.append("index")
+	check("the Keeper hands Wren two torn pages through the Index", sim.index.give("note") and sim.index.give("governor") and not sim.index.give("luck") and sim.stat_of("wren:pages") == 2.0)
 	sim.tick(0.1)
 	check("Wren does not ask for the ruler until she has three torn pages", heard.is_empty() and sb.hands_on() == "")
-	job.t_wren = 3
+	check("the fragment is the third", sim.index.give("fragment") and sim.stat_of("wren:pages") == 3.0 and sim.index.torn() == ["note", "governor", "fragment"])
 	sim.tick(0.1)
 	var ruler := _talk(text, "ruler")
 	check("then she does", heard == ["ruler_due"] and sim.stat_of(String(ruler.stat)) >= 1.0 and sb.hands_on() == "")
@@ -400,7 +405,9 @@ func _initialize() -> void:
 			walked.append(bt.talk)
 		if bt.has("mark"):
 			marks.append(bt.mark)
-	var story_talks: Array = ["heartseed_ripe", "page_luck", "cart_on_path", "twins", "crate", "page_governor", "page_swallows", "river_ice", "hesk", "hesk_lamp", "hesk_collar", "wren", "key", "ruler", "ruler_after", "lamps_lit"]
+	var story_talks: Array = ["heartseed_ripe", "page_luck", "cart_on_path", "twins", "crate", "page_governor", "page_swallows", "river_ice", "hesk", "hesk_lamp", "hesk_collar", "wren", "key", "ruler", "ruler_after"]
+	# (Before the ending: the Favors of Act II and the third Bell Meeting, Game Density.)
+	story_talks.append_array(["bell_jar_ask", "bell_jar", "bell_sign_ask", "bell_sign", "bram_sturdy_ask", "bram_sturdy", "bram_chairs_ask", "bram_chairs", "hesk_oarlocks_ask", "hesk_oarlocks", "hesk_light_ask", "hesk_light", "marrow_queen_ask", "marrow_queen", "meeting3", "wren_shelf_ask", "wren_shelf", "lamps_lit"])
 	check("the story check plays every talk and page of Act II so far, in order, and ends on the closing message", walked == story_talks and beats.filter(func(x: Dictionary) -> bool: return x.has("page")).map(func(x: Dictionary) -> String: return x.page) == ["luck", "governor", "bells", "swallows", "aldous_say", "fragment"] and beats.any(func(x: Dictionary) -> bool: return x.get("hands_on", "") == "ruler") and beats[-1].get("end", false) and beats.all(func(x: Dictionary) -> bool: return String(x.get("title", "")) != ""))
 	check("and every moment it brings is one the story knows", marks.all(func(m: String) -> bool: return text.story.moments.any(func(x: Dictionary) -> bool: return String(x.get("mark", x.id)) == m) or m == e.id or text.story.hands_on.any(func(x: Dictionary) -> bool: return x.mark == m)))
 	check("the demo's story check has none of it", not demo.has("story_check") and not demo.story.has("moments"))

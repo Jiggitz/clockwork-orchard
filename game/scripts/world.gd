@@ -30,7 +30,7 @@ var ring: MeshInstance3D
 var hatch_pos := Vector3(3.2, 0.1, 4.6)
 var coil: CoilLook                ## Bell's coil on the tree (0.1.2.02), unseen until it is built
 var twins: TwinsStage            ## Bell and Bram about their handcart (Act II; nothing in the demo)
-var long_night: LongNight        ## the Long Night's gray, frost and sheltering townsfolk (0.1.2.04)
+var night_look: NightLook        ## the Long Night's gray, frost and sheltering townsfolk (0.1.2.04)
 var riverside: Riverside          ## the landing, the ferryman's house, the footbridge and the Archive (0.1.2.03)
 var river_stage: RiverStage      ## Hesk at his landing, Wren in the Archive (Act II; nothing in the demo)
 var storm_cart: StormCart        ## the tinkers' handcart and the storm it comes in (0.1.2.01's ending)
@@ -260,9 +260,9 @@ func _ready() -> void:
 	river_stage = RiverStage.new()
 	add_child(river_stage)
 	river_stage.build(self)
-	long_night = LongNight.new()
-	add_child(long_night)
-	long_night.build(self)
+	night_look = NightLook.new()
+	add_child(night_look)
+	night_look.build(self)
 	tree = ClockTree.new()
 	add_child(tree)
 	coil = CoilLook.new(tree)
@@ -1577,7 +1577,7 @@ func advance(dt: float) -> void:
 		_thaw = move_toward(_thaw, _thaw_goal, dt * maxf(0.4, absf(_thaw_goal - _thaw) * 0.5))
 	_thaw_real = _thaw
 	if stillness > 0.0:
-		_thaw = lerpf(_thaw, minf(_thaw, LongNight.STILL_R), stillness)
+		_thaw = lerpf(_thaw, minf(_thaw, NightLook.STILL_R), stillness)
 	town.set_look(_thaw, _snow_lie(look), _dusked(look).get("lamp", 1.0) if not look.is_empty() else 1.0)
 	town.advance(dt, _town > 0.01 or photo or _sweep > 0.0 or drifting or intro)
 	_flow += dt * intro_flow * (1.0 - look.get("snow", 0.0) * 0.7)
@@ -1861,7 +1861,7 @@ func _advance_cam(dt: float) -> void:
 		if _roof_k <= 0.0:
 			_roof_fov = cam.fov
 		_roof_at = look_at_it
-		_roof_wide = 3.4 if roof_look != Vector3.ZERO else 2.05
+		_roof_wide = 3.4 if roof_look != Vector3.ZERO else (2.05 if twins.look != Vector3.ZERO else river_stage.wide)
 	_roof_k = move_toward(_roof_k, 1.0 if look_at_it != Vector3.ZERO else 0.0, dt / 0.9)
 	if _roof_k > 0.0:
 		var rk := smoothstep(0.0, 1.0, _roof_k)

@@ -422,19 +422,19 @@ Chimes on screen, and what the world shows. Test: `-s tests/set_piece.gd`.
 | The reward | a Brass Music Box, Roots with everyone sheltered, more with the owner of each guarded home; Craft and Pennies by how the night went | Game Pacing |
 | The balance pass | all of Act II measured from the start-of-act save, Lessons taught and skipped | Game Pacing |
 
-**Landscape's Long Night (as built).** The look is `world.long_night` (`scripts/long_night.gd`,
-class `LongNight`): `still` (0 to 1, the gray closed over everything outside the glass; it only
+**Landscape's Long Night (as built).** The look is `world.night_look` (`scripts/night_look.gd`,
+class `NightLook`): `still` (0 to 1, the gray closed over everything outside the glass; it only
 draws the Thaw at radius 13 through `World.stillness` and never changes the Thaw itself),
 `frost` (0 to 1, on top of the season's, through `Glasshouse.night_frost`; the panes are white
 at 1), `gutter` (the lamps, wave two), `gather()` / `disperse()` / `settle()` for the 44
-townsfolk. `main.long_night_view` (`scripts/long_night_view.gd`) drives it from the event
+townsfolk. `main.night_look_view` (`scripts/night_look_view.gd`) drives it from the event
 `"setpiece"` with id `long_night`: `begin` sends the crowd up the hillside stair, the gray and
 frost hold while `sim.setpiece.running()`, frost stands at 0.3 / 0.55 / 1.0 in waves `one` /
 `two` / `three` and falls with `sim.setpiece.progress()` in the third, `end` sends everyone
-home. Set `long_night_view.hold = true` to place things by hand. The crowd stands in huddles at
-radius 11.6 to 14.7, all round but the door side (`LongNight.DOOR_A` plus or minus 0.42 rad,
+home. Set `night_look_view.hold = true` to place things by hand. The crowd stands in huddles at
+radius 11.6 to 14.7, all round but the door side (`NightLook.DOOR_A` plus or minus 0.42 rad,
 where the stair meets the glass), which with everything inside radius 10 is left for the cast:
-`world.long_night.standing()`, `clear_side()`, `arrived()`. The fog sky is `World.mist`, on
+`world.night_look.standing()`, `clear_side()`, `arrived()`. The fog sky is `World.mist`, on
 while `sim.skies.k.sky == "fog"`. Nothing of it shows in the demo. Check:
 `--test --only=longnight`. Pictures: `--dome=dir --only=night-before,night-gray,night-climb,night-climb-close,night-enter,night-in,night-crowd,night-gutter,night-frost,night-frost-half,night-frost-out,dawn-fog,dawn-fog-in,fog-summer`
 (put any earlier shot first: the first shot of a run is taken before the light has settled).

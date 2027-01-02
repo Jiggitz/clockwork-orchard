@@ -7,8 +7,8 @@ extends RefCounted
 
 
 func run(t: Node, sim: Sim, world: World, main: Node) -> void:
-	var n: LongNight = world.long_night
-	var view: LongNightView = main.long_night_view
+	var n: NightLook = world.night_look
+	var view: NightLookView = main.night_look_view
 	if not Game.full():
 		sim.event.emit("setpiece", {"id": "long_night", "wave": "", "state": "begin"})
 		view.advance(0.1)
@@ -48,7 +48,7 @@ func run(t: Node, sim: Sim, world: World, main: Node) -> void:
 	# The way up.
 	var low := true
 	var on_ground := true
-	var door := Vector3(cos(LongNight.DOOR_A), 0.0, sin(LongNight.DOOR_A))
+	var door := Vector3(cos(NightLook.DOOR_A), 0.0, sin(NightLook.DOOR_A))
 	for p: Dictionary in n._people:
 		var path: PackedVector3Array = p.path
 		var a := path[0]
@@ -64,7 +64,7 @@ func run(t: Node, sim: Sim, world: World, main: Node) -> void:
 			low = false
 	t.check("each starts at the foot of the hillside stair and ends at their own place", low)
 	t.check("walking on the hill's ground and then the glasshouse floor", on_ground)
-	var sill := LongNight.door_frame().origin
+	var sill := NightLook.door_frame().origin
 	var through := true
 	for p: Dictionary in n._people:
 		var found := false
@@ -72,7 +72,7 @@ func run(t: Node, sim: Sim, world: World, main: Node) -> void:
 			if Vector2(q.x - sill.x, q.z - sill.z).length() < 1.2 and absf(q.y) < 0.01:
 				found = true
 		through = through and found
-	t.check("everyone comes in by the doorway at the stair's head, which is on the clear side", through and absf(wrapf(LongNight.DOOR_AT - float(clear.angle), -PI, PI)) < float(clear.half))
+	t.check("everyone comes in by the doorway at the stair's head, which is on the clear side", through and absf(wrapf(NightLook.DOOR_AT - float(clear.angle), -PI, PI)) < float(clear.half))
 	# The night begins.
 	view.hold = false
 	sim.event.emit("setpiece", {"id": "long_night", "wave": "", "state": "begin"})
@@ -96,7 +96,7 @@ func run(t: Node, sim: Sim, world: World, main: Node) -> void:
 	n.settle()
 	n.advance(0.1)
 	world.advance(0.1)
-	t.check("the whole valley grays at once: only the glasshouse is left awake (drawn Thaw %.0f)" % world._thaw, is_equal_approx(world.stillness, 1.0) and world._thaw <= LongNight.STILL_R + 0.5)
+	t.check("the whole valley grays at once: only the glasshouse is left awake (drawn Thaw %.0f)" % world._thaw, is_equal_approx(world.stillness, 1.0) and world._thaw <= NightLook.STILL_R + 0.5)
 	t.check("the Thaw the keeper earned is not lost by it", is_equal_approx(world._thaw_real, 92.0))
 	n.still = 0.0
 	n.settle()

@@ -1,6 +1,6 @@
-class_name LongNightView
+class_name NightLookView
 extends Node
-## Shows the Long Night as the orchard has it (0.1.2.04): the look is LongNight in the world
+## Shows the Long Night as the orchard has it (0.1.2.04): the look is NightLook in the world
 ## and World.mist; the rules are sim.setpiece and the skies. This only carries one to the
 ## other. Frost on the glass stands higher each wave and is driven back by the Clean Strikes
 ## of the third (sim.setpiece.progress()).
@@ -10,7 +10,7 @@ const WAVE_FROST := {"one": 0.3, "two": 0.55, "three": 1.0}
 
 var sim: Sim
 var world: World
-var look: LongNight
+var look: NightLook
 
 var hold := false       ## pictures and tests: leave the look as it was set by hand
 
@@ -21,7 +21,7 @@ var _mist := 0.0
 func setup(s: Sim, w: World, _h: Hud) -> void:
 	sim = s
 	world = w
-	look = w.long_night
+	look = w.night_look
 	sim.event.connect(_on_event)
 
 
