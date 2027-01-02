@@ -117,7 +117,9 @@ func choose(id: String) -> void:
 			_answer(hud.bink_line())
 		"errand":
 			var ids: Array = []
-			for d: Dictionary in sim.town.cfg.errands:
+			for d: Dictionary in sim.town.errands():
+				if not hud.told_of(String(d.get("unlock", ""))):
+					continue
 				ids.append("go:" + String(d.id))
 			ids.append("back")
 			_fill(ids, String(words().get("errand_ask", "")))

@@ -125,6 +125,27 @@ func _initialize() -> void:
 	var other: Dictionary = fy.wares().filter(func(d: Dictionary) -> bool: return d.has("trinket"))[-1]
 	check("what was bought once stays sold, and what was left is still there", fy.left(String(once.id)) == 0 and (other.id == once.id or fy.left(String(other.id)) == 1))
 
+	# --- Bink's new errand, down the open river ---
+	var tw = sim.town
+	var bend: Dictionary = tw.errand_def("bend")
+	check("there is a fourth errand, with a Lesson of its unlock's id", not bend.is_empty() and String(bend.unlock) == "errand2" and "errand2" in talks and not sim.pace.unlock("errand2").is_empty())
+	check("it is not offered on a frozen river", not dry.town.errand_open(bend) and not bend in dry.town.errands() and dry.stat_of("errand_ready:bend") == 0.0 and not dry.town.send("bend"))
+	check("the three roads of Act I are offered as before", dry.town.errands().size() == 3)
+	check("with the river open it is offered, which brings its Lesson due", tw.errand_open(bend) and tw.errands().size() == 4 and sim.stat_of("errand_ready:bend") == 1.0)
+	tw.t.errand = {}
+	var pennies0 := int(tw.t.pennies)
+	check("Bink can be sent", tw.send("bend") and String(tw.t.errand.id) == "bend")
+	tw._tick_errand(float(bend.hours) * 3600.0 + 1.0)
+	check("and comes home with Pennies", tw.t.errand.is_empty() and int(tw.t.pennies) >= pennies0 + int(bend.pennies[0]))
+	for it: String in bend.item:
+		check("the errand's item '%s' is one the game has" % it, sim.bal.items.has(it))
+	var hm = _new()
+	hm.hands.h.hallmarks = []
+	hm.hands.h.errands_tried = []
+	for road: String in ["market", "river", "orchard"]:
+		hm.hands.note_errand(road)
+	check("the Hallmark for every road still asks for Act I's three", "errands_all" in hm.hands.h.hallmarks)
+
 	# --- Saved and loaded ---
 	var again = load("res://scripts/sim.gd").new(D.balance(), sim.s.duplicate(true))
 	check("the gauge and the ferry come back from a save", again.river.full() and is_equal_approx(again.river.need(), need) and int(again.ferry.f.visits) == 2 and String(once.id) in again.ferry.f.bought)

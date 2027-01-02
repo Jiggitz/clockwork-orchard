@@ -94,7 +94,9 @@ static func fill(hud: Hud) -> void:
 			else:
 				l.text = "Bink is out: %s. Back in %s." % [d.name.to_lower(), Sim.clock(tw.errand_left())])
 	else:
-		for d: Dictionary in tw.cfg.errands:
+		for d: Dictionary in tw.errands():
+			if not hud.told_of(String(d.get("unlock", ""))):
+				continue
 			var id: String = d.id
 			hud._row("%s (%s)" % [d.name, errand_time(d)], d.text, hud.button("Send Bink", func() -> void:
 				if tw.send(id):
