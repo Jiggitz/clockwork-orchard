@@ -309,6 +309,9 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"riverside":
 			# The landing, the ferryman's house, the footbridge, the Archive and the river's ice, as drawn.
 			await load("res://tests/riverside_look.gd").new().run(self, sim, world, main)
+		"longnight":
+			# The Long Night's gray, frost, sheltering townsfolk and fog sky, as drawn.
+			await load("res://tests/night_look.gd").new().run(self, sim, world, main)
 		"river":
 			# The river gauge, the Ferry trader and their Lessons (run with --from_act2 --planted).
 			await load("res://tests/river_page.gd").new().run(self, sim, hud)

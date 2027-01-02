@@ -12,6 +12,7 @@ var curios: Curios              ## the clockwork curios around the glasshouse
 var bench_view: BenchView        ## the Schematic being built on Ottilie's workbench
 var valley_view: ValleyView      ## Hollowmere through the spyglass, and the Keepsake Shelf
 var orchard_view: OrchardView   ## the Graft Sapling in its pot
+var night_look_view: NightLookView   ## the Long Night, as the orchard has it
 var river_view: RiverView       ## the river, the landing and the Archive, as the orchard has them
 var coil_view: CoilView         ## Bell's coil on the tree, as the orchard has it
 var willow_view: WillowView     ## the Willow and its pond, as the orchard has them
@@ -146,6 +147,9 @@ func _to_menu() -> void:
 	if river_view:
 		river_view.queue_free()
 		river_view = null
+	if night_look_view:
+		night_look_view.queue_free()
+		night_look_view = null
 	if keeping_view:
 		keeping_view.queue_free()
 		keeping_view = null
@@ -241,6 +245,9 @@ func _enter() -> void:
 	river_view = RiverView.new()
 	add_child(river_view)
 	river_view.setup(sim, world, hud)
+	night_look_view = NightLookView.new()
+	add_child(night_look_view)
+	night_look_view.setup(sim, world, hud)
 	world.twins.walker = orchard_view.walker if orchard_view else null
 	world.twins.setup(sim)       # after the cart is put back, so the twins stand by it
 	world.river_stage.setup(sim)
@@ -507,6 +514,7 @@ func _process(dt: float) -> void:
 	willow_view.advance(dt)
 	coil_view.advance(dt)
 	river_view.advance(dt)
+	night_look_view.advance(dt)
 	strays_view.advance(dt)
 	curios.advance(dt)
 	valley_view.advance(dt)
