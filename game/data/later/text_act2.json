@@ -2497,8 +2497,14 @@
     "pace_coil_built": [
       "Bell's Spark Coil isn't built yet. Buy her blueprint at the Tinker Stall, then build it at the Workbench."
     ],
-    "pace_river_ice_heard": [
-      "The Thaw has Warmth enough for a third Ring, {name}, but the river has to wake first. Keep bringing in Storm-charged harvests until all of Ottilie's pages have turned up."
+    "pace_river_bend": [
+      "The river is still iced over below the town, {name}. Open Hollowmere and send the Willow's Water down the hill until the river is open to the first bend."
+    ],
+    "pace_hesk_collar_heard": [
+      "The Thaw has Warmth enough for a third Ring, {name}, but I have something to say about the ferryman first. Click me when you have a moment."
+    ],
+    "pace_thaw3_open": [
+      "The Archive is on the far side of town, past the footbridge, and the Thaw hasn't crossed it yet. Keep the Blossoms and Fruit coming until the third Thaw Ring opens."
     ],
     "pace_coil_thrown": [
       "The Spark Coil's switch has never been thrown. Click the coil on the tree, wait for the gauge to fill, and throw the switch."
