@@ -2333,6 +2333,12 @@ func check_dev() -> void:
 		for i in 20:
 			await step()
 			await wait(0.05)
+		# (Pages found on the way are still being read: each is shut in its turn.)
+		var pages_left := 0
+		while hud.veil.visible and pages_left < 12 and find_text(hud.modal, "A journal page"):
+			pages_left += 1
+			hud.close_modal()
+			await wait(0.3)
 		check("the full game has no end-of-demo message: the story goes on", not sim.s.demo_end and not hud.veil.visible)
 	Data.as_demo = true
 	var tries := 0
@@ -3425,6 +3431,10 @@ func check_fit(sim: Sim, world: World, hud: Hud) -> void:
 	for l: Dictionary in Game.text.lessons:
 		if not l.id in sim.s.lessons:
 			sim.s.lessons.append(l.id)
+	# Every talk is heard, so every moment the story hands to the Keeper is done with too (the
+	# brass ruler): left waiting, its card lies over the whole screen and takes every click.
+	while sim.story.hands_on() != "":
+		sim.story.keep_hands_on(sim.story.hands_on())
 	# The Keeper's choices, all open at once.
 	var kp := sim.keeping
 	kp.k.leaning = "Seasons"

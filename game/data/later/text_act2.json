@@ -1428,7 +1428,7 @@
             {
               "who": "wren",
               "mood": "tender",
-              "text": "No. But 'couldn't' won't satisfy Marrow. He'll want to see it."
+              "text": "No. But \"couldn't\" won't satisfy Marrow. He'll want to see it."
             }
           ]
         },
@@ -1514,7 +1514,7 @@
         {
           "mood": "happy",
           "text": "You get one tuning after each Prune. Start it here when you have a quiet minute.",
-          "look": "in:workbench:tuning_begin"
+          "look": "in:workbench:tuning_head"
         },
         {
           "mood": "neutral",
