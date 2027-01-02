@@ -32,6 +32,7 @@ var coil: CoilLook                ## Bell's coil on the tree (0.1.2.02), unseen 
 var twins: TwinsStage            ## Bell and Bram about their handcart (Act II; nothing in the demo)
 var night_look: NightLook        ## the Long Night's gray, frost and sheltering townsfolk (0.1.2.04)
 var riverside: Riverside          ## the landing, the ferryman's house, the footbridge and the Archive (0.1.2.03)
+var night_stage: NightStage      ## the Long Night inside the glasshouse (Act II; nothing in the demo)
 var river_stage: RiverStage      ## Hesk at his landing, Wren in the Archive (Act II; nothing in the demo)
 var storm_cart: StormCart        ## the tinkers' handcart and the storm it comes in (0.1.2.01's ending)
 var hatch_lid: Node3D           ## its lid, turning about the hinge on the far edge
@@ -260,6 +261,9 @@ func _ready() -> void:
 	river_stage = RiverStage.new()
 	add_child(river_stage)
 	river_stage.build(self)
+	night_stage = NightStage.new()
+	add_child(night_stage)
+	night_stage.build(self)
 	night_look = NightLook.new()
 	add_child(night_look)
 	night_look.build(self)
@@ -1605,6 +1609,7 @@ func advance(dt: float) -> void:
 	coil.advance(dt)
 	twins.advance(dt)
 	river_stage.advance(dt)
+	night_stage.advance(dt)
 	hillside.sway(dt)
 	_advance_cam(dt)
 	bink.advance(dt, cam.global_position)
@@ -1854,14 +1859,14 @@ func _advance_cam(dt: float) -> void:
 	# A look up at the roof: the camera stays where it is, turns up to the place and draws it near.
 	# The same turn serves the twins at their handcart while one of their scenes is spoken.
 	# and Hesk at his landing and Wren in the Archive while theirs are.
-	var stage_look := twins.look if twins.look != Vector3.ZERO else river_stage.look
-	var stage_from := twins.look_from if twins.look != Vector3.ZERO else river_stage.look_from
+	var stage_look := twins.look if twins.look != Vector3.ZERO else (river_stage.look if river_stage.look != Vector3.ZERO else night_stage.look)
+	var stage_from := twins.look_from if twins.look != Vector3.ZERO else (river_stage.look_from if river_stage.look != Vector3.ZERO else night_stage.look_from)
 	var look_at_it := roof_look if roof_look != Vector3.ZERO else stage_look
 	if look_at_it != Vector3.ZERO:
 		if _roof_k <= 0.0:
 			_roof_fov = cam.fov
 		_roof_at = look_at_it
-		_roof_wide = 3.4 if roof_look != Vector3.ZERO else (2.05 if twins.look != Vector3.ZERO else river_stage.wide)
+		_roof_wide = 3.4 if roof_look != Vector3.ZERO else (2.05 if twins.look != Vector3.ZERO else (river_stage.wide if river_stage.look != Vector3.ZERO else night_stage.wide))
 	_roof_k = move_toward(_roof_k, 1.0 if look_at_it != Vector3.ZERO else 0.0, dt / 0.9)
 	if _roof_k > 0.0:
 		var rk := smoothstep(0.0, 1.0, _roof_k)

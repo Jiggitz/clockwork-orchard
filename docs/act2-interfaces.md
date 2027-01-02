@@ -423,6 +423,25 @@ Chimes on screen, and what the world shows. Test: `-s tests/set_piece.gd`.
 | When the night begins | the story moment `long_night` (`story.moments`, `"at": "winter_dusk"`, `"begin": "long_night"`: StoryBook calls `sim.setpiece.begin`) once `key`, `ruler_after` and `lamps_lit` are heard and `wren:pages>=3`, held by the beat `long_night` (25 minutes past `lamps_lit`); measured 58 to 63 minutes after `lamps_lit` | Game Pacing |
 | The balance pass | all of Act II measured from the start-of-act save, Lessons taught and skipped | Game Pacing |
 
+### The named cast in the glasshouse (3D Animations)
+
+`world.night_stage` (`scripts/night_stage.gd`, class `NightStage`; nothing in the demo). Hud
+tells it of every talk as it tells `world.twins`: `talk_began(id)`, `speak(who, mood)`,
+`replied(flag)`, `talk_ended(id)`. The rest it reads from the story, so a save made in the
+middle of the night comes back with everyone in place:
+
+- Marrow, Bell, Bram, Hesk and Wren stand by the tree (`NightStage.SPOTS`, to the right of the tree inside radius 9, a lamp before them,
+  people 2.05 tall) while `sim.setpiece.now() == "long_night"` and after it until the talk
+  `dawn` is heard. Whoever speaks turns to the Keeper; the others look at the speaker.
+- Wave `three`: the shape (the Warden's own model, 7.6 tall) comes along the outside of the
+  glass to angle -0.84 rad in the door sector and bends until its head is low in the panes;
+  the view turns to it for its first seconds. `BinkBody.glow` lights her collar window. When
+  the talk `night_voice` ends it straightens and goes.
+- When the talk `dawn` ends they walk out by the door at (13.4, -6.75), Hesk last: he stops
+  with his hand flat on the lid of the barrel at (11.8, -4.0) and the view turns to him.
+
+Pictures: `--anim=dir --do=longnight --scene=in|shape|leave [--peek=shape|bink|barrel|<name>]`.
+
 **Landscape's Long Night (as built).** The look is `world.night_look` (`scripts/night_look.gd`,
 class `NightLook`): `still` (0 to 1, the gray closed over everything outside the glass; it only
 draws the Thaw at radius 13 through `World.stillness` and never changes the Thaw itself),
