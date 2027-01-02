@@ -2243,7 +2243,7 @@
       "title": "Fog",
       "who": "bink",
       "teach": true,
-      "stat": "fog:seen",
+      "stat": "fog:now",
       "target": 1,
       "brief": [
         {

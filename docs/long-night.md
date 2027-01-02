@@ -40,7 +40,15 @@ Stats: `night:running`, `night:score`, `night:nights`, `night:strength`, `night:
 The sky `fog` is made live by Story Progression after the night. Its play: frost creeps in
 faster (base data), and one pump of the Bellows blows it away and leaves a Copper Music Box
 (`skies.k.fogs_cleared`, event `fog_cleared`, stat `fogs_cleared`), once Bink has told of it
-(unlock `fog`, Lesson `fog`, due on stat `fog:seen`, which stays).
+(unlock `fog`, Lesson `fog`, due on stat `fog:now`, so she speaks of a Fog only while one is
+there; in "teach" mode the Bellows leave a Fog alone until that Lesson is heard).
+
+## Lessons and the night
+
+While a set piece runs, no Lesson of Bink's begins (`Hud.held_by_setpiece`): taught Lessons,
+events included, wait for the morning, nothing new opens (`pace` hold) and no first-ever event
+is started (`hands.busy`). The story's own talks are not Lessons and come as they are due. A
+Lesson written for the night itself passes with `"setpiece": true`.
 
 ## Tests
 

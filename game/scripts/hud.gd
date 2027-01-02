@@ -1553,14 +1553,15 @@ func _check_lessons() -> void:
 	var resting: bool = Time.get_ticks_msec() - _talk_ended < lesson_gap * roll * share * 1000.0
 	# Nothing new opens (StoryPace) until Bink is ready to tell of it, so the thing and its
 	# Lesson arrive together.
-	sim.pace.set("hold", looking or resting or lesson.visible)
+	# (Nor does anything new open in the middle of a set piece: the night is the story's.)
+	sim.pace.set("hold", looking or resting or lesson.visible or sim.setpiece.running())
 	# No wave of a set piece runs its clock under a talk or a page (the frame waits).
 	sim.setpiece.waiting = sim.setpiece.running() and (lesson.visible or veil.visible or _queue.any(_event))
 	# A first-ever event (a Gilded Gear, a squeak) waits for a moment when Bink is free to
 	# tell of it at once (Hands.busy), so its Lesson is never told after the thing is gone.
 	# (Nor while a menu is open: the Keeper's eyes are elsewhere, and the first of anything
 	# should be seen.)
-	sim.hands.busy = String(sim.s.lessons_mode) == "teach" and (lesson.visible or veil.visible or in_menu or not world.bink.is_home())
+	sim.hands.busy = String(sim.s.lessons_mode) == "teach" and (lesson.visible or veil.visible or in_menu or not world.bink.is_home() or sim.setpiece.running())
 	var offered := false
 	if looking and not _queue.any(_event):
 		pass
@@ -1603,6 +1604,10 @@ func _check_lessons() -> void:
 			# assaulted with a bunch of stacked lessons".)
 			var held: bool = bool(_queue[i].get("teach", false)) or bool(_queue[i].get("brief", false)) or (_back and _stale.has(_queue[i].id)) or _just_back()
 			if resting and held and not _urgent(_queue[i]) and (not _chime_needs(_queue[i]) or _just_back()):
+				continue
+			# No Lesson of Bink's breaks into a set piece (the Long Night): only the story's
+			# own talks are heard until it is over, and the Lessons wait for the morning.
+			if held_by_setpiece(_queue[i]):
 				continue
 			# A Lesson waits while what it speaks of is not there to be seen or done.
 			if not _timely(_queue[i]) or not _still_so(_queue[i]):
@@ -1674,6 +1679,15 @@ func _event(l: Dictionary) -> bool:
 	if not bool(l.get("teach", false)) and not bool(l.get("brief", false)):
 		return true
 	return bool(l.get("event", false)) and _urgent(l)
+
+
+## While a set piece runs (the Long Night), a Lesson Bink teaches waits until it is over,
+## whether it is an event or a passive one. The story's own talks are not Lessons and come
+## as they are due; a Lesson written for the set piece itself says so with "setpiece": true.
+func held_by_setpiece(l: Dictionary) -> bool:
+	if not sim.setpiece.running() or bool(l.get("setpiece", false)):
+		return false
+	return bool(l.get("teach", false)) or bool(l.get("brief", false))
 
 
 ## Does Bink offer passive Lessons, or simply tell them? She offers once she has told the

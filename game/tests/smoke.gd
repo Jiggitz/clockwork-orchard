@@ -309,6 +309,9 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"riverside":
 			# The landing, the ferryman's house, the footbridge, the Archive and the river's ice, as drawn.
 			await load("res://tests/riverside_look.gd").new().run(self, sim, world, main)
+		"longnight":
+			# The Long Night's gray, frost, sheltering townsfolk and fog sky, as drawn.
+			await load("res://tests/night_look.gd").new().run(self, sim, world, main)
 		"river":
 			# The river gauge, the Ferry trader and their Lessons (run with --from_act2 --planted).
 			await load("res://tests/river_page.gd").new().run(self, sim, hud)
@@ -321,6 +324,9 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"pollen":
 			# The bees' round on the Hillside page and its Lesson (run with --from_act2 --planted).
 			await load("res://tests/pollen_page.gd").new().run(self, sim, hud)
+		"nightstory":
+			# The Long Night's talks, told by themselves with its card (run with --from_act2 --planted).
+			await load("res://tests/night_story.gd").new().run(self, sim, hud)
 		"night":
 			# The Long Night's card through its three waves (run with --from_act2 --planted).
 			await load("res://tests/night_page.gd").new().run(self, sim, hud)
@@ -368,7 +374,7 @@ func skip_ahead(part: String, sim: Sim, world: World, hud: Hud) -> void:
 		"act2":
 			check_act2_balance()
 		_:
-			check("--only knows the part '%s' (away, orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, planting, sill, pacing, updates, report, sync, rings, act2, act2story, willow, willowlessons, music, settings, cheats, pondview, standing)" % part, false)
+			check("--only knows the part '%s' (away, orchard, hands, 0112, fit, keeping, valley, wayside, pinboard, story, almanac, hearth, hints, strays, planting, sill, pacing, updates, report, sync, rings, act2, act2story, nightstory, willow, willowlessons, music, settings, cheats, pondview, standing)" % part, false)
 
 
 ## A journal page or a talk can turn up at any moment (a Chime, a Fair): read it first,
