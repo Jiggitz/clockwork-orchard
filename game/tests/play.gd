@@ -67,7 +67,12 @@ func _play() -> void:
 		for b: Dictionary in sim.pace.cfg().beats:
 			if int(b.get("act", 1)) >= 2 and not b.has("opens_act"):
 				sim.pace.p.due.erase(b.id)
-		sim.pace.p.open = sim.pace.p.open.filter(func(id: String) -> bool: return not id in ACT2_OPENS)
+				sim.pace.p.get("met", {}).erase(b.id)
+		# (Nothing of Act II is open yet: each thing takes its turn in the line, as in play.)
+		var later: Array = []
+		if FileAccess.file_exists("res://data/later/balance_act2.json"):
+			later = JSON.parse_string(FileAccess.get_file_as_string("res://data/later/balance_act2.json")).get("pace", {}).get("unlocks", []).map(func(u: Dictionary) -> String: return u.id)
+		sim.pace.p.open = sim.pace.p.open.filter(func(id: String) -> bool: return not id in ACT2_OPENS and not id in later)
 		sim.s.lessons_mode = "skip" if Game.args.has("skip") else "teach"
 		main.world.tree.set_rings(sim.s.rings, true)
 		for id: String in hud.medals:
@@ -98,7 +103,14 @@ func _play() -> void:
 				await _shot("lesson-" + String(hud._talk.id))
 			elif hud.offering and hud.bark.visible:
 				await _shot("offer-%d" % int(float(sim.s.time) - back_at))
-		if hud.veil.visible:
+		if hud.veil.visible and act2 and String(sim.story.hands_on()) != "":
+			# The brass ruler (scene 2.9) is the Keeper's to drag across three pages: the
+			# keeper here takes the measuring as done, so the ending can be reached.
+			var hands := String(sim.story.hands_on())
+			hud.close_modal()
+			sim.story.keep_hands_on(hands)
+			note("MEASURED with the brass ruler ('%s')" % hands)
+		elif hud.veil.visible:
 			var b := find("", hud.modal)
 			if b:
 				await press(b)
