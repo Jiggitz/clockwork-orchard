@@ -7,6 +7,11 @@ extends RefCounted
 
 func run(t: Node, sim: Sim, hud: Hud) -> void:
 	var held: Dictionary = t.hold_lessons()
+	if t.shots != "":
+		# A drawn run in the cloud has no graphics card: the pages are what is looked at, so
+		# the world behind them is left undrawn.
+		t.main.world.visible = false
+		t.get_viewport().scaling_3d_scale = 0.25
 	sim.s.lessons_mode = "teach"
 	if hud.panel_open != "":
 		hud.toggle_panel("")
@@ -197,7 +202,7 @@ func _scroll_shots(t: Node, hud: Hud, name: String) -> void:
 		await t.wait(0.3)
 		await t.shot("%s_%d" % [name, n])
 		var bar := sc.get_v_scroll_bar()
-		if top + sc.size.y >= bar.max_value - 2.0 or n >= 8:
+		if top + sc.size.y >= bar.max_value - 2.0 or n >= 45:
 			break
 		top += int(sc.size.y * 0.85)
 		n += 1
