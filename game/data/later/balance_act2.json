@@ -68,6 +68,24 @@
         ]
       },
       {
+        "id": "tuning",
+        "lessons": [
+          "tuning"
+        ],
+        "after": [
+          "coil_throw"
+        ]
+      },
+      {
+        "id": "rain_bell",
+        "lessons": [
+          "rain_bell"
+        ],
+        "after": [
+          "page_governor"
+        ]
+      },
+      {
         "id": "river",
         "lessons": [
           "river"
@@ -83,22 +101,7 @@
         ],
         "after": [
           "river",
-          "hesk"
-        ]
-      },
-      {
-        "id": "fork2",
-        "lessons": [
-          "fork2"
-        ]
-      },
-      {
-        "id": "rain_bell",
-        "lessons": [
-          "rain_bell"
-        ],
-        "after": [
-          "coil"
+          "hesk_collar"
         ]
       },
       {
@@ -107,16 +110,16 @@
           "errand2"
         ],
         "after": [
-          "river"
+          "hesk_collar"
         ]
       },
       {
-        "id": "tuning",
+        "id": "fork2",
         "lessons": [
-          "tuning"
+          "fork2"
         ],
         "after": [
-          "coil"
+          "hesk_collar"
         ]
       },
       {
@@ -125,7 +128,7 @@
           "pollen"
         ],
         "after": [
-          "saplines"
+          "ferry"
         ]
       }
     ],
@@ -191,15 +194,20 @@
         "stat": "page_found:aldous_say"
       },
       {
-        "id": "river_ice_heard",
-        "act": 2,
-        "heard": "river_ice"
-      },
-      {
         "id": "thaw3_open",
         "act": 2,
         "stat": "thaw",
         "target": 3
+      },
+      {
+        "id": "river_bend",
+        "act": 2,
+        "stat": "river:bend"
+      },
+      {
+        "id": "hesk_collar_heard",
+        "act": 2,
+        "heard": "hesk_collar"
       }
     ],
     "beats": [
@@ -285,8 +293,50 @@
         "done": "thaw3_open",
         "least": 900,
         "must": [
-          "river_ice_heard"
+          "hesk_collar_heard"
         ],
+        "should": []
+      },
+      {
+        "id": "hesk",
+        "act": 2,
+        "talks": [
+          "hesk"
+        ],
+        "must": [
+          "river_bend"
+        ],
+        "should": []
+      },
+      {
+        "id": "wren",
+        "act": 2,
+        "talks": [
+          "wren"
+        ],
+        "least": 120,
+        "must": [
+          "hesk_collar_heard",
+          "thaw3_open"
+        ],
+        "should": []
+      },
+      {
+        "id": "key",
+        "act": 2,
+        "talks": [
+          "key"
+        ],
+        "must": [],
+        "should": []
+      },
+      {
+        "id": "ruler",
+        "act": 2,
+        "talks": [
+          "ruler"
+        ],
+        "must": [],
         "should": []
       }
     ]
@@ -668,19 +718,20 @@
     }
   },
   "river": {
-    "_note": "Player Progression: the river gauge on the Hollowmere page (scripts/river.gd). It opens once the Willow is planted, the talk 'after_talk' is heard and its turn ('river' in pace.unlocks) has come. It is sized once, when it opens: 'need_seconds' of what the Willow's 'branch' makes then, never less than 'need_least'. A bucket sends 'pour' of the gauge (it can be sent with as little as 'pour_least' held); the hill race carries held Water down by itself and would fill the gauge in 'race_seconds' if the Water kept up. First guesses for Game Pacing to size.",
+    "_note": "Player Progression: the river gauge on the Hollowmere page (scripts/river.gd). It opens once the Willow is planted, the talk 'after_talk' is heard and its turn ('river' in pace.unlocks) has come. It is sized once, when it opens: 'need_seconds' of what the Willow's 'branch' makes then, never less than 'need_least'. A bucket sends 'pour' of the gauge (it can be sent with as little as 'pour_least' held); the hill race carries held Water down by itself and would fill the gauge in 'race_seconds' if the Water kept up. First guesses for Game Pacing to size. Game Pacing (0.1.2.03): 'need_held' of the Water held when the gauge opens is asked for on top, so a pond banked through the Tinkers' hours does not fill it in a minute; with it the gauge takes about 'need_seconds' (25 minutes) of the Willow's Water however much was saved.",
     "after_talk": "river_ice",
     "branch": "withes",
-    "need_seconds": 1800,
+    "need_seconds": 1500,
     "need_least": 2000,
     "pour": 0.05,
     "pour_least": 0.005,
-    "race_seconds": 900
+    "race_seconds": 900,
+    "need_held": 1.0
   },
   "ferry": {
-    "_note": "Player Progression: the Ferry trader (scripts/ferry.gd), a Pennies sink. It calls once the river is open to the bend, the talk 'after_talk' is heard and its turn ('ferry' in pace.unlocks) has come: first with the next season's turn, then for 'stays' seasons every 'every_years' Years. A ware gives an 'item' ('count' of them, 'stock' a trip, topped up each trip) or a 'trinket' ('once': it waits until it is bought). Prices are first guesses for Game Pacing.",
+    "_note": "Player Progression: the Ferry trader (scripts/ferry.gd), a Pennies sink. It calls once the river is open to the bend, the talk 'after_talk' is heard and its turn ('ferry' in pace.unlocks) has come: first with the next season's turn, then for 'stays' seasons every 'every_years' Years. A ware gives an 'item' ('count' of them, 'stock' a trip, topped up each trip) or a 'trinket' ('once': it waits until it is bought). Prices are first guesses for Game Pacing. Game Pacing (0.1.2.03): it calls every 2 Years (a Year is about 50 minutes, and at 3 an update saw it twice). The two Trinkets are the things to save for (900 and 1,400 Pennies against about 600 earned an hour); the crates stay cheap.",
     "after_talk": "hesk",
-    "every_years": 3,
+    "every_years": 2,
     "stays": 1,
     "wares": [
       {
@@ -705,7 +756,7 @@
         "id": "ferry_key",
         "name": "Season Key",
         "text": "A Season Key from downriver. The trader carries one a trip.",
-        "price": 180,
+        "price": 250,
         "item": "season_key",
         "count": 1,
         "stock": 1
@@ -714,7 +765,7 @@
         "id": "ferry_float",
         "name": "The Cork Float",
         "text": "A Trinket: +4% Sap, for good. It has ridden this river longer than the ferry has.",
-        "price": 400,
+        "price": 900,
         "trinket": "cork_float",
         "once": true
       },
@@ -722,7 +773,7 @@
         "id": "ferry_loupe",
         "name": "Ottilie's Loupe",
         "text": "A Trinket: +3% Torque, for good. One of Ottilie's lost tools, come back by the river.",
-        "price": 600,
+        "price": 1400,
         "trinket": "ottilie_loupe",
         "once": true
       }
@@ -751,7 +802,7 @@
     "rings": [
       5500,
       5500000,
-      2500000000
+      1200000000
     ],
     "ring_radius": [
       60,

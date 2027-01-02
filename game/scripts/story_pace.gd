@@ -151,9 +151,14 @@ func ready(id: String) -> bool:
 		p.due[id] = now()
 	if not missing(b, "must").is_empty():
 		return false
-	# "least": seconds of play a beat always waits past the moment it came due, so two
-	# scenes of the story never come back to back however ready the Keeper is.
-	return now() >= float(p.due[id]) + wait(b) + float(b.get("least", 0.0))
+	# "least": seconds of play a beat always waits, so two scenes of the story never come
+	# back to back however ready the Keeper is. It is counted from when the beat came due
+	# with its musts met: a must met late starts it then (Thaw Ring 3 after Hesk, 0.1.2.03).
+	if not p.has("met"):
+		p["met"] = {}
+	if not p.met.has(id):
+		p.met[id] = now()
+	return now() >= maxf(float(p.due[id]) + wait(b), float(p.met[id])) + float(b.get("least", 0.0))
 
 
 func talk_ready(talk: String) -> bool:

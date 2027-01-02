@@ -67,7 +67,11 @@ func _play() -> void:
 		for b: Dictionary in sim.pace.cfg().beats:
 			if int(b.get("act", 1)) >= 2 and not b.has("opens_act"):
 				sim.pace.p.due.erase(b.id)
-		sim.pace.p.open = sim.pace.p.open.filter(func(id: String) -> bool: return not id in ACT2_OPENS)
+		# (Nothing of Act II is open yet: each thing takes its turn in the line, as in play.)
+		var later: Array = []
+		if FileAccess.file_exists("res://data/later/balance_act2.json"):
+			later = JSON.parse_string(FileAccess.get_file_as_string("res://data/later/balance_act2.json")).get("pace", {}).get("unlocks", []).map(func(u: Dictionary) -> String: return u.id)
+		sim.pace.p.open = sim.pace.p.open.filter(func(id: String) -> bool: return not id in ACT2_OPENS and not id in later)
 		sim.s.lessons_mode = "skip" if Game.args.has("skip") else "teach"
 		main.world.tree.set_rings(sim.s.rings, true)
 		for id: String in hud.medals:
