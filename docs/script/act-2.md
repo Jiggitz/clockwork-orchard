@@ -258,7 +258,7 @@ BINK (worried): A beak.
 WREN (worried): A beak. And nothing in Hollowmere has a beak that long. Nothing alive.
 
 > A. "Then the twins couldn't have done it."
-> WREN (tender): No. But 'couldn't' won't satisfy Marrow. He'll want to see it.
+> WREN (tender): No. But "couldn't" won't satisfy Marrow. He'll want to see it.
 >
 > B. "Then Bink couldn't have done it."
 > BINK (happy): I haven't got a beak. I've checked.
