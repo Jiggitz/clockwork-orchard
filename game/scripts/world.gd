@@ -847,6 +847,20 @@ func _river_x(z: float) -> float:
 
 
 func height(x: float, z: float) -> float:
+	# The Archive stands on a level shelf of its own above the river (0.1.2.03).
+	var ad := Vector2(x - Riverside.ARCHIVE.x, z - Riverside.ARCHIVE.y).length()
+	if ad < Riverside.SHELF:
+		if is_nan(_shelf_y):
+			_shelf_y = maxf(_lie(Riverside.ARCHIVE.x, Riverside.ARCHIVE.y), _lie(_river_x(Riverside.ARCHIVE.y), Riverside.ARCHIVE.y) + 2.0)
+		return lerpf(_shelf_y, _lie(x, z), smoothstep(Riverside.SHELF * 0.5, Riverside.SHELF, ad))
+	return _lie(x, z)
+
+
+var _shelf_y := NAN
+
+
+## The lie of the land before anything is levelled for a building.
+func _lie(x: float, z: float) -> float:
 	var d := Vector2(x, z).length()
 	var y := lerpf(-1.2, -9.0, smoothstep(17.0, 46.0, d))
 	var hills := (_noise.get_noise_2d(x, z) * 7.0 + _noise.get_noise_2d(x * 3.0, z * 3.0) * 1.6) * smoothstep(24.0, 70.0, d)

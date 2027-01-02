@@ -107,7 +107,7 @@ void fragment() {
 				// Act II: the river is locked wherever the gray lies, but for the water the
 				// orchard has sent down, which runs in a dark ribbon through the ice to the bend.
 				float still_here = still_at(wp.xz);
-				float head = mix(-40.0, river_ice.y, river_ice.x) + (r1 - 0.5) * 9.0;
+				float head = mix(62.0, river_ice.y, river_ice.x) + (r1 - 0.5) * 7.0;
 				float ribbon = step(0.0, wp.z) * (1.0 - smoothstep(head - 5.0, head + 1.0, wp.z)) * step(0.001, river_ice.x);
 				// The channel is narrow where it has only just broken through.
 				float channel = smoothstep(3.1, 1.2 + 1.5 * smoothstep(head - 26.0, head, wp.z), bank + (r2 - 0.5) * 1.2);
@@ -115,11 +115,13 @@ void fragment() {
 				locked = still_here * (1.0 - open_water) * river_ice.z;
 				float sheet = noise(wp.xz * 0.55) * 0.6 + noise(wp.xz * 2.3) * 0.4;
 				float crack = smoothstep(0.035, 0.0, abs(noise(wp.xz * 0.9 + 7.0) - 0.5)) + 0.6 * smoothstep(0.02, 0.0, abs(noise(wp.xz * 2.1 + 3.0) - 0.5));
-				vec3 ice_c = mix(vec3(0.62, 0.74, 0.86), vec3(0.88, 0.93, 0.98), sheet);
-				ice_c = mix(ice_c, vec3(0.30, 0.46, 0.60), clamp(crack, 0.0, 1.0) * 0.55);
+				vec3 ice_c = mix(vec3(0.26, 0.46, 0.66), vec3(0.52, 0.70, 0.84), sheet);
+				ice_c = mix(ice_c, vec3(0.08, 0.20, 0.36), clamp(crack, 0.0, 1.0) * 0.7);
+				// Drifted snow lies along the banks, on top of the ice.
+				ice_c = mix(ice_c, vec3(0.80, 0.86, 0.92), smoothstep(1.9, 3.0, bank + (r2 - 0.5) * 1.6) * 0.8);
 				// Broken plates and a bright rim where the ice meets the open channel.
 				float rim = ribbon * smoothstep(0.0, 0.5, channel) * (1.0 - smoothstep(0.5, 1.0, channel));
-				ice_c = mix(ice_c, vec3(0.96, 0.98, 1.0), rim * step(0.45, noise(wp.xz * 1.7)));
+				ice_c = mix(ice_c, vec3(0.86, 0.92, 0.98), rim * step(0.45, noise(wp.xz * 1.7)));
 				water_c = mix(water_c, ice_c, locked);
 			}
 			// A wet, pebbled shore just above the water.
@@ -130,7 +132,8 @@ void fragment() {
 				NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(rip, 0.0)).xyz);
 			}
 			rough = mix(rough, mix(0.30, 0.40, snow), river);
-			rough = mix(rough, 0.55, river * locked);
+			rough = mix(rough, 0.22, river * locked);
+			spec = mix(spec, 0.6, river * locked);
 			river_open = river * open_water;
 			river_locked = river * locked;
 			spec = mix(spec, 0.35, river);
@@ -147,7 +150,7 @@ void fragment() {
 	float grey = still_at(wp.xz);
 	float seam = smoothstep(5.0, 0.0, abs(d - edge)) * 0.35;
 	// The water the orchard sent keeps its colour through the gray, and the ice stays pale and blue.
-	ALBEDO = mix(c, stilled(c, m), grey * (1.0 - 0.85 * river_open) * (1.0 - 0.6 * river_locked));
+	ALBEDO = mix(c, stilled(c, m), grey * (1.0 - 0.85 * river_open) * (1.0 - 0.85 * river_locked));
 	EMISSION = vec3(0.35, 0.6, 0.75) * seam * 0.35 * step(d, 130.0);
 	ROUGHNESS = mix(rough, 0.8, grey);
 	SPECULAR = spec;

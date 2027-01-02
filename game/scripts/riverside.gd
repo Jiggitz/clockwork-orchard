@@ -11,9 +11,10 @@ const TAR := Color(0.17, 0.13, 0.11)
 const ROPE := Color(0.62, 0.52, 0.34)
 const SAIL := Color(0.78, 0.70, 0.54)
 const HESK_Z := -27.5          ## how far down the valley the ferryman's house stands
-const BRIDGE_Z := -66.0
-const ARCHIVE := Vector2(-54.0, -86.0)   ## beyond the second Thaw Ring: the third reaches it
+const BRIDGE_Z := -88.0         ## upriver of the town and clear of the ring road's stone bridge
+const ARCHIVE := Vector2(-38.0, -96.0)   ## beyond the second Thaw Ring: the third reaches it
 const BEND_Z := 106.0          ## the first bend below the town, out in the gray: the ferry goes no further
+const SHELF := 17.0            ## the ground is levelled this far round the Archive (World.height)
 const PEOPLE := 1.2            ## how tall a person stands at the landing, beside the town's doors
 const ROOM_PEOPLE := 1.9       ## and in the Archive's reading room, which is built to the hill's measure
 
@@ -45,6 +46,7 @@ var _door_k := 0.0
 var _home_k := 0.0
 var _open_k := 0.0
 var _shown_open := 0.0
+var _bank: Transform3D         ## the cobbled hard by the bell, on the bank
 var _land: Transform3D         ## the landing: +X out over the water, +Z down the river
 var _hesk: Transform3D         ## the ferryman's house: +Z is its front, toward the water
 var _arch: Transform3D         ## the Archive: +Z is its front, toward the bridge
@@ -78,6 +80,11 @@ static func paved(w: World, x: float, z: float) -> bool:
 	return Vector2(x, z).distance_to(ARCHIVE) < 9.0
 
 
+## The river's surface at `z` (the valley floor falls away from the hill, and the river with it).
+func _water(z: float) -> float:
+	return world.height(world._river_x(z), z) + 0.06
+
+
 func _ground(x: float, z: float, up := 0.0) -> Vector3:
 	return Vector3(x, world.height(x, z) + up, z)
 
@@ -91,7 +98,7 @@ func build(w: World) -> void:
 	var hx := w._river_x(HESK_Z) - 11.5
 	var hy := maxf(w.height(hx - 2.5, HESK_Z), maxf(w.height(hx + 2.5, HESK_Z + 2.0), w.height(hx, HESK_Z - 2.0))) + 0.05
 	_hesk = Transform3D(Basis(Vector3.UP, PI * 0.5 + 0.12), Vector3(hx, hy, HESK_Z))
-	var ay := 0.0
+	var ay := -INF
 	for c: Vector2 in [Vector2(-5, -4), Vector2(5, -4), Vector2(-5, 4), Vector2(5, 4), Vector2.ZERO]:
 		ay = maxf(ay, w.height(ARCHIVE.x + c.x, ARCHIVE.y + c.y))
 	var to_bridge := Vector2(w._river_x(BRIDGE_Z) - 7.0, BRIDGE_Z) - ARCHIVE
@@ -111,7 +118,7 @@ func build(w: World) -> void:
 
 ## On the landing's boards, by the bell.
 func landing_at() -> Vector3:
-	return _land * Vector3(-1.4, 0.18, 1.9)
+	return _bank * Vector3(0.2, 0.1, 1.6)
 
 func bell_at() -> Vector3:
 	return _bell.global_position
@@ -122,7 +129,7 @@ func ferry_deck() -> Vector3:
 
 ## Where the ferryman stands on the bank to hail the hill, and which way he faces.
 func hesk_spot() -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, atan2(-_land.origin.x, -_land.origin.z)), _land * Vector3(-2.6, 0.02, 3.4))
+	return Transform3D(Basis(Vector3.UP, atan2(-_land.origin.x, -_land.origin.z)), _bank * Vector3(0.7, 0.1, 0.4))
 
 func hesk_door() -> Vector3:
 	return _hesk * Vector3(0.6, 0.2, 2.6)
@@ -150,6 +157,7 @@ func _build_landing(_lz: float) -> void:
 	var xf := _land
 	# A cobbled hard down to the boards, two mooring posts, and a stack of what the ferry carries.
 	var bank := Transform3D(xf.basis, _ground(xf.origin.x + 3.0, xf.origin.z + 1.0, 0.03))
+	_bank = bank
 	Hollowmere._box(st, Hollowmere.STONE * 0.5, Vector3(3.5, 0.1, 4.3), bank, Vector3(0, -0.03, 1.0))
 	for i in 8:
 		for j in 10:
@@ -177,7 +185,7 @@ func _build_landing(_lz: float) -> void:
 		Hollowmere._box(st, Hollowmere.TIMBER, Vector3(0.1, 0.8, 0.1), bf, Vector3(0.36 * s, 2.25, 0), Basis(Vector3.BACK, 0.7 * s))
 		Hollowmere._box(st, Hollowmere.ROOFS[2], Vector3(0.95, 0.07, 0.8), bf, Vector3(0.38 * s, 2.86, 0), Basis(Vector3.BACK, -0.5 * s))
 	Hollowmere._box(st, Hollowmere.TIMBER, Vector3(1.4, 0.16, 0.18), bf, Vector3(0, 2.55, 0))
-	Hollowmere._box(st, Hollowmere.STONE, Vector3(1.6, 0.16, 0.7), bf, Vector3(0, 0.05, 0))
+	Hollowmere._box(st, Hollowmere.STONE * 0.7, Vector3(1.6, 0.16, 0.7), bf, Vector3(0, 0.05, 0))
 	Hollowmere._tube(st, TAR, [bf * Vector3(0.63, 2.0, 0), bf * Vector3(1.0, 2.1, 0), bf * Vector3(1.05, 1.95, 0)], 0.025, 5)
 	town._put(st, town._mat(0.85), self)
 	var lamp := Meshes.begin()
@@ -202,8 +210,8 @@ func _build_landing(_lz: float) -> void:
 func _build_ferry() -> void:
 	var z := _land.origin.z + 2.7
 	var rx := world._river_x(z)
-	_rope_a = Vector3(rx + 4.6, maxf(world.height(rx + 4.6, z), 0.1) + 1.7, z)
-	_rope_b = Vector3(rx - 4.8, maxf(world.height(rx - 4.8, z), 0.1) + 1.7, z)
+	_rope_a = Vector3(rx + 4.6, world.height(rx + 4.6, z) + 1.9, z)
+	_rope_b = Vector3(rx - 4.8, world.height(rx - 4.8, z) + 1.9, z)
 	var st := Meshes.begin()
 	for p: Vector3 in [_rope_a, _rope_b]:
 		Hollowmere._lathe(st, WOOD * 0.75, [Vector2(0.0, -2.6), Vector2(0.15, -2.6), Vector2(0.13, 0.0), Vector2(0.17, 0.04), Vector2(0.17, 0.16), Vector2(0.0, 0.22)], Transform3D(Basis.IDENTITY, p), 8)
@@ -215,7 +223,7 @@ func _build_ferry() -> void:
 		rope.append(_rope_a.lerp(_rope_b, t) - Vector3(0, 0.42 * sin(t * PI), 0))
 	Hollowmere._tube(st, ROPE, rope, 0.028, 5)
 	# The far bank's own little stage, where the ferry lands.
-	var far := Transform3D(Basis.IDENTITY, Vector3(rx - 4.6, 0.26, z))
+	var far := Transform3D(Basis.IDENTITY, Vector3(rx - 3.9, _water(z) + 0.4, z - 1.2))
 	Hollowmere._box(st, WOOD * 0.9, Vector3(2.4, 0.1, 1.5), far, Vector3(0, 0, 0))
 	for px: float in [-1.0, 1.0]:
 		for pz: float in [-0.6, 0.6]:
@@ -232,6 +240,8 @@ func _build_barge() -> void:
 	for e: float in [-1.0, 1.0]:
 		Hollowmere._box(b, Color(0.22, 0.30, 0.34), Vector3(0.8, 0.46, 2.0), Transform3D.IDENTITY, Vector3(2.55 * e, 0.27, 0), Basis(Vector3.BACK, 0.5 * e))
 		Hollowmere._box(b, Hollowmere.BRASS * 0.9, Vector3(5.3, 0.07, 0.07), Transform3D.IDENTITY, Vector3(0, 0.42, 1.02 * e))
+		Hollowmere._box(b, Color(0.62, 0.20, 0.16), Vector3(4.7, 0.14, 0.05), Transform3D.IDENTITY, Vector3(0, 0.26, 1.01 * e))
+		Hollowmere._box(b, Color(0.86, 0.80, 0.64), Vector3(4.7, 0.04, 0.055), Transform3D.IDENTITY, Vector3(0, 0.16, 1.01 * e))
 	for i in 13:
 		Hollowmere._box(b, WOOD * (0.95 + 0.1 * (i % 2)), Vector3(0.34, 0.05, 1.9), Transform3D.IDENTITY, Vector3(-2.1 + i * 0.35, 0.39, 0))
 	# The awning on four poles, in two colours.
@@ -243,10 +253,16 @@ func _build_barge() -> void:
 		var x0 := -1.7 + i * 0.47
 		b.set_color(Color(c.r, c.g, c.b, 1.0))
 		Meshes.quad(b, Vector3(x0, 2.3, -0.98), Vector3(x0 + 0.47, 2.3, -0.98), Vector3(x0 + 0.47, 2.02, 0.98), Vector3(x0, 2.02, 0.98), Vector3(0, 1, 0.14).normalized())
+		Meshes.quad(b, Vector3(x0, 2.02, 0.98), Vector3(x0 + 0.47, 2.02, 0.98), Vector3(x0 + 0.47, 2.3, -0.98), Vector3(x0, 2.3, -0.98), Vector3(0, 1, 0.14).normalized())
+		Meshes.quad(b, Vector3(x0 + 0.235, 1.7, 1.0), Vector3(x0 + 0.47, 1.8, 1.0), Vector3(x0 + 0.47, 2.02, 0.98), Vector3(x0, 2.02, 0.98), Vector3.BACK)
 		Meshes.quad(b, Vector3(x0, 2.02, 0.98), Vector3(x0 + 0.47, 2.02, 0.98), Vector3(x0 + 0.47, 1.8, 1.0), Vector3(x0 + 0.235, 1.7, 1.0), Vector3.BACK)
 	# Goods: crates, stoppered jars, a bolt of cloth, a hanging scale.
 	for c: Array in [[Vector3(-1.3, 0.68, -0.45), 0.55], [Vector3(-0.7, 0.62, -0.5), 0.45], [Vector3(-1.25, 1.18, -0.45), 0.4], [Vector3(0.6, 0.64, 0.5), 0.5]]:
 		Hollowmere._box(b, Color(0.52, 0.40, 0.26), Vector3(c[1], c[1], c[1]), Transform3D.IDENTITY, c[0], Basis(Vector3.UP, 0.2))
+		for e: float in [-1.0, 1.0]:
+			for f: float in [-1.0, 1.0]:
+				Hollowmere._box(b, WOOD * 0.75, Vector3(c[1] + 0.04, 0.06, 0.06), Transform3D(Basis(Vector3.UP, 0.2), c[0]), Vector3(0, c[1] * 0.5 * e, c[1] * 0.5 * f))
+				Hollowmere._box(b, WOOD * 0.75, Vector3(0.06, c[1] + 0.04, 0.06), Transform3D(Basis(Vector3.UP, 0.2), c[0]), Vector3(c[1] * 0.5 * e, 0, c[1] * 0.5 * f))
 	for j in 5:
 		var jp := Vector3(-0.1 + j * 0.28, 0.42, -0.55 + 0.1 * (j % 2))
 		Hollowmere._lathe(b, [Color(0.30, 0.46, 0.44), Color(0.66, 0.40, 0.22), Color(0.80, 0.70, 0.40)][j % 3], [Vector2(0.0, 0.0), Vector2(0.08, 0.0), Vector2(0.11, 0.12), Vector2(0.09, 0.24), Vector2(0.045, 0.28), Vector2(0.05, 0.33), Vector2(0.0, 0.34)], Transform3D(Basis.IDENTITY, jp), 8)
@@ -258,7 +274,10 @@ func _build_barge() -> void:
 		Hollowmere._tube(b, Hollowmere.BRASS, [Vector3(-0.3 + s, 1.7, 0.0), Vector3(-0.3 + s, 1.46, 0.0)], 0.006, 3)
 	# A stub mast at the bow with a furled sail and a pennant, and the tiller aft.
 	Hollowmere._tube(b, WOOD * 0.8, [Vector3(1.9, 0.4, 0), Vector3(1.9, 3.0, 0)], 0.06, 6)
-	Hollowmere._lathe(b, SAIL, [Vector2(0.0, -0.9), Vector2(0.12, -0.8), Vector2(0.15, 0.0), Vector2(0.12, 0.8), Vector2(0.0, 0.9)], Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(1.9, 2.3, 0)), 8)
+	Hollowmere._lathe(b, SAIL, [Vector2(0.0, -0.85), Vector2(0.07, -0.8), Vector2(0.095, 0.0), Vector2(0.07, 0.8), Vector2(0.0, 0.85)], Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(1.9, 2.3, 0)), 8)
+	for tz: float in [-0.5, 0.0, 0.5]:
+		Hollowmere._lathe(b, ROPE, [Vector2(0.1, -0.02), Vector2(0.11, 0.0), Vector2(0.1, 0.02)], Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(1.9, 2.3, tz)), 8)
+	Hollowmere._tube(b, WOOD * 0.8, [Vector3(1.9, 2.42, -0.9), Vector3(1.9, 2.42, 0.9)], 0.03, 5)
 	b.set_color(Color(0.72, 0.24, 0.18, 1.0))
 	Meshes.tri(b, Vector3(1.9, 3.0, 0), Vector3(1.9, 2.75, 0), Vector3(1.3, 2.88, 0.1), Vector3.BACK)
 	Meshes.tri(b, Vector3(1.9, 3.0, 0), Vector3(1.3, 2.88, 0.1), Vector3(1.9, 2.75, 0), Vector3.FORWARD)
@@ -333,7 +352,7 @@ func _build_hesk() -> void:
 	for i in 9:
 		var p := from.lerp(to, (i + 0.5) / 9.0) + Vector3(0.18 * sin(i * 2.3), 0, 0.2 * cos(i * 1.7))
 		p.y = world.height(p.x, p.z) + 0.03
-		Hollowmere._box(st, Hollowmere.STONE * (0.85 + 0.1 * (i % 3)), Vector3(0.7, 0.07, 0.55), Transform3D(Basis(Vector3.UP, i * 0.9), p), Vector3.ZERO)
+		Hollowmere._box(st, Hollowmere.STONE * (0.6 + 0.1 * (i % 3)), Vector3(0.7, 0.07, 0.55), Transform3D(Basis(Vector3.UP, i * 0.9), p), Vector3.ZERO)
 	_hesk_mat = town._mat(0.85)
 	town._put(st, _hesk_mat, self)
 	_hesk_win = town._mat(0.4)
@@ -385,8 +404,8 @@ func _build_bridge() -> void:
 	var rx := world._river_x(BRIDGE_Z)
 	var a := Vector3(rx + 6.2, 0, BRIDGE_Z)
 	var b := Vector3(rx - 6.2, 0, BRIDGE_Z)
-	a.y = maxf(world.height(a.x, a.z), 0.2) + 0.15
-	b.y = maxf(world.height(b.x, b.z), 0.2) + 0.15
+	a.y = world.height(a.x, a.z) + 0.15
+	b.y = world.height(b.x, b.z) + 0.15
 	_bridge_y = maxf(a.y, b.y) + 0.75
 	var st := Meshes.begin()
 	var n := 26
@@ -411,9 +430,9 @@ func _build_bridge() -> void:
 	for t: float in [0.25, 0.5, 0.75]:
 		var p := a.lerp(b, t) + Vector3(0, (_bridge_y - lerpf(a.y, b.y, t)) * sin(t * PI) - 0.06, 0)
 		for s: float in [-1.0, 1.0]:
-			Hollowmere._tube(st, WOOD * 0.7, [p + Vector3(0, 0, 0.6 * s), Vector3(p.x, -1.6, p.z + 1.0 * s)], 0.08, 6)
+			Hollowmere._tube(st, WOOD * 0.7, [p + Vector3(0, 0, 0.6 * s), Vector3(p.x, world.height(p.x, p.z) - 0.6, p.z + 1.0 * s)], 0.08, 6)
 		Hollowmere._box(st, WOOD * 0.7, Vector3(0.14, 0.14, 1.7), Transform3D(Basis.IDENTITY, p), Vector3(0, -0.06, 0))
-		Hollowmere._tube(st, WOOD * 0.7, [p + Vector3(0, -0.2, 0.62), Vector3(p.x, -0.2 - (p.y + 0.2) * 0.55, p.z - 0.78)], 0.045, 5)
+		Hollowmere._tube(st, WOOD * 0.7, [p + Vector3(0, -0.2, 0.62), Vector3(p.x, lerpf(p.y - 0.2, world.height(p.x, p.z), 0.6), p.z - 0.78)], 0.045, 5)
 	# Stone abutments, and a lamp post at each end.
 	var glow := Meshes.begin()
 	for e: Vector3 in [a, b]:
@@ -429,7 +448,7 @@ func _build_bridge() -> void:
 	for i in steps:
 		var p := from.lerp(to, (i + 0.5) / steps) + Vector3(0.2 * sin(i * 2.1), 0, 0.2 * cos(i * 1.3))
 		p.y = world.height(p.x, p.z) + 0.03
-		Hollowmere._box(st, Hollowmere.STONE * (0.82 + 0.1 * (i % 3)), Vector3(0.75, 0.07, 0.6), Transform3D(Basis(Vector3.UP, i * 1.1), p), Vector3.ZERO)
+		Hollowmere._box(st, Hollowmere.STONE * (0.6 + 0.1 * (i % 3)), Vector3(0.75, 0.07, 0.6), Transform3D(Basis(Vector3.UP, i * 1.1), p), Vector3.ZERO)
 	town._put(st, town._mat(0.85), self)
 	town._put(glow, town._glow_mat(2.2), self, false)
 
@@ -448,9 +467,23 @@ func _build_archive() -> void:
 	# The terrace it stands on, walled in stone, with wide steps up to the door.
 	Hollowmere._box(st, Hollowmere.STONE * 0.82, Vector3(w + 3.0, 3.0, d + 3.6), xf, Vector3(0, -1.3, 0.3))
 	Hollowmere._box(st, Hollowmere.STONE * 0.95, Vector3(w + 3.2, 0.14, d + 3.8), xf, Vector3(0, 0.22, 0.3))
+	# Flags on the terrace, laid in courses, and a low coping round its edge.
+	for i in 14:
+		for j in 11:
+			var fx := -(w + 3.0) * 0.5 + 0.42 + i * 0.81 + (0.4 if j % 2 == 1 else 0.0)
+			var fzz := 0.3 - (d + 3.6) * 0.5 + 0.44 + j * 0.87
+			if absf(fx) > (w + 3.0) * 0.5 - 0.3 or (absf(fx) < w * 0.5 + 0.1 and absf(fzz) < d * 0.5 + 0.1):
+				continue
+			var shade := 0.66 + 0.2 * fmod(absf(sin(i * 12.9898 + j * 78.233) * 43758.5453), 1.0)
+			Hollowmere._box(st, Hollowmere.STONE * shade, Vector3(0.76, 0.05, 0.82), xf, Vector3(fx, 0.3, fzz))
+	for s: float in [-1.0, 1.0]:
+		Hollowmere._box(st, Hollowmere.STONE * 0.78, Vector3(0.3, 0.42, d + 3.8), xf, Vector3((w + 3.0) * 0.5 * s, 0.42, 0.3))
+		Hollowmere._box(st, Hollowmere.STONE * 0.78, Vector3((w + 3.0) * 0.5 - 1.5, 0.42, 0.3), xf, Vector3(((w + 3.0) * 0.25 + 0.75) * s, 0.42, 0.3 + (d + 3.6) * 0.5))
+		Hollowmere._lathe(st, Hollowmere.STONE * 0.9, [Vector2(0.0, 0.0), Vector2(0.24, 0.0), Vector2(0.24, 0.5), Vector2(0.3, 0.56), Vector2(0.3, 0.66), Vector2(0.0, 0.8)], xf * Transform3D(Basis.IDENTITY, Vector3(1.5 * s, 0.22, 0.3 + (d + 3.6) * 0.5)), 8)
+	Hollowmere._box(st, Hollowmere.STONE * 0.78, Vector3(w + 3.3, 0.42, 0.3), xf, Vector3(0, 0.42, 0.3 - (d + 3.6) * 0.5))
 	for i in 5:
 		Hollowmere._box(st, Hollowmere.STONE * (0.9 + 0.04 * (i % 2)), Vector3(2.6, 0.2, 0.42), xf, Vector3(0, 0.1 - i * 0.2, d * 0.5 + 2.0 + i * 0.4))
-	town._house(st, win, xf * Transform3D(Basis.IDENTITY, Vector3(0, 0.2, 0)), w, d, h, Hollowmere.PLASTER[3], Hollowmere.ROOFS[2], Hollowmere.SHUTTERS[2], {"door": 0.0, "chimney": 1.0, "pitch": 0.9})
+	town._house(st, win, xf * Transform3D(Basis.IDENTITY, Vector3(0, 0.2, 0)), w, d, h, Color(0.86, 0.74, 0.54), Hollowmere.ROOFS[2], Hollowmere.SHUTTERS[2], {"door": 0.0, "chimney": 1.0, "pitch": 0.9})
 	var fz := d * 0.5
 	var bf := fz + 0.8
 	var base := 0.7          # the floor inside: the terrace and the house's own footing
@@ -568,6 +601,14 @@ func _build_archive() -> void:
 
 # --- Each frame -------------------------------------------------------------------------------
 
+func _place_barge() -> void:
+	var k := 1.0 - pow(1.0 - _barge_in, 2.0)
+	var bz := lerpf(34.0, _land.origin.z + 6.4, k)
+	_barge.position = Vector3(world._river_x(bz) + lerpf(0.0, 0.5, smoothstep(0.8, 1.0, k)), _water(bz) + 0.05 + 0.03 * sin(_t * 1.0), bz)
+	var ahead := world._river_x(bz - 1.0) - world._river_x(bz)
+	_barge.rotation = Vector3(0.015 * sin(_t * 0.8), atan2(-1.0, ahead) + PI * 0.5, 0.0)
+
+
 ## The bell is rung: it rocks on its yoke for a few seconds.
 func ring() -> void:
 	_swing_v = 4.2
@@ -579,6 +620,8 @@ func settle() -> void:
 	_home_k = 1.0 if hesk_home else 0.0
 	_door_k = 1.0 if archive_open else 0.0
 	_barge_in = 1.0 if trader else 0.0
+	_barge.visible = _barge_in > 0.0
+	_place_barge()
 
 
 ## The open water, as the valley's ground is to paint it: from and to along the river, and
@@ -597,15 +640,11 @@ func advance(dt: float, lamp: float) -> void:
 	# The trader's barge comes up the open water to the landing, and goes the same way.
 	_barge_in = move_toward(_barge_in, 1.0 if trader else 0.0, dt / 14.0)
 	_barge.visible = _barge_in > 0.0
-	if _barge.visible:
-		var k := 1.0 - pow(1.0 - _barge_in, 2.0)
-		var bz := lerpf(34.0, _land.origin.z + 6.4, k)
-		_barge.position = Vector3(world._river_x(bz) + lerpf(0.0, 1.2, smoothstep(0.8, 1.0, k)), 0.0 + 0.03 * sin(_t * 1.0), bz)
-		var ahead := world._river_x(bz - 1.0) - world._river_x(bz)
-		_barge.rotation = Vector3(0.015 * sin(_t * 0.8), atan2(-1.0, ahead) - PI * 0.5 + PI, 0.0)
+	_place_barge()
 	# The ferryman's house: its frost goes and its windows and chimney wake when he is home.
 	_home_k = move_toward(_home_k, 1.0 if hesk_home else 0.0, dt / 6.0)
 	_hesk_mat.set_shader_parameter("frost", 1.0 - _home_k)
+	_hesk_win.set_shader_parameter("frost", 1.0 - _home_k)
 	_hesk_win.set_shader_parameter("glow", 1.8 * (0.25 + lamp) * _home_k)
 	_hesk_smoke.emitting = _home_k > 0.5
 	# The Archive: lamps lit and the door swung in when it is open.
@@ -986,12 +1025,12 @@ func _build_room() -> void:
 	pm.gravity = Vector3(0, -0.004, 0)
 	_dust.process_material = pm
 	var mote := QuadMesh.new()
-	mote.size = Vector2(0.018, 0.018)
+	mote.size = Vector2(0.007, 0.007)
 	var mm := StandardMaterial3D.new()
 	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mm.albedo_color = Color(1.0, 0.95, 0.8, 0.5)
+	mm.albedo_color = Color(1.0, 0.95, 0.8, 0.35)
 	mote.material = mm
 	_dust.draw_pass_1 = mote
 	_dust.position = Vector3(2.6, 2.6, 0.2)
@@ -1081,9 +1120,11 @@ func spots(place: String) -> Dictionary:
 	match place:
 		"landing":
 			var h := hesk_spot().origin
-			var from := h + Vector3(4.6, 2.3, 3.6)
-			from.y = maxf(from.y, world.height(from.x, from.z) + 1.6)
-			return {"hesk": h, "face": from, "bell": bell_at(), "boat": ferry_deck(), "door": hesk_door(), "trader": trader_spot(), "look": h + Vector3(-0.6, 0.9, 0), "look_from": from, "scale": PEOPLE}
+			# From the downstream side, so the bell stands beside him, the water and his house
+			# lie behind, and the crates are out of the line.
+			var from := h + Vector3(4.2, 1.5, 4.0)
+			from.y = maxf(from.y, world.height(from.x, from.z) + 1.2)
+			return {"hesk": h, "face": from, "bell": bell_at(), "boat": ferry_deck(), "door": hesk_door(), "trader": trader_spot(), "look": h + Vector3(0, 0.85, 0), "look_from": from, "scale": PEOPLE}
 		"archive":
 			return {"wren": _room * Vector3(0.0, 0.0, -1.15), "wren_face": _room * Vector3(0.3, 1.5, 6.0), "desk": _room * desk_local(), "doorway": _room * Vector3(-5.55, 0.0, 1.9), "doorway_face": _room * Vector3(0.0, 1.5, 0.3), "bink": _room * Vector3(2.95, 0.78, 0.55), "look": _room * Vector3(-0.7, 1.45, 0.1), "look_from": _room * Vector3(1.1, 2.15, 6.3), "scale": ROOM_PEOPLE}
 		"archive_outside":
