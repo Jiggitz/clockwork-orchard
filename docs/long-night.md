@@ -10,7 +10,7 @@ guesses for Game Pacing.
 ## The three waves
 
 - **One and two (guard).** The Keeper picks one tree (`trees()`: the Brass Apple, the Copper
-  Willow, each planted Graft tree) and one home (`homes()`: only the homes of people already
+  Willow, each planted Graft tree) and one home (`homes()`: Marrow's Apiary, the Tinker Stall, Hesk's landing, the Archive; only those of people already
   met). Each filled slot adds `slot` to the guard's strength. Up to `wards_most` Frost Wards
   (an item, spent) add `ward` each, and each Pocket Tool lent adds `tool` and starts that
   tool's rest. "Hold the line" (`go()`) starts the wave's clock. A slot may stay empty.

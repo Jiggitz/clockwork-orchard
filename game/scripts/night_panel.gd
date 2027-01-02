@@ -33,7 +33,7 @@ static func fill(hud: Hud) -> void:
 		return
 	if not nt.choosing():
 		# The wave is under way: the guard holds, and the frost comes on.
-		hud.panel_body.add_child(hud.para(w.holding % [_name(w, nt.chosen("tree")), _name(w, nt.chosen("home"))] if nt.chosen("tree") != "" or nt.chosen("home") != "" else w.holding_none, 420, 15))
+		hud.panel_body.add_child(hud.para(w.holding % [_name(hud, w, nt.chosen("tree")), _name(hud, w, nt.chosen("home"))] if nt.chosen("tree") != "" or nt.chosen("home") != "" else w.holding_none, 420, 15))
 		hud.panel_body.add_child(bar)
 		hud._live.append(func() -> void: bar.value = sim.setpiece.progress())
 		return
@@ -43,7 +43,7 @@ static func fill(hud: Hud) -> void:
 		var flow := HFlowContainer.new()
 		hud.panel_body.add_child(flow)
 		for what: String in nt.options(slot):
-			var b := hud.button(_name(w, what), func() -> void:
+			var b := hud.button(_name(hud, w, what), func() -> void:
 				if nt.choose(slot, what):
 					hud._fill_panel())
 			if nt.chosen(slot) != what:
@@ -84,15 +84,16 @@ static func _after(hud: Hud, w: Dictionary, nt: LongNight) -> void:
 		return
 	hud.panel_body.add_child(hud.label(w.morning, 19, Hud.TEAL, true))
 	hud.panel_body.add_child(hud.para(w.reward % [roundi(float(last.craft)), int(last.pennies)], 420, 15))
-	var homes: Array = (last.homes as Array).map(func(id: String) -> String: return _name(w, id))
+	var homes: Array = (last.homes as Array).map(func(id: String) -> String: return _name(hud, w, id))
 	if not homes.is_empty():
 		hud.panel_body.add_child(hud.para(w.reward_homes % ", ".join(homes), 420, 15))
 
 
 ## A tree's or a home's name: "apple", "willow", "graft:2", "marrow", "twins"...
-static func _name(w: Dictionary, what: String) -> String:
+static func _name(hud: Hud, w: Dictionary, what: String) -> String:
 	if what == "":
 		return w.names.none
 	if what.begins_with("graft:"):
-		return w.names.graft % (int(what.get_slice(":", 1)) + 1)
+		# (The Keeper's own trees go by the names they have everywhere else.)
+		return hud.sim.orchard.tree_name(int(what.get_slice(":", 1)))
 	return String(w.names.get(what, what))
