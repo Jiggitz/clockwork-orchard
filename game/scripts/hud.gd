@@ -1488,6 +1488,11 @@ var _talk_ended := -1000000      ## when the last talk ended, in ticks
 func _check_lessons() -> void:
 	if _arriving or (sill != null and sill.on):
 		return
+	# A moment the story hands to the Keeper (the brass ruler) follows the talk that asks
+	# for it at once, whatever else is waiting, and is laid out again after a load.
+	if sim.story.hands_on() != "" and not lesson.visible and not veil.visible and _pages_waiting == 0:
+		RulerMoment.open(self, sim.story.hands_on())
+		return
 	for l: Dictionary in txt.lessons:
 		if l.id in sim.s.lessons or _seen.has(l.id):
 			continue
