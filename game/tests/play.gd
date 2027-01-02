@@ -337,6 +337,13 @@ func _keep_act2(sim: Sim, hud: Hud) -> void:
 		sim.hands.quench_roots()
 	_keep_tinkers(sim, hud)
 	_keep_index(sim, hud)
+	# The brass ruler (scene 2.9) is the Keeper's to drag: the keeper here lays it on all
+	# three pages at once, so the ending can be reached.
+	var hands := String(sim.story.hands_on())
+	if hands != "" and hud.veil.visible and not hud.lesson.visible:
+		hud.close_modal()
+		sim.story.keep_hands_on(hands)
+		note("MEASURED with the brass ruler ('%s')" % hands)
 	_keep_river(sim, hud)
 	for id: String in sim.s.pages:
 		sim.s.read[id] = 1
