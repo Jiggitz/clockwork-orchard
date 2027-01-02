@@ -688,6 +688,7 @@ func cost_text(c: Dictionary) -> String:
 
 var panel_tabs: GridContainer     ## a menu's own tabs, above the part that scrolls (the Almanac)
 var panel_scroll: ScrollContainer
+var panel_foot: VBoxContainer     ## what must stay in view, below the part that scrolls (the night's "Hold the line")
 
 
 func _build_panel() -> void:
@@ -717,6 +718,10 @@ func _build_panel() -> void:
 	panel_body.add_theme_constant_override("separation", 10)
 	panel_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(panel_body)
+	panel_foot = VBoxContainer.new()
+	panel_foot.add_theme_constant_override("separation", 6)
+	panel_foot.visible = false
+	v.add_child(panel_foot)
 
 
 func toggle_panel(id: String) -> void:
@@ -774,6 +779,9 @@ func _fill_panel() -> void:
 	for c in panel_tabs.get_children():
 		panel_tabs.remove_child(c)
 		c.queue_free()
+	for c in panel_foot.get_children():
+		panel_foot.remove_child(c)
+		c.queue_free()
 	_live.clear()
 	targets.clear()
 	match panel_open:
@@ -791,6 +799,7 @@ func _fill_panel() -> void:
 		"shears": _panel_prune()
 		"settings": _panel_settings()
 	panel_tabs.visible = panel_tabs.get_child_count() > 0
+	panel_foot.visible = panel_foot.get_child_count() > 0
 	for f in _live:
 		f.call()
 
