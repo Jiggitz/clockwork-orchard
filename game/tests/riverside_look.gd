@@ -135,6 +135,20 @@ func run(t: Node, sim: Sim, world: World, main: Node) -> void:
 	sim.river.r = sim.s.river
 	view._first = true
 	view.advance(0.1)
+	# A winter at a quarter lies thin.
+	var was_step: int = int(sim.s.get("winter_step", 0))
+	sim.s.winter_step = 0
+	await t.wait(0.2)
+	var deep := world._snow_lie({"snow": 1.0})
+	sim.s.winter_step = 2
+	await t.wait(0.2)
+	var half := world._snow_lie({"snow": 1.0})
+	sim.s.winter_step = 3
+	await t.wait(0.2)
+	var quarter := world._snow_lie({"snow": 1.0})
+	t.check("winter lies as deep as ever through Act I's steps (%.2f, %.2f), and thin once it passes in a quarter of its time (%.2f)" % [deep, half, quarter], is_equal_approx(deep, 1.0) and is_equal_approx(half, 1.0) and quarter < 0.75 and quarter > 0.5)
+	sim.s.winter_step = was_step
+	await t.wait(0.2)
 	# The camera in the room.
 	world.photo = true
 	world.photo_target = rs.look

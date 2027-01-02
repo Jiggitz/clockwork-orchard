@@ -972,10 +972,11 @@ func _build_room() -> void:
 		var mz := lerpf(wz0, wz1, (i + 0.5) / 5.0)
 		var tall := 3.5 - 0.5 * pow(absf(i - 2.0) / 2.5, 2.0)
 		glow.set_color(Color(0.80, 0.90, 1.0, 1.0))
-		Meshes.box_into(glow, Vector3(0.04, tall, (wz1 - wz0) / 5.0), Transform3D(Basis.IDENTITY, Vector3(x1 + 0.02, 1.6 + tall * 0.5, mz)))
+		Meshes.box_into(glow, Vector3(0.012, tall, (wz1 - wz0) / 5.0), Transform3D(Basis.IDENTITY, Vector3(x1 - 0.008, 1.6 + tall * 0.5, mz)))
 	_room_glow = StandardMaterial3D.new()
 	_room_glow.vertex_color_use_as_albedo = true
 	_room_glow.vertex_color_is_srgb = true
+	_room_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED       # glass that gives light takes no shadow
 	_room_glow.emission_enabled = true
 	_room_glow.emission = Color(1.0, 0.9, 0.72)
 	_room_glow.emission_energy_multiplier = 1.6
