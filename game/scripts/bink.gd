@@ -585,7 +585,7 @@ func _mood_and_parts(dt: float, you: float) -> void:
 	if _glow_mat:
 		# The window lit from within, with a slow pulse like breath.
 		var lit := glow * (0.82 + 0.18 * sin(Time.get_ticks_msec() * 0.0021))
-		_glow_mat.emission_energy_multiplier = 5.0 * lit
+		_glow_mat.emission_energy_multiplier = 2.6 * lit
 		_glow_light.visible = glow > 0.01
 		_glow_light.light_energy = 1.6 * lit
 	_advance_ruffle(dt)

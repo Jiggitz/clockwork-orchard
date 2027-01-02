@@ -210,6 +210,8 @@ func _long_night(main: Node, world: World, sim: Sim) -> void:
 			stage.callv(c2[1], c2.slice(2))
 			if c2[1] == "talk_ended" and c2[2] == "night_voice":
 				stage.force = "in"
+			if c2[1] == "talk_ended" and c2[2] == "dawn":
+				stage.force = ""
 		if peek != "":
 			var at := Vector3.ZERO
 			match peek:

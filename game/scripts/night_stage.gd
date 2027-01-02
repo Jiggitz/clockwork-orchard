@@ -17,18 +17,18 @@ extends Node3D
 ## The townsfolk with their lamps are Landscape's; they keep clear of SPOTS and WAYS.
 
 const WARDEN := preload("res://art/models/warden_rig.glb")
-const TALL := 2.6                ## a person's height in the glasshouse's measure
+const TALL := 2.05               ## a person's height in the glasshouse's measure
 const PIECE := "long_night"
-const SPOTS := {"marrow": Vector3(-5.4, 0, 5.8), "bell": Vector3(-7.9, 0, 3.6), "bram": Vector3(-9.1, 0, 1.5),
-	"wren": Vector3(5.8, 0, 6.4), "hesk": Vector3(8.8, 0, 2.8)}
+const SPOTS := {"marrow": Vector3(-3.8, 0, 2.6), "bell": Vector3(-6.0, 0, 1.6), "bram": Vector3(-8.0, 0, 0.8),
+	"wren": Vector3(4.0, 0, -2.0), "hesk": Vector3(6.4, 0, -3.2)}
 const SIZE := {"marrow": 1.0, "bell": 0.93, "bram": 0.97, "wren": 0.95, "hesk": 1.0}
 const LEAVE := ["marrow", "bell", "bram", "wren", "hesk"]
-const WAY_OUT := Vector3(-6.0, 0, 15.2)      ## where they go out, at the glass in front
+const WAY_OUT := Vector3(13.4, 0, -6.75)     ## the door, where the hillside stair meets the glass (LongNight.DOOR_A)
 const BARREL := Vector3(11.8, 1.4, -4.0)     ## the lid of the barrel Hesk stops by
-const BARREL_STAND := Vector3(10.55, 0, -3.25)
-const SHAPE_AZ := 3.62           ## where the shape stands outside, round from +X
-const SHAPE_R := 17.3
-const SHAPE_TALL := 6.2
+const BARREL_STAND := Vector3(10.75, 0, -3.45)
+const SHAPE_AZ := -0.84          ## where the shape stands outside, round from +X
+const SHAPE_R := 16.9
+const SHAPE_TALL := 7.6
 const MOOD_ACT := {"eager": "eager", "happy": "talk", "neutral": "idle", "annoyed": "akimbo",
 	"sad": "hang", "worried": "hang", "exhausted": "weary", "serious": "akimbo", "warm": "talk",
 	"tearful": "hang", "tender": "idle", "amazed": "eager", "laughing": "talk", "teasing": "akimbo"}
@@ -194,7 +194,7 @@ func shape_head() -> Vector3:
 
 
 func advance(dt: float) -> void:
-	if not on() or sim == null:
+	if not on() or sim == null or not is_inside_tree():
 		return
 	_t += dt
 	look = Vector3.ZERO
@@ -270,6 +270,10 @@ func _advance_one(id: String, i: int, dt: float) -> void:
 					_barrel_t += dt
 					face = Vector3(BARREL.x, 0, BARREL.z)
 					hold_lid = _barrel_t > 0.5 and _barrel_t < 3.7
+				# The view follows him there: it is the last thing the night shows.
+				if talk == "":
+					look = to_global(Vector3(BARREL.x - 0.5, 1.3, BARREL.z + 0.3))
+					wide = 3.0
 					eyes = to_global(BARREL) if _barrel_t < 2.6 else Vector3.ZERO
 			elif _barrel_t >= 4.2:
 				goal = WAY_OUT
@@ -358,38 +362,39 @@ func _advance_shape(dt: float) -> void:
 	_shape_t += dt
 	# It comes along the outside of the glass out of the gray, and goes back the same way.
 	var e := smoothstep(0.0, 1.0, _shape_k)
-	var az := SHAPE_AZ + (1.0 - e) * 0.55
+	var az := SHAPE_AZ - (1.0 - e) * 0.55
 	var out := Glasshouse.dir(az)
 	var at := out * (SHAPE_R + (1.0 - e) * 7.0)
 	var bink_at: Vector3 = to_local(world.bink.global_position) if world.bink else Vector3(-0.7, 1.4, 0.7)
-	shape.position = at
+	shape.position = at - Vector3(0, 0.55 * minf(_bend, 2.4), 0)      # its long legs fold as it comes down
 	shape.scale = Vector3.ONE * SHAPE_TALL
 	shape.rotation.y = _yaw_to(at, bink_at)
 	# Then it bends, slowly, until its head is level with her. When the voice has spoken it
 	# straightens before it goes.
 	_bend_want = want and _shape_k >= 1.0 and not _ended.has("night_voice")
-	var level := bink_at.y + 0.25
+	# Level with her as the Keeper sees it: its head low in the panes, above the wall under the glass.
+	var level := maxf(bink_at.y + 0.25, 3.1)
 	var head_y := to_local(shape_head()).y
 	if _bend_want:
-		_bend = clampf(_bend + clampf((head_y - level) * 0.12, -0.25, 0.25) * dt * 2.2, 0.0, 1.6)
+		_bend = clampf(_bend + clampf((head_y - level) * 0.12, -0.25, 0.25) * dt * 2.2, 0.0, 2.4)
 	else:
 		_bend = move_toward(_bend, 0.0, dt * 0.45)
 	var sway := sin(_shape_t * 0.7) * 0.015
-	var pitch := _bend * 0.62
+	var pitch := _bend * 0.60
 	_turn_bone("body", Quaternion(Vector3.RIGHT, pitch) * Quaternion(Vector3.BACK, sway))
 	for sd: String in ["thigh_l", "thigh_r"]:
 		if _b.has(sd):
 			_turn_bone(sd, Quaternion(Vector3.RIGHT, -pitch))
-	_turn_bone("neck1", Quaternion(Vector3.RIGHT, _bend * 0.34))
-	_turn_bone("neck2", Quaternion(Vector3.RIGHT, _bend * 0.30))
-	_turn_bone("neck3", Quaternion(Vector3.RIGHT, _bend * 0.10))
+	_turn_bone("neck1", Quaternion(Vector3.RIGHT, _bend * 0.40))
+	_turn_bone("neck2", Quaternion(Vector3.RIGHT, _bend * 0.36))
+	_turn_bone("neck3", Quaternion(Vector3.RIGHT, _bend * 0.16))
 	# Its head comes up again to look straight in at her, one eye a little forward.
-	_turn_bone("head", Quaternion(Vector3.RIGHT, -_bend * 0.95) * Quaternion(Vector3.UP, 0.22 * minf(_bend, 1.0)) * Quaternion(Vector3.BACK, 0.12 * sin(_shape_t * 0.23)))
+	_turn_bone("head", Quaternion(Vector3.RIGHT, -_bend * 1.32) * Quaternion(Vector3.UP, 0.22 * minf(_bend, 1.0)) * Quaternion(Vector3.BACK, 0.12 * sin(_shape_t * 0.23)))
 	_eye_mat.emission_energy_multiplier = 2.2 + 2.4 * minf(_bend, 1.0)
 	# The view turns to it as it bends, then lets go: the Keeper has winding to do.
 	if _bend_want and _shape_t < 11.0 and talk == "":
 		look = to_global(Vector3(at.x, level + 1.4, at.z) * 0.93)
-		wide = 7.5
+		wide = 4.2
 
 
 func _turn_bone(bone: String, q: Quaternion) -> void:
