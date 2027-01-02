@@ -14,7 +14,7 @@ func check(what: String, ok: bool) -> void:
 	fails += 0 if ok else 1
 
 
-func _new(people := ["marrow", "bell", "bram", "hesk", "wren"]):
+func _new(people := ["marrow", "twins", "hesk", "wren"]):
 	var sim = load("res://scripts/sim.gd").new(D.balance(), {})
 	START.apply(sim, D.text(), true)
 	for who: String in people:
@@ -38,7 +38,7 @@ func _initialize() -> void:
 	check("nothing is chosen before it begins", not nt.choose("tree", "apple") and not nt.ward() and not nt.go() and nt.strength() == 0.0)
 	var boxes := int(sim.s.boxes.get(String(cfg.box), 0))
 	var roots := {}
-	for who: String in ["marrow", "bell", "bram", "hesk", "wren"]:
+	for who: String in ["marrow", "twins", "hesk", "wren"]:
 		roots[who] = _roots(sim, who)
 	var craft0: float = sim.s.craft
 	var level0 := int(sim.s.level)

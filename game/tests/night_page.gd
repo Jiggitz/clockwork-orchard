@@ -12,7 +12,7 @@ func run(t: Node, sim: Sim, hud: Hud) -> void:
 		hud.toggle_panel("")
 	var nt := sim.night
 	var sp := sim.setpiece
-	for who: String in ["marrow", "bell", "bram", "hesk", "wren"]:
+	for who: String in ["marrow", "twins", "hesk", "wren"]:
 		if not who in sim.s.lessons:
 			sim.s.lessons.append(who)
 	sim.s.items.frost_ward = 3
