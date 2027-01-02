@@ -56,7 +56,7 @@ func run(t: Node, sim: Sim, world: World, main: Node) -> void:
 			low = false
 		for q: Vector3 in path:
 			var d := Vector2(q.x, q.z).length()
-			if d > 17.5 and absf(q.y - world.height(q.x, q.z)) > 0.05:
+			if d > 19.0 and absf(q.y - world.height(q.x, q.z)) > 0.05:
 				on_ground = false
 			if d < 14.0 and absf(q.y) > 0.01:
 				on_ground = false
@@ -64,6 +64,15 @@ func run(t: Node, sim: Sim, world: World, main: Node) -> void:
 			low = false
 	t.check("each starts at the foot of the hillside stair and ends at their own place", low)
 	t.check("walking on the hill's ground and then the glasshouse floor", on_ground)
+	var sill := LongNight.door_frame().origin
+	var through := true
+	for p: Dictionary in n._people:
+		var found := false
+		for q: Vector3 in (p.path as PackedVector3Array):
+			if Vector2(q.x - sill.x, q.z - sill.z).length() < 1.2 and absf(q.y) < 0.01:
+				found = true
+		through = through and found
+	t.check("everyone comes in by the doorway at the stair's head, which is on the clear side", through and absf(wrapf(LongNight.DOOR_AT - float(clear.angle), -PI, PI)) < float(clear.half))
 	# The night begins.
 	view.hold = false
 	sim.event.emit("setpiece", {"id": "long_night", "wave": "", "state": "begin"})

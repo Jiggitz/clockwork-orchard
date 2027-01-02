@@ -58,6 +58,12 @@ func _hill_at(d: float, aside: float, up: float) -> Vector3:
 	return Vector3(p.x, world.height(p.x, p.z) + up, p.z)
 
 
+## A place by the Long Night's doorway: `d` from the centre, `aside`, and `up` above the glasshouse floor.
+func _door_at(d: float, aside: float, up: float) -> Vector3:
+	var way := Vector3(cos(LongNight.DOOR_AT), 0.0, sin(LongNight.DOOR_AT))
+	return way * d + Vector3(-way.z, 0.0, way.x) * aside + Vector3(0.0, up, 0.0)
+
+
 ## A picture from inside the Archive's reading room.
 func _room(from: Vector3, at: Vector3, scrap: bool, pages: int, ruler: float) -> void:
 	var r: Riverside = world.riverside
@@ -491,6 +497,16 @@ func _ready() -> void:
 			_season("winter"); _dusk(0.9); _night(1.0, 0.2, 11.0, 0.0, 0.0); world.photo = true; world.photo_target = Vector3(cos(LongNight.DOOR_A), 0.0, sin(LongNight.DOOR_A)) * 24.0 + Vector3(0, -2.0, 0); world.photo_from = Vector3(cos(LongNight.DOOR_A + 0.5), 0.0, sin(LongNight.DOOR_A + 0.5)) * 36.0 + Vector3(0, 0.5, 0),
 		"night-climb-close": func() -> void:
 			_season("winter"); _dusk(0.9); _night(1.0, 0.2, 12.0, 0.0, 0.0); world.photo = true; world.photo_target = _hill_at(23.0, 0.0, 1.0); world.photo_from = _hill_at(28.5, 2.2, 2.0),
+		"night-doorway": func() -> void:
+			_season("winter"); _dusk(0.9); _night(1.0, 0.2, 13.0, 0.0, 0.0); world.photo = true; world.photo_target = _door_at(16.4, 0.0, 0.9); world.photo_from = _door_at(22.0, 3.4, 0.6),
+		"night-doorway-side": func() -> void:
+			_season("winter"); _dusk(0.9); _night(1.0, 0.2, 14.0, 0.0, 0.0); world.photo = true; world.photo_target = _door_at(17.0, 0.0, 0.6); world.photo_from = _door_at(19.5, -6.0, 1.6),
+		"night-doorway-in": func() -> void:
+			_season("winter"); _dusk(0.9); _night(1.0, 0.2, 22.0, 0.0, 0.0); world.photo = true; world.photo_target = _door_at(15.8, 0.0, 1.3); world.photo_from = _door_at(9.5, -2.5, 1.9),
+		"dawn-leave": func() -> void:
+			_season("winter"); _dusk(0.0); _night(0.0, 0.0, 999.0, 0.0, 1.0); world.long_night.crowd = 2; world.long_night._clock = 26.0; world.photo = true; world.photo_target = _door_at(22.0, 0.0, 0.2); world.photo_from = _door_at(30.0, 4.5, 3.0),
+		"dawn-leave-in": func() -> void:
+			_season("winter"); _dusk(0.0); _night(0.0, 0.0, 999.0, 0.0, 1.0); world.long_night.crowd = 2; world.long_night._clock = 14.0; world.photo = true; world.photo_target = _door_at(15.8, 0.0, 1.3); world.photo_from = _door_at(8.5, 3.0, 2.2),
 		"night-in": func() -> void:
 			_season("winter"); _dusk(0.9); _night(1.0, 0.3, 999.0, 0.0, 0.0),
 		"night-crowd": func() -> void:
