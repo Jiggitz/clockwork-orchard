@@ -1850,8 +1850,11 @@ func check_hands(sim: Sim, world: World, view: HandsView) -> void:
 	await wait(0.2)
 	var bl: float = sim.s.total.blossoms
 	# Straight to the scene's own click, since a lesson box may sit over the petal's path.
-	main._click(world.cam.unproject_position(main.skies_view._petals[0].global_position))
-	check("a petal on the wind can be caught", sim.s.total.blossoms > bl and sim.skies.petals.size() <= 1 and not sim.skies.petals.any(func(p: Dictionary) -> bool: return float(p.seed) == 0.3))
+	var petal_at: Vector2 = world.cam.unproject_position(main.skies_view._petals[0].global_position)
+	# (What the check saw goes in its name, so a failure says why: the sky, the petals left, what the click finds there.)
+	var petal_saw := "sky %s, petals %s, the click finds \"%s\" at %s, behind the camera %s" % [sim.skies.k.sky, sim.skies.petals, main._pick(petal_at), petal_at, world.cam.is_position_behind(main.skies_view._petals[0].global_position)]
+	main._click(petal_at)
+	check("a petal on the wind can be caught (%s)" % petal_saw, sim.s.total.blossoms > bl and sim.skies.petals.size() <= 1 and not sim.skies.petals.any(func(p: Dictionary) -> bool: return float(p.seed) == 0.3))
 	sim.skies.start_sky("rain", 60.0)
 	await wait(0.2)
 	await shot("5-rain")
