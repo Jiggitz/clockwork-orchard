@@ -33,6 +33,9 @@ var bink: BinkBody
 var talk := ""               ## the staged talk under way, or ""
 var look := Vector3.ZERO     ## where the camera should turn while one is (World reads it)
 var look_from := Vector3.ZERO
+var wide := 2.05              ## how much height the view takes in around `look`
+var _aim := Vector3.ZERO
+var peek := ""                 ## pictures only: a close look at "bink", "doorway" or "wren"
 var watch := ""              ## pictures: "landing" or "archive" keeps the camera there
 var test_spots := {}         ## tests: places given by hand, before or instead of Landscape's
 
@@ -227,6 +230,8 @@ func advance(dt: float) -> void:
 	_t += dt
 	look = Vector3.ZERO
 	var place: String = PLACE.get(talk, watch)
+	if place == "":
+		_aim = Vector3.ZERO
 	if hesk.visible:
 		_advance_hesk(dt)
 	if wren.visible:
@@ -237,8 +242,27 @@ func advance(dt: float) -> void:
 		if not sp.is_empty():
 			var who: Vector3 = sp.hesk if place == "landing" else sp.desk
 			var s := _size(sp)
-			look = sp.get("look", who + Vector3(0, 0.55 * s, 0))
+			var aim: Vector3 = sp.get("look", who + Vector3(0, 0.55 * s, 0))
 			look_from = sp.get("look_from", who + (world.cam.global_position - who).normalized() * 3.2 * s + Vector3(0, 0.5 * s, 0))
+			# People at the landing stand to the town's small measure: the view draws in to match.
+			var w := 2.05 * s / PERSON * (1.12 if place == "landing" else 1.0)
+			if place == "archive" and sp.has("bink") and bink_seat.visible:
+				# Bink's stool stands past the desk's end: the view takes her in too.
+				var b: Vector3 = sp.bink
+				aim += Vector3(b.x - aim.x, 0.0, b.z - aim.z) * 0.32
+				w *= 1.12
+			if place == "archive" and _speaker == "marrow" and marrow.visible:
+				# Marrow speaks from the doorway: the view turns to take him in with the desk.
+				aim = aim.lerp(sp.doorway + Vector3(0, 0.75 * s, 0), 0.62)
+				w *= 1.25
+			if peek != "" and sp.has(peek):
+				aim = sp[peek] + Vector3(0, 0.1 if peek == "bink" else 0.8 * s, 0)
+				look_from = aim + (look_from - aim).normalized() * 2.4
+				w = 1.0
+			var ease := 1.0 - exp(-dt * 2.2)
+			_aim = aim if _aim == Vector3.ZERO else _aim.lerp(aim, ease)
+			look = _aim
+			wide = lerpf(wide, w, ease)
 
 
 ## Where the one speaking is, for someone else to look at.

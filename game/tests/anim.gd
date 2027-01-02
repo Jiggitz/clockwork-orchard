@@ -146,6 +146,7 @@ func _river(main: Node, world: World, sim: Sim) -> void:
 			sim.s.lessons.append_array(["wren", "key"])
 	stage.setup(sim)
 	stage.watch = place if scene.begins_with("rest") else ""
+	stage.peek = str(Game.args.get("peek", ""))
 	world.hill_view = true
 	RenderingServer.render_loop_enabled = false
 	await get_tree().create_timer(2.0).timeout
