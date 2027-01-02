@@ -318,7 +318,8 @@ func use_tool(id: String) -> bool:
 			sim.hands.surge = {}
 			# One pump also blows a fog off the hill, and something is always left in the
 			# grass where it lay (docs/active-play.md, Skies).
-			if String(k.sky) == "fog" and sim.pace.may_open("fog"):
+			# (Only once Bink has told of the Fog: nothing is to be had before she introduces it.)
+			if String(k.sky) == "fog" and sim.pace.may_open("fog") and (String(sim.s.lessons_mode) != "teach" or "fog" in sim.s.lessons):
 				k.sky = "clear"
 				k.sky_left = 0.0
 				k.fogs_cleared = int(k.fogs_cleared) + 1
